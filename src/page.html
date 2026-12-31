@@ -10,7 +10,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 button,input{font:inherit;color:inherit}
 button{border:0;border-radius:4px;min-height:46px;padding:0 18px;font-weight:700;font-size:18px;background:#3c463f;cursor:pointer}
 button:hover{background:#4c5950}button.hot{background:#cf4327}button.hot:hover{background:#e25233}
-button:focus-visible,input:focus-visible{outline:3px solid #f3f0e6;outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible{outline:3px solid #f3f0e6;outline-offset:2px}
 input[type=text]{height:46px;width:100%;border:2px solid #66736a;border-radius:4px;background:#151a17;padding:0 12px;font-size:18px;user-select:text}
 .card{position:fixed;background:#1d2420f2;border-radius:8px;padding:24px;width:min(400px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto}
 #menu{left:max(16px,6vw);top:50%;transform:translateY(-50%)}
@@ -53,9 +53,9 @@ input[type=range]{width:100%;accent-color:#cf4327}
 <section id="menu" class="card">
  <h1>Grimfield</h1><p>Survive the dead together. 1 to 4 players, each on their own PC.</p>
  <label for="name">Your name<input type="text" id="name" maxlength="14" autocomplete="off" spellcheck="false"></label>
- <div class="row"><button id="host" class="hot">Host a game</button><button id="solo">Play alone</button></div>
- <div class="row"><input type="text" id="code" maxlength="5" placeholder="Room code" aria-label="Room code" autocomplete="off" spellcheck="false"><button id="join" class="fit">Join friends</button></div>
- <p id="msg" role="status"></p>
+ <div class="row"><button id="host" class="hot" disabled>Host a game</button><button id="solo" disabled>Play alone</button></div>
+ <div class="row"><input type="text" id="code" maxlength="5" placeholder="Room code" aria-label="Room code" autocomplete="off" spellcheck="false"><button id="join" class="fit" disabled>Join friends</button></div>
+ <p id="msg" role="status">Loading the world…</p>
 </section>
 <section id="pause" class="card" hidden>
  <h2 id="ptitle">Grimfield</h2>

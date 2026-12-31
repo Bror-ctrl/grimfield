@@ -1,7 +1,7 @@
 // Characters and weapons, built from code. Models face +z; their right hand is on -x.
 // Every character is one skinned mesh with 13 rigid bones, so a crowd stays cheap to draw.
 const PCOL=['#d8652f','#3f8fc4','#d9b13a','#7fae4b'];
-let MAT,CMAT;
+let MAT,CMAT,SMAT;
 const mesh=(b,sh=true)=>{const m=new THREE.Mesh(b.geo(),CMAT);m.castShadow=sh;m.receiveShadow=true;return m};
 const UPA=.285,LOA=.255,THI=.445;
 const BONES=[['hips',-1,0,.95,0],['up',0,0,.03,0],['head',1,0,.51,.01],['R',1,-.2,.43,0],['Re',3,0,-UPA,0],['Rh',4,0,-LOA,0],['L',1,.2,.43,0],['Le',6,0,-UPA,0],['Lh',7,0,-LOA,0],['LR',0,-.1,-.02,0],['LRk',9,0,-THI,0],['LL',0,.1,-.02,0],['LLk',11,0,-THI,0]];
@@ -79,7 +79,7 @@ function human(o){
   const key=JSON.stringify(o);let geo=bodyCache.get(key);if(!geo)bodyCache.set(key,geo=buildBody(o));
   const bones=BONES.map(([n,,x,y,z])=>{const q=new THREE.Bone();q.name=n;q.position.set(x,y,z);return q}),g=new THREE.Group(),m={g,ph:Math.random()*6,hold:0};
   BONES.forEach(([n,p],i)=>{m[n]=bones[i];if(p>=0)bones[p].add(bones[i])});
-  const s=new THREE.SkinnedMesh(geo,CMAT);s.add(bones[0]);s.bind(new THREE.Skeleton(bones));s.castShadow=s.receiveShadow=true;g.add(s);g.scale.setScalar(o.size||1);m.skin=s;return m;
+  const s=new THREE.SkinnedMesh(geo,SMAT);s.add(bones[0]);s.bind(new THREE.Skeleton(bones));s.castShadow=s.receiveShadow=true;g.add(s);g.scale.setScalar(o.size||1);m.skin=s;return m;
 }
 const SK=['#8f9c78','#a2a487','#7f8c6c','#a39a80'];
 const ZLOOK=[
