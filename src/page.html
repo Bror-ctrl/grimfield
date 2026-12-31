@@ -36,11 +36,11 @@ input[type=range]{width:100%;accent-color:#cf4327}
 #tip{position:absolute;left:50%;top:62%;transform:translateX(-50%);font-size:21px;font-weight:700;text-align:center;width:90%}
 #big{position:absolute;left:0;right:0;top:24%;text-align:center;font-size:46px;font-weight:800;line-height:1.05}#big small{display:block;font-size:22px;font-weight:600}
 #log{position:absolute;right:18px;top:48px;text-align:right;font-size:17px}
-#hurt{position:absolute;inset:0;box-shadow:inset 0 0 140px 30px #a01208;opacity:0}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,#0000 58%,#0a0d0b66 100%)}#hurt{position:absolute;inset:0;box-shadow:inset 0 0 140px 30px #a01208;opacity:0}
 .tag{position:absolute;transform:translate(-50%,-100%);font-weight:700;font-size:16px;text-align:center;white-space:nowrap}
 #touch{position:fixed;inset:auto 16px 16px;text-align:center}
 </style></head><body>
-<canvas id="c"></canvas>
+<canvas id="c"></canvas><div id="vig"></div>
 <div id="hud" hidden>
  <div id="hurt"></div><div id="tags"></div>
  <div id="cross"><i></i><i></i><i></i><i></i></div><div id="mark">×</div>
@@ -62,7 +62,7 @@ input[type=range]{width:100%;accent-color:#cf4327}
  <div id="invite"><p>Room code <b id="pcode"></b>. Friends open the same game page, type the code and press Join friends.</p><div class="row"><button id="copy">Copy invite</button></div></div>
  <div class="row"><button id="resume" class="hot">Play</button><button id="leave">Leave game</button></div>
  <p id="pmsg" role="status"></p>
- <div class="keys"><b>W A S D</b><span>Move</span><b>Mouse</b><span>Look</span><b>Shift</b><span>Sprint</span><b>Left click</b><span>Attack</span><b>Space</b><span>Jump</span><b>Right click</b><span>Aim</span><b>1 2 3 4</b><span>Weapons</span><b>R</b><span>Reload</span><b>E</b><span>Pick up, revive</span><b>H</b><span>Bandage</span><b>F</b><span>Flashlight</span><b>Esc</b><span>This menu</span></div>
+ <div class="keys"><b>W A S D</b><span>Move</span><b>Mouse</b><span>Look</span><b>Shift</b><span>Sprint</span><b>Left click</b><span>Attack</span><b>Space</b><span>Jump</span><b>Right click</b><span>Aim</span><b>1 2 3 4</b><span>Weapons</span><b>R</b><span>Reload</span><b>E</b><span>Pick up, search, revive</span><b>H</b><span>Bandage</span><b>F</b><span>Flashlight</span><b>Esc</b><span>This menu</span></div>
  <label for="sens">Mouse speed<input type="range" id="sens" min="0.3" max="2.5" step="0.1" value="1"></label>
  <label for="vol">Sound<input type="range" id="vol" min="0" max="1" step="0.05" value="0.6"></label>
  <label for="low"><input type="checkbox" id="low"> Faster graphics (no shadows, less grass)</label>
