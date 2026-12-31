@@ -139,11 +139,24 @@ function weaponGeo(w){const b=new Build(),M='#33373a',M2='#23262a',ML='#6d7376',
   return b.geo()}
 function weaponModel(w){const m=new THREE.Mesh(wgeo[w]??=weaponGeo(w),CMAT);m.castShadow=true;return m}
 function itemModel(k){
-  if(k.w)return weaponModel(k.w);const b=new Build();
-  if(k.band)b.box(0,0,0,.34,.2,.24,'#d8d2c2').box(0,.03,0,.35,.012,.25,'#b9b3a2').box(0,.105,0,.17,.02,.05,'#b8281f').box(0,.105,0,.05,.02,.17,'#b8281f').box(0,.02,.13,.07,.05,.02,'#8d9092').box(0,.14,0,.12,.03,.03,'#4a4a46');
-  else if(k.bag){b.loft([[-.12,.18,.12,0],[-.08,.21,.15,0],[.16,.19,.14,0],[.24,.1,.08,0]],'#5c6b34',10,ID,.6);b.box(0,.02,.16,.24,.16,.06,'#4a562c');b.cyl(0,.28,0,.06,.06,.4,'#8b7a4e',8,1,0,Math.PI/2)}
-  else{const c=['','#6d6a36','#8f3527','#4b5636'][k.a];b.box(0,0,0,.32,.18,.2,c).box(0,.095,0,.335,.03,.215,shade(c,.7)).box(0,.02,.105,.12,.05,.01,'#d2c69a').box(0,.13,0,.14,.025,.025,'#2a2b27');for(const s of[-1,1])b.box(s*.12,.05,.107,.03,.07,.012,'#2a2b27')}
+  const d=ITEMS[k]||{};if(d.w)return weaponModel(d.w);const b=new Build(),can=(x,y,z,c,c2)=>{b.cyl(x,y,z,.055,.055,.16,c,10);b.cyl(x,y,z,.0565,.0565,.075,c2,10);for(const s of[-1,1])b.cyl(x,y+s*.08,z,.058,.058,.012,'#a9adab',10)},
+    bottle=(c,w)=>{b.loft([[-.13,.05,.05,0],[-.115,.062,.062,0],[.05,.062,.062,0],[.105,.03,.03,0],[.13,.026,.026,0]],c,9);if(w)b.cyl(0,-.02,0,.064,.064,.08,w,9);b.cyl(0,.142,0,.03,.03,.035,'#34607c',8)};
+  if(k==='band')b.box(0,0,0,.34,.2,.24,'#d8d2c2').box(0,.03,0,.35,.012,.25,'#b9b3a2').box(0,.105,0,.17,.02,.05,'#b8281f').box(0,.105,0,.05,.02,.17,'#b8281f').box(0,.02,.13,.07,.05,.02,'#8d9092').box(0,.14,0,.12,.03,.03,'#4a4a46');
+  else if(k==='pack'||d.cap){const c=k==='bag3'?'#4c5836':k==='bag2'?'#7a4a2c':'#5c6b34',z=k==='bag3'?1.15:1;b.loft([[-.2*z,.16,.1,0],[-.16*z,.19,.13,0],[.1*z,.18,.13,0],[.2*z,.12,.08,0]],c,10,ID,.6);b.loft([[.1*z,.185,.135,.005],[.19*z,.15,.11,.005],[.22*z,.07,.05,0]],shade(c,.75),10,ID,.6);b.bev(0,-.06,.14,.22,.17,.07,shade(c,1.15));for(const s of[-1,1]){b.bev(s*.19,-.07,0,.07,.17,.13,shade(c,.85));b.box(s*.07,.04,.142,.025,.3,.012,'#2f2b20')}b.cyl(0,.27*z,0,.06,.06,.4,'#8b7a4e',9,1,0,Math.PI/2)}
+  else if(d.am){const c=['','#6d6a36','#8f3527','#4b5636'][d.am];b.box(0,0,0,.32,.18,.2,c).box(0,.095,0,.335,.03,.215,shade(c,.7)).box(0,.02,.105,.12,.05,.01,'#d2c69a').box(0,.13,0,.14,.025,.025,'#2a2b27');for(const s of[-1,1])b.box(s*.12,.05,.107,.03,.07,.012,'#2a2b27')}
+  else if(k==='beans'||k==='beansh')can(0,0,0,'#7e3b28','#c79a4a');else if(k==='soup'||k==='souph')can(0,0,0,'#8c2a22','#d8d0ba');else if(k==='peach')can(0,0,0,'#c7862f','#5f7a43');
+  else if(k==='soda'){b.cyl(0,0,0,.045,.045,.17,'#2f5f7a',10);b.cyl(0,0,0,.0465,.0465,.05,'#d8d0ba',10);b.cyl(0,.09,0,.036,.044,.016,'#b9bdbb',10)}
+  else if(k==='crack')b.box(0,0,0,.2,.26,.09,'#a8552c').box(0,.03,.047,.15,.1,.006,'#e0d2a4').box(0,-.07,.047,.15,.03,.006,'#5c2c18');
+  else if(k==='bar')b.box(0,0,0,.24,.035,.09,'#5a3220').box(0,0,0,.14,.04,.094,'#b9982f');
+  else if(k==='wood')for(const[x,y,q]of[[-.07,0,.05],[.07,.0,-.06],[0,.11,.03]]){b.cyl(x,y,0,.055,.062,.55,'#6a4c33',8,1,Math.PI/2,0,q);b.cyl(x,y,0,.045,.045,.556,'#b58d5c',8,1,Math.PI/2,0,q)}
+  else bottle(k==='dirty'?'#7d7446':k==='empty'?'#b7c4c4':'#6fa3b8',k==='empty'?null:'#d9dcd2');
+  if(k==='beansh'||k==='souph')for(let i=0;i<3;i++)b.box((i-1)*.035,.15+i%2*.03,0,.012,.09,.012,'#e8e2d4',0,0,.3*(i-1));
   return mesh(b)}
+// campfire: stones, logs and flames that flicker
+let flameM=null;
+function fireModel(){const b=new Build(),g=new THREE.Group();for(let i=0;i<9;i++){const a=i/9*6.283;b.bev(Math.sin(a)*.42,.06,Math.cos(a)*.42,.2,.17,.16,shade('#77756c',.8+hash(i,4)*.35),a)}
+  for(let i=0;i<5;i++){const a=i/5*6.283+.3;b.cyl(Math.sin(a)*.15,.15,Math.cos(a)*.15,.045,.055,.5,i%2?'#3b2a1e':'#5a3f29',7,1,1.05,0,a)}b.cyl(0,.03,0,.36,.36,.03,'#1c1a18',10);g.add(mesh(b));
+  flameM??=['#e2590f','#f58a12','#ffc62e'].map(c=>new THREE.MeshBasicMaterial({color:new THREE.Color(c).convertSRGBToLinear(),fog:false}));g.fl=flameM.map((m,i)=>{const f=new THREE.Mesh(new THREE.ConeGeometry([.23,.14,.07][i],[.42,.58,.7][i],6).translate(0,[.21,.29,.35][i],0),m);f.position.y=.1;g.add(f);return f});return g}
 
 // ---- posing ----
 const _a=new THREE.Vector3(),_b=new THREE.Vector3(),_c=new THREE.Vector3(),_d=new THREE.Vector3(),DOWN=new THREE.Vector3(0,-1,0),_q1=new THREE.Quaternion(),_q2=new THREE.Quaternion();
