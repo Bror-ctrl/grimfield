@@ -6,7 +6,9 @@ const lin=h=>{const c=new THREE.Color(h),g=c.r*.3+c.g*.59+c.b*.11,k=.3;c.setRGB(
 const rectD=(x,z,a,b,c,d)=>Math.hypot(Math.max(a-x,0,x-b),Math.max(c-z,0,z-d));
 const FLAT=[[-76,76,-28,28],[-26,26,-80,80],[-160,160,-6,6],[-6,6,-160,160],[70,120,-115,-65],[90,100,-66,0],[-122,-68,-100,-52],[-97,-93,-54,0],[-94,-76,76,94]];
 function height(x,z){const d=x<-210&&z<10?deckAt(x,z):null;return d?d.y:ground(x,z)}
-function ground(x,z){
+const HUTY=5.75;      // level ground under the hut by the radio mast (storyplaces.js)
+function ground(x,z){return x>72&&x<82&&z>203&&z<212?lerp(HUTY,wildGround(x,z),smooth(rectD(x,z,73,80,204,211))):wildGround(x,z)}
+function wildGround(x,z){
   let d=1e9;for(const f of FLAT)d=Math.min(d,rectD(x,z,...f));
   const hills=Math.max(0,3+3*Math.sin(x*.045+1)*Math.cos(z*.038)+1.6*Math.sin(x*.09+z*.07));
   return Math.max(Math.abs(x),Math.abs(z))<OLD-25?hills*smooth(d/20):outerGround(x,z,hills,d);
@@ -445,6 +447,7 @@ function buildWorld(scene,mat){
   const bonnets=list=>{for(const q of list.filter(q=>q.boot)){const G=q.boot,e=G.M.elements,L=Math.hypot(e[8],e[10]),t=G.truck?2.7:1.75;box(e[12]+e[8]/L*t,e[14]+e[10]/L*t,.5,.5,'bonnet');Object.assign(boxes[boxes.length-1],{bay:{M:G.M,col:G.col,truck:G.truck,up:G.up},far:q.far})}};bonnets([...boxes]);
   {const n=boxes.length;buildGarages({at,tint,car});bonnets(boxes.slice(n))}     // what is in the garages (yards.js): the newest boxes, so last
   {const n=boxes.length;buildStreets({car,at,tint,scene});bonnets(boxes.slice(n))}   // bus stops and car parks; their cars come after every other box
+  buildStory(K);                                  // the sealed bunker, the hut by the mast and the hidden boxes. Their boxes come after every other box
   for(const q of loot)push(q,.3,height(q.x,q.z));      // floor finds never lie inside furniture
   buildEdge({scene});                             // the mountains round the edge. After everything that could be in their way
   closePockets();

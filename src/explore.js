@@ -56,6 +56,7 @@ function drawMap(){mapBase=mapBase||paper();const S=Math.round(Math.min(innerHei
   for(const b of me.bags){dot(b.x,b.z,'#ffe08a');text('Your backpack',X(b.x),X(b.z)+14*u,14,'#ffe08a')}
   const named=[];for(const c of[...cars].sort((a,b)=>ready(b)-ready(a))){if(c.i===me.car||!seen[(Math.floor((c.z+HALF)/MC))*MN+Math.floor((c.x+HALF)/MC)])continue;dot(c.x,c.z,'#9fd0e6',4);if(!named.some(q=>Math.hypot(q.x-c.x,q.z-c.z)<46)){named.push(c);text(ready(c)?'Car, ready':'Car',X(c.x),X(c.z)+12*u,12,'#cfe8f2')}}      // cars you can repair, once you have been near them
   for(const b of marks.values()){dot(b.x,b.z,b.c||'#ffd24a',6);text(b.n,X(b.x),X(b.z)+15*u,15,b.c||'#ffd24a')}
+  drawRings(q,X,k,u,text);
   for(const b of mates.values())if(b.st<2){dot(b.x,b.z,PCOL[b.c]);text(b.n,X(b.x),X(b.z)+14*u,15)}
   q.save();q.translate(X(me.x),X(me.z));q.rotate(Math.PI-me.yaw);q.beginPath();q.moveTo(0,-12*u);q.lineTo(7.5*u,8*u);q.lineTo(0,4*u);q.lineTo(-7.5*u,8*u);q.closePath();q.fillStyle='#fff';q.fill();q.lineWidth=2.5*u;q.strokeStyle='#cf4327';q.stroke();q.restore();
   text('N',S/2,13*u,17);text('100 m',X(-HALF+70),S-26*u,13);q.fillStyle='#fff';q.fillRect(X(-HALF+20),S-15*u,100*k,3*u);text('M: close',S-45*u,S-16*u,14)}
