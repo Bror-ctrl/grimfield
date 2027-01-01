@@ -16,7 +16,7 @@ function buildBase({scene,mat,at,tint:tint0}){
   // set something down at x,z turned by ry, as wide as lx and as deep as lz. fn draws it round 0,0 with the floor at y 0
   function put(x,z,ry,lx,lz,h,fn){const[X,Z]=world(x,z),o=b.M;b.M=mat4(X,F,Z,1,1,1,A+ry);fn(X,Z);b.M=o;if(h)wall(x,z,lx,lz,F,F+h,ry)}
   const frame=(x,z,a,f,fn)=>{[X0,Z0,A,F]=[x,z,a,f];fn()};
-  const inside=(x,z,a,f,fn)=>{b=new Build();frame(x,z,a,f,fn);if(!b.p.length)return;const m=new THREE.Mesh(b.geo(),mat);m.receiveShadow=true;m.matrixAutoUpdate=false;m.cx=x;m.cz=z;plants.rooms.push(m);scene.add(m)};
+  const inside=(x,z,a,f,fn)=>{b=new BigBuild();frame(x,z,a,f,fn);if(!b.p.length)return;const m=packMesh(b,false);m.cx=x;m.cz=z;plants.rooms.push(m);scene.add(m)};
   const outside=(x,z,a,f,fn)=>{b=at(x,z);frame(x,z,a,f,fn);b.M=null};
 
   // ---- words and maps on boards: a small picture each ----

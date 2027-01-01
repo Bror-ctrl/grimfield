@@ -18,9 +18,9 @@ function buildOutland(K){
   // r: how far from x,z the piece reaches
   const piece=(x,z,r,fn)=>{const p={x,z,r,fn,g:null,rooms:null,homesBefore:dwellings.length};part=NIL;NIL.late=[];NIL.rooms=null;const n=boxes.length;fn();part=null;for(let i=n;i<boxes.length;i++)boxes[i].far=45;pieces.push(p)};
   // while a piece is drawn, dwellings is as long as it was the first time: house() may pick colours by it
-  pieces.make=p=>{const later=p.homesBefore===undefined?[]:dwellings.splice(p.homesBefore),n=LISTS.map(l=>l.length),b=new Build(),m0=plants.trees.length;b.late=[];b.inner=new Build();b.inner.late=b.late;part=b;still=true;try{p.fn()}finally{part=null;still=false;LISTS.forEach((l,i)=>l.length=n[i]);dwellings.push(...later)}
-    const g=p.g=new THREE.Group();g.matrixAutoUpdate=false;const put=(q,shadow)=>{if(!q.p.length)return null;const m=new THREE.Mesh(q.geo(),mat);m.castShadow=shadow;m.receiveShadow=true;m.matrixAutoUpdate=false;g.add(m);return m};put(b,true);p.rooms=put(b.inner,false);for(const m of b.late){m.frustumCulled=true;g.add(m)}scene.add(g)};
-  pieces.drop=p=>{p.g.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.material&&m.material!==mat){m.material.map?.dispose();m.material.dispose()}});scene.remove(p.g);p.g=p.rooms=null};
+  pieces.make=p=>{const later=p.homesBefore===undefined?[]:dwellings.splice(p.homesBefore),n=LISTS.map(l=>l.length),b=new BigBuild(),m0=plants.trees.length;b.late=[];b.inner=new BigBuild();b.inner.late=b.late;part=b;still=true;try{p.fn()}finally{part=null;still=false;LISTS.forEach((l,i)=>l.length=n[i]);dwellings.push(...later)}
+    const g=p.g=new THREE.Group();g.matrixAutoUpdate=false;const put=(q,shadow)=>{if(!q.p.length)return null;const m=packMesh(q,shadow);g.add(m);return m};put(b,true);p.rooms=put(b.inner,false);for(const m of b.late){m.frustumCulled=true;g.add(m)}scene.add(g)};
+  pieces.drop=p=>{p.g.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.material&&m.material!==mat&&m.material!==packed.mat){m.material.map?.dispose();m.material.dispose()}});scene.remove(p.g);p.g=p.rooms=null};
   pieces.add=piece;          // for what is laid out later (yards.js)
   const k=outKit(K);
   for(const r of ROADS)if(r.out&&!r.dirt)for(let i=0;i<r.pts.length-1;i+=20){const e=Math.min(i+20,r.pts.length-1),[a,b]=r.pts[i],[c,d]=r.pts[e];piece((a+c)/2,(b+d)/2,Math.hypot(a-c,b-d)/2+5,()=>{if(still)layRoads(at,r,i,e)})}

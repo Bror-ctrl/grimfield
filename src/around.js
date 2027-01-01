@@ -9,7 +9,7 @@ function buildAround({scene,mat,at,tint},far=false){
   const EDGE=far?HALF:MID,R=rng(far?7117:4242),pick=a=>a[R()*a.length|0],Q=Math.PI/2,CELL2=60,cells=new Map();
   const TILE=70,tiles=new Map(),note=(x,z,k)=>{const i=Math.floor(x/TILE),j=Math.floor(z/TILE),n=i+','+j;let t=tiles.get(n);if(!t)tiles.set(n,t={x:(i+.5)*TILE,z:(j+.5)*TILE,big:new Notes(),small:new Notes()});t[k].M=null;return t[k]};
   if(far)at=(x,z)=>note(x,z,'big');
-  const small=(x,z)=>{if(far){around.small++;return note(x,z,'small')}const i=Math.floor(x/CELL2),j=Math.floor(z/CELL2),k=i+','+j;let c=cells.get(k);if(!c){cells.set(k,c=new Build());c.cx=(i+.5)*CELL2;c.cz=(j+.5)*CELL2}c.M=null;around.small++;return c};
+  const small=(x,z)=>{if(far){around.small++;return note(x,z,'small')}const i=Math.floor(x/CELL2),j=Math.floor(z/CELL2),k=i+','+j;let c=cells.get(k);if(!c){cells.set(k,c=new BigBuild());c.cx=(i+.5)*CELL2;c.cz=(j+.5)*CELL2}c.M=null;around.small++;return c};
   const keep=[...dwellings.map(h=>[h.x-h.w/2-6,h.x+h.w/2+6,h.z-h.d/2-6,h.z+h.d/2+6]),[-52,2,168,210],[195,235,75,115],[-240,-200,110,150],[100,140,-260,-220],   // houses, and the trading post and bandit camps
     [68,122,-118,-62],[-124,-68,-104,-48],[-96,-74,74,96],[250,400,-394,-248],[-112,-22,-372,-286],[76,142,308,366],[300,345,310,346],[-376,-236,236,356],[176,206,-208,-176],[420,446,-76,-44],...PADS.filter(p=>p[4]??true).map(p=>p.slice(0,4)).filter(p=>far&&Math.max(Math.abs(p[0]),Math.abs(p[1]),Math.abs(p[2]),Math.abs(p[3]))>MID)];
   const roadGap=(x,z)=>{const q=roadAt(x,z);return Math.min(q?q.d-q.hw:99,roadD(x,z)-6)};          // metres clear of the nearest road and pavement
@@ -127,5 +127,5 @@ function buildAround({scene,mat,at,tint},far=false){
     for(const m of scene.children)if(m.isInstancedMesh&&m.material===plants.mats.leaf)for(let i=0;i<m.count;i++){m.getMatrixAt(i,M);p.setFromMatrixPosition(M);
       if(cols.length&&grid[gi(p.z)*GN+gi(p.x)].some(c=>c.r?c.r>.5&&Math.hypot(c.x-p.x,c.z-p.z)<c.r+.5:p.x>c.x0-.5&&p.x<c.x1+.5&&p.z>c.z0-.5&&p.z<c.z1+.5))m.setMatrixAt(i,zero)}}
   for(const t of tiles.values())pieces.push({x:t.x,z:t.z,r:TILE*.72,g:null,rooms:null,fn:()=>{t.big.play(part);t.small.play(part.inner)}});
-  for(const c of cells.values()){if(!c.p.length)continue;const m=new THREE.Mesh(c.geo(),mat);m.receiveShadow=true;m.matrixAutoUpdate=false;m.cx=c.cx;m.cz=c.cz;plants.clutter.push(m);scene.add(m)}
+  for(const c of cells.values()){if(!c.p.length)continue;const m=packMesh(c,false);m.cx=c.cx;m.cz=c.cz;plants.clutter.push(m);scene.add(m)}
 }

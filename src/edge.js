@@ -24,8 +24,8 @@ function buildEdge({scene}){
     const x=(a[0]+c[0]+d[0])/3,y=(a[1]+c[1]+d[1])/3,z=(a[2]+c[2]+d[2])/3,n=vn((x+z)*.035,y*.09);      // colour in broad patches and bands, not triangle by triangle
     b.add(tri([...a,...c,...d]),ID,lin(ledge?pick(GREEN):low&&n<.3?'#6f6657':ROCK[Math.min(3,n*n*(3-2*n)*4|0)]).multiplyScalar(.95+R()*.1))};
   const pine=(b,x,y,z,s)=>{const c=pick(['#243018','#2d3a1e','#34421f']);b.cyl(x,y+.5*s,z,.12*s,.16*s,s,'#4a372a',5);b.cyl(x,y+2.1*s,z,0,1.5*s,3*s,c,6);b.cyl(x,y+3.7*s,z,0,1.05*s,2.4*s,c,6)};
-  const show=(b,x,z)=>{if(!b.p.length)return;const m=new THREE.Mesh(b.geo(),mat);m.receiveShadow=true;m.matrixAutoUpdate=false;m.cx=x;m.cz=z;m.cr=800;plants.far2.push(m);scene.add(m)};     // seen from much further away than other things
-  for(let s=0;s<N;s+=PART){const b=new Build();
+  const show=(b,x,z)=>{if(!b.p.length)return;const m=packMesh(b,false,mat);m.cx=x;m.cz=z;m.cr=800;plants.far2.push(m);scene.add(m)};     // seen from much further away than other things
+  for(let s=0;s<N;s+=PART){const b=new BigBuild();
     for(let i=s;i<s+PART&&i<N;i++){const a=P[i],c=P[(i+1)%N];
       for(let j=0;j<ROWS.length-1;j++){if((i+j)%2){face(b,a[j],c[j],c[j+1],j<2);face(b,a[j],c[j+1],a[j+1],j<2)}else{face(b,a[j],c[j],a[j+1],j<2);face(b,c[j],c[j+1],a[j+1],j<2)}}
       for(const[j,k,many]of[[2,3,.5],[4,5,.75],[1,2,.15]])if(R()<many){const t=R(),u=R(),q=[0,1,2].map(n=>lerp(lerp(a[j][n],c[j][n],t),lerp(a[k][n],c[k][n],t),u));pine(b,q[0],q[1]-.3,q[2],.5+R()*.7)}}
@@ -40,7 +40,7 @@ function buildEdge({scene}){
     for(let i=gi(x-r);i<=gi(x+r);i++)for(let j=gi(z-r);j<=gi(z+r);j++)for(const o of grid[j*GN+i])if(!o.off&&!isTree(o)&&(o.r?Math.hypot(o.x-x,o.z-z)<r+o.r:Math.hypot(x-clamp(x,o.x0,o.x1),z-clamp(z,o.z0,o.z1))<r))return false;
     return true};
   const gone=[],clearTrees=(x,z,r)=>{for(let i=gi(x-r-1);i<=gi(x+r+1);i++)for(let j=gi(z-r-1);j<=gi(z+r+1);j++)for(const o of grid[j*GN+i])if(!o.off&&isTree(o)&&Math.hypot(o.x-x,o.z-z)<r+1.4){o.off=true;gone.push(tree.get(Math.round(o.x*8)+','+Math.round(o.z*8)))}};
-  const rocks=new Map(),rockAt=(x,z)=>{const k=Math.floor(x/160)+','+Math.floor(z/160);if(!rocks.has(k))rocks.set(k,{b:new Build(),x:(Math.floor(x/160)+.5)*160,z:(Math.floor(z/160)+.5)*160});return rocks.get(k).b};
+  const rocks=new Map(),rockAt=(x,z)=>{const k=Math.floor(x/160)+','+Math.floor(z/160);if(!rocks.has(k))rocks.set(k,{b:new BigBuild(),x:(Math.floor(x/160)+.5)*160,z:(Math.floor(z/160)+.5)*160});return rocks.get(k).b};
   const boulder=(x,z,r,tall)=>{const g=new THREE.IcosahedronGeometry(r,r>2.5?1:0),p=g.attributes.position,y=height(x,z),key=x*7.3+z*3.1;
     for(let n=0;n<p.count;n++){const q=.72+hash(Math.round(p.getX(n)*40)+key,Math.round(p.getZ(n)*40)+Math.round(p.getY(n)*40))*.5;p.setXYZ(n,p.getX(n)*q,p.getY(n)*q*tall,p.getZ(n)*q)}
     rockAt(x,z).add(g,mat4(x,y+r*tall*.3,z,1,1,1,key%6.3),lin(pick(ROCK)).multiplyScalar(.9+R()*.2),.09);

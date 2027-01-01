@@ -19,7 +19,7 @@ function buildLived({scene,mat,at,tint,splat}){
 
   // ================= indoors =================
   function inside(h,n){
-    const{x,z,w,d}=h,b=new Build(),R=rng(9000+n*53),pick=a=>a[R()*a.length|0],T=.265;          // T: clear of the planks and their edges
+    const{x,z,w,d}=h,b=new BigBuild(),R=rng(9000+n*53),pick=a=>a[R()*a.length|0],T=.265;          // T: clear of the planks and their edges
     const IN=[x-w/2+T,x+w/2-T,z-d/2+T,z+d/2-T],F=.13;
     // the walls of each room, each with its openings: doorways inside, and the doors and windows of the house itself
     const outer=h.ops.map(o=>{const hor=o.side==='n'||o.side==='s';return{x:hor?x+o.c:x+OUT[o.side][0]*(w/2-.12),z:hor?z+OUT[o.side][1]*(d/2-.12):z+o.c,hor,w:o.w,k:o.k}});
@@ -153,7 +153,7 @@ function buildLived({scene,mat,at,tint,splat}){
     const blocked=(X,Z)=>things().some(o=>ptD(X,Z,rectOf(o))<.1);
     for(let i=0;i<15;i++){const X=lerp(IN[0]+.1,IN[1]-.1,R()),Z=lerp(IN[2]+.1,IN[3]-.1,R()),p=R(),a=R()*3;if(blocked(X,Z))continue;if(p<.4)flat(X,Z,.163,.2,.27,pick(['#a9a391','#8f8a78']),a);else if(p<.7)flat(X,Z,.163,.04+R()*.06,.03+R()*.05,'#9fb6bc',a);else flat(X,Z,.163,.09,.06,pick(['#7c6431','#8a5a2c','#5e5a30']),a)}
     if(kind==='camp'){const W=rooms[0].walls[0];for(let i=0;i<5;i++){const[X,Z]=P(W,(W.a0+W.a1)/2-1+hash(i,n)*2,.15+hash(n,i)*.2);if(blocked(X,Z))continue;b.cyl(X,.17,Z,.03,.032,.04+hash(i,i)*.07,'#d9d2bc',7);b.cyl(X,.138,Z,.06,.065,.008,'#cfc6a8',8)}}
-    if(!b.p.length)return;const m=new THREE.Mesh(b.geo(),mat);m.receiveShadow=true;m.matrixAutoUpdate=false;m.cx=x;m.cz=z;plants.rooms.push(m);scene.add(m)}
+    if(!b.p.length)return;const m=packMesh(b,false);m.cx=x;m.cz=z;plants.rooms.push(m);scene.add(m)}
   dwellings.forEach((h,n)=>{if(!h.empty)inside(h,n)});
 
   // ================= outdoors =================

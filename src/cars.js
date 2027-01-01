@@ -91,10 +91,22 @@ const atPump=c=>GAS.some(p=>Math.hypot(p[0]-c.x,p[1]-c.z)<c.K.half+3.2);
 function horn(c){sfx('horn',c.x,c.y+1,c.z,{e:c.K.half>2.5})}
 
 // ---------- every step: move the cars, then everyone who sits in them ----------
+// a parked car far away is drawn as one piece, put together when it gets far. Close by it is some twenty parts that all can move
+const _ci=new THREE.Matrix4(),_cv=new THREE.Vector3();
+function carLook(c){const d=Math.hypot(c.x-cam.position.x,c.z-cam.position.z),still=!c.seats.some(Boolean)&&!c.mv&&!(Math.hypot(c.vx||0,c.vz||0)>.01)&&!c.m.lamps.visible;
+  const key=c.x+','+c.z+','+c.yaw+','+c.ty,far=d<190&&still&&d>(c.far?62:70)&&(!c.far||c.farKey===key);c.g.visible=d<190&&!far;
+  if(!far){if(c.far){scene.remove(c.far);c.far.children.forEach(m=>m.geometry.dispose());c.far=null}return}
+  if(c.far)return;c.farKey=key;const L=[[],[],[]],gl=[];c.g.updateMatrixWorld(true);_ci.copy(c.g.matrixWorld).invert();
+  const walk=o=>{if(!o.visible)return;if(o.isMesh&&!o.isSkinnedMesh&&(o.material===CMAT||o.material===carGlass())){const q=o.geometry.index?o.geometry.toNonIndexed():o.geometry,M=new THREE.Matrix4().multiplyMatrices(_ci,o.matrixWorld),N=new THREE.Matrix3().getNormalMatrix(M),p=q.attributes.position,n=q.attributes.normal,k=q.attributes.color,g=o.material!==CMAT;
+      for(let i=0;i<p.count;i++){_cv.fromBufferAttribute(p,i).applyMatrix4(M);if(g){gl.push(_cv.x,_cv.y,_cv.z);continue}L[0].push(_cv.x,_cv.y,_cv.z);_cv.fromBufferAttribute(n,i).applyMatrix3(N).normalize();L[1].push(_cv.x,_cv.y,_cv.z);L[2].push(k.getX(i),k.getY(i),k.getZ(i))}}
+    for(const q of o.children)walk(q)};
+  for(const o of c.g.children)walk(o);const f=c.far=new THREE.Group(),G=new THREE.BufferGeometry();['position','normal','color'].forEach((k,i)=>G.setAttribute(k,new THREE.Float32BufferAttribute(L[i],3)));
+  const m=new THREE.Mesh(G,CMAT);m.receiveShadow=true;f.add(m);if(gl.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(gl,3));g.computeVertexNormals();const w=new THREE.Mesh(g,carGlass());w.renderOrder=2;f.add(w)}
+  f.applyMatrix4(c.g.matrixWorld);scene.add(f)}
 let noiseT=0;const _sv=new THREE.Vector3();
 function seatAt(c,n){const s=c.K.seats[n];return c.g.localToWorld(_sv.set(s[0],s[1],s[2]))}
 function simCars(dt){if(mode==='menu'||(mode==='solo'&&!playing)||!(dt>0))return;
-  for(const c of cars){c.g.visible=Math.hypot(c.x-cam.position.x,c.z-cam.position.z)<190;c.on=!!c.seats[0]&&!!ready(c);
+  for(const c of cars){carLook(c);c.on=!!c.seats[0]&&!!ready(c);
     const mineC=drives(c);
     if(mineC||(net.host&&!c.seats[0]&&c.mv)){const I=mineC&&!carGetting(net.id)?{th:(keyOn('KeyW')||keyOn('ArrowUp')?1:0)-(keyOn('KeyS')||keyOn('ArrowDown')?1:0),st:(keyOn('KeyA')||keyOn('ArrowLeft')?1:0)-(keyOn('KeyD')||keyOn('ArrowRight')?1:0)+wheelWeave(),hb:keyOn('Space')}:{th:0,st:0,hb:false};
       let r=dt;const y0=c.yaw;while(r>1e-5){const h=Math.min(r,.017);r-=h;const v=driveStep(c,h,I);if(mineC)crash(c,v)}c.ex=c.ez=c.ea=0;c.src='';if(mineC){ram(c);if(c.on){const v=Math.hypot(c.vx,c.vz);c.fuel=Math.max(0,c.fuel-dt*(.008+v*.009*(c.K.half>2.5?1.5:1)));if(!c.fuel)log('Out of fuel')}}
