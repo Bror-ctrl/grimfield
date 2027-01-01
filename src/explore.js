@@ -3,7 +3,7 @@
 const marks=new Map(),MC=20,MN=HALF*2/MC,seen=new Uint8Array(MN*MN),found=new Set();let mapId=null,mapDirty=false,mapOn=false,mapT=0,mapSaveT=10,mapBase=null,mapDraw=0;
 FIND.armory=[['rifle',1,1.6],['am5',60,4],['smg',1,1.4],['hunt',1,1],['am7',12,1.6],['shell',12,1.5],['bag3',1,1.2],['silencer',1,1.3],['scope',1,1.3],['light',1,.8],['band',2,.8]];BOXN.armory='weapon locker';
 FIND.footlocker=[['band',1,2],['am9',8,1.6],['am5',10,1.4],['bar',1,2],['water',1,1.4],['beans',1,1],['cloth',2,1.6],['energy',1,.8],['pills',1,.4],['light',1,.25],['knife',1,.3]];BOXN.footlocker='foot locker';
-FIND.vault=[['coin',40,3],['coin',80,1.2],['am9',12,.8],['band',1,.6],['pills',1,.4],['cloth',1,.4]];BOXN.vault='safe';
+FIND.vault=[['coin',40,3],['coin',80,1.2],['am9',12,.8],['band',1,.6],['pills',1,.4],['cloth',1,.4]];BOXN.vault='vault cabinet';
 // friends who split up count as groups, and each group gets its own share of zombies
 function wantZeds(pl){const G=[];for(const p of pl)if(!G.some(q=>Math.hypot(p.x-q.x,p.z-q.z)<110))G.push(p);const n=nightK>.5,k=1+(G.length-1)*.5;
   return Math.min(38+12*(G.length-1),Math.round((n?13:7)*k+pl.length*(n?6:4)+G.reduce((s,p)=>s+dangerAt(p.x,p.z)*4,0)+Math.min(8,dayOf(g.t)*1.5)))}

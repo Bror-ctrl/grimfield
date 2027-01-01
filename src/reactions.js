@@ -2,7 +2,7 @@
 // What is broken is a set of short keys. The host keeps it, says when something breaks, and it is saved with the world.
 // Marks, prints and bent grass are each PC's own and are never sent.
 const broken=new Set(),BROKEN_MAX=900;
-const okKey=k=>typeof k==='string'&&/^(w-?\d{1,5}_-?\d{1,5}|l-?\d{1,5}_-?\d{1,5}|c\d{1,3}\.\d{1,2}|f\d{1,3}\.[01]|h)$/.test(k);
+const okKey=k=>typeof k==='string'&&/^(w-?\d{1,5}_-?\d{1,5}|l-?\d{1,5}_-?\d{1,5}|c\d{1,3}\.\d{1,2}|g-?\d{1,5}_-?\d{1,5}\.\d|f\d{1,3}\.[01]|h)$/.test(k);
 function okBroken(a){return Array.isArray(a)?a.filter(okKey).slice(0,BROKEN_MAX):[]}
 let reactVer=1,drawnVer=0,lampBack=0;
 function reactLoad(a){broken.clear();for(const k of okBroken(a))broken.add(k);lampBack=0;reactVer++}
@@ -30,10 +30,11 @@ function drawPane(p,i){const ry=p.hor?0:Math.PI/2,y=(p.y0+p.y1)/2,h=p.y1-p.y0,go
   for(const s of[0,1]){const x=p.x+(p.hor?0:(s?.5:-.5)),z=p.z+(p.hor?(s?.5:-.5):0);setI(spillI,i*2+s,x,gone?floorAt(x,z)+.018:-90,z,gone?p.w:0,1,gone?1:0,ry)}}
 
 // ---- car windows and headlights ----
+const wreckGlass=[];   // filled by wrecks.js: every pane still whole in a wreck
 function carGlassOf(c){if(!c.gm){c.gm=[];c.m.g.traverse(o=>{if(o.isMesh&&o.material===carGlass())c.gm.push(o)})}return c.gm}
 function drawCars(){cars.forEach((c,i)=>{carGlassOf(c).forEach((m,j)=>m.visible=!broken.has('c'+i+'.'+j));const L=c.m.lamps.children,out=[0,1].map(s=>broken.has('f'+i+'.'+s));for(const s of[0,1])L[1+s].visible=!out[s];L[0].visible=!(out[0]&&out[1])})}
 
-function drawBroken(){if(drawnVer===reactVer)return;drawnVer=reactVer;glassList.forEach(drawPane);drawCars()}
+function drawBroken(){if(drawnVer===reactVer)return;drawnVer=reactVer;glassList.forEach(drawPane);drawCars();for(const w of wreckGlass)w.m.visible=!broken.has(w.k)}
 
 // ---- something breaks ----
 SFX.glass=[{ref:7,max:95,echo:.3,len:.9},(q,t)=>{nz(q,t,.6,.09,5200,{type:'highpass'});for(let i=0;i<14;i++){const a=t+.02+Math.random()*.38;os(q,a,.05+Math.random()*.07,.05+Math.random()*.08,rand(2600,6800),{type:'triangle'})}nz(q,t+.06,.25,.3,3400,{to:1800,q:1.4})}];
@@ -44,6 +45,7 @@ const spray=(x,y,z,n,c,v,up,s,l)=>{for(let i=0;i<n;i++)bit(x,y,z,rand(-v,v),rand
 function spotOf(k){const p=paneBy.get(k);if(p)return{x:p.x,y:(p.y0+p.y1)/2,z:p.z,r:30};
   if(k[0]==='l'){const L=streetLamps.find(q=>q.k===k);return L&&{x:L.x,y:L.y,z:L.z,r:24}}
   if(k==='h')return hm.h&&{x:hm.h.x,y:2.45,z:hm.h.z,r:18};
+  if(k[0]==='g'){const w=wreckGlass.find(q=>q.k===k);return w&&{x:w.x,y:height(w.x,w.z)+1.2,z:w.z,r:26}}
   const c=cars[+k.slice(1).split('.')[0]];return c&&{x:c.x,y:height(c.x,c.z)+1.2,z:c.z,r:26}}
 function showBreak(k){const s=spotOf(k);if(!s||Math.hypot(s.x-me.x,s.z-me.z)>90)return;const lamp=k[0]==='l'||k==='h';
   sfx('glass',s.x,s.y,s.z);spray(s.x,s.y,s.z,lamp?8:16,cGlassBit,1.8,1.6,.07,.9);if(lamp)spray(s.x,s.y,s.z,14,cSparkBit,2.6,2.4,.035,.6)}
@@ -58,6 +60,7 @@ function smash(k,by){if(broken.has(k)||!okKey(k)||broken.size>=BROKEN_MAX||!spot
 // ---- a shot or a swing ----
 // break the glass and lamps along a line from o in direction d, as far as max
 function breakAlong(o,d,max,by){
+  breakWrecks(o,d,max,by);
   for(const p of glassList){if(broken.has(p.k))continue;const a=p.hor?d.z:d.x;if(Math.abs(a)<1e-4)continue;const t=((p.hor?p.z-o.z:p.x-o.x))/a;if(t<=0||t>max)continue;const y=o.y+d.y*t,u=p.hor?o.x+d.x*t-p.x:o.z+d.z*t-p.z;if(Math.abs(u)<p.w/2&&y>p.y0&&y<p.y1)smash(p.k,by)}
   const ball=(x,y,z,r,extra)=>{const t=(x-o.x)*d.x+(y-o.y)*d.y+(z-o.z)*d.z;return t>0&&t<max+extra&&Math.hypot(o.x+d.x*t-x,o.y+d.y*t-y,o.z+d.z*t-z)<r};
   for(const L of streetLamps)if(!broken.has(L.k)&&ball(L.x,L.y,L.z,.3,.6))smash(L.k,by);
@@ -66,6 +69,9 @@ function breakAlong(o,d,max,by){
     for(const s of[0,1]){const v=new THREE.Vector3((s?1:-1)*c.K.lx,c.K.ly,c.K.front+.03).applyMatrix4(c.m.body.matrixWorld);if(!broken.has('f'+i+'.'+s)&&ball(v.x,v.y,v.z,.2,.7))smash('f'+i+'.'+s,by)}
     const G=carGlassOf(c);rRay.set(o,d);rRay.far=max+2.2;const h=rRay.intersectObjects(G.filter(m=>m.visible),false)[0];if(h)smash('c'+i+'.'+G.indexOf(h.object),by)})}
 const rRay=new THREE.Raycaster();
+// wrecks: their place is the boot, a couple of metres from the middle of the car
+function breakWrecks(o,d,max,by){const near=wreckGlass.filter(w=>{const t=(w.x-o.x)*d.x+(w.z-o.z)*d.z;return!broken.has(w.k)&&t>-6&&t<max+7&&Math.hypot(w.x-o.x-d.x*t,w.z-o.z-d.z*t)<6});if(!near.length)return;
+  for(const w of near)w.m.updateWorldMatrix(true,false);rRay.set(o,d);rRay.far=max+2.2;const h=rRay.intersectObjects(near.map(w=>w.m),false)[0];if(h)smash(near.find(w=>w.m===h.object).k,by)}
 function swingBreak(){breakAlong(new THREE.Vector3(me.x,me.y+1.45,me.z),fwd(),1.9)}
 
 // ---- where a bullet ends up: water, metal, earth, wood or wall ----

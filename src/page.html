@@ -59,6 +59,13 @@ select{font:inherit;color:inherit;height:46px;width:100%;border:2px solid #66736
 #scope{position:fixed;inset:0;pointer-events:none;background:linear-gradient(#000,#000) 50% 50%/1px 82vh no-repeat,linear-gradient(#000,#000) 50% 50%/82vh 1px no-repeat,radial-gradient(circle at center,#0000 40vh,#000 41vh)}
 #jobl{position:absolute;left:18px;top:50%;transform:translateY(-50%);width:230px;font-size:16px;line-height:1.25}#jobl b{display:block;font-size:18px;color:#ffe08a}
 .rec p{margin:0!important;font-size:15px!important}
+#creator{left:max(16px,4vw);top:50%;transform:translateY(-50%);width:min(390px,calc(100% - 32px));padding:18px 20px}
+.tabs{display:flex;gap:4px;margin-bottom:12px}.tabs button{flex:auto;min-height:36px;padding:0 8px;font-size:16px}.tabs button[aria-selected=true]{background:#f3f0e6;color:#1d2420}
+#crbody{min-height:330px}.opt{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:16px}.opt>span{width:74px;flex:none;color:#cdd4cc}.opt b{flex:1;text-align:center;font-size:17px}.opt button{min-height:34px;width:40px;padding:0;flex:none}
+.sw{display:flex;flex-wrap:wrap;gap:5px;flex:1}.sw button{width:26px;height:26px;min-height:0;border:2px solid #0006;border-radius:4px}.sw button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px #cf4327}
+.bgo{display:block;width:100%;text-align:left;margin-bottom:6px;padding:6px 10px;min-height:0;font-size:17px;line-height:1.2}.bgo span{display:block;font-size:14px;font-weight:500;color:#cdd4cc}.bgo[aria-pressed=true]{outline:2px solid #cf4327;background:#4c5950}
+.hint{margin:0!important;font-size:14px!important;color:#b9c2ba}
+@media(max-height:700px){#crbody{min-height:250px}}
 </style></head><body>
 <canvas id="c"></canvas><div id="scope" hidden></div><div id="vig"></div>
 <div id="hud" hidden>
@@ -78,18 +85,27 @@ select{font:inherit;color:inherit;height:46px;width:100%;border:2px solid #66736
  <h1>Grimfield</h1><p>Survive the dead together. 1 to 4 players, each on their own PC.</p>
  <label for="name">Your name<input type="text" id="name" maxlength="14" autocomplete="off" spellcheck="false"></label>
  <div id="mine" hidden><span id="minet"></span><button id="anew">Start over</button></div>
+<div class="row small"><button id="lookb" type="button">Make your survivor</button></div>
  <label for="world" style="margin-bottom:8px">World<select id="world"></select></label>
  <div class="row small"><button id="wsave">Save to file</button><button id="wload">Load file</button><button id="wdel">Delete</button><input type="file" id="wfile" accept=".json,application/json" hidden></div>
  <div class="row"><button id="host" class="hot" disabled>Host a game</button><button id="solo" disabled>Play alone</button></div>
  <div class="row"><input type="text" id="code" maxlength="5" placeholder="Room code" aria-label="Room code" autocomplete="off" spellcheck="false"><button id="join" class="fit" disabled>Join friends</button></div>
  <p id="msg" role="status">Loading the world…</p>
 </section>
+<section id="creator" class="card" hidden>
+ <h2>Your survivor</h2>
+ <div class="tabs" id="crtabs" role="tablist"></div>
+ <div id="crbody"></div>
+ <div class="row"><button id="crrand" type="button">Random</button><button id="crold" type="button">Old look</button></div>
+ <div class="row"><button id="crok" type="button" class="hot">Done</button><button id="crno" type="button">Cancel</button></div>
+ <p class="hint">Drag to turn your survivor.</p>
+</section>
 <section id="pause" class="card" hidden>
  <h2 id="ptitle">Grimfield</h2>
  <div id="invite"><p>Room code <b id="pcode"></b>. Friends open the same game page, type the code and press Join friends.</p><div class="row"><button id="copy">Copy invite</button></div></div>
  <div class="row"><button id="resume" class="hot">Play</button><button id="leave">Leave game</button></div>
  <p id="pmsg" role="status"></p>
- <div class="keys"><b>W A S D</b><span>Move</span><b>Mouse</b><span>Look</span><b>Shift</b><span>Sprint</span><b>Left click</b><span>Attack</span><b>Space</b><span>Jump</span><b>Right click</b><span>Aim</span><b>1 to 9, 0</b><span>Weapons</span><b>R</b><span>Reload</span><b>E</b><span>Use, search, revive</span><b>Q</b><span>Close what you searched</span><b>Tab</b><span>Backpack</span><b>M</b><span>Map</span><b>V</b><span>Binoculars</span><b>G</b><span>Throw</span><b>T</b><span>Next throwable</span><b>H</b><span>Bandage</span><b>Z</b><span>Eat</span><b>X</b><span>Drink</span><b>F</b><span>Flashlight</span><b>B</b><span>Board up, repair</span><b>C</b><span>Crouch</span><b>Esc</b><span>This menu</span></div>
+ <div class="keys"><b>W A S D</b><span>Move</span><b>Mouse</b><span>Look</span><b>Shift</b><span>Sprint</span><b>Left click</b><span>Attack</span><b>Space</b><span>Jump</span><b>Right click</b><span>Aim</span><b>1 to 9, 0</b><span>Weapons (1 again or scroll: next hand weapon)</span><b>R</b><span>Reload</span><b>E</b><span>Use, search, revive</span><b>Q</b><span>Close what you searched</span><b>Tab</b><span>Backpack</span><b>M</b><span>Map</span><b>V</b><span>Binoculars</span><b>G</b><span>Throw</span><b>T</b><span>Next throwable</span><b>H</b><span>Bandage</span><b>Z</b><span>Eat</span><b>X</b><span>Drink</span><b>F</b><span>Flashlight</span><b>B</b><span>Board up, repair</span><b>C</b><span>Crouch</span><b>Esc</b><span>This menu</span></div>
  <label for="sens">Mouse speed<input type="range" id="sens" min="0.3" max="2.5" step="0.1" value="1"></label>
  <label for="vol">Sound<input type="range" id="vol" min="0" max="1" step="0.05" value="0.6"></label>
  <label for="low"><input type="checkbox" id="low"> Faster graphics (no shadows, less grass and small details)</label>

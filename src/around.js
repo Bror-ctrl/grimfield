@@ -2,7 +2,7 @@
 // Like lived.js: nothing here is loot or can be searched, no box is added, and it all comes from its own seed, so it is the same on every PC.
 // Solid and larger things go into the world's chunks. The small ones nobody bumps into go into meshes of their own, drawn only from near by
 // and from nearer still with "Faster graphics" (plants.detail).
-const around={solid:0,small:0,spots:[]};          // what was placed, for the tests. spots: open meadow, where wildlife.js may put things
+const around={solid:0,small:0,spots:[],shrooms:[]};          // what was placed, for the tests. spots: open meadow, where wildlife.js may put things
 
 // far: the same again for everything beyond MID, with its own seed so that nothing inside moves
 function buildAround({scene,mat,at,tint},far=false){
@@ -90,7 +90,8 @@ function buildAround({scene,mat,at,tint},far=false){
   // ================= woods and open ground, everywhere else =================
   const snag=(x,z)=>{const b=big(x,z,R()*6),h=2.5+R()*3.5;b.cyl(0,h/2-.1,0,.09,.2,h,'#6f675a',6);for(let i=0;i<4;i++){const y=h*(.45+i*.15),a=i*2.3,l=.6+R()*.9;b.box(Math.sin(a)*l*.4,y+l*.25,Math.cos(a)*l*.4,.07,l,.07,'#6f675a',a,.8)}b.M=null;block(x,z,.2,h)};
   const logpile=(x,z)=>{const ry=R()*6,b=big(x,z,ry);for(let k=0;k<2;k++)for(let i=0;i<3-k;i++){b.cyl((i-(2-k)/2)*.34,.18+k*.3,0,.17,.17,2,tint('#584433',.85+R()*.3),8,1,Q);for(const s of[-1,1])b.cyl((i-(2-k)/2)*.34,.18+k*.3,s*1.005,.13,.13,.02,'#b08a5a',8,1,Q)}b.cyl(1.2,.25,.3,.24,.27,.5,'#54402f',9);b.cyl(1.2,.505,.3,.22,.23,.02,'#b08a5a',9);b.M=null;const c=Math.cos(ry),s=Math.sin(ry);for(const t of[-.6,0,.6])block(x+s*t,z+c*t,.55,.7);block(x+1.2*c+.3*s,z-1.2*s+.3*c,.28,.55)};
-  const mushrooms=(x,z)=>{const b=tiny(x,z),red=R()<.4;for(let i=0;i<6;i++){const a=R()*6.3,d=R()*.5,h=.07+R()*.1,X=Math.sin(a)*d,Z=Math.cos(a)*d;b.cyl(X,h/2,Z,.018,.025,h,'#d9d2bc',5);b.cyl(X,h+.02,Z,.015,.07+R()*.04,.06,red?'#a8382a':'#8a6a48',7);if(red)b.box(X+.025,h+.045,Z,.02,.008,.02,'#eceae0')}};
+  // mushrooms can be picked, so forage.js draws them. The same numbers are drawn from R as before, so nothing else moves
+  const mushrooms=(x,z)=>{R();for(let i=0;i<6;i++){R();R();R();R()}around.shrooms.push([x,z])};
   const branches=(x,z)=>{const b=tiny(x,z,R()*6);for(let i=0;i<5;i++){const a=R()*3,X=(R()-.5)*1.6,Z=(R()-.5)*1.6;b.box(X,.05,Z,.05,.05,.5+R()*.9,'#4d3a2b',a);b.box(X+Math.sin(a+.8)*.15,.05,Z+Math.cos(a+.8)*.15,.035,.035,.35,'#54412c',a+.8)}for(let i=0;i<6;i++)b.box((R()-.5)*2,.025,(R()-.5)*2,.08,.01,.06,pick(['#7c6431','#8a5a2c','#5e5a30']),R()*3)};
   const bones=(x,z)=>{const b=tiny(x,z,R()*6),c='#d9d2bc';b.box(0,.09,0,.06,.06,1,c);for(let i=0;i<6;i++)for(const s of[-1,1])b.box(s*.15,.09,-.25+i*.11,.3,.025,.025,c,0,0,-s*.45);b.bev(0,.11,.66,.18,.15,.28,c);for(const s of[-1,1]){b.box(s*.12,.24,.62,.025,.28,.025,'#a89878',0,0,-s*.6);b.box(s*.24,.33,.62,.025,.16,.025,'#a89878',0,0,s*.2)}b.box(.35,.03,-.4,.5,.04,.05,c,.7);b.box(-.4,.03,.2,.45,.04,.05,c,-.4)};
   const rocks=(x,z)=>{const s=.55+R()*.7,b=big(x,z);b.M=null;const y=height(x,z);rock(b,x,y,z,s);block(x,z,s*.8,s*.7);for(let i=0;i<4;i++){const a=R()*6.3,d=s+.2+R()*.7,X=x+Math.sin(a)*d,Z=z+Math.cos(a)*d;rock(small(X,Z),X,height(X,Z),Z,.1+R()*.22)}};

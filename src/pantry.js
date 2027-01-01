@@ -5,10 +5,10 @@ Object.assign(ITEMS,{
   cereal:{n:'box of cereal',p:'boxes of cereal',max:2,food:28,water:-8,val:6},
   juice:{n:'juice carton',max:3,food:8,water:35,val:6},
   energy:{n:'energy drink',max:3,food:2,water:18,stam:1,val:8,t:'Gives you all your stamina back.'},
-  pain:{n:'pack of painkillers',p:'packs of painkillers',max:3,heal:20,val:12,t:'Gives back a little health.'},
+  pain:{n:'pack of painkillers',p:'packs of painkillers',max:3,heal:20,val:12,t:'Gives back a little health, and lets you walk off a broken leg for a while.'},
   medkit:{n:'first aid kit',max:1,heal:100,stop:1,val:45,t:'Gives back all your health and stops bleeding.'}});
 for(const[k,L]of Object.entries({
-  shelf:[['meat',1,1.3],['cereal',1,1.3],['juice',1,1.4],['energy',1,.9],['pain',1,.35]],fridge:[['juice',1,1.6],['energy',1,.6],['meat',1,.4]],cupboard:[['cereal',1,1.4],['meat',1,1.2],['pain',1,.35]],
+  shelf:[['meat',1,1.3],['cereal',1,1.3],['soda',1,1.4],['energy',1,.9],['pain',1,.35]],fridge:[['soda',1,1.6],['energy',1,.6],['meat',1,.4]],cupboard:[['cereal',1,1.4],['meat',1,1.2],['pain',1,.35]],
   town:[['meat',1,.6],['energy',1,.4]],mil:[['meat',1,.4],['medkit',1,.25]],med:[['pain',1,1.4],['medkit',1,.5]],medbox:[['pain',1,2],['medkit',1,.5]],wardrobe:[['pain',1,.4]],
   trunk:[['energy',1,.5],['medkit',1,.2]],locker:[['energy',1,.4],['meat',1,.3],['medkit',1,.2]],crate:[['meat',1,.8],['medkit',1,.25]],supply:[['medkit',1,1]]}))FIND[k].push(...L);
 // the little cabinet above a bathroom basin

@@ -112,6 +112,17 @@ const SWING={
   4:[[[[-.27,.12,.03],[.05,.05,1],[0,-1,0],0,-.4],[[-.06,.22,.53],[0,0,1],[0,-1,0],.14,.38],[[-.06,.21,.51],[0,0,1],[0,-1,0],.14,.36]],
      [[[-.36,.36,.16],[-.5,.4,.77],[.6,-.6,.52],-.05,-.45],[[0,.19,.47],[.55,-.1,.83],[.6,-.6,-.52],.14,.22],[[.17,.08,.33],[.92,-.2,.34],[.2,-.8,-.56],.18,.5]]],
   5:[SLASH,DIAG]};
+// machete: one hand, quick cuts, forehand then backhand
+CARRY[10]={gy:[0,0],rest:[[-.27,.02,.08],[-.08,-.62,.78],[0,-.78,-.62]],guard:[[-.22,.22,.24],[.35,.8,.48],[0,-.5,.87]]};
+SWING[10]=[[[[-.4,.52,.04],[-.5,.72,-.48],[.3,.55,.78],-.14,-.7],[[-.08,.24,.52],[.42,-.12,.9],[.6,-.78,-.2],.2,.25],[[.15,.04,.3],[.8,-.52,.3],[-.1,-.75,-.65],.34,.6]],
+  [[[.1,.5,.24],[.78,.62,-.08],[-.3,.45,.84],-.1,.55],[[-.12,.25,.52],[-.28,-.08,.96],[-.82,-.56,-.1],.18,-.15],[[-.43,.08,.2],[-.86,-.4,.3],[0,-.6,-.8],.26,-.55]]];
+// sledgehammer: carried on the shoulder, both hands for the blow. [0] sweeps across (even swings), [1] comes down overhead (odd)
+CARRY[11]={gy:[-.1,-.3],two:1,rest:[[-.19,.2,.25],[-.08,.74,-.67],[0,.67,.74]],guard:[[-.08,.2,.31],[.45,.85,.27],[0,-.3,.95]]};
+SWING[11]=[[[[-.3,.2,.08],[-.8,.16,-.58],[-.58,0,.8],-.06,-.85],[[-.04,.16,.46],[.22,0,.975],[.975,0,-.22],.2,.22],[[.12,.16,.34],[.85,-.05,.52],[.52,0,-.85],.24,.6]],
+  [[[-.08,.7,.06],[0,.12,-.99],[0,.99,.12],-.32,-.16],[[-.04,.14,.46],[0,-.48,.88],[0,-.88,-.48],.52,.06],[[-.03,.03,.4],[0,-.74,.67],[0,-.67,-.74],.6,.08]]];
+// spear: carried upright, levelled when ready, drawn back and driven straight out
+CARRY[12]={gy:[-.05,.34],two:1,rest:[[-.29,.08,.14],[-.05,.96,.28],[0,-.28,.96]],guard:[[-.23,.1,.07],[.14,.09,.99],[0,-1,.09]]};
+SWING[12]=[[[[-.27,.13,-.16],[.16,.05,.99],[0,-1,.05],-.1,-.6],[[-.08,.23,.44],[.02,0,1],[0,-1,0],.3,.12],[[-.09,.22,.4],[.02,0,1],[0,-1,0],.24,.1]]];
 const CHOP=SLASH;                             // into a tree trunk: level, from the side
 const _f=V(0,0,0),_x=V(0,0,0),_y=V(0,0,0),_z=V(0,0,0),_rm=new THREE.Matrix4(),_rq=new THREE.Quaternion(),_wq=V(0,0,0),_ax=V(0,0,0);
 // close a hand round a handle: G is where the palm goes, d runs towards the head. The wrist follows the forearm
@@ -130,7 +141,7 @@ function meleePose(m,s){
   const idle=poseMix(C.rest,C.guard,ready),loose=1-ready,swung=m.R.rotation.x*loose;
   idle[0][2]-=swung*.22;idle[0][1]+=Math.abs(swung)*.05+gt.run*.1*loose*(s.w===5?.3:1);
   let P=idle,k=0,wind=0;
-  if(s.swing){const q=1-s.swing,S=a.chop?CHOP:SWING[s.w][a.n%SWING[s.w].length];
+  if(s.swing){const q=1-s.swing,S=a.chop?CHOP:SWING[s.w][(s.w===11?s.ml:a.n)%SWING[s.w].length];   // the host hits by the same odd and even for the sledgehammer
     const K=[[0,idle],[.26,S[0]],[.44,S[1]],[.6,S[2]],[1,idle]];let i=0;while(i<3&&q>K[i+1][0])i++;
     P=poseMix(K[i][1],K[i+1][1],ease(K[i][0],K[i+1][0],q));
     wind=pulse(0,.26,.26,.44,q);k=ease(.26,.44,q)*(1-ease(.62,1,q))}
@@ -138,13 +149,13 @@ function meleePose(m,s){
   w.quaternion.setFromRotationMatrix(_rm.makeBasis(_x.crossVectors(d,e),d,e));w.position.copy(G).addScaledVector(d,-C.gy[0]);
   gripHand(m,'R',G,d,PR);
   const both=C.two?Math.max(ready,ease(0,.12,1-s.swing)*(s.swing?1:0)):0;
-  if(both>.01){const q0=[m.L.quaternion.clone(),m.Le.quaternion.clone(),m.Lh.quaternion.clone()];gripHand(m,'L',G.clone().addScaledVector(d,C.gy[1]-C.gy[0]),d,PL);
+  if(both>.01){const q0=[m.L.quaternion.clone(),m.Le.quaternion.clone(),m.Lh.quaternion.clone()];gripHand(m,'L',G.clone().addScaledVector(d,s.w===12?clamp(.39-(G.z-.07)*.75,.1,.39):C.gy[1]-C.gy[0]),d,PL);   // the spear slides through the front hand
     ['L','Le','Lh'].forEach((n,i)=>m[n].quaternion.copy(_q1.copy(q0[i]).slerp(m[n].quaternion,both)))}
   else if(s.w===4&&(ready>.01||s.swing)){const q0=[m.L.quaternion.clone(),m.Le.quaternion.clone(),m.Lh.quaternion.clone()];reach(m,'L',V(.12,.17,.27),...PL);const o=Math.max(ready,s.swing?1:0);
     ['L','Le','Lh'].forEach((n,i)=>m[n].quaternion.copy(_q1.copy(q0[i]).slerp(m[n].quaternion,o)))}
   // the body goes with it: weight back to wind up, then a step into the blow with the hips leading
   m.up.rotation.x+=lean;m.up.rotation.y+=tw*.75;m.hips.rotation.y+=tw*.25;m.head.rotation.y-=tw*.85;m.head.rotation.x-=lean*.6;
-  if(s.swing){m.hips.position.z+=k*.11-wind*.05;m.hips.position.y-=k*.08+wind*.02;
+  if(s.swing){const push=s.w===12?2:1,sink=s.w===11&&s.ml&1?2:1;m.hips.position.z+=(k*.11-wind*.05)*push;m.hips.position.y-=(k*.08+wind*.02)*sink;
     m.LL.rotation.x-=k*.55;m.LLk.rotation.x+=k*.55;m.LR.rotation.x+=k*.28-wind*.12;m.LRk.rotation.x+=wind*.28+k*.1}}
 
 // ---------- kneeling and small jobs with the hands ----------
@@ -250,7 +261,13 @@ function gesturePose(m,k,p,t,v){
   m.up.rotation.x+=.06*w;m.head.rotation.x+=.08*w;m.hips.position.x+=Math.sin(w*Math.PI/2)*.012;
   if(k==='pick'){squat(m,e*still,.55);m.head.rotation.x=.25*e;h('R',-.12,lerp(.1,-.14,e),lerp(.2,.44,e))}
   if(k==='drop'){const f=ease(.15,.55,p);m.up.rotation.y+=lerp(.25,-.15,f);h('R',-.16,lerp(.24,.2,f),lerp(.1,.52,f))}
-  if(k==='throw'){const f=ease(.25,.5,p);m.up.rotation.y+=lerp(.35,-.3,f)*e;h('R',-.24,lerp(.5,.34,f),lerp(-.08,.55,f))}
+  if(k==='throw'){           // overarm: wind up behind the ear with the other arm pointing ahead, let go at p=.4 from head height, follow through across the body
+    const wind=ease(0,.25,p),go=ease(.27,.42,p),fol=ease(.42,.68,p),back=1-ease(.72,1,p);
+    const at=V(-.23,-.06,.05).lerp(V(-.3,.6,-.2),wind).lerp(V(-.2,.66,.4),go).lerp(V(.06,.1,.42),fol).lerp(V(-.23,-.06,.05),1-back);hand(m,'R',at);
+    hand(m,'L',V(.23,-.06,.05).lerp(V(.17,.46,.5),wind*(1-fol)).lerp(V(.3,.08,-.12),fol*back));
+    m.up.rotation.y+=(-.55*wind+1*go)*back;m.up.rotation.x+=(-.12*wind+.4*go)*back;m.head.rotation.y=(.35*wind-.55*go)*back;
+    m.LL.rotation.x-=.35*wind*back*still;m.LLk.rotation.x+=.3*go*back*still;m.LR.rotation.x+=.22*go*back*still;
+    holdProp(m,p<.4?m.tk:'',.9)}
   if(k==='door'){const f=pulse(.25,.5,.6,.85,p);m.up.rotation.x+=.1*e+.06*f;m.up.rotation.y+=.1*e-.24*f;m.LL.rotation.x-=.18*e*still;m.LLk.rotation.x+=.18*e*still;h('R',-.12,.3,.38+.14*f)}
   if(k==='torch'){m.head.rotation.x=.2*e;h('L',.07,.34,.2+.04*pulse(.3,.45,.5,.65,p))}
   if(k==='wear'){m.head.rotation.x=.14;const y=lerp(.66,.4,ease(.35,.8,p));h('R',-.14,y,.1);h('L',.14,y,.1);m.Rh.rotation.set(-1,1,0);m.Lh.rotation.set(-1,-1,0)}
@@ -283,7 +300,7 @@ function dress(m,s,dt){                       // pose for all survivors
   if(s.st){m.g.updateMatrixWorld(true);const y=Math.random()*.8-.4+s.face;m.rag=new Ragdoll(m,-Math.sin(y)*1.4,-Math.cos(y)*1.4,false);return}m.g.visible=true;
   const car=s.car>=0?'car'+s.car+s.seat:'';
   {const q=job+(s.se?'s':'');if(a.q!==q){a.q=q;a.jt=0}a.jt+=dt}
-  holdProp(m,'');noProps(m);m.uk=s===me?me.use?.k:s.uk;
+  holdProp(m,'');noProps(m);m.uk=s===me?me.use?.k:s.uk;m.tk=s===me?thk:s.tk;
   if(job===1)a.wrapT=t;else if(a.wrapT&&t-a.wrapT>45)a.wrapT=0;if(job!==1)wrap_(m,a.wrapT&&!s.st?6:0);
   if(a.gn!==s.gn){a.gn=s.gn;a.g=s.gk;a.gt=0}if(a.g&&(a.gt+=dt)>(GEST[a.g]||0))a.g='';
   // breathing, looking around when standing still, jumping, landing and being hit
@@ -293,6 +310,7 @@ function dress(m,s,dt){                       // pose for all survivors
     m.R.rotation.z-=(.35-.2*up)*k;m.L.rotation.z+=(.35-.2*up)*k;m.R.rotation.x-=.3*up*k;m.L.rotation.x-=.3*up*k;m.up.rotation.x+=(.14-.06*up)*k}
   if(a.land){const k=Math.sin(a.land*Math.PI)*.8;m.hips.position.y-=.16*k;m.LR.rotation.x-=.45*k;m.LL.rotation.x-=.45*k;m.LRk.rotation.x+=.9*k;m.LLk.rotation.x+=.9*k;m.up.rotation.x+=.2*k}
   if(a.flinch){const k=Math.sin(a.flinch*Math.PI);m.up.rotation.x-=.25*k;m.up.rotation.z+=.12*k;m.head.rotation.x-=.2*k}
+  if(!car&&!s.rv){const k=wildPose(m,s,t,a);if(k)return blend(m,k,dt)}
   if(!car&&a.g&&!s.rv){gesturePose(m,a.g,a.gt/GEST[a.g],t,v);return blend(m,'g'+a.gn,dt)}
   if(!car&&(s===me?me.bino:s.bino)&&!s.rv&&!s.se&&!job){binoPose(m,s);return blend(m,'bino',dt)}
   if(!car&&s.fill&&!s.rv&&!s.se){fillPose(m,s,dt);return blend(m,'fill',dt)}
