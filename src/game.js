@@ -321,8 +321,8 @@ addEventListener('mousemove',e=>{if(!playing||ui)return;const k=.0022*sens*(me.b
 addEventListener('mousedown',e=>{if(!playing||ui||e.target.closest?.('.card'))return;if(!nolock&&!document.pointerLockElement&&hadLock){try{$('c').requestPointerLock()?.catch?.(()=>{})}catch{}}wake();if(e.button===0){fire=true;fired=false}if(e.button===2)me.aim=true});
 addEventListener('mouseup',e=>{if(e.button===0)fire=false;if(e.button===2)me.aim=false});addEventListener('contextmenu',e=>{if(mode!=='menu')e.preventDefault()});
 addEventListener('wheel',e=>{if(!playing||ui)return;let w=me.w;for(let i=0;i<NW;i++){w=(w+(e.deltaY>0?1:NW-1))%NW;if(me.have[w])break}swap(w)},{passive:true});
-function swap(w){if(me.st||!me.have[w]||w===me.w)return;me.w=w;me.re=0;me.cd=.25;sfx('swap')}
-function reload(){const W=WEP[me.w];if(me.st||W.melee||me.re)return;const sp=spareMag(me.w);if(!sp&&(me.mag[me.w]>=capOf(me.w,me.mods[me.w])||!me.ammo[me.w]))return;me.swapMag=sp;me.reK=sp?.6:1;me.re=W.re*me.reK*(1-level(0)*.03);me.heal=0}
+function swap(w){if(me.st||!me.have[w]||w===me.w)return;me.w=w;me.re=0;me.reN=0;me.fill=null;me.cd=.25;sfx('swap')}
+function reload(){const W=WEP[me.w];if(me.st||W.melee||me.re)return;const sp=spareMag(me.w);if(!sp&&(me.mag[me.w]>=capOf(me.w,me.mods[me.w])||!me.ammo[me.w]))return;me.fill=null;me.swapMag=sp;me.reN=0;if(!sp&&ONEBY[me.w]){me.heal=0;nextRound();return}me.reK=sp?.6:1;me.re=W.re*me.reK*(1-level(0)*.03);me.heal=0}
 
 // ---------- attacks ----------
 const v3=(x,y,z)=>new THREE.Vector3(x,y,z),fwd=()=>v3(Math.sin(me.yaw)*Math.cos(me.pitch),Math.sin(me.pitch),Math.cos(me.yaw)*Math.cos(me.pitch));
@@ -332,7 +332,7 @@ function zedRay(o,d,max){let best=null,bt=max;for(const z of zeds.values()){if(z
 function deal(z,d,dx,dz,head){z.hit=1;const e={k:'hit',i:z.id,d:Math.round(d),x:r1(dx),z:r1(dz),h:head?1:0};net.host?hitZed(e.i,e.d,e.x,e.z,net.id,head):net.event(e);learn(WEP[me.w].melee?1:0,Math.min(d,100)/25);markT=.15;markH=head;sfx('mark',undefined,0,0,{e:head});sfx(head?'head':!WEP[me.w].melee?'flesh':me.w===5?'thud':'cut',z.x,z.y+1.2,z.z)}
 let markT=0,markH=false;
 function attack(){
-  const W=WEP[me.w];if(me.cd||me.re||me.heal||me.st)return;
+  const W=WEP[me.w];me.fill=null;if(me.re&&me.reN&&me.mag[me.w])me.re=me.reN=0;if(me.cd||me.re||me.heal||me.st)return;
   if(W.melee){const cost=(W.stam||8)*(1-level(1)*.04);if(me.stam<cost)return;me.cd=W.rate;me.ml++;me.swing=1;me.stam-=cost;sfx('swing',undefined,0,0,{e:me.w===4?1.5:me.w===5?.75:1});setTimeout(()=>{if(me.st)return;let n=0;const s=Math.sin(me.yaw),c=Math.cos(me.yaw);
       for(const z of[...zeds.values()].filter(z=>z.st!==3).sort((a,b)=>Math.hypot(a.x-me.x,a.z-me.z)-Math.hypot(b.x-me.x,b.z-me.z))){const dx=z.x-me.x,dz=z.z-me.z,d=Math.hypot(dx,dz)||.1;if(d>W.range+TYPES[z.t].r-.4||(dx*s+dz*c)/d<.5||Math.abs(z.y-me.y)>2||n>=(W.many||2))continue;n++;const sly=me.w===4&&z.st===0;if(sly)log('Silent hit');deal(z,W.d*(n>1?.6:1)*(1+level(1)*.05)*(sly?4:1),s*(W.kb||4),c*(W.kb||4),false);blood(z.x-dx/d*.3,z.y+1.2,z.z-dz/d*.3,9)}if(!n&&!me.w)chop()},170);return}
   if(!me.mag[me.w]){if(!fired){sfx('dry');fired=true}reload();return}
@@ -361,7 +361,7 @@ function fx(dt){for(let i=0;i<N;i++){const b=bp[i];if(b.l<=0&&!b.on)continue;b.l
 
 // ---------- my survivor ----------
 const near={item:null,mate:null},reviveT=()=>3*(1-level(3)*.05);
-function hurt(d){if(me.st||me.safe)return;me.hp-=d*(1-armor());me.hurt=1;me.heal=0;sfx('hurt');if(me.hp<=0)drop()}
+function hurt(d){if(me.st||me.safe)return;me.hp-=d*(1-armor());me.hurt=1;me.heal=0;me.fill=null;sfx('hurt');if(me.hp<=0)drop()}
 function drop(){{me.hp=0;me.st=1;me.use=null;me.cut=0;closeBag();me.bleed=mates.size?40:4;me.re=0;me.rv=null;me.fl=0}}
 function revived(){if(me.st!==1)return;me.st=0;me.hp=45;me.rev=0;log('You are back on your feet')}
 function die(){me.st=2;me.bleed=5;closeBag();addBag({x:me.x,z:me.z,items:[...me.items,...worn()],cap:me.cap,have:[...me.have],mag:[...me.mag],mods:[...me.mods]});me.items=[];store()}
@@ -381,7 +381,8 @@ function simMe(dt){
     if(!C){const gy=height(me.x,me.z);if(on('Space')&&me.y<=gy+.05&&me.stam>8&&!me.leg){me.cr=0;me.vy=5.4;me.stam-=8}
     me.vy-=15*dt;me.y+=me.vy*dt;me.x+=me.vx*dt;me.z+=me.vz*dt;push(me,.34,me.y);const g2=height(me.x,me.z);if(me.y<g2||(me.vy<0&&me.y<g2+.25&&gy-me.y<.3&&me.vy>-3)){if(me.vy<-10.5)breakLeg();me.y=g2;me.vy=0}
     me.v=Math.hypot(me.vx,me.vz);const act=me.aim||fire||me.swing||me.cd>0;me.face=act?turn(me.face,me.yaw,dt*16):l?turn(me.face,Math.atan2(me.vx,me.vz),dt*11):me.face;}
-    if(me.re&&(me.re-=dt)<=0){me.re=0;const w=me.w,sp=me.swapMag;me.swapMag=null;if(sp&&me.items.includes(sp)&&ITEMS[sp.k].mg===w)swapMag(sp);else{const n=Math.max(0,Math.min(capOf(w,me.mods[w])-me.mag[w],me.ammo[w]));me.mag[w]+=n;me.ammo[w]-=n}}
+    if(me.reN&&!me.re)me.reN=0;simFill(dt,l,run);
+    if(me.re&&(me.re-=dt)<=0){me.re=0;const w=me.w,sp=me.swapMag;me.swapMag=null;if(me.reN)oneIn(w);else if(sp&&me.items.includes(sp)&&ITEMS[sp.k].mg===w)swapMag(sp);else{const n=Math.max(0,Math.min(capOf(w,me.mods[w])-me.mag[w],me.ammo[w]));me.mag[w]+=n;me.ammo[w]-=n}}
     if(me.heal&&(me.heal-=dt)<=0){me.heal=0;if(me.band){me.band--;cure('band');learn(3,12)}}
     if(me.use&&(me.use.t-=dt)<=0){const u=me.use;me.use=null;bagDirty=true;if(u.cook){if((nearFire()||stove())&&count(u.k)){lose(u.k,1);const to=ITEMS[u.k].cook;if(give(to,1))putDown({k:to,n:1},true);log(cap1(itemName(to))+' is ready');learn(3,3);sfx('water')}}else consume(u.k)}
     if(C)carMe(dt);else{nearHome();simHomeMe(dt,on);

@@ -58,6 +58,7 @@ const SFX={
   dry:[{len:.1},(q,t)=>click(q,t,.28,2300)],
   magout:[{ref:2,max:18,len:.3},(q,t)=>{click(q,t,.26,2100);nz(q,t+.05,.18,.12,900,{to:500,q:1.5})}],
   magin:[{ref:2,max:18,len:.3},(q,t)=>{nz(q,t,.14,.07,1100);click(q,t+.07,.34,1700);click(q,t+.19,.3,2600)}],
+  roundin:[{ref:1.5,max:10,len:.15},(q,t)=>{nz(q,t,.07,.03,1500);click(q,t+.02,.16,2400)}],
   shellin:[{ref:2,max:18,len:.2},(q,t)=>{nz(q,t,.12,.05,800);click(q,t+.05,.25,1500)}],
   nock:[{ref:1.5,max:12,len:.5},(q,t)=>{nz(q,t,.1,.1,1800);os(q,t+.2,.1,.35,90,{to:130,type:'sawtooth',lp:500,a:.15})}],
   swap:[{len:.25},(q,t)=>{nz(q,t,.12,.13,1200,{to:2600,a:.04});click(q,t+.12,.14,2000)}],
@@ -187,7 +188,8 @@ function reloadSound(w,s,x,y,z){const at=(n,d)=>later(d,()=>x===undefined?sfx(n)
   if(w===6)at('nock',0);else if(w===2)for(let i=0;i<4;i++)at('shellin',.15+i*(s-.5)/4);else{at('magout',0);at('magin',Math.max(.3,s-.45))}}
 function mateSounds(dt){for(const m of mates.values()){if(m.st===2)continue;let s=sm.mate.get(m.id);if(!s){s={re:m.re,ml:m.ml,car:m.car,st:m.st};sm.mate.set(m.id,s)}
     if(m.car<0&&!m.st&&!m.bed)stride(m.id,m.x,m.y,m.z,m.v,dt,m.cr,false);
-    if(m.re&&!s.re)reloadSound(m.w,WEP[m.w].re||1,m.x,m.y+1.2,m.z);
+    if(m.re&&!s.re&&!m.reN)reloadSound(m.w,WEP[m.w].re||1,m.x,m.y+1.2,m.z);
+    if(m.reN&&s.rn>m.reN||!m.reN&&s.rn===1)sfx('shellin',m.x,m.y+1.2,m.z);if(m.fill&&s.fn>m.fill.n)sfx('roundin',m.x,m.y+1,m.z);s.rn=m.reN;s.fn=m.fill?.n;
     if(m.ml!==s.ml&&WEP[m.w].melee)sfx('swing',m.x,m.y+1.2,m.z);
     if(m.st===1&&s.st===0)sfx('downed',m.x,m.y+.5,m.z,{ref:5,max:50});
     Object.assign(s,{re:m.re,ml:m.ml,st:m.st})}}
@@ -195,7 +197,7 @@ function carSounds(){cars.forEach((c,i)=>{const n=c.seats.filter(Boolean).length
     if(n!==s.n)sfx('cardoor',c.x,c.y+1,c.z,i===me.car?{v:.8}:{});if(c.on&&!s.on)sfx('starter',c.x,c.y+1,c.z);s.n=n;s.on=c.on})}
 function selfSounds(dt){
   if(me.car<0&&!me.st&&!me.bed&&!me.safe){const gy=height(me.x,me.z),air=me.y>gy+.08;if(!air)stride('me',me.x,me.y,me.z,me.v,dt,me.cr,true);if(me.vy>3&&sm.vy<=3)sfx('jump');if(sm.vy<-3&&me.vy===0)sfx('land',undefined,0,0,{e:Math.min(1.6,-sm.vy/6)});sm.vy=me.vy}
-  if(me.re>0&&!(sm.re>0))reloadSound(me.w,me.re);sm.re=me.re;
+  if(me.re>0&&!(sm.re>0)&&!me.reN)reloadSound(me.w,me.re);sm.re=me.re;
   if(me.heal&&!sm.heal)sfx('bandage');sm.heal=me.heal;
   if(!me.cr!==!sm.cr)sfx('wear',undefined,0,0,{v:.35});sm.cr=me.cr;
   if(me.st===1&&sm.st===0)sfx('downed');sm.st=me.st;
