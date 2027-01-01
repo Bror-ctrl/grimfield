@@ -180,14 +180,14 @@ function bandage(m,t,jt){
   tl.position.copy(mid).lerp(hp,.5);tl.scale.set(1,len,1);tl.quaternion.setFromUnitVectors(V(0,1,0),_y.copy(hp).sub(mid).normalize());
   wrap_(m,Math.ceil(done*6))}
 // how long it takes, and what is done first: a can is opened, a bottle unscrewed, a packet torn
-const CAN=['beans','beansh','soup','souph','peach'],DRINK=['water','dirty','soda'];
-const useTime=k=>CAN.includes(k)?2.8:DRINK.includes(k)?2.2:ITEMS[k]?.food?1.9:1.1;
+const TINS=['beans','beansh','soup','souph','peach'],DRINK=['water','dirty','soda'];
+const useTime=k=>TINS.includes(k)?2.8:DRINK.includes(k)?2.2:ITEMS[k]?.food?1.9:1.1;
 const MOUTH=V(0,.57,.13),UP=V(0,1,0);
 const setAt=(o,x,y,z,d=UP)=>{o.position.set(x,y,z);o.quaternion.setFromUnitVectors(UP,d)};
 const grab=(m,S,x,y,z,d=UP)=>gripHand(m,S,V(x,y,z),d,S==='R'?[-1,-.45,-.1]:[1,-.45,-.1]);
 function consumeAnim(m,k,t,jt){
   const w=ease(0,.25,jt),turned=(DRINK.includes(k)?-1:1)*w;m.hips.rotation.y+=.5*turned;m.up.rotation.y+=.4*turned;   // half side on, so it shows from behind
-  if(CAN.includes(k)){const T=useTime(k),open=jt<1.15,can=prop(m,'can',k,.85),cx=.1,cy=.19,cz=.32;setAt(can,cx,cy,cz);grab(m,'L',cx+.05,cy,cz-.01);
+  if(TINS.includes(k)){const T=useTime(k),open=jt<1.15,can=prop(m,'can',k,.85),cx=.1,cy=.19,cz=.32;setAt(can,cx,cy,cz);grab(m,'L',cx+.05,cy,cz-.01);
     if(open){const a=jt*11,up=ease(.85,1.1,jt);m.head.rotation.set(.35*w,.1,0);m.up.rotation.x+=.08*w;
       grab(m,'R',cx-.06+Math.cos(a)*.03,cy+.13+up*.08,cz+Math.sin(a)*.03,V(1,0,0));if(up){const l=prop(m,'lid','lid');setAt(l,cx-.05,cy+.09+up*.09,cz,V(up*.8,1,0).normalize())}}
     else{const b=pulse(0,.35,.65,1,((jt-1.15)/.55)%1),sx=lerp(cx-.05,-.03,b),sy=lerp(cy+.12,MOUTH.y-.06,b),sz=lerp(cz,.2,b),d=V(lerp(.25,.35,b),lerp(-.95,.55,b),lerp(0,-.75,b)).normalize();
