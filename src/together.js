@@ -145,7 +145,7 @@ function micHud(){
   micFill.style.width=live?Math.min(100,meter(TG.own)*500)+'%':'0'}
 
 // ----- the menu -----
-const vbox=el('div'),vmsg=el('p'),vmic=btn('',()=>TG.mic?micStop():micStart()),vmode=el('select'),vlist=el('div'),vvol=el('input'),vall=el('input');vbox.id='vbox';vmsg.setAttribute('role','status');
+const vbox=el('div'),vmsg=el('p'),vmic=btn('',()=>TG.mic?micStop():micStart()),vmode=el('select'),vlist=el('div'),vvol=el('input'),vall=el('input');vbox.id='vbox';vbox.hidden=true;vmsg.setAttribute('role','status');
 for(const[v,n]of[['open','Open mic (N mutes)'],['ptt','Push to talk (hold N)']]){const o=el('option','',n);o.value=v;vmode.append(o)}vmode.value=TG.mode;vmode.setAttribute('aria-label','How the microphone works');
 vmode.onchange=()=>{TG.mode=vmode.value;TG.held=false;save('voicemode',TG.mode);apply()};
 vvol.type='range';vvol.min=0;vvol.max=2;vvol.step=.05;vvol.value=TG.vol;vvol.oninput=()=>{TG.vol=+vvol.value;save('voicevol',TG.vol);if(TG.bus)TG.bus.gain.value=TG.vol};
