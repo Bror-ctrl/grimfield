@@ -1,5 +1,5 @@
 // Safes and weapon chests are locked. A safe key (used up) or a crowbar gets you in. The crowbar is slow, loud work.
-// A lock stays off while the thing stands open, so friends can help themselves, and for me until its loot comes back.
+// A lock stays off while the thing stands open, and until its loot comes back. That goes for the whole group.
 Object.assign(ITEMS,{
   safekey:{n:'safe key',max:5,val:6,t:'Opens one safe without a sound.'},
   crowbar:{n:'crowbar',max:1,val:25,t:'Forces weapon chests, and safes if you are patient. The noise carries.'}});

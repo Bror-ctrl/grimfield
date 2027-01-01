@@ -39,7 +39,7 @@ SFX.bite=[{ref:2,max:25,len:.4},(q,t)=>{os(q,t,.3,.16,520,{to:180});nz(q,t+.02,.
 SFX.pluck=[{ref:1.5,max:14,len:.5},(q,t)=>{for(let i=0;i<4;i++)nz(q,t+i*.11,.12,.06,rand(1800,3400),{q:2})}];
 SFX.skin=[{ref:1.5,max:14,len:1.6},(q,t)=>{for(let i=0;i<5;i++)nz(q,t+i*.3,.14,.18,rand(700,1500),{q:1.5,to:400})}];
 
-// ---------- things to pick: where they grow is the same on every PC, what you have picked is your own ----------
+// ---------- things to pick: where they grow is the same on every PC, what has been picked is gone for everyone until it grows back ----------
 const PICK_R=1.35,plantsWild=[],picked=new Map();   // plantsWild: {t:'berry'|'mush',x,z,y,r}
 {const R=rng(6161),free=(x,z,r)=>{const e=Math.max(Math.abs(x),Math.abs(z));if(e>HALF-18||e>MID-18&&e<MID||!inFree(x,z)||lakeD(x,z)<2||padD(x,z)<6||dirtAt(x,z)>.3)return false;const q=roadAt(x,z);if(q&&q.d<q.hw+3)return false;
     if(dwellings.some(h=>Math.abs(x-h.x)<h.w/2+5&&Math.abs(z-h.z)<h.d/2+5)||inPost(x,z,6)||DECKS.some(d=>x>d.x0-3&&x<d.x1+3&&z>d.z0-3&&z<d.z1+3))return false;const p={x,z};push(p,r,height(x,z));return Math.hypot(p.x-x,p.z-z)<.01};
@@ -92,15 +92,15 @@ function wildNear(dt,on){
     if(!near.wild&&count('rod')&&!count('empty')){const q=castSpot();if(q)near.wild={t:'fish',q}}}
   if(near.wild)near.pump=near.fire=null;
   const a=near.wild?.t==='carcass'?near.wild.a:null;
-  if(a&&on('KeyE')&&!ui){const T=a.k===2?1:1.7;if(skinning!==a){skinning=a;skinT=0;me.face=Math.atan2(a.x-me.x,a.z-me.z);gesture('skin');sfx('skin')}me.skin=true;me.face=Math.atan2(a.x-me.x,a.z-me.z);
-    if((skinT+=dt)>T){keys.delete('KeyE');skinning=null;me.skin=false;const L=carcassLoot(a);if(!L.length){a.done=true;log('Nothing left on it')}else openBag({n:a.k===2?'Rabbit':a.k===1?'Stag':'Deer',items:L,done:()=>{if(!L.length)a.done=true}})}}
+  if(a&&on('KeyE')&&!ui){const T=a.k===2?1:1.7;if(skinning!==a){skinning=a;skinT=0;lootReady('a'+a.id);me.face=Math.atan2(a.x-me.x,a.z-me.z);gesture('skin');sfx('skin')}me.skin=true;me.face=Math.atan2(a.x-me.x,a.z-me.z);
+    if((skinT+=dt)>T&&lootReady('a'+a.id)){keys.delete('KeyE');skinning=null;me.skin=false;const id='a'+a.id,L=lootList(id)||[];if(!L.length){a.done=true;log('Nothing left on it')}else openBag({n:a.k===2?'Rabbit':a.k===1?'Stag':'Deer',id,get items(){return lootList(id)||[]}})}}
   else{if(skinning&&me.gk==='skin')gesture('');skinning=null}}
 // E pressed. Returns true if it was for something here
 function wildKey(){
   if(me.fi){strike();return true}const w=near.wild;if(!w)return false;
   if(w.t==='fish'){startFishing(w.q);return true}
-  if(w.t==='berry'||w.t==='mush'){if(pickedNow(w.i))return true;const k=w.t==='berry'?'berries':'mush',n=1+(Math.random()<.5?1:0),left=give(k,n);if(left===n){log('Backpack is full');return true}
-    picked.set(w.i,Date.now());plantT=0;const p=plantsWild[w.i];me.face=Math.atan2(p.x-me.x,p.z-me.z);gesture(w.t==='berry'?'berry':'pick');sfx('pluck');log('Picked '+itemName(k,n-left));near.wild=null;return true}
+  if(w.t==='berry'||w.t==='mush'){if(pickedNow(w.i))return true;const k=w.t==='berry'?'berries':'mush',fits=me.items.length<room()||me.items.some(q=>q.k===k&&q.n<ITEMS[k].max);if(!fits){log('Backpack is full');return true}
+    if(net.host)hostPick(w.i,net.id);else{picked.set(w.i,Date.now());plantT=0;net.event({k:'lp',i:w.i})}const p=plantsWild[w.i];me.face=Math.atan2(p.x-me.x,p.z-me.z);gesture(w.t==='berry'?'berry':'pick');sfx('pluck');near.wild=null;return true}
   return w.t==='carcass'}          // held, not pressed
 function wildTip(){const f=me.fi;if(f)return f.ph===1?'Casting…':f.ph===2?'Waiting for a bite. E: pull the line in':f.ph===3?'A bite! Press E now':'Reeling it in…';
   if(skinning)return'Skinning '+Math.min(100,Math.round(skinT/(skinning.k===2?1:1.7)*100))+'%';const w=near.wild;if(!w)return'';

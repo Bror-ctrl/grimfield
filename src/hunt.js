@@ -1,6 +1,6 @@
 // ---------- hunting: deer and rabbits. The host runs them, everyone else only draws where they are ----------
 // kind: 0 deer, 1 stag, 2 rabbit. st: 0 grazing or still, 1 walking, 2 listening, 3 running, 4 dead.
-// A dead one stays for a while. Every player skins it for themselves, like searching a body.
+// A dead one stays for a while. It is skinned the way a body is searched.
 const animals=new Map(),carcasses=()=>[...animals.values()].filter(a=>a.st===4);
 const AN=[{hp:70,walk:1,run:8.6,r:.45},{hp:90,walk:1,run:8.2,r:.5},{hp:4,walk:1.2,run:7.5,r:.18}];
 const DEAD_T=240,DEER_MAX=7;let anid=1,herdT=2,calmT=0,senseT=0;
@@ -107,8 +107,8 @@ function hurtAnimal(a,d,dx,dz){const e={k:'ahit',i:a.id,d:Math.round(d),x:r1(dx)
 function animalSwing(W,s,c){let best=null,bd=W.range+.4;for(const a of animals.values()){if(a.st===4)continue;for(const f of a.k===2?[0]:[-.3,.3,.8]){const dx=a.x+Math.sin(a.yaw)*f-me.x,dz=a.z+Math.cos(a.yaw)*f-me.z,d=Math.hypot(dx,dz)||.1;if(d<bd&&(dx*s+dz*c)/d>.5&&Math.abs(a.y-me.y)<1.6){bd=d;best=a}}}
   if(!best)return false;hurtAnimal(best,W.d*(1+level(1)*.05),s,c);blood(best.x,best.y+(best.k===2?.25:.9),best.z,7);return true}
 
-// ---- skinning: what you get is yours, your friends find their own ----
-function carcassLoot(a){if(!a.loot){const knife=me.have[4]?1:0;a.loot=a.k===2?[{k:'rabbitm',n:1}]:[{k:'venison',n:(a.k===1?3:2)+knife}];if(a.k<2&&Math.random()<.5)a.loot.push({k:'cloth',n:1})}return a.loot}
+// ---- skinning: there is one lot of meat on it, for everyone ----
+function carcassLoot(a,kn){if(!a.loot){const knife=kn?1:0;a.loot=a.k===2?[{k:'rabbitm',n:1}]:[{k:'venison',n:(a.k===1?3:2)+knife}];if(a.k<2&&Math.random()<.5)a.loot.push({k:'cloth',n:1})}return a.loot}
 const carcassDist=a=>{if(a.k===2)return Math.hypot(a.x-me.x,a.z-me.z);let d=1e9;const s=a.side||1,c=Math.cos(a.yaw),n=Math.sin(a.yaw);for(const o of[0,.75])for(const f of[-.4,.2,.7])d=Math.min(d,Math.hypot(a.x-c*s*o+n*f-me.x,a.z+n*s*o+c*f-me.z));return d};
 
 // ---- drawing ----

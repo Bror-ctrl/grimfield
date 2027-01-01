@@ -41,7 +41,7 @@ function simJobs(dt,pl,up){
   if(j.k==='hold'){const c=up.filter(p=>Math.hypot(p.x-j.x,p.z-j.z)<11);if(c.length){j.left-=st;homeT=Math.min(homeT,performance.now()+900);let a=0;for(const z of zeds.values())if(z.st!==3)a++;if(a<16+c.length*4&&Math.random()<.42){const q=zedAt(j.x,j.z,20,32,pl);if(q){q.tg=c[0].id;q.al=25}}if(j.left<=0)finish()}}
   if(j.k==='reach'){const c=crates.get(j.c);if(!c){hm.job=null;makeOffers();homeT=0;tell('The supply drop is gone')}}}
 
-// ---------- supply drops: a plane, a parachute, a crate. Every player finds their own things in it ----------
+// ---------- supply drops: a plane, a parachute, a crate. ----------
 const crates=new Map(),FALL=22,CRATE_T=540,planeM=planeModel();planeM.visible=false;scene.add(planeM);
 function showCrate(id,x,z,age){const m=supplyModel(),y=height(x,z);m.position.set(x,y+70,z);m.rotation.y=x;scene.add(m);const c={id,cid:id,x,z,hw:.65,hd:.65,k:'supply',items:null,at:0,y,age,m,a:hash(x,z)*6.28,sol:null,down:false};crates.set(id,c);if(age<4)log('A plane is dropping supplies')}
 function dropCrate(id){const c=crates.get(id);if(!c)return;scene.remove(c.m);if(c.sol)c.sol.off=true;crates.delete(id)}
