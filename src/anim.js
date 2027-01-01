@@ -363,7 +363,7 @@ function dress(m,s,dt){                       // pose for all survivors
   if(a.flinch){const k=Math.sin(a.flinch*Math.PI);m.up.rotation.x-=.25*k;m.up.rotation.z+=.12*k;m.head.rotation.x-=.2*k}
   if(!car&&!s.rv){const k=wildPose(m,s,t,a);if(k)return blend(m,k,dt)}
   if(!car&&a.g&&!s.rv){gesturePose(m,a.g,a.gt/GEST[a.g],t,v);return blend(m,'g'+a.gn,dt)}
-  const lk=!car&&!s.rv&&(s===me?me.lk:s.lk);if(lk){m.overCar=true;lockPose(m,lk,a,dt,s);return blend(m,'bed'+'lock',dt)}else a.lk=-1;   // 'bed…': glide into place instead of jumping
+  const lk=!car&&!s.rv&&s.lock;if(lk){m.overCar=true;lockPose(m,lk,a,dt,s);return blend(m,'bed'+'lock',dt)}else a.lk=-1;   // 'bed…': glide into place instead of jumping
   if(!car&&(s===me?me.bino:s.bino)&&!s.rv&&!s.se&&!job){binoPose(m,s);return blend(m,'bino',dt)}
   if(!car&&s.fill&&!s.rv&&!s.se){fillPose(m,s,dt);return blend(m,'fill',dt)}
   if(!car&&(s.rv||job===4||(s.se&&!job))){kneel(m,s,t);if(s.se&&a.jt<.45){const f=ease(.2,.45,a.jt);hand(m,'R',V(lerp(-.08,-.28,f),lerp(.1,.22,f),lerp(.5,.3,f)))}return blend(m,'kneel',dt)}
