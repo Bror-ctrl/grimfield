@@ -176,8 +176,8 @@ const gi=v=>clamp(Math.floor((v+HALF)/CELL),0,GN-1);
 function solid(o){o.q=0;cols.push(o);const r=o.r||0,a=o.r?o.x-r:o.x0,b=o.r?o.x+r:o.x1,c=o.r?o.z-r:o.z0,d=o.r?o.z+r:o.z1;for(let i=gi(a);i<=gi(b);i++)for(let j=gi(c);j<=gi(d);j++)grid[j*GN+i].push(o)}
 const solidBox=(x,z,w,d,y0,y1)=>solid({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,y0,y1});
 function push(p,r,foot){                    // slide a circle out of everything it touches
-  for(let i=gi(p.x-r);i<=gi(p.x+r);i++)for(let j=gi(p.z-r);j<=gi(p.z+r);j++)for(const o of grid[j*GN+i]){
-    if(o.off||o.y0>foot+1.6||o.y1<foot+.35)continue;
+  for(let q=0;q<2;q++)for(let i=gi(p.x-r);i<=gi(p.x+r);i++)for(let j=gi(p.z-r);j<=gi(p.z+r);j++)for(const o of grid[j*GN+i]){
+    if(o.off||o.y0>foot+1.6||o.y1<foot+.35)continue;if(q&&(o.r||o.y1-o.y0<2))continue;      // walls go again last, so furniture can't shove anyone into one
     if(o.r){const dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz),m=o.r+r;if(d<m&&d>0){p.x=o.x+dx/d*m;p.z=o.z+dz/d*m}continue}
     const cx=clamp(p.x,o.x0,o.x1),cz=clamp(p.z,o.z0,o.z1),dx=p.x-cx,dz=p.z-cz,d=Math.hypot(dx,dz);
     if(d>=r)continue;
@@ -186,6 +186,12 @@ function push(p,r,foot){                    // slide a circle out of everything 
   }
   p.x=clamp(p.x,-LIM,LIM);p.z=clamp(p.z,-LIM,LIM);if(p.x<-220&&p.z<0)shore(p);
 }
+// furniture standing a little way off a wall left a slot nobody fits in, and walking into it put them half inside both
+function closePockets(){const walls=cols.filter(o=>!o.r&&o.y1-o.y0>=2);
+  for(const f of cols){if(f.r||f.y1-f.y0>=2||f.y0>.5)continue;
+    for(const[lo,hi,a0,a1]of[['x0','x1','z0','z1'],['z0','z1','x0','x1']])for(const w of walls){if(w.y0>f.y1||w[a1]<=f[a0]||w[a0]>=f[a1])continue;
+      const l=f[lo]-w[hi],h=w[lo]-f[hi];if(l>.01&&l<.68)f[lo]=w[hi];if(h>.01&&h<.68)f[hi]=w[lo]}}
+  for(const o of cols)if(!o.r)for(let i=gi(o.x0);i<=gi(o.x1);i++)for(let j=gi(o.z0);j<=gi(o.z1);j++)if(!grid[j*GN+i].includes(o))grid[j*GN+i].push(o)}      // wider now, maybe into a new cell
 let stamp=0;
 function ray(x,y,z,dx,dy,dz,max,ground=true){   // distance to the first wall, tree or hill
   let best=max;stamp++;
@@ -473,9 +479,9 @@ function buildWorld(scene,mat){
   buildBase({scene,mat,at,tint});                 // the fort and the army camp. Its boxes come after all others
   buildLived({scene,mat,at,tint,splat});          // furniture, washing lines and other things people left behind
   for(const q of loot)push(q,.3,height(q.x,q.z));      // floor finds never lie inside furniture
-  buildAround({scene,mat,at,tint});                // roadsides, woods, meadows and the lake shore
+  ⟦1|buildAround({scene,mat,at,tint});                // roadsides, woods, meadows and the lake shore
   buildHospital({scene,mat,tint});                  // last: it adds search boxes, and saves remember those by number
-  bakeBlock();
+  ⟧bakeBlock();
   for(const[k,b]of chunks){if(!b.p.length)continue;const m=new THREE.Mesh(b.geo(),mat);m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;const[i,j]=k.split(',');m.cx=(+i+.5)*CH-HALF;m.cz=(+j+.5)*CH-HALF;m.cr=CH*.72;plants.far2.push(m);scene.add(m)}
   for(let v=0;v<3;v++){for(const[k,f]of[['near',true],['far',false]]){const m=new THREE.InstancedMesh(pineGeo(41+v*13,f),plants.mats.pine,f?NEARN:FARN);m.count=0;m.frustumCulled=false;m.castShadow=f;m.receiveShadow=true;plants[k].push(m);scene.add(m)}}
 }
@@ -1697,7 +1703,7 @@ function planeModel(){const b=new Build();b.loft([[-7,.25,.3,.5],[-4,.7,.8,.2],[
 </script>
 <script>
 // Network: the host's browser runs the world; friends connect straight to it with a room code (WebRTC through PeerJS).
-const PROTO=15,PFX='grimfield-'+PROTO+'-';
+const PROTO=16,PFX='grimfield-'+PROTO+'-';
 const net={peer:null,host:true,code:'',id:'host',slot:0,conns:new Map(),up:null,last:0,on:{},
   opts(){return{debug:0,...(window.GF_PEER||{})}},
   makeCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ';return Array.from(crypto.getRandomValues(new Uint8Array(5)),v=>a[v%a.length]).join('')},
@@ -1930,7 +1936,11 @@ function carModel(q,i){
     for(let k=0;k<rib.length-1;k++)for(let j=0;j<4;j++){const z0=-2.85+j*.95,z1=z0+.95,A=rib[k],B=rib[k+1];b.add(quadT([A[0],A[1],z0],[B[0],B[1],z0],[B[0],B[1],z1],[A[0],A[1],z1]),ID,shade('#626c43',.84+((j+k)%2)*.1+H(k*4+j)*.08))}
     for(const z of[-2.85,-.95,.95])for(let k=0;k<rib.length-1;k++)beamCar(b,[rib[k][0]*1.005,rib[k][1],z],[rib[k+1][0]*1.005,rib[k+1][1],z],.07,.05,'#4a5234');b.add(quadT([-W*.51,1.4,.95],[-W*.42,2.4,.95],[W*.42,2.4,.95],[W*.51,1.4,.95]),ID,shade('#5d6740',.8));
     b.cyl(-(W/2-.22),.72,.35,.24,.24,.7,'#3b3f38',12,1,Math.PI/2);filler=[-(W/2-.02),.86,.35]}
-  b.cyl(filler[0],filler[1],filler[2],.06,.06,.035,'#1c1e20',10,1,0,Math.PI/2);
+  b.cyl(filler[0],filler[1],filler[2],.06,.06,.035,'#1c1e20',10,1,0,Math.PI/2);b.cyl(filler[0]-.012,filler[1],filler[2],.028,.028,.03,'#0a0b0c',8,1,0,Math.PI/2);
+  // the flap over the filler, and the battery tray with its two cables. A car found without a battery has a dead one in it
+  const fb=new Build();fb.box(filler[0]-.035,filler[1],filler[2],.015,.17,.17,c);fb.box(filler[0]-.044,filler[1],filler[2]-.05,.006,.03,.03,dark);const flap=hinged(body,[filler[0]-.035,filler[1],filler[2]+.085],fb);
+  {const p=batt.position;b.box(p.x,p.y-.122,p.z,.42,.024,.28,'#0d0e0f');for(const s of[-1,1])beamCar(b,[p.x+s*.11,p.y+.17,p.z+.04],[p.x+s*.17-.12,p.y+.03,p.z-.2],.028,.028,s>0?'#b8281f':'#101112')}
+  const db=new Build();db.bev(0,0,0,.34,.22,.2,'#5a4a38').box(0,.12,0,.345,.03,.205,'#6b5a44').box(.04,.0,.103,.14,.08,.008,'#7a3f22');for(const s of[-1,1])db.cyl(s*.11,.155,.04,.03,.032,.05,'#9db5a4',8);const dead=mesh(db);dead.position.copy(batt.position);body.add(dead);
   const main=mesh(b);body.add(main,batt);const cargo=new THREE.Group();body.add(cargo);
   const gl=new THREE.Mesh(quadGeo(glass),carGlass());gl.renderOrder=2;body.add(gl);
   const sb=new Build();sb.add(new THREE.TorusGeometry(T?.22:.17,.018,5,14),ID,'#1d1f20').box(0,0,0,T?.42:.32,.03,.02,'#26292a').box(0,-.08,0,.03,.15,.02,'#26292a').cyl(0,0,.1,.025,.025,.24,'#26292a',6,1,Math.PI/2);const sw=mesh(sb,false);sw.position.set(...K.wheel);sw.rotation.order='YXZ';sw.rotation.x=T?.75:.4;body.add(sw);
@@ -1938,7 +1948,7 @@ function carModel(q,i){
   // lit lamps and a soft cone of light, shown when the lights are on
   const lb=new Build();for(const s of[-1,1]){lb.box(s*K.lx,K.ly,K.front+.02,.27,.11,.04,'#fff3cf');lb.box(s*(T?.95:W*.36),T?.86:.74,-K.half-(T?.03:0),.22,.1,.05,'#ff3a22')}
   const lamps=new THREE.Group();lamps.add(new THREE.Mesh(lb.geo(),carMats.l??=new THREE.MeshBasicMaterial({vertexColors:true})));for(const s of[-1,1]){const k=new THREE.Mesh(carGeo.cone??=new THREE.ConeGeometry(2.4,11,10,1,true).rotateX(-Math.PI/2).translate(0,0,5.5),carMats.c??=new THREE.MeshBasicMaterial({color:'#fff0c0',transparent:true,opacity:.07,depthWrite:false,side:THREE.DoubleSide,fog:false}));k.position.set(s*K.lx,K.ly,K.front+.05);k.rotation.x=.05;lamps.add(k)}
-  lamps.visible=false;body.add(lamps);g.add(body);g.rotation.order='YXZ';return{g,body,sw,wheels,lamps,doors,hood,lid,batt,cargo,filler}}
+  lamps.visible=false;body.add(lamps);g.add(body);g.rotation.order='YXZ';return{g,body,sw,wheels,lamps,doors,hood,lid,batt,dead,flap,cargo,filler}}
 function quadGeo(Q){const g=tri(Q.flatMap(([a,b,c,d])=>[...a,...b,...c,...a,...c,...d]));g.computeVertexNormals();return g}
 // things in the backpack
 const CARITEM={
@@ -2237,6 +2247,7 @@ const SFX={
   dry:[{len:.1},(q,t)=>click(q,t,.28,2300)],
   magout:[{ref:2,max:18,len:.3},(q,t)=>{click(q,t,.26,2100);nz(q,t+.05,.18,.12,900,{to:500,q:1.5})}],
   magin:[{ref:2,max:18,len:.3},(q,t)=>{nz(q,t,.14,.07,1100);click(q,t+.07,.34,1700);click(q,t+.19,.3,2600)}],
+  roundin:[{ref:1.5,max:10,len:.15},(q,t)=>{nz(q,t,.07,.03,1500);click(q,t+.02,.16,2400)}],
   shellin:[{ref:2,max:18,len:.2},(q,t)=>{nz(q,t,.12,.05,800);click(q,t+.05,.25,1500)}],
   nock:[{ref:1.5,max:12,len:.5},(q,t)=>{nz(q,t,.1,.1,1800);os(q,t+.2,.1,.35,90,{to:130,type:'sawtooth',lp:500,a:.15})}],
   swap:[{len:.25},(q,t)=>{nz(q,t,.12,.13,1200,{to:2600,a:.04});click(q,t+.12,.14,2000)}],
@@ -2366,7 +2377,8 @@ function reloadSound(w,s,x,y,z){const at=(n,d)=>later(d,()=>x===undefined?sfx(n)
   if(w===6)at('nock',0);else if(w===2)for(let i=0;i<4;i++)at('shellin',.15+i*(s-.5)/4);else{at('magout',0);at('magin',Math.max(.3,s-.45))}}
 function mateSounds(dt){for(const m of mates.values()){if(m.st===2)continue;let s=sm.mate.get(m.id);if(!s){s={re:m.re,ml:m.ml,car:m.car,st:m.st};sm.mate.set(m.id,s)}
     if(m.car<0&&!m.st&&!m.bed)stride(m.id,m.x,m.y,m.z,m.v,dt,m.cr,false);
-    if(m.re&&!s.re)reloadSound(m.w,WEP[m.w].re||1,m.x,m.y+1.2,m.z);
+    if(m.re&&!s.re&&!m.reN)reloadSound(m.w,WEP[m.w].re||1,m.x,m.y+1.2,m.z);
+    if(m.reN&&s.rn>m.reN||!m.reN&&s.rn===1)sfx('shellin',m.x,m.y+1.2,m.z);if(m.fill&&s.fn>m.fill.n)sfx('roundin',m.x,m.y+1,m.z);s.rn=m.reN;s.fn=m.fill?.n;
     if(m.ml!==s.ml&&WEP[m.w].melee)sfx('swing',m.x,m.y+1.2,m.z);
     if(m.st===1&&s.st===0)sfx('downed',m.x,m.y+.5,m.z,{ref:5,max:50});
     Object.assign(s,{re:m.re,ml:m.ml,st:m.st})}}
@@ -2374,7 +2386,7 @@ function carSounds(){cars.forEach((c,i)=>{const n=c.seats.filter(Boolean).length
     if(n!==s.n)sfx('cardoor',c.x,c.y+1,c.z,i===me.car?{v:.8}:{});if(c.on&&!s.on)sfx('starter',c.x,c.y+1,c.z);s.n=n;s.on=c.on})}
 function selfSounds(dt){
   if(me.car<0&&!me.st&&!me.bed&&!me.safe){const gy=height(me.x,me.z),air=me.y>gy+.08;if(!air)stride('me',me.x,me.y,me.z,me.v,dt,me.cr,true);if(me.vy>3&&sm.vy<=3)sfx('jump');if(sm.vy<-3&&me.vy===0)sfx('land',undefined,0,0,{e:Math.min(1.6,-sm.vy/6)});sm.vy=me.vy}
-  if(me.re>0&&!(sm.re>0))reloadSound(me.w,me.re);sm.re=me.re;
+  if(me.re>0&&!(sm.re>0)&&!me.reN)reloadSound(me.w,me.re);sm.re=me.re;
   if(me.heal&&!sm.heal)sfx('bandage');sm.heal=me.heal;
   if(!me.cr!==!sm.cr)sfx('wear',undefined,0,0,{v:.35});sm.cr=me.cr;
   if(me.st===1&&sm.st===0)sfx('downed');sm.st=me.st;
@@ -2432,10 +2444,20 @@ const armor=()=>Math.min(.45,(ITEMS[me.wear?.h]?.arm||0)+(ITEMS[me.wear?.v]?.arm
 function spareMag(w){let b=null;for(const i of me.items){const d=ITEMS[i.k];if(d.mg===w&&(i.r||0)>me.mag[w]&&(!b||i.r>b.r))b=i}return b&&(!me.ammo[w]||b.r*2>=ITEMS[b.k].mcap)?b:null}
 // the new one goes into the gun, and the one that was there goes into the backpack with what is left in it
 function swapMag(it){const d=ITEMS[it.k],w=d.mg,i=me.items.indexOf(it);if(i<0)return;me.items[i]={k:'mag'+w+(me.mods[w]&8?'x':''),n:1,r:me.mag[w]};me.mag[w]=it.r||0;me.mods[w]=d.big?me.mods[w]|8:me.mods[w]&~8;bagDirty=true}
-function loadMag(it){const d=ITEMS[it.k],n=Math.min(d.mcap-(it.r||0),me.ammo[d.mg]);if(n<=0)return;it.r=(it.r||0)+n;me.ammo[d.mg]-=n;bagDirty=true;gesture('mod');sfx('pickup')}
-function gearActs(A,k,it){const d=ITEMS[k];if(d.mg){A.append(btn('Load',()=>{loadMag(it);drawBag()},(it.r||0)>=d.mcap||!me.ammo[d.mg]));if(me.have[d.mg])A.append(btn('Put in the gun',()=>{me.re=0;swapMag(it);gesture('mod');sfx('wrench');drawBag()}))}
+// ---------- rounds go in one at a time ----------
+// the shotgun and the bolt-action rifles have no quick way: unless a spare magazine is swapped in, each round takes this long
+const ONEBY={2:.6,8:.75,9:.75},FILL=.35;
+const roomIn=w=>Math.min(capOf(w,me.mods[w])-me.mag[w],me.ammo[w]);
+function nextRound(){const w=me.w,s=ONEBY[w]*(1-level(0)*.03);me.reN=Math.max(0,roomIn(w));if(!me.reN){me.re=0;return}me.reK=ONEBY[w]/WEP[w].re;me.re=s}
+function oneIn(w){if(roomIn(w)>0){me.mag[w]++;me.ammo[w]--;sfx('shellin')}nextRound()}
+// filling a spare magazine from loose rounds. Moving, shooting, changing weapon or getting hurt stops it, and what is in stays in
+function loadMag(it){const d=ITEMS[it.k],n=Math.min(d.mcap-(it.r||0),me.ammo[d.mg]);if(n<=0)return;me.re=me.reN=0;me.heal=0;me.fill={it,w:d.mg,n,t:FILL};bagDirty=true}
+function simFill(dt,moving,running){if(running&&me.reN)me.re=me.reN=0;const f=me.fill;if(!f)return;const d=ITEMS[f.it.k];
+  if(moving||me.st||me.car>=0||me.bed||me.re||me.heal||me.use||!me.items.includes(f.it)||!me.ammo[f.w]){me.fill=null;bagDirty=true;return}
+  if((f.t-=dt)>0)return;f.t+=FILL;f.it.r=(f.it.r||0)+1;me.ammo[f.w]--;bagDirty=true;sfx('roundin');f.n=Math.min(d.mcap-f.it.r,me.ammo[f.w]);if(f.n<=0){me.fill=null;sfx('magin')}}
+function gearActs(A,k,it){const d=ITEMS[k];if(d.mg){const on=me.fill?.it===it;A.append(btn(on?'Stop':'Load',()=>{if(on)me.fill=null;else loadMag(it);bagDirty=true;drawBag()},!on&&((it.r||0)>=d.mcap||!me.ammo[d.mg])));if(me.have[d.mg])A.append(btn('Put in the gun',()=>{me.re=me.reN=0;me.fill=null;swapMag(it);gesture('mod');sfx('wrench');drawBag()}))}
   if(k==='binoc')A.append(btn('Look',()=>{closeBag();lookFar(true)}))}
-function magNote(w){const n=me.items.filter(i=>ITEMS[i.k].mg===w&&i.r).length;return n?' · '+n+(n>1?' mags':' mag'):''}
+function magNote(w){const f=me.fill;if(f)return' · filling '+(f.it.r||0)+'/'+ITEMS[f.it.k].mcap;const n=me.items.filter(i=>ITEMS[i.k].mg===w&&i.r).length;return n?' · '+n+(n>1?' mags':' mag'):''}
 // fit a part that was just taken from the backpack. What it clashes with comes off first
 function fitPart(w,m){for(const[a,b]of CLASH){const o=m===a?b:m===b?a:0;if(o&&me.mods[w]&o){me.mods[w]&=~o;const k=MODN[Math.log2(o)];if(give(k,1))putDown({k,n:1},true)}}me.mods[w]|=m}
 function lookFar(v){v=!!v&&me.car<0&&!me.st&&!ui&&count('binoc')>0;if(v===!!me.bino)return;me.bino=v;sfx('wear',undefined,0,0,{v:.5})}
@@ -2585,10 +2607,10 @@ function simZeds(dt){
 const turn=(a,b,k)=>{let d=(b-a)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return a+clamp(d,-k,k)*Math.min(1,Math.abs(d)*3+.05)};
 
 // ---------- network glue ----------
-const pack=()=>({n:name,c:net.slot,p:[r1(me.x),r1(me.y),r1(me.z),r1(me.face),r1(me.pitch)],v:r1(me.v),w:me.w,st:me.st,hp:Math.ceil(me.hp),sh:me.sh,ml:me.ml,fl:me.fl,rv:me.rv,re:me.re>0?me.reK||1:0,bl:Math.ceil(me.bleed),sf:me.safe?1:0,a:me.act?1:0,hv:me.hv||0,se:me.se?1:0,bd:me.bed?1:0,cr:me.cr?1:0,nz:me.nz,md:me.mods[me.w]||0,job:me.job||0,uk:me.use?.k||0,gs:[me.gn||0,me.gk||''],...bodyPack(),...carPack()});
+const pack=()=>({n:name,c:net.slot,p:[r1(me.x),r1(me.y),r1(me.z),r1(me.face),r1(me.pitch)],v:r1(me.v),w:me.w,st:me.st,hp:Math.ceil(me.hp),sh:me.sh,ml:me.ml,fl:me.fl,rv:me.rv,re:me.re>0?me.reK||1:0,rn:me.re>0?me.reN||0:0,fi:me.fill?[me.fill.w,me.fill.n]:0,bl:Math.ceil(me.bleed),sf:me.safe?1:0,a:me.act?1:0,hv:me.hv||0,se:me.se?1:0,bd:me.bed?1:0,cr:me.cr?1:0,nz:me.nz,md:me.mods[me.w]||0,job:me.job||0,uk:me.use?.k||0,gs:[me.gn||0,me.gk||''],...bodyPack(),...carPack()});
 function takeState(id,s){
   if(!s||!Array.isArray(s.p))return;let m=mates.get(id);if(!m){m={id,x:F(s.p[0]),y:F(s.p[1]),z:F(s.p[2]),face:F(s.p[3]),sh:F(s.sh),ml:F(s.ml),swing:0};mates.set(id,m)}
-  m.n=clean(s.n);m.tx=clamp(F(s.p[0]),-HALF,HALF);m.ty=clamp(F(s.p[1]),-5,60);m.tz=clamp(F(s.p[2]),-HALF,HALF);m.tf=F(s.p[3]);m.pitch=clamp(F(s.p[4]),-1.5,1.5);m.v=F(s.v);m.w=clamp(F(s.w)|0,0,NW-1);m.cr=!!s.cr;m.nz=clamp(F(s.nz),0,90);m.md=F(s.md)&255;m.job=F(s.job)|0;m.uk=Object.hasOwn(ITEMS,s.uk)?s.uk:null;m.gn=F(s.gs?.[0]);m.gk=Object.hasOwn(GEST,s.gs?.[1])?s.gs[1]:'';m.hp=F(s.hp);m.fl=!!s.fl;m.rv=s.rv||null;m.bl=F(s.bl);m.safe=!!s.sf;m.act=!!s.a;m.se=!!s.se;m.bed=!!s.bd;m.hv=F(s.hv);m.re=!!s.re;m.reK=clamp(F(s.re),.3,1);
+  m.n=clean(s.n);m.tx=clamp(F(s.p[0]),-HALF,HALF);m.ty=clamp(F(s.p[1]),-5,60);m.tz=clamp(F(s.p[2]),-HALF,HALF);m.tf=F(s.p[3]);m.pitch=clamp(F(s.p[4]),-1.5,1.5);m.v=F(s.v);m.w=clamp(F(s.w)|0,0,NW-1);m.cr=!!s.cr;m.nz=clamp(F(s.nz),0,90);m.md=F(s.md)&255;m.job=F(s.job)|0;m.uk=Object.hasOwn(ITEMS,s.uk)?s.uk:null;m.gn=F(s.gs?.[0]);m.gk=Object.hasOwn(GEST,s.gs?.[1])?s.gs[1]:'';m.hp=F(s.hp);m.fl=!!s.fl;m.rv=s.rv||null;m.bl=F(s.bl);m.safe=!!s.sf;m.act=!!s.a;m.se=!!s.se;m.bed=!!s.bd;m.hv=F(s.hv);m.re=!!s.re;m.reK=clamp(F(s.re),.1,1);m.reN=clamp(F(s.rn)|0,0,99);m.fill=Array.isArray(s.fi)?{w:clamp(F(s.fi[0])|0,0,NW-1),n:clamp(F(s.fi[1])|0,0,99)}:null;
   const c=clamp(F(s.c)|0,0,3);if(c!==m.c){if(m.m)scene.remove(m.m.g);m.c=c;m.m=outfit(c)}mateBody(m,s);
   const st=F(s.st);if(st===1&&m.st===0)log(m.n+' is down');m.st=st;
   if(s.sh!==m.sh){if(F(s.sh)>m.sh)carFree(m.car,()=>mateShot(m));m.sh=F(s.sh)}if(s.ml!==m.ml){m.swing=1;m.ml=F(s.ml)}m.raw=s;carTake(id,s);
@@ -3212,20 +3234,20 @@ resetCars();
 
 // ---------- cars: doors, bonnet and boot that open, and what people do with their hands ----------
 // Getting in, out and changing seat is worked out on every PC from who sits where. Work on a car (boot, bonnet, repairs) is sent as `ca`.
-const CAW={openhood:.65,opentrunk:.65,shuthood:.6,shuttrunk:.6,bat:1.8,xbat:1.6,tyre:2.6,xtyre:2.4,fuel:2.6,pump:2.8,hp:2.6,lean:Infinity,rummage:Infinity},CAK=Object.keys(CAW);
+const CAW={openhood:1.2,opentrunk:.65,shuthood:.9,shuttrunk:.6,bat:2.8,xbat:2.4,tyre:2.6,xtyre:2.4,fuel:3.4,pump:3.2,hp:2.6,lean:Infinity,rummage:Infinity},CAK=Object.keys(CAW);
 const CAD={in:1.25,out:1.1,shift:.6,roll:.7,horn:.35,lights:.45,start:.8};
 const acts=new Map(),caSeat=new Map();let caSeq=0,caUI=null;
 const carBusy=()=>{const a=acts.get(net.id);return!!a&&a.k in CAW&&a.k!=='lean'&&a.k!=='rummage'},carGetting=id=>{const a=acts.get(id);return!!a&&(a.k==='in'||a.k==='shift')};
-function act(id,k,c,o){const old=acts.get(id);if(old)actEnd(id,old);const a={k,c,t:0,dur:CAD[k]??CAW[k],...o};acts.set(id,a);if(id===net.id&&k in CAW)a.seq=++caSeq;return a}
+function act(id,k,c,o){const old=acts.get(id);if(old)actEnd(id,old);const a={k,c,t:0,dur:CAD[k]??CAW[k],...o};if(k==='bat'&&a.j)a.dur=4.2;acts.set(id,a);if(id===net.id&&k in CAW)a.seq=++caSeq;return a}
 const caModel=id=>id===net.id?mine.m:mates.get(id)?.m;
-function actEnd(id,a){acts.delete(id);const m=caModel(id);if(a.prop){a.prop.parent?.remove(a.prop);a.prop=null}if(a.hose){scene.remove(a.hose);a.hose=null}if(m?.a){m.a.key=undefined;m.a.dur=0}}
+function actEnd(id,a){acts.delete(id);const m=caModel(id);for(const n of['prop','prop2','tool'])if(a[n]){a[n].parent?.remove(a[n]);a[n]=null}if(a.hose){scene.remove(a.hose);a.hose=null}if(m?.a){m.a.key=undefined;m.a.dur=0}}
 const caPack=()=>{const a=acts.get(net.id);return a&&a.k in CAW?{ca:[CAK.indexOf(a.k),a.c,a.seq,a.j|0]}:{}};
 function caTake(id,s){const a=acts.get(id),e=s.ca;if(!Array.isArray(e)){if(a&&a.k in CAW)actEnd(id,a);return}const k=CAK[e[0]|0],i=e[1]|0;if(!k||!cars[i]||a?.seq===e[2]&&a.k===k)return;const n=act(id,k,i,{seq:e[2],j:clamp(e[3]|0,0,5)});caSound(n)}
 function caSound(a){const c=cars[a.c],s={openhood:'cardoor',opentrunk:'cardoor',bat:'wrench',xbat:'wrench',tyre:'wrench',xtyre:'wrench',hp:'wrench',fuel:'pour',pump:'pour'}[a.k];if(s)sfx(s,c.x,c.y+1,c.z,{v:.7})}
 
 // ---------- where to stand for a job, and doing it ----------
 function carSpot(c,k,j){const K=c.K,w=c.m.wheels[clamp(j,0,c.m.wheels.length-1)],F=c.m.filler;
-  const[lx,lz,ax,az]=k==='tyre'||k==='xtyre'?[w.s*(K.wx+.62),w.z,w.s*K.wx,w.z]:k==='fuel'||k==='pump'?[F[0]-.5,F[2],F[0],F[2]]:/trunk|rummage/.test(k)?[0,-K.half-.42,0,-K.half]:[0,K.half+.42,0,K.half-.4];
+  const[lx,lz,ax,az]=k==='tyre'||k==='xtyre'?[w.s*(K.wx+.62),w.z,w.s*K.wx,w.z]:k==='fuel'||k==='pump'?[F[0]-.62,F[2],F[0],F[2]]:k==='bat'||k==='xbat'?[K.W/2+.3,c.m.batt.position.z,0,c.m.batt.position.z]:/trunk|rummage/.test(k)?[0,-K.half-.42,0,-K.half]:[0,K.half+.42,0,K.half-.4];
   const s=Math.sin(c.yaw),q=Math.cos(c.yaw),at=(x,z)=>[c.x+q*x+s*z,c.z-s*x+q*z],[x,z]=at(lx,lz),[tx,tz]=at(ax,az);return{x,z,face:Math.atan2(tx-x,tz-z)}}
 function carWork(k,c,o={}){const a=act(net.id,k,c.i,o),p=carSpot(c,k,a.j|0),t={x:p.x,z:p.z};push(t,.34,floorAt(p.x,p.z));const free=Math.hypot(t.x-p.x,t.z-p.z)<.25;
   Object.assign(a,{x0:me.x,z0:me.z,x1:free?t.x:me.x,z1:free?t.z:me.z,face:free?p.face:Math.atan2(p.x-me.x,p.z-me.z),hp0:me.hp});me.vx=me.vz=0;caSound(a);return a}
@@ -3235,13 +3257,15 @@ const caKeeps=()=>typeof setOpen==='function';
 const carOpen=(c,part)=>{if(carBusy())return;const boot=part!=='hood'&&caKeeps(),id='car'+c.i;
   if(boot&&isOpen(id)){caChest(c);caUI={i:c.i,part};act(net.id,'rummage',c.i);return}if(boot)setOpen(id,true);carWork(part==='hood'?'openhood':'opentrunk',c,{done:()=>{(part==='hood'?caBench:caChest)(c);caUI={i:c.i,part};act(net.id,part==='hood'?'lean':'rummage',c.i)}})};
 // a repair from the bonnet panel: close the panel, do it with your hands, then go back under the bonnet
-function carDo(c,p,pay){if(carBusy())return;const K=c.K,j=p==='tyre'?Math.min(c.ty,K.tyres-1):p==='xtyre'?Math.max(0,c.ty-1):0;caUI=null;closeBag();
-  carWork(p,c,{j,done:()=>{if(c.seats[0])return log('The driver has to get out first');if(pay&&!pay())return;askCar({k:'carfix',c:c.i,p});bagDirty=true;carOpen(c,'hood')}})}
+function carDo(c,p,pay){if(carBusy())return;const K=c.K,j=p==='bat'?+caDead(c):p==='tyre'?Math.min(c.ty,K.tyres-1):p==='xtyre'?Math.max(0,c.ty-1):0;caUI=null;closeBag();
+  carWork(p,c,{j,done:()=>{if(c.seats[0])return log('The driver has to get out first');if(pay&&!pay())return;askCar({k:'carfix',c:c.i,p});bagDirty=true;if(p==='bat'||p==='xbat')c.pulled=1;carOpen(c,'hood')}})}
 
+// a car that was found without a battery still holds its dead one, until somebody has had it out
+const caDead=c=>!c.bat&&!c.pulled&&!carStart(c.i)[0];
 // ---------- every step ----------
 let caQuiet=2;
 function caStep(dt){
-  if(cars[0]?.fresh){cars[0].fresh=0;caQuiet=2;for(const[id,a]of acts)actEnd(id,a);caSeat.clear();caUI=null;for(const c of cars){c.ang={};c.sig=''}}caQuiet-=dt;
+  if(cars[0]?.fresh){cars[0].fresh=0;caQuiet=2;for(const[id,a]of acts)actEnd(id,a);caSeat.clear();caUI=null;for(const c of cars){c.ang={};c.sig='';c.pulled=0}}caQuiet-=dt;
   const now=new Map();for(const c of cars)c.seats.forEach((id,n)=>{if(id)now.set(id,[c.i,n])});
   for(const[id,[i,n]]of now){const was=caSeat.get(id);if(caQuiet<=0){if(!was||was[0]!==i)act(id,'in',i,{n});else if(was[1]!==n)act(id,'shift',i,{n,from:was[1]})}}
   for(const[id,[i,n]]of caSeat)if(!now.has(id)&&(id===net.id||mates.has(id))){const c=cars[i],v=Math.hypot(c.vx,c.vz),P=id===net.id?me:mates.get(id);act(id,v>4?'roll':'out',i,{n,x:P.x,z:P.z,tx:id===net.id?me.x:P.tx,tz:id===net.id?me.z:P.tz})}
@@ -3266,10 +3290,13 @@ function caCar(c,dt){const want={},K=c.K,truck=K.half>2.5,set=(k,v)=>{want[k]=Ma
     if(a.k==='in'||a.k==='out'){const k=truck&&a.n>1?'lid':'d'+a.n;set(k,a.k==='in'?+(u<.8):+(u<.72))}
     else if(a.k==='roll')set(truck&&a.n>1?'lid':'d'+a.n,+(u<.6));
     else if(a.k==='opentrunk')set('lid',+(a.t>.15));else if(a.k==='rummage')set('lid',1);else if(a.k==='shuttrunk')set('lid',+(a.t<.25));
-    else if(a.k==='openhood')set('hood',+(a.t>.15));else if(a.k==='shuthood')set('hood',+(a.t<.25));else if(a.k==='lean'||a.k==='bat'||a.k==='xbat'||a.k==='hp')set('hood',1)}
-  const A=c.ang??={},move=k=>{const t=want[k]||0,v=A[k]||0;return A[k]=v+clamp(t-v,-dt*(k[0]==='d'?4.2:3),dt*(k[0]==='d'?4.2:3))};
+    else if(a.k==='openhood')set('hood',+(a.t>.45));else if(a.k==='shuthood')set('hood',+(a.t<.35));else if(a.k==='fuel'||a.k==='pump')set('flap',+(u<.92));else if(a.k==='lean'||a.k==='bat'||a.k==='xbat'||a.k==='hp')set('hood',1)}
+  const A=c.ang??={},move=k=>{const t=want[k]||0,v=A[k]||0;const r=k[0]==='d'?4.2:k==='hood'?1.8:3;return A[k]=v+clamp(t-v,-dt*r,dt*r)};
   c.m.doors.forEach((d,n)=>d.g.rotation.y=-d.s*smooth(move('d'+n))*1.15);c.m.hood.rotation.x=-smooth(move('hood'))*1.05;c.m.lid.g.rotation.x=Math.max(smooth(move('lid')),c.trunkA||0)*c.m.lid.ax;
-  c.m.batt.visible=!!c.bat;
+  c.m.flap.rotation.y=smooth(move('flap'))*2.1;
+  // while someone has their hands on the battery, the one in their hands is the one to see
+  let inb=!!c.bat,old=caDead(c);for(const[,a]of acts)if(a.c===c.i){const u=a.t/a.dur;if(a.k==='xbat')inb=u<.34&&!!c.bat;if(a.k==='bat'){inb=u>=(a.j?.82:.72);old=!!a.j&&u<.2;if(a.j&&u>.2)c.pulled=1}}
+  c.m.batt.visible=inb;c.m.dead.visible=old&&!inb;
   const sig=c.items.map(i=>i.k).join();if(sig!==c.sig){c.sig=sig;const G=c.m.cargo;G.clear();c.items.slice(0,truck?32:16).forEach((it,n)=>{const m=itemModel(it.k),w=ITEMS[it.k]?.w,col=n%4,row=n/4|0;m.scale.setScalar(w?.55:.7);
     if(truck)m.position.set((col-1.5)*.21,1.12,-2.6+row*.34);else m.position.set((col-1.5)*.3,.66,-1.98+row*.24);if(w)m.rotation.set(0,Math.PI/2,Math.PI/2);else if(it.k==='tyre'){m.rotation.x=Math.PI/2;m.position.y-=.05}else m.rotation.y=(n*1.7)%.8-.4;G.add(m)})}}
 
@@ -3292,11 +3319,51 @@ function caDoor(m,s,a,dt,c,out){const K=c.K,n=a.n,seat=K.seats[n],truck=K.half>2
   else{if(!back)caArm(m,hand2,pulse(0,.1,.2,.32,u),-1.1,.9);caArm(m,hand1,pulse(.68,.76,.84,.96,u),-1.35,.1)}
   for(const w of m.wm)w.visible=false}
 function caProp(m,a,k){if(!a.prop){a.prop=itemModel(k);m.up.add(a.prop)}return a.prop}
-function caTool(m,a){if(!a.prop){const b=new Build();b.box(0,0,.07,.028,.018,.2,'#8d9294').box(-.02,0,.185,.018,.02,.05,'#8d9294').box(.02,0,.185,.018,.02,.05,'#8d9294');a.prop=mesh(b,false);m.up.add(a.prop)}return a.prop}
-function caNozzle(m,a,c){if(!a.prop){const b=new Build();b.box(0,0,0,.05,.09,.07,'#b8281f').box(0,.04,.09,.03,.03,.16,'#9a9d9e');a.prop=mesh(b,false);m.up.add(a.prop);
-    a.hose=new THREE.Mesh(carGeo.hose??=new THREE.CylinderGeometry(.022,.022,1,6),carMats.h??=new THREE.MeshLambertMaterial({color:'#141516'}));scene.add(a.hose)}
-  const p=GAS.reduce((b,q)=>Math.hypot(q[0]-c.x,q[1]-c.z)<Math.hypot(b[0]-c.x,b[1]-c.z)?q:b),A=new THREE.Vector3(p[0],height(p[0],p[1])+1.1,p[1]),B=a.prop.getWorldPosition(new THREE.Vector3()),D=B.clone().sub(A),L=D.length()||1;
-  a.hose.position.copy(A).add(B).multiplyScalar(.5);a.hose.scale.set(1,L,1);a.hose.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),D.divideScalar(L));return a.prop}
+function caTool(m,a,n='prop'){if(!a[n]){const b=new Build();b.box(0,0,.07,.028,.018,.2,'#8d9294').box(-.02,0,.185,.018,.02,.05,'#8d9294').box(.02,0,.185,.018,.02,.05,'#8d9294');a[n]=mesh(b,false);m.up.add(a[n])}return a[n]}
+// a point in the world as the hands want it: in the chest's own space
+const _cw=new THREE.Vector3();
+function caChestAt(m,p){_cw.copy(p);m.g.updateMatrixWorld(true);return m.up.worldToLocal(_cw).clone()}
+const caOnCar=(m,c,v)=>caChestAt(m,c.m.body.localToWorld(_ca.copy(v)));
+function caThing(c,a,n,make){let p=a[n];if(!p){p=a[n]=make();c.m.body.add(p)}return p}
+// the battery: a dead one comes out and goes on the ground, the new one goes over the wing and into its tray
+function caBattery(m,s,a,c,u){
+  const T=c.m.batt.position,me_=_ca.set(s.x,s.y,s.z);c.g.worldToLocal(me_);const px=me_.x,pz=me_.z;
+  const over=V(T.x,T.y+.34,T.z),hold=V(lerp(T.x,px,.7),Math.max(1,T.y+.2),T.z),downOld=V(px-.15,.11,pz+.5),downNew=V(px-.15,.11,pz-.5),pack=V(px+.22,1.15,pz);
+  const old=caThing(c,a,'prop',()=>new THREE.Mesh(c.m.dead.geometry,CMAT));
+  const neu=caThing(c,a,'prop2',()=>itemModel('battery'));let at,wrench=0;old.visible=neu.visible=false;
+  if(a.k==='xbat'){at=track(u,[[0,V(px-.35,1,pz)],[.22,T.clone()],[.34,T.clone()],[.5,over],[.68,hold],[.88,pack],[1,pack]]);neu.visible=u>=.34&&u<.86;neu.position.copy(at)}
+  else if(a.j){at=track(u,[[0,V(px-.35,1,pz)],[.12,T.clone()],[.2,T.clone()],[.27,over],[.34,hold],[.43,downOld],[.5,downNew],[.59,hold],[.68,over],[.78,T.clone()],[1,T.clone()]]);
+    old.visible=u>=.2;old.position.copy(u<.43?at:downOld);neu.visible=u<.82;neu.position.copy(u<.5?downNew:at);wrench=ease(.82,.85,u)}
+  else{at=track(u,[[0,V(px-.35,1,pz)],[.14,downNew],[.34,hold],[.52,over],[.68,T.clone()],[1,T.clone()]]);neu.visible=u<.72;neu.position.copy(u<.14?downNew:at);wrench=ease(.72,.76,u)}
+  // bend and crouch as far as the hands have to go down or in
+  const low=clamp(.95-at.y,0,.85),far=clamp(px-at.x-.35,0,.6),side=clamp(Math.atan2(at.z-pz,Math.max(.15,px-at.x)),-.85,.85);
+  m.hips.position.y=.95-low*.5;m.LR.rotation.x=m.LL.rotation.x=-low*.9;m.LRk.rotation.x=m.LLk.rotation.x=low*1.6;m.up.rotation.set(.18+low*.55+far*.75,side,0);m.head.rotation.set(.25,0,0);
+  if(wrench){const w=caTool(m,a,'tool'),y=Math.sin(a.t*11)*.06,P=caOnCar(m,c,_cw.set(T.x+.14,T.y+.17,T.z+.05));hand(m,'R',P.clone().add(V(y,.02,-.08)));hand(m,'L',caOnCar(m,c,V(T.x,T.y+.08,T.z-.2)));w.visible=true;w.position.copy(P).add(V(y,.01,-.06));w.rotation.y=y*5}
+  else{if(a.tool)a.tool.visible=false;for(const[S,dz]of[['R',-.18],['L',.18]])hand(m,S,caOnCar(m,c,V(at.x,at.y+.04,at.z+dz)))}}
+// a can, lifted to the filler and tipped in
+function caPour(m,a,c,u){const F=c.m.filler,can=caThing(c,a,'prop',()=>itemModel('fuel')),up=pulse(0,.22,.86,1,u),tip=pulse(.24,.4,.74,.86,u);
+  can.position.set(lerp(F[0]-.42,F[0]-.23,up),lerp(.2,F[1]+.01,up),F[2]+(1-up)*.38);can.rotation.set(0,0,-tip*(1.1+Math.sin(a.t*6)*.05));can.updateMatrix();
+  const low=clamp(.85-can.position.y,0,.7);m.hips.position.y=.95-low*.5;m.LR.rotation.x=m.LL.rotation.x=-low*.9;m.LRk.rotation.x=m.LLk.rotation.x=low*1.6;m.up.rotation.set(.12+low*.6,0,0);m.head.rotation.set(.35,0,0);
+  hand(m,'R',caOnCar(m,c,V(-.02,.24,-.05).applyMatrix4(can.matrix)));hand(m,'L',caOnCar(m,c,V(-.13,-.12,.07).applyMatrix4(can.matrix)))}
+// the pump's nozzle, pushed into the filler, with its hose back to the pump
+function caPump(m,a,c,u){const F=c.m.filler,noz=caThing(c,a,'prop',()=>{const b=new Build();b.box(0,0,0,.07,.12,.09,'#b8281f').box(0,.04,.11,.035,.035,.16,'#c9ced0').box(0,-.075,.01,.03,.04,.1,'#17181a');return mesh(b,false)});
+  const inn=pulse(.05,.28,.84,.96,u);noz.position.set(lerp(F[0]-.48,F[0]-.19,inn),lerp(.98,F[1]-.04,inn),F[2]);noz.rotation.set(0,Math.PI/2,0);noz.updateMatrixWorld(true);
+  if(!a.hose){a.hose=new THREE.Mesh(carGeo.hose??=new THREE.CylinderGeometry(.022,.022,1,6),carMats.h??=new THREE.MeshLambertMaterial({color:'#141516'}));scene.add(a.hose)}
+  const p=GAS.reduce((b,q)=>Math.hypot(q[0]-c.x,q[1]-c.z)<Math.hypot(b[0]-c.x,b[1]-c.z)?q:b),A=new THREE.Vector3(p[0],height(p[0],p[1])+1.1,p[1]),B=noz.localToWorld(new THREE.Vector3(0,-.03,-.06)),D=B.clone().sub(A),L=D.length()||1;
+  a.hose.position.copy(A).add(B).multiplyScalar(.5);a.hose.scale.set(1,L,1);a.hose.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),D.divideScalar(L));
+  m.up.rotation.set(.1+inn*.2,0,0);m.head.rotation.set(.3,Math.sin(a.t*1.4)*.2*inn,0);hand(m,'R',caOnCar(m,c,V(0,-.04,-.03).applyMatrix4(noz.matrix)));hand(m,'L',V(.2,-.3,.12))}
+
+// ---------- the camera steps round to where the work can be seen ----------
+let caK=0;const caView={at:new THREE.Vector3(),from:new THREE.Vector3()},_cm=new THREE.Matrix4(),_cat=new THREE.Vector3(),_cfr=new THREE.Vector3();
+function caCam(dt){const a=acts.get(net.id),c=a&&cars[a.c],fuel=a&&(a.k==='fuel'||a.k==='pump'),bay=a&&/^(openhood|shuthood|lean|bat|xbat|hp)$/.test(a.k),on=(fuel||bay)&&!me.st;
+  if(on){const K=c.K,big=K.half>2.5,F=c.m.filler,L=v=>c.g.localToWorld(v);
+    // the battery is seen from the front of the other wing, so the one working does not stand in the way
+    const batt=/bat/.test(a.k),at=_cat.set(0,0,0),from=_cfr.set(0,0,0);
+    if(fuel){at.set(F[0]-.15,F[1]+.12,F[2]);from.set(F[0]-.8,F[1]+1.05,F[2]-2.1)}else if(batt){at.set(big?.75:.6,big?1.05:.72,K.half-(big?.35:.35));from.set(big?-1.1:-.85,big?3:2.25,K.half+(big?1.7:1.35))}else{at.set(.25,big?1.25:.8,K.half-(big?.4:.45));from.set(big?3:2.25,big?3:2.15,K.half+(big?1.7:1.5))}
+    L(at);L(from);const D=_cw.copy(from).sub(at),d=D.length();D.divideScalar(d);const free=carFree(c.i,()=>ray(at.x,at.y,at.z,D.x,D.y,D.z,d+.25));from.copy(at).addScaledVector(D,Math.max(.8,Math.min(d,free-.25)));
+    const q=caK?1-Math.exp(-dt*5):1;caView.at.lerp(at,q);caView.from.lerp(from,q)}
+  caK=clamp(caK+(on?dt*2.8:-dt*3.5),0,1);if(!caK)return;const k=smooth(caK);
+  cam.position.lerp(caView.from,k);_cm.lookAt(caView.from,caView.at,cam.up);cam.quaternion.slerp(_cq.setFromRotationMatrix(_cm),k);if(k>.3&&mine.m)mine.m.g.visible=true}
 function carAct(m,s,dt){                      // called from dress(). True while a car action poses this survivor
   const id=s===me?net.id:s.id,a=acts.get(id);if(!a||s.st||m.rag)return false;const c=cars[a.c];if(!c)return false;const k=a.k,u=clamp(a.t/a.dur,0,1),t=a.t;
   const done=()=>{if(m.a){m.a.key='caract';m.a.dur=0}return true},seated=s.car===a.c;
@@ -3307,18 +3374,20 @@ function carAct(m,s,dt){                      // called from dress(). True while
     const T=k==='horn'?V(0,base-e*.02,fz-.1+e*.07):k==='lights'?V(.2,base+.03,fz+.02*e):V(-.17,base-.08,fz+.02*e);const q=m.R.quaternion.clone(),r=m.Re.quaternion.clone();reach(m,'R',T,-.75,-.85,-.2);const q1=m.R.quaternion.clone(),r1_=m.Re.quaternion.clone(),w=pulse(0,.25,.75,1,u);m.R.quaternion.copy(q).slerp(q1,w);m.Re.quaternion.copy(r).slerp(r1_,w);if(k==='start')m.Rh.rotation.z=ease(.3,.6,u)*1.1;return done()}
   if(s.car>=0)return false;for(const w of m.wm)w.visible=false;const w0=ease(0,.25,t);
   if(t<.3&&s===me){const mv=Math.hypot(a.x1-a.x0,a.z1-a.z0);if(mv>.3){walk(m,3,dt);m.hips.position.y=.93;return done()}}
-  if(k==='openhood'||k==='opentrunk'||k==='shuthood'||k==='shuttrunk'){const shut=k[0]==='s',e=shut?1-ease(.05,.4,t):ease(.15,.55,t),high=/hood/.test(k)?0:.2;
+  if(k==='openhood'||k==='shuthood'){const h=c.m.hood,L=c.K.half>2.5?.62:1.2,A=c.ang?.hood||0,grab=k==='openhood'?pulse(.2,.42,.95,1.15,t):pulse(0,.15,.75,.9,t);
+    m.up.rotation.x=.12+(1-smooth(A))*.35;m.head.rotation.x=.2-A*.5;h.updateWorldMatrix(true,false);
+    for(const[S,x]of[['R',-.22],['L',.22]]){const T=caChestAt(m,h.localToWorld(_ca.set(x,-.02,L)));hand(m,S,V(x,-.2,.3).lerp(T,grab))}}
+  else if(k==='opentrunk'||k==='shuttrunk'){const shut=k[0]==='s',e=shut?1-ease(.05,.4,t):ease(.15,.55,t),high=.2;
     m.up.rotation.x=.28-e*.22;hand(m,'R',V(-.24,-.12+e*(.55+high),.46-e*.14));hand(m,'L',V(.24,-.12+e*(.55+high),.46-e*.14));m.head.rotation.x=.15-e*.3}
+  else if(k==='bat'||k==='xbat')caBattery(m,s,a,c,u)
+  else if(k==='fuel')caPour(m,a,c,u)
+  else if(k==='pump')caPump(m,a,c,u)
   else if(k==='lean'){m.up.rotation.x=.42+Math.sin(t*1.3)*.02;m.head.rotation.set(.25,Math.sin(t*.9)*.2,0);hand(m,'R',V(-.24,-.12,.44));hand(m,'L',V(.22,-.1+Math.sin(t*2.2)*.03,.46))}
   else if(k==='rummage'){m.up.rotation.set(.5,Math.sin(t*1.7)*.12,0);m.head.rotation.set(.2,Math.sin(t*1.7+.5)*.25,0);hand(m,'R',V(-.16+Math.sin(t*3.1)*.09,-.16+Math.sin(t*4.3)*.05,.5));hand(m,'L',V(.18+Math.sin(t*2.6+2)*.08,-.14,.46+Math.cos(t*3.4)*.05))}
-  else if(k==='bat'||k==='xbat'){const e=k==='bat'?ease(.15,.75,u):1-ease(.2,.85,u),y=lerp(.16,-.08,e),z=lerp(.34,.56,e),gone=k==='bat'&&u>.85;m.up.rotation.x=.15+e*.45;m.head.rotation.x=.2+e*.15;
-    hand(m,'R',V(-.17,y+(gone?Math.sin(t*14)*.03:0),z));hand(m,'L',V(.17,y,z));const p=caProp(m,a,'battery');p.position.set(0,y+.02,z+.04);p.visible=k==='bat'?u<.82:u>.25}
   else if(k==='tyre'||k==='xtyre'){m.hips.position.y=.62;m.LR.rotation.set(-1.45,0,0);m.LRk.rotation.x=1.5;m.LL.rotation.set(.05,0,0);m.LLk.rotation.x=1.55;
     const e=k==='tyre'?ease(.12,.55,u):1-ease(.45,.88,u),spin=pulse(.55,.65,.86,.94,k==='tyre'?u:1-u),y=lerp(.06,-.12,e),z=lerp(.34,.56,e);m.up.rotation.x=.18+e*.2;m.head.rotation.x=.25;
     const p=caProp(m,a,'tyre');p.position.set(0,y,z+.08);p.visible=k==='tyre'?u<.6:u>.4;
     if(spin>.5){hand(m,'R',V(-.02+Math.cos(t*9)*.12,-.14+Math.sin(t*9)*.12,.55));hand(m,'L',V(.18,-.1,.5))}else{hand(m,'R',V(-.22,y,z));hand(m,'L',V(.22,y,z))}}
-  else if(k==='fuel'){const e=pulse(0,.2,.85,1,u),y=lerp(-.16,.02,e);m.up.rotation.x=.1+e*.14;m.head.rotation.x=.35;hand(m,'R',V(-.1,y+.16,.34+e*.06));hand(m,'L',V(.07,y-.08,.38+e*.1));const p=caProp(m,a,'fuel');p.position.set(-.02,y+.02,.4+e*.08);p.rotation.set(e*1.15,0,0)}
-  else if(k==='pump'){const e=pulse(0,.2,.88,1,u);m.up.rotation.x=.08+e*.18;m.head.rotation.set(.25,Math.sin(t*1.4)*.25*e,0);hand(m,'R',V(-.08,-.18*e,.3+e*.2));hand(m,'L',V(.2,-.3,.12));const p=caNozzle(m,a,c);p.position.set(-.08,-.18*e,.34+e*.22);p.rotation.x=.35}
   else if(k==='hp'){const b=Math.sin(t*9);m.up.rotation.x=.55+Math.sin(t*2.3)*.04;m.head.rotation.set(.3,.08*Math.sin(t*1.7),0);const y=-.06+b*.03,z=.5+Math.cos(t*9)*.05;hand(m,'R',V(-.1+b*.07,y,z));hand(m,'L',V(.2,-.12,.44));const p=caTool(m,a);p.position.set(-.1+b*.07,y-.05,z);p.rotation.y=b*.5}
   return done()}
 
@@ -3455,6 +3524,7 @@ const KICK=[0,.8,1.7,.55,0,0,.3,.4,1.9,2.4],WELL={1:[0,-.1,-.01],3:[0,-.11,.11],
 const setPart=(w,n,ax,v,vis=true)=>{const p=w.parts?.[n];if(p){p.position[ax]=v;p.visible=vis}};
 function gunPose(m,s,dt,v){
   const a=m.a,q=m.hold,p=s.pitch||0,i=s.w,w=m.wm[i],pis=i===1,run=clamp((v-4.6)/1.6,0,1);
+  if(s.reN!==a.rn){a.rn=s.reN;a.rt=0}
   const T=WEP[i].re*(s.reK||1)*(s===me?1-level(0)*.03:1),rl=s.re?Math.min(1,(a.rt+=dt)/T):(a.rt=0),up=s.re?pulse(0,.12,.86,1,rl):0,kick=Math.exp(-a.shot*13)*KICK[i],draw=a.draw;
   m.up.rotation.x=lerp(m.up.rotation.x,(s.cr?.2:.05)-p*.7,q)-kick*.07;m.up.rotation.y=lerp(m.up.rotation.y+.12,pis?0:.42,q);m.head.rotation.y=lerp(-.1,pis?0:-.38,q)*(1-up);m.head.rotation.x=lerp(m.head.rotation.x,-p*.25,q)+up*.22;
   const yaw=pis?lerp(.25,0,q):lerp(.95+run*.2,-.42,q),pt=pis?lerp(.95,-p*.25,q):lerp(.36-run*.6,-p*.28,q);
@@ -3701,6 +3771,34 @@ function zedPose(m,z,dt,now){
     else{const S=kind===1?'R':'L',O=kind===1?'L':'R',g=kind===1?-1:1;m[S].rotation.set(-1.1-u*.6,0,g*(u*1.15-d*.75));m[S+'e'].rotation.x=-.3-u*.5;m[O].rotation.set(-1.35,0,-g*.1);m[O+'e'].rotation.x=-.25;m.up.rotation.y+=g*u*.55-g*d*.65;m.up.rotation.x+=d*.2;m.head.rotation.y-=g*u*.35-g*d*.4}
     m.LL.rotation.x-=d*.35;m.LLk.rotation.x+=d*.25}else m.atk=0;
   if(hit){m.up.rotation.x-=hit*(z.t===2?.18:.42);m.up.rotation.y+=hit*(id%2?.35:-.35);m.head.rotation.x-=hit*.45;m.R.rotation.z-=hit*.4;m.L.rotation.z+=hit*.4;m.hips.position.z=-hit*.07}}
+
+// ---------- arms and weapons give way to walls ----------
+// Runs after posing and only changes the drawing: where a hand or muzzle would stick through a wall or door,
+// the gun tips up and the arms fold in.
+const _tp=new THREE.Vector3(),
+  TUCK={R:quat2(.3,-.12),L:quat2(.3,.12),Re:quat2(-2.35,0),Le:quat2(-2.35,0)};
+function quat2(x,z){return new THREE.Quaternion().setFromEuler(new THREE.Euler(x,0,z))}
+const wallNear=(x,z,y)=>{for(let i=gi(x-1.4);i<=gi(x+1.4);i++)for(let j=gi(z-1.4);j<=gi(z+1.4);j++)for(const o of grid[j*GN+i]){
+  if(o.off||o.y1<y+.7||o.y0>y+2)continue;const d=o.r?Math.hypot(x-o.x,z-o.z)-o.r:Math.hypot(x-clamp(x,o.x0,o.x1),z-clamp(z,o.z0,o.z1));if(d<1.3)return true}return false};
+function poke(m,w){            // 0 = nothing sticks into anything, 1 = fold all the way
+  const x=m.g.position.x,z=m.g.position.z;let k=0;m.g.updateMatrixWorld(true);
+  const at=(o,lx,ly,lz)=>{o.localToWorld(_tp.set(lx,ly,lz));const dx=_tp.x-x,dz=_tp.z-z,l=Math.hypot(dx,dz);if(l<.26)return;
+    const d=ray(x,_tp.y,z,dx/l,0,dz/l,l+.08,false);if(d<l+.08)k=Math.max(k,clamp((l+.08-d)/Math.max(.12,l-.22),0,1))};
+  at(m.Rh,0,-.08,0);at(m.Lh,0,-.08,0);at(m.Re,0,0,0);at(m.Le,0,0,0);
+  if(w&&w.geometry){const g=w.geometry;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox,c=(b.max.z+b.min.z)/2;at(w,0,0,b.max.z);at(w,0,b.max.y,c);at(w,0,b.min.y,c)}
+  return k}
+function fold(m,w,i,k){
+  if(w&&!WEP[i].melee&&w.parent===m.up){w.rotation.x-=1.35*k;w.position.z-=.1*k;w.updateMatrix();
+    const G=GRIP[i],ql=i===1?HOLD.LP:HOLD.L;if(G){hand(m,'R',onGun(w,G[0],HOLD.R),w,HOLD.R);hand(m,'L',onGun(w,G[1],ql),w,ql)}}
+  else for(const b in TUCK)m[b].quaternion.slerp(TUCK[b],k)}
+function wallTuck(m,s,dt){
+  if(!m||!m.g.visible||s.bed||s.car>=0||s.up){return}
+  const x=m.g.position.x,z=m.g.position.z;
+  if(Math.hypot(x-cam.position.x,z-cam.position.z)>35||!wallNear(x,z,m.g.position.y)){m.tk=0;return}
+  const i=m.wm?m.wm.findIndex(w=>w.visible):-1,w=i<0?null:m.wm[i];
+  let k=Math.max(poke(m,w),(m.tk||0)-dt*4);if(k<.01){m.tk=0;return}
+  fold(m,w,i,k);if(k<1&&poke(m,w)>.15){fold(m,w,i,(1-k)*.7);k+=(1-k)*.7}
+  m.tk=k}
 
 // ---------- searched containers stay open until somebody closes them with Q: cabinet doors, crate lids ----------
 // world.js draws the hollow cabinets and says where their doors go (box.fr). Crates get a lid here
@@ -4069,8 +4167,8 @@ addEventListener('mousemove',e=>{if(!playing||ui)return;const k=.0022*sens*(me.b
 addEventListener('mousedown',e=>{if(!playing||ui||e.target.closest?.('.card'))return;if(!nolock&&!document.pointerLockElement&&hadLock){try{$('c').requestPointerLock()?.catch?.(()=>{})}catch{}}wake();if(e.button===0){fire=true;fired=false}if(e.button===2)me.aim=true});
 addEventListener('mouseup',e=>{if(e.button===0)fire=false;if(e.button===2)me.aim=false});addEventListener('contextmenu',e=>{if(mode!=='menu')e.preventDefault()});
 addEventListener('wheel',e=>{if(!playing||ui)return;let w=me.w;for(let i=0;i<NW;i++){w=(w+(e.deltaY>0?1:NW-1))%NW;if(me.have[w])break}swap(w)},{passive:true});
-function swap(w){if(me.st||!me.have[w]||w===me.w)return;me.w=w;me.re=0;me.cd=.25;sfx('swap')}
-function reload(){const W=WEP[me.w];if(me.st||W.melee||me.re)return;const sp=spareMag(me.w);if(!sp&&(me.mag[me.w]>=capOf(me.w,me.mods[me.w])||!me.ammo[me.w]))return;me.swapMag=sp;me.reK=sp?.6:1;me.re=W.re*me.reK*(1-level(0)*.03);me.heal=0}
+function swap(w){if(me.st||!me.have[w]||w===me.w)return;me.w=w;me.re=0;me.reN=0;me.fill=null;me.cd=.25;sfx('swap')}
+function reload(){const W=WEP[me.w];if(me.st||W.melee||me.re)return;const sp=spareMag(me.w);if(!sp&&(me.mag[me.w]>=capOf(me.w,me.mods[me.w])||!me.ammo[me.w]))return;me.fill=null;me.swapMag=sp;me.reN=0;if(!sp&&ONEBY[me.w]){me.heal=0;nextRound();return}me.reK=sp?.6:1;me.re=W.re*me.reK*(1-level(0)*.03);me.heal=0}
 
 // ---------- attacks ----------
 const v3=(x,y,z)=>new THREE.Vector3(x,y,z),fwd=()=>v3(Math.sin(me.yaw)*Math.cos(me.pitch),Math.sin(me.pitch),Math.cos(me.yaw)*Math.cos(me.pitch));
@@ -4080,7 +4178,7 @@ function zedRay(o,d,max){let best=null,bt=max;for(const z of zeds.values()){if(z
 function deal(z,d,dx,dz,head){z.hit=1;const e={k:'hit',i:z.id,d:Math.round(d),x:r1(dx),z:r1(dz),h:head?1:0};net.host?hitZed(e.i,e.d,e.x,e.z,net.id,head):net.event(e);learn(WEP[me.w].melee?1:0,Math.min(d,100)/25);markT=.15;markH=head;sfx('mark',undefined,0,0,{e:head});sfx(head?'head':!WEP[me.w].melee?'flesh':me.w===5?'thud':'cut',z.x,z.y+1.2,z.z)}
 let markT=0,markH=false;
 function attack(){
-  const W=WEP[me.w];if(me.cd||me.re||me.heal||me.st)return;
+  const W=WEP[me.w];me.fill=null;if(me.re&&me.reN&&me.mag[me.w])me.re=me.reN=0;if(me.cd||me.re||me.heal||me.st)return;
   if(W.melee){const cost=(W.stam||8)*(1-level(1)*.04);if(me.stam<cost)return;me.cd=W.rate;me.ml++;me.swing=1;me.stam-=cost;sfx('swing',undefined,0,0,{e:me.w===4?1.5:me.w===5?.75:1});setTimeout(()=>{if(me.st)return;let n=0;const s=Math.sin(me.yaw),c=Math.cos(me.yaw);
       for(const z of[...zeds.values()].filter(z=>z.st!==3).sort((a,b)=>Math.hypot(a.x-me.x,a.z-me.z)-Math.hypot(b.x-me.x,b.z-me.z))){const dx=z.x-me.x,dz=z.z-me.z,d=Math.hypot(dx,dz)||.1;if(d>W.range+TYPES[z.t].r-.4||(dx*s+dz*c)/d<.5||Math.abs(z.y-me.y)>2||n>=(W.many||2))continue;n++;const sly=me.w===4&&z.st===0;if(sly)log('Silent hit');deal(z,W.d*(n>1?.6:1)*(1+level(1)*.05)*(sly?4:1),s*(W.kb||4),c*(W.kb||4),false);blood(z.x-dx/d*.3,z.y+1.2,z.z-dz/d*.3,9)}if(!n&&!me.w)chop()},170);return}
   if(!me.mag[me.w]){if(!fired){sfx('dry');fired=true}reload();return}
@@ -4109,7 +4207,7 @@ function fx(dt){for(let i=0;i<N;i++){const b=bp[i];if(b.l<=0&&!b.on)continue;b.l
 
 // ---------- my survivor ----------
 const near={item:null,mate:null},reviveT=()=>3*(1-level(3)*.05);
-function hurt(d){if(me.st||me.safe)return;me.hp-=d*(1-armor());me.hurt=1;me.heal=0;sfx('hurt');if(me.hp<=0)drop()}
+function hurt(d){if(me.st||me.safe)return;me.hp-=d*(1-armor());me.hurt=1;me.heal=0;me.fill=null;sfx('hurt');if(me.hp<=0)drop()}
 function drop(){{me.hp=0;me.st=1;me.use=null;me.cut=0;closeBag();me.bleed=mates.size?40:4;me.re=0;me.rv=null;me.fl=0}}
 function revived(){if(me.st!==1)return;me.st=0;me.hp=45;me.rev=0;log('You are back on your feet')}
 function die(){me.st=2;me.bleed=5;closeBag();addBag({x:me.x,z:me.z,items:[...me.items,...worn()],cap:me.cap,have:[...me.have],mag:[...me.mag],mods:[...me.mods]});me.items=[];store()}
@@ -4129,7 +4227,8 @@ function simMe(dt){
     if(!C){const gy=height(me.x,me.z);if(on('Space')&&me.y<=gy+.05&&me.stam>8&&!me.leg){me.cr=0;me.vy=5.4;me.stam-=8}
     me.vy-=15*dt;me.y+=me.vy*dt;me.x+=me.vx*dt;me.z+=me.vz*dt;push(me,.34,me.y);const g2=height(me.x,me.z);if(me.y<g2||(me.vy<0&&me.y<g2+.25&&gy-me.y<.3&&me.vy>-3)){if(me.vy<-10.5)breakLeg();me.y=g2;me.vy=0}
     me.v=Math.hypot(me.vx,me.vz);const act=me.aim||fire||me.swing||me.cd>0;me.face=act?turn(me.face,me.yaw,dt*16):l?turn(me.face,Math.atan2(me.vx,me.vz),dt*11):me.face;}
-    if(me.re&&(me.re-=dt)<=0){me.re=0;const w=me.w,sp=me.swapMag;me.swapMag=null;if(sp&&me.items.includes(sp)&&ITEMS[sp.k].mg===w)swapMag(sp);else{const n=Math.max(0,Math.min(capOf(w,me.mods[w])-me.mag[w],me.ammo[w]));me.mag[w]+=n;me.ammo[w]-=n}}
+    if(me.reN&&!me.re)me.reN=0;simFill(dt,l,run);
+    if(me.re&&(me.re-=dt)<=0){me.re=0;const w=me.w,sp=me.swapMag;me.swapMag=null;if(me.reN)oneIn(w);else if(sp&&me.items.includes(sp)&&ITEMS[sp.k].mg===w)swapMag(sp);else{const n=Math.max(0,Math.min(capOf(w,me.mods[w])-me.mag[w],me.ammo[w]));me.mag[w]+=n;me.ammo[w]-=n}}
     if(me.heal&&(me.heal-=dt)<=0){me.heal=0;if(me.band){me.band--;cure('band');learn(3,12)}}
     if(me.use&&(me.use.t-=dt)<=0){const u=me.use;me.use=null;bagDirty=true;if(u.cook){if((nearFire()||stove())&&count(u.k)){lose(u.k,1);const to=ITEMS[u.k].cook;if(give(to,1))putDown({k:to,n:1},true);log(cap1(itemName(to))+' is ready');learn(3,3);sfx('water')}}else consume(u.k)}
     if(C)carMe(dt);else{nearHome();simHomeMe(dt,on);
@@ -4220,8 +4319,8 @@ function fly(t){const dt=Math.min(.1,Math.max(0,t-flyT));flyT=t;const day=nightK
 
 const models=new Map(),_g=new THREE.Vector3();
 function view(dt,now){
-  if(mine.m){me.job=myJob();me.se=!!searching;me.act=me.aim||fire||me.cd>0||now-(me.lastShot||0)<1600;me.hv=me.have.reduce((s,h,i)=>s|(h?1<<i:0),0);dress(mine.m,me,dt);if(me.aim)for(const w of mine.m.back)w.visible=false}
-  for(const m of mates.values()){const k=1-Math.exp(-dt*13);m.x=lerp(m.x,m.tx,k);m.y=lerp(m.y,m.ty,k);m.z=lerp(m.z,m.tz,k);m.face=turn(m.face,m.tf,dt*12);m.swing=Math.max(0,m.swing-dt*2.6);dress(m.m,m,dt);
+  if(mine.m){me.job=myJob();me.se=!!searching;me.act=me.aim||fire||me.cd>0||now-(me.lastShot||0)<1600;me.hv=me.have.reduce((s,h,i)=>s|(h?1<<i:0),0);dress(mine.m,me,dt);if(!me.st)wallTuck(mine.m,me,dt);if(me.aim)for(const w of mine.m.back)w.visible=false}
+  for(const m of mates.values()){const k=1-Math.exp(-dt*13);m.x=lerp(m.x,m.tx,k);m.y=lerp(m.y,m.ty,k);m.z=lerp(m.z,m.tz,k);m.face=turn(m.face,m.tf,dt*12);m.swing=Math.max(0,m.swing-dt*2.6);dress(m.m,m,dt);if(!m.st)wallTuck(m.m,m,dt);
     if(m.fl&&!m.beam){m.beam=new THREE.Mesh(new THREE.ConeGeometry(2.2,9,10,1,true).rotateX(-Math.PI/2).translate(0,0,4.6),new THREE.MeshBasicMaterial({color:'#fff0c0',transparent:true,opacity:.1,depthWrite:false,side:THREE.DoubleSide,fog:false}));m.beam.position.set(0,.4,.25);m.m.up.add(m.beam)}if(m.beam){m.beam.visible=m.fl&&!m.st;if(m.beam.parent!==m.m.up)m.m.up.add(m.beam)}}
   simOpen(dt);
   for(const[id,m]of models)if(!zeds.has(id)){{scene.remove(m.g);m.skin.skeleton.dispose();models.delete(id)}}
@@ -4230,7 +4329,7 @@ function view(dt,now){
     z.up=lerp(z.up||0,z.st===4?.82:0,1-Math.exp(-dt*9));if(z.st===3){if(!corpses.has(z.id))fell(z);continue}
     let m=models.get(z.id);if(!m){m=enemyModel(z);scene.add(m.g);models.set(z.id,m)}
     m.g.visible=Math.hypot(z.x-cam.position.x,z.z-cam.position.z)<Math.min(150,scene.fog.far);m.g.position.set(z.x,Math.max(z.y,floorAt(z.x,z.z))+z.up,z.z);m.g.rotation.set(z.up*.5,z.yaw,0,'YXZ');if(!m.g.visible)continue;
-    TYPES[z.t].gun?banditPose(m,z,dt):zedPose(m,z,dt,now);
+    TYPES[z.t].gun?banditPose(m,z,dt):zedPose(m,z,dt,now);wallTuck(m,z,dt);
   }
   // camera over the right shoulder, pulled in by walls
   if(mode==='menu'){const a=now/26000;cam.position.set(Math.sin(a)*30+4,3.4+Math.sin(a*2)*.8,Math.cos(a)*34);cam.position.y+=height(cam.position.x,cam.position.z);cam.lookAt(Math.sin(a+2.2)*40,3,Math.cos(a+2.2)*40);torch.intensity=0;sky.position.copy(cam.position);return}
@@ -4240,6 +4339,7 @@ function view(dt,now){
   if(me.bino&&(me.st||ui||fire||!count('binoc')))me.bino=false;const scoped=!!(me.bino||me.aim&&!me.st&&me.mods[me.w]&2),wantD=scoped?.3:me.aim?1.45:2.75;$('scope').hidden=!scoped;$('scope').classList.toggle('bino',!!me.bino);const free=Math.max(.25,ray(head.x,head.y,head.z,-f.x,-f.y,-f.z,wantD+.25)-.25);camD=free<camD?free:lerp(camD,Math.min(free,wantD),1-Math.exp(-dt*9));
   cam.position.copy(head).addScaledVector(f,-camD);cam.position.y=Math.max(cam.position.y,height(cam.position.x,cam.position.z)+.25);cam.rotation.set(me.pitch,me.yaw+Math.PI,0);
   if(camD<.7&&mine.m)mine.m.g.visible=false;
+  caCam(dt);
   const nf=me.bino?9:scoped?me.w===9?7:me.w===8?11:17:me.aim?me.w===8?32:42:62;if(Math.abs(nf-fov)>.1){fov=lerp(fov,nf,1-Math.exp(-dt*14));cam.fov=fov;cam.updateProjectionMatrix()}
   const gl=me.mods[me.w]&4;torch.distance=gl?62:38;torch.angle=gl?.4:.5;torch.intensity=me.fl&&!me.st?gl?4.6:2.4:0;sky.position.copy(cam.position);
 }
