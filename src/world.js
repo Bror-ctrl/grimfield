@@ -58,7 +58,7 @@ class Build{
 class Tris{constructor(){this.a=new Float32Array(15*64);this.length=0}      // for every triangle: 9 numbers for the corners, 3 for the way it faces, 3 for the colour
   tri(x,y,z,r,g,b){let o=this.length*15;if(o===this.a.length){const n=new Float32Array(o*2);n.set(this.a);this.a=n}const a=this.a;for(let i=0;i<9;i++)a[o++]=_t[i];a[o++]=x;a[o++]=y;a[o++]=z;a[o++]=r;a[o++]=g;a[o]=b;this.length++}}
 class BigBuild extends Build{constructor(){super();this.big=this.p=new Tris()}}
-const SIZES=[.6,.42,.3,.21,.15,.1,.07,.04,0],packed={half:true,mat:null,px:1.2,all:[]};
+const SIZES=[.6,.42,.3,.21,.15,.1,.07,.04,0],packed={half:true,mat:null,glass:null,px:1.2,all:[]};
 function packGeo(T){const N=T.length,a=T.a,P=new Float32Array(N*9),M=new Int8Array(N*12),C=packed.half?new Uint16Array(N*12):new Float32Array(N*12),I=new Uint32Array(N*3),B=new Uint8Array(N),count=new Array(SIZES.length).fill(0);
   let v=0;const old=[0,0,0],now=[0,0,0],H=THREE.DataUtils.toHalfFloat,one=packed.half?H(1):1;let cr=-1,cg=-1,cb=-1,hr=0,hg=0,hb=0;
   for(let t=0;t<N;t++){const o=t*15,nx=a[o+9],ny=a[o+10],nz=a[o+11],r=a[o+12],g=a[o+13],b=a[o+14];
@@ -220,6 +220,7 @@ function cullTrees(cam,fog){const C=cullAt;
   for(let v=0;v<3;v++)plants.near[v].seen=nn[v];for(const t of behind)if(nn[t.v]<NEARN)plants.near[t.v].setMatrixAt(nn[t.v]++,t.m);
   for(let v=0;v<3;v++)for(const[q,n]of[[plants.near[v],nn[v]],[plants.far[v],nf[v]],[plants.dist[v],nl[v]]]){q.count=q.all=n;q.instanceMatrix.updateRange.count=n*16;q.instanceMatrix.needsUpdate=true}
 }
+let camY=2;      // how high the camera is (game.js)
 function updatePlants(scene,x,z,dt){
   wind.value+=dt;grassT-=dt;treeT-=dt;
   if(grassT<0){grassT=.1;const todo=[];const N=HALF*2/GC;const gx=Math.floor((x+HALF)/GC),gz=Math.floor((z+HALF)/GC);for(let i=Math.max(0,gx-6);i<=Math.min(N-1,gx+6);i++)for(let j=Math.max(0,gz-6);j<=Math.min(N-1,gz+6);j++){const k=j*N+i,cx=-HALF+(i+.5)*GC,cz=-HALF+(j+.5)*GC,d=Math.hypot(cx-x,cz-z);let c=plants.chunks[k];
@@ -231,7 +232,7 @@ function updatePlants(scene,x,z,dt){
   // one kind of work per frame, so that it never adds up to a visible stop
   if(!growGrass(scene,grassWant.length>12?4:2))refineGround(x,z,1.2);
   if(treeT<0){treeT=.3;treeList.length=0;for(const t of plants.trees){const dx=t.x-x,dz=t.z-z,d=dx*dx+dz*dz;if(d<VIEW*VIEW)treeList.push(t)}treesNew=true;
-    nearGround(x,z);nearParts(x,z);
+    nearGround(x,z);nearParts(x,z,camY);
     for(const m of plants.far2)m.visible=Math.hypot(m.cx-x,m.cz-z)<m.cr+VIEW;
     for(const m of plants.rooms)m.visible=Math.hypot(m.cx-x,m.cz-z)<ROOMVIEW*(.5+plants.detail*.5);
     for(const m of plants.clutter)m.visible=Math.hypot(m.cx-x,m.cz-z)<CLUTTERVIEW*plants.detail+42}
@@ -506,6 +507,7 @@ function buildWorld(scene,mat){
   {const n=boxes.length;buildStreets({car,at,tint,scene});bonnets(boxes.slice(n))}   // bus stops and car parks; their cars come after every other box
   buildStory(K);                                  // the sealed bunker, the hut by the mast and the hidden boxes. Their boxes come after every other box
   buildTowers(K);                                 // what is upstairs in the towers: newest boxes, so after all others
+  buildUppers(K);                                 // the floors above in the flats, the hotel, the school and the police station: newer still
   for(const q of loot)push(q,.3,q.y??height(q.x,q.z));      // floor finds never lie inside furniture
   buildEdge({scene});                             // the mountains round the edge. After everything that could be in their way
   closePockets();

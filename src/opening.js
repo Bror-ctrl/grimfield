@@ -39,7 +39,7 @@ function closeNear(){const o=nearOpen();if(!o)return false;if(!mayShut(o.id)){lo
 function simOpen(dt){
   const move=(o,id)=>{const to=isOpen(id)?1:0;if(o.a===to)return;o.a=clamp(o.a+(to?dt*3.2:-dt*2.6),0,1);o.set(smooth(o.a))};
   const work=new Map();for(const s of[me,...mates.values()])if(s.lock)work.set(s.lock[5],s);   // a lock being worked on gives a little; a bonnet goes right up before the screwdriver goes in
-  for(const o of openers){if(o.g)o.g.visible=Math.hypot(o.x-cam.position.x,o.z-cam.position.z)<(o.far||o.box?.far||OPEN_FAR);const s=work.get(o.id);
+  for(const o of openers){if(o.g)o.g.visible=Math.hypot(o.x-cam.position.x,o.z-cam.position.z)<(o.far||o.box?.far||OPEN_FAR)&&!(o.box?.inn&&!storeySeen(o.box.up,cam.position.y));const s=work.get(o.id);
     if(s&&!isOpen(o.id)){o.a=s.lock[4]===3?Math.min(1,o.a+dt*3.2):lockGive(s.lock[4],s.lock[6],s.pull||0);o.set(smooth(o.a))}else move(o,o.id)}
   for(const c of crates.values())if(c.down){c.lid??=lidOn(c.m,.9,1.2,.9,'#5b6639');move(c.lid,'c'+c.id)}}
 
