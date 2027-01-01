@@ -293,6 +293,7 @@ function dress(m,s,dt){                       // pose for all survivors
     m.R.rotation.z-=(.35-.2*up)*k;m.L.rotation.z+=(.35-.2*up)*k;m.R.rotation.x-=.3*up*k;m.L.rotation.x-=.3*up*k;m.up.rotation.x+=(.14-.06*up)*k}
   if(a.land){const k=Math.sin(a.land*Math.PI)*.8;m.hips.position.y-=.16*k;m.LR.rotation.x-=.45*k;m.LL.rotation.x-=.45*k;m.LRk.rotation.x+=.9*k;m.LLk.rotation.x+=.9*k;m.up.rotation.x+=.2*k}
   if(a.flinch){const k=Math.sin(a.flinch*Math.PI);m.up.rotation.x-=.25*k;m.up.rotation.z+=.12*k;m.head.rotation.x-=.2*k}
+  if(!car&&!s.rv){const k=wildPose(m,s,t,a);if(k)return blend(m,k,dt)}
   if(!car&&a.g&&!s.rv){gesturePose(m,a.g,a.gt/GEST[a.g],t,v);return blend(m,'g'+a.gn,dt)}
   if(!car&&(s===me?me.bino:s.bino)&&!s.rv&&!s.se&&!job){binoPose(m,s);return blend(m,'bino',dt)}
   if(!car&&s.fill&&!s.rv&&!s.se){fillPose(m,s,dt);return blend(m,'fill',dt)}
