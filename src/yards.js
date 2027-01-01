@@ -3,6 +3,10 @@
 // Fences run down the middle of the zombies' one metre squares, so the dead walk round them instead of into them. Every yard has three ways in.
 // lamp posts that stood where a driveway goes: where each stands now
 const MOVED={'48,-6.6':[49.6,-6.6],'-608,457.3':[-609.6,457.3],'-570,714.7':[-571.6,714.7],'-521.3,486':[-521.3,488],'-521.3,548':[-521.3,546.4],'-521.3,672':[-521.3,671],'-50,-617':[-48.4,-617]};
+// where no grass grows: driveways, paths and garage floors, by 20 m squares, with a blade's length to spare
+const bare=new Map(),bareKey=(x,z)=>Math.floor(x/20)+','+Math.floor(z/20);
+function noGrass([x0,x1,z0,z1]){const r=[x0-.35,x1+.35,z0-.35,z1+.35];for(let i=Math.floor(r[0]/20);i<=Math.floor(r[1]/20);i++)for(let j=Math.floor(r[2]/20);j<=Math.floor(r[3]/20);j++){const k=i+','+j;(bare.get(k)||bare.set(k,[]).get(k)).push(r)}}
+const bareAt=(x,z)=>!!bare.get(bareKey(x,z))?.some(r=>x>r[0]&&x<r[1]&&z>r[2]&&z<r[3]);
 const moved=(x,z)=>MOVED[+x.toFixed(1)+','+ +z.toFixed(1)]||[x,z];
 const yards=[],garages=[],bays=[],inDrive=[],draft=[];   // one yard per home, and where the garages stand (for the tests too)
 function buildYards({at,tint}){
@@ -43,7 +47,7 @@ function buildYards({at,tint}){
       let ok=Math.abs(ga)+W/2<=(ds>0?ra:-la)+.1&&!solidAt(m)&&!lived.some(l=>l.out&&over(m,l.r))&&!dwellings.some(o=>boxOf(o).some(q=>over(g,q,o===h?.1:.8)))&&!garages.some(q=>over(g,q,.5))&&
         !boxes.some(q=>over(m,[q.x-q.hw,q.x+q.hw,q.z-q.hd,q.z+q.hd]))&&!loot.some(q=>over(m,[q.x,q.x,q.z,q.z]))&&!carSpots.some(q=>Math.hypot(q.x-X,q.z-Z)<4.5);
       for(let i=0;i<=4&&ok;i++)for(let j=0;j<=4;j++){const x=lerp(m[0],m[1],i/4),z=lerp(m[2],m[3],j/4);if(onRoadAt(x,z,1.5)||laneAt(x,z,1)||deepWater(x,z)||Math.abs(height(x,z)-y)>.08){ok=false;break}}
-      if(ok){garage={X,Z,W,L,wreck};garages.push(g);bays.push({X,Z,y,W,L,wreck,F});break}}
+      if(ok){garage={X,Z,W,L,wreck};garages.push(g);noGrass(g);bays.push({X,Z,y,W,L,wreck,F});break}}
     const deep=garage?Math.min(bv,-3.8-garage.L):bv;
     // the front fence stands this far out
     const fv=front?Math.max(1.8,Math.min(9,front-(town?2.3:1.2))):6;
@@ -86,6 +90,7 @@ function buildYards({at,tint}){
     // where people go in and out: the path and the driveway. The fence is whole everywhere else
     Y.ways=[R(-1.1,1.1,0,Math.max(fv,front||0)+3),...(ds?[R(da-1.55,da+1.55,-Math.min(4.5,D-1),Math.max(dr,fv+3))]:[])];
     Y.corner=[[Y.rect[0],Y.rect[2]],[Y.rect[1],Y.rect[3]]];
+    for(const r of[...Y.pave,...Y.path])noGrass(r);
     yards.push(Y)}
   // ---- in town: one pavement along the road and a kerb at its edge, unbroken from plot to plot and dropped at the driveways
   {const runs=[];
