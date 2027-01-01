@@ -2,7 +2,7 @@
 // The host decides (hitWith); what it decided travels with the dead, and every machine poses it (hitPose).
 // kinds: 1 bullet, 2 heavy bullet, 3 shot, 4 blade, 5 bat, 6 sledgehammer, 7 spear, 8 blast, 9 car
 // parts: 0 body, 1 head, 2 left arm, 3 right arm, 4 left leg, 5 right leg. wd: 1 left arm, 2 right, 4 left leg, 8 right leg
-const hitKind=w=>w===2?3:w===8||w===9?2:!WEP[w].melee?1:w===5?5:w===11?6:w===12?7:4;
+const hitKind=w=>w===2?3:w===8||w===9?2:!w||!WEP[w].melee?1:w===5?5:w===11?6:w===12?7:4;
 const downFor=z=>noLegs(z)?1.4:z.t===2?3.3:2.6;
 const hitAge=z=>(performance.now()-(z.r0||0))/1000;
 const isDown=z=>!!z.rd&&hitAge(z)<downFor(z);
