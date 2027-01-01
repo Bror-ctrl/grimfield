@@ -1,15 +1,33 @@
 // ---------- animation: how survivors and zombies move. Models are in models.js ----------
 const ease=(a,b,x)=>smooth(clamp((x-a)/(b-a),0,1)),pulse=(a,b,c,d,x)=>ease(a,b,x)*(1-ease(c,d,x)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),BN=BONES.map(b=>b[0]);
-function walk(m,v,dt,limp=0,rel=0){           // legs, hips and loose arm swing. rel: where I am going, seen from where I face
+// one stride as eight key poses from heel strike: [thigh forward, knee bend], walking and running
+const GAIT_W=[[.48,.1],[.36,.36],[.15,.18],[-.1,.06],[-.28,.18],[-.04,.7],[.32,1.08],[.52,.52]];
+const GAIT_R=[[.62,.42],[.38,.72],[.02,.6],[-.38,.34],[-.34,1.05],[.18,1.85],[.78,1.75],[.9,.95]];
+const spline=(K,p,i)=>{const n=K.length,x=((p%1+1)%1)*n,j=x|0,t=x-j,a=K[(j+n-1)%n][i],b=K[j%n][i],c=K[(j+1)%n][i],d=K[(j+2)%n][i];
+  return b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*b-a-3*c+d)))};
+const SHIN=.485,TAU=Math.PI*2;
+function walk(m,v,dt,limp=0,rel=0,low=0){           // legs, hips and loose arm swing. rel: where I am going, seen from where I face
   const back=Math.abs(rel)>1.75,tw=v<.1?0:clamp(back?wrap(rel+Math.PI):rel,-.85,.85);
-  const run=clamp((v-4.3)/2,0,1)*(back?.3:1),k=Math.min(1,v/3.4);m.ph+=dt*(v<.1?0:3+v*1.35)*(back?-1:1);const s=Math.sin(m.ph),c=Math.cos(m.ph),A=k*(.5+run*.35);
-  m.hips.position.set(0,.95-k*(.02+run*.03)+Math.abs(c)*k*(.025+run*.03),0);m.hips.rotation.set(run*.12*k,s*.1*k+tw,-c*.03*k);
-  m.LR.rotation.set(-s*A-.04-run*.15*k,0,.015);m.LL.rotation.set(s*A*(1-limp)-.04-run*.15*k,0,-.015);
-  const bend=p=>.07+k*(.18+Math.max(0,p)*(.75+run*.75));m.LRk.rotation.set(bend(c),0,0);m.LLk.rotation.set(bend(-c)*(1-limp*.6),0,0);
-  m.up.rotation.set(run*.16*k+.02,-s*.14*k-tw,c*.03*k);m.head.rotation.set(-run*.16*k,s*.08*k,0);
-  m.R.rotation.set(s*A*.85+.1,0,-.17);m.L.rotation.set(-s*A*.85+.04,0,.15);m.Re.rotation.set(-.36-k*.25-run*.75,0,.1);m.Le.rotation.set(-.28-k*.3-run*.75,0,-.1);
-  if(v<.1){m.hips.rotation.z=.025;m.up.rotation.set(.05,.05,-.045);m.head.rotation.set(-.03,-.08,.02);m.LL.rotation.set(-.12,.2,.07);m.LLk.rotation.x=.16;m.LR.rotation.set(-.02,-.12,-.055);m.LRk.rotation.x=.03}
+  v=m.sv=dt&&m.sv!==undefined?lerp(m.sv,v,1-Math.exp(-dt*11)):v;m.tw=dt&&m.tw!==undefined?lerp(m.tw,tw,1-Math.exp(-dt*10)):tw;
+  const run=clamp((v-2.3)/3.8,0,1)*(back?.3:1),k=clamp(v/2,0,1),still=1-ease(0,.9,v),T=m.tw;
+  m.ph+=dt*(v<.1?0:4.7+v*1.07)*(back?-1:1);const p=m.ph/TAU,s=Math.sin(m.ph),c=Math.cos(m.ph),c2=Math.cos(m.ph*2);m.gait={s,c2,k,run};
+  // legs: thigh and knee follow the stride, each half a cycle behind the other
+  const leg=(q,amp)=>{const h=lerp(spline(GAIT_W,q,0),spline(GAIT_R,q,0),run)*k*amp,b=.07+(lerp(spline(GAIT_W,q,1),spline(GAIT_R,q,1),run)-.07)*k*amp;return[h,b,THI*Math.cos(h)+SHIN*Math.cos(h-b)]};
+  const short=low?.55:1,[hr,br,yr]=leg(p,short),[hl,bl,yl]=leg(p+.5,short*(1-limp*.65));   // short steps when crouched
+  // the hips ride on whichever leg carries the weight, and leave the ground for a moment when running
+  const y=.02+(yr+yl+Math.sqrt((yr-yl)**2+.0006))/2-.012+run*k*.075*Math.max(0,Math.cos((p-.42)*TAU*2))-limp*k*.07*Math.max(0,-s);
+  const sway=-s*.028*k*(1-run*.6),yaw=c*(.1+run*.05)*k,roll=s*.055*k*(1-run*.4),lean=(.02+run*.13)*k;
+  m.hips.position.set(sway*Math.cos(T),y,-sway*Math.sin(T));m.hips.rotation.set(lean,yaw+T,-roll);
+  m.LR.rotation.set(-hr-lean*.8,0,.015+roll);m.LL.rotation.set(-hl-lean*.8,0,-.015+roll);m.LRk.rotation.set(br,0,0);m.LLk.rotation.set(bl,0,0);
+  // the chest turns against the hips and the head stays level
+  m.up.rotation.set(.02+(.03+run*.15)*k+c2*(.015+run*.025)*k,-yaw*2.1-T,roll*.85);m.head.rotation.set(-(.02+run*.22)*k-c2*(.012+run*.02)*k,yaw*1.1,0);
+  // arms swing against the legs, a little behind them, and the elbow folds as the hand comes forward
+  const sw=Math.cos(m.ph-.3),A=k*(.42+run*.55),el=(e)=>-(.22+k*.18+run*1.05)-Math.max(0,-e)*k*(.45+run*.4);
+  m.R.rotation.set(sw*A+.06-run*.12,0,-.16+run*.03+Math.abs(s)*run*.06);m.L.rotation.set(-sw*A+.04-run*.12,0,.15-run*.03-Math.abs(s)*run*.06);
+  m.Re.rotation.set(el(sw),0,.1);m.Le.rotation.set(el(-sw),0,-.1);
+  if(still){const mix=(o,x,y,z)=>o.rotation.set(lerp(o.rotation.x,x,still),lerp(o.rotation.y,y,still),lerp(o.rotation.z,z,still));
+    m.hips.rotation.z=lerp(m.hips.rotation.z,.025,still);mix(m.up,.05,.05,-.045);mix(m.head,-.03,-.08,.02);mix(m.LL,-.12,.2,.07);mix(m.LR,-.02,-.12,-.055);m.LLk.rotation.x=lerp(m.LLk.rotation.x,.16,still);m.LRk.rotation.x=lerp(m.LRk.rotation.x,.03,still)}
   m.Rh.rotation.set(-.12,1.25,.08,'YXZ');m.Lh.rotation.set(-.12,-1.25,-.08,'YXZ')}
 
 // changing from one thing to another blends over a moment, so nothing snaps
@@ -40,7 +58,9 @@ function gunPose(m,s,dt,v){
   const yaw=pis?lerp(.25,0,q):lerp(.95+run*.2,-.42,q),pt=pis?lerp(.95,-p*.25,q):lerp(.36-run*.6,-p*.28,q);
   w.position.set(pis?lerp(-.07,-.03,q):lerp(-.1,-.09,q),(pis?lerp(.2,.43,q):lerp(.27+run*.04,.4,q))-draw*.16,(pis?lerp(.3,.46,q):lerp(.17,.2,q))-kick*.05);
   w.position.y=lerp(w.position.y,pis?.3:.28,up);w.position.z=lerp(w.position.z,pis?.32:.22,up);
-  w.rotation.set(lerp(pt,pis?-.2:-.05,up)-kick*.11+draw*.7,lerp(yaw,pis?.15:-.3,up),(pis?0:lerp(.25,0,q))+(i===6?0:up*.55),'YXZ');w.updateMatrix();
+  // the weapon rides with the step when it is not being aimed
+  const G0=m.gait,loose=(1-q*.85)*(1-up)*G0.k;w.position.y+=G0.c2*(.008+G0.run*.022)*loose;w.position.x+=G0.s*(.008+G0.run*.022)*loose;w.position.z+=G0.s*.012*loose;
+  w.rotation.set(lerp(pt,pis?-.2:-.05,up)-kick*.11+draw*.7+G0.c2*G0.run*.07*loose,lerp(yaw,pis?.15:-.3,up),(pis?0:lerp(.25,0,q))+(i===6?0:up*.55),'YXZ');w.updateMatrix();
   const G=GRIP[i];let gr=G[0],gl=G[1];const ql=pis?HOLD.LP:HOLD.L;
   if(i===6){const pull=q*(a.shot<.3?0:1);gr=[0,0,lerp(.15,.02,pull)];if(a.shot<.18)gr=[0,.02,-.04]}
   if(i===2&&!s.re){const pp=pulse(.16,.3,.34,.5,a.shot)*.1;gl=[G[1][0],G[1][1],G[1][2]-pp];setPart(w,'pump','z',-pp)}else if(i===2)setPart(w,'pump','z',0);
@@ -63,7 +83,7 @@ function gunPose(m,s,dt,v){
 const SWING={0:[[[-2.75,.05,-1.35,-2.45,-.35,-1.15,-.22,.12],[-.8,.28,-.2,-.85,-.42,-.35,.5,-.1]]],
   4:[[[.4,-.15,-1.9,-.9,.25,-1,.04,.55],[-1.5,.12,-.12,-.3,.3,-1.1,.24,-.5]],[[-1.35,-1.05,-.85,-.7,.25,-.9,.05,.55],[-1.25,.75,-.35,-.3,.35,-.9,.2,-.6]]],
   5:[[[-1.45,-.75,-1.5,-1.35,-.75,-1.25,0,.95],[-1.45,.35,-.15,-1.35,-.35,-.55,.12,-1]],[[-1.4,.65,-.9,-1.4,.15,-1,0,-.9],[-1.45,-.75,-.2,-1.3,.5,-.5,.12,1]]]};
-function meleePose(m,s){const q=1-s.swing;m.Rh.rotation.set(0,1.35,0,'YXZ');m.R.rotation.x-=.35;m.Re.rotation.x-=.35;if(!s.swing)return;
+function meleePose(m,s){const q=1-s.swing;m.Rh.rotation.set(0,1.35,0,'YXZ');m.R.rotation.x=lerp(m.R.rotation.x,.06,.55)-.35;m.Re.rotation.x=lerp(m.Re.rotation.x,-.4-m.gait.run*.6,.5);m.Re.rotation.x-=.35;if(!s.swing)return;
   const P=SWING[s.w][m.a.n%SWING[s.w].length],w=pulse(0,.3,.3,.48,q),k=ease(.3,.48,q)*(1-ease(.62,1,q));
   const cur=[m.R.rotation.x,m.R.rotation.z,m.Re.rotation.x,m.L.rotation.x,m.L.rotation.z,m.Le.rotation.x,m.up.rotation.x,m.up.rotation.y],r=cur.map((c,i)=>c+(P[0][i]-c)*w+(P[1][i]-c)*k);
   m.R.rotation.x=r[0];m.R.rotation.z=r[1];m.Re.rotation.x=r[2];m.L.rotation.x=r[3];m.L.rotation.z=r[4];m.Le.rotation.x=r[5];m.up.rotation.x=r[6];m.up.rotation.y=r[7];m.head.rotation.y-=(r[7]-cur[7])*.7;
@@ -121,7 +141,7 @@ function dress(m,s,dt){                       // pose for all survivors
   a.shot+=dt;a.draw=Math.max(0,a.draw-dt*5);a.flinch=Math.max(0,a.flinch-dt*4);a.land=Math.max(0,a.land-dt*4.5);
   const dx=s.x-a.x,dz=s.z-a.z,d=Math.hypot(dx,dz);if(d>1e-4&&d<2)a.rel=wrap(a.rel+wrap(Math.atan2(dx,dz)-s.face-a.rel)*Math.min(1,dt*14));a.x=s.x;a.z=s.z;
   const stand=!s.st&&!s.bed&&!(s.car>=0),high=stand&&s.y-height(s.x,s.z)>.14;if(!high&&a.air>.5)a.land=1;a.air=high?Math.min(1,a.air+dt*8):Math.max(0,a.air-dt*9);
-  if(!m.rag||!s.st){m.g.position.set(s.x,stand?Math.max(s.y,floorAt(s.x,s.z)):s.y,s.z);m.g.rotation.set(0,s.face,0,'YXZ');walk(m,v*(1-a.air),dt,s.limp||0,a.rel)}
+  if(!m.rag||!s.st){m.g.position.set(s.x,stand?Math.max(s.y,floorAt(s.x,s.z)):s.y,s.z);m.g.rotation.set(0,s.face,0,'YXZ');walk(m,v*(1-a.air),dt,s.limp||0,a.rel,s.cr)}
   if(typeof carAct==='function'&&carAct(m,s,dt))return blend(m,'caract',dt);
   if(s.cr&&!s.st){m.hips.position.y-=.33;m.LR.rotation.x-=.95;m.LL.rotation.x-=.95;m.LRk.rotation.x+=1.45;m.LLk.rotation.x+=1.45;m.up.rotation.x+=.3}
   m.wm.forEach((w,i)=>{w.visible=i===s.w&&!s.st;if(w.visible&&w.at)w.at.forEach((q,k)=>{if(q)q.visible=!!((s.md??me.mods[me.w])>>k&1)})});{const used={};for(const w of m.back){w.visible=w.i!==s.w&&!!(s.hv>>w.i&1)&&!used[w.sp];if(w.visible&&w.sp)used[w.sp]=1}}
