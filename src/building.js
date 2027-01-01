@@ -32,7 +32,7 @@ function roomFor(k,x,z,r){const f=foot(k,x,z,r),B=BUILD[k];if(Math.abs(x)>LIM-2|
   for(const D of dwellings){if(Math.abs(D.x-x)>D.w||Math.abs(D.z-z)>D.d+3)continue;for(const o of D.ops)if(o.k==='d'&&near({x:o.side==='w'?D.x-D.w/2:o.side==='e'?D.x+D.w/2:D.x+o.c,z:o.side==='n'?D.z-D.d/2:o.side==='s'?D.z+D.d/2:D.z+o.c},1.2))return false;for(const o of D.doors||[])if(near(o,.9))return false}
   return!everyone().some(p=>p.st<2&&near(p,.45))&&![...zeds.values()].some(z=>z.st!==3&&near(z,.4))}
 function placeBuild(kit){const k=ITEMS[kit]?.build;if(!k||me.st||me.car>=0||!count(kit))return;const q=Math.round(me.yaw/(Math.PI/2)),r=q&1,x=Math.round((me.x+Math.sin(q*Math.PI/2)*1.4)*2)/2,z=Math.round((me.z+Math.cos(q*Math.PI/2)*1.4)*2)/2;
-  if(builds.size>=BMAX){log('There is no room for more than '+BMAX+' of these');return}if(!roomFor(k,x,z,r)){log('No room for it here');return}lose(kit,1);gesture('spikes');sfx('place');askBuild({k:'bput',t:k,x,z,r})}
+  if(builds.size>=BMAX){log('There is no room for more than '+BMAX+' of these');return}if(!roomFor(k,x,z,r)){log('No room for it here');return}lose(kit,1);gesture('build');sfx('place');askBuild({k:'bput',t:k,x,z,r})}
 const askBuild=e=>net.host?hostBuild(e,net.id):net.event(e);
 function hostBuild(e,by){const back=(k,n)=>{const it=okItem({k,n});if(it)by===net.id?receive(it,true):net.event({k:'got',it},by)};
   if(e.k==='bput'){const B=BUILD[e.t],x=F(e.x),z=F(e.z);if(!B)return;if(!roomFor(e.t,x,z,e.r&1)){back(B.kit,1);tell('No room for it here',by);return}addBuild(bid++,e.t,x,z,e.r&1,B.hp)}
@@ -55,6 +55,6 @@ function simBuilds(dt){for(const b of builds.values()){if(b.k!=='a')continue;b.r
   nearB=null;if(me.st||me.car>=0||me.bed||ui){bHold=0;return}let bd=1.1;for(const b of builds.values()){const s=b.sol||foot(b.k,b.x,b.z,b.r),d=Math.hypot(Math.max(s.x0-me.x,0,me.x-s.x1),Math.max(s.z0-me.z,0,me.z-s.z1));if(d<bd){bd=d;nearB=b}}
   if(near.item||near.use||near.box||near.body||near.car||near.mate||near.trader||near.pump||near.fire||near.op)nearB=null;
   const B=nearB&&BUILD[nearB.k],key=!nearB?'':keys.has('KeyE')?'E':keys.has('KeyB')&&nearB.hp<B.hp&&count(B.mat)?'B':'';if(!key||key!==bKey){bKey=key;bHold=0;return}
-  if((bHold+=dt)<(key==='E'?1.5:.8))return;bHold=0;if(key==='E'){keys.delete('KeyE');gesture('chest');askBuild({k:'btake',id:nearB.id})}else{lose(B.mat,1);gesture('spikes');askBuild({k:'bfix',id:nearB.id})}}
+  if((bHold+=dt)<(key==='E'?1.5:.8))return;bHold=0;if(key==='E'){keys.delete('KeyE');gesture('unbuild');askBuild({k:'btake',id:nearB.id})}else{lose(B.mat,1);gesture('build');askBuild({k:'bfix',id:nearB.id})}}
 function buildTip(){const b=nearB,B=BUILD[b.k];if(bHold)return(bKey==='E'?'Taking it down ':'Repairing ')+Math.round(bHold/(bKey==='E'?1.5:.8)*100)+'%';
   return'Hold E to take the '+B.n+' down'+(b.hp<B.hp*.99?'. '+(count(B.mat)?'Hold B to repair it':'It is damaged')+' ('+Math.round(b.hp/B.hp*100)+'%)':'')}

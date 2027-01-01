@@ -116,6 +116,7 @@ const SWING={
 CARRY[10]={gy:[0,0],rest:[[-.27,.02,.08],[-.08,-.62,.78],[0,-.78,-.62]],guard:[[-.22,.22,.24],[.35,.8,.48],[0,-.5,.87]]};
 SWING[10]=[[[[-.4,.52,.04],[-.5,.72,-.48],[.3,.55,.78],-.14,-.7],[[-.08,.24,.52],[.42,-.12,.9],[.6,-.78,-.2],.2,.25],[[.15,.04,.3],[.8,-.52,.3],[-.1,-.75,-.65],.34,.6]],
   [[[.1,.5,.24],[.78,.62,-.08],[-.3,.45,.84],-.1,.55],[[-.12,.25,.52],[-.28,-.08,.96],[-.82,-.56,-.1],.18,-.15],[[-.43,.08,.2],[-.86,-.4,.3],[0,-.6,-.8],.26,-.55]]];
+CARRY[13]=CARRY[4];SWING[13]=[SWING[4][0]];   // screwdriver: held like the knife, but it only stabs
 // sledgehammer: carried on the shoulder, both hands for the blow. [0] sweeps across (even swings), [1] comes down overhead (odd)
 CARRY[11]={gy:[-.1,-.3],two:1,rest:[[-.19,.2,.25],[-.08,.74,-.67],[0,.67,.74]],guard:[[-.08,.2,.31],[.45,.85,.27],[0,-.3,.95]]};
 SWING[11]=[[[[-.3,.2,.08],[-.8,.16,-.58],[-.58,0,.8],-.06,-.85],[[-.04,.16,.46],[.22,0,.975],[.975,0,-.22],.2,.22],[[.12,.16,.34],[.85,-.05,.52],[.52,0,-.85],.24,.6]],
@@ -174,11 +175,22 @@ function handJob(m,k,t,jt=9){hideArms(m);
   if(k===6&&jt<.45){const f=ease(.2,.45,jt);m.up.rotation.x+=.05;hand(m,'R',V(lerp(-.08,-.3,f),.3,lerp(.5,.26,f)));hand(m,'L',V(.18,.1,.2));return}      // pulling the door open
   if(k===6){m.head.rotation.set(Math.sin(t*1.7)*.12,Math.sin(t*2.1)*.22,0);m.up.rotation.x+=.14;hand(m,'R',V(-.15+Math.sin(t*6.3)*.07,.3+Math.sin(t*3.9)*.13,.42+Math.cos(t*6.3)*.08));hand(m,'L',V(.15+Math.sin(t*5.4+2)*.07,.26+Math.sin(t*3.1+1)*.13,.4+Math.cos(t*5.4+2)*.08))}   // going through a cupboard
   if(k===8){m.up.rotation.x+=.12;m.head.rotation.set(.42,.12*Math.sin(t*1.3),0);hand(m,'L',V(.08,.12,.28));hand(m,'R',V(-.07+Math.sin(t*4)*.04,.15+Math.sin(t*5.5)*.03,.3))}   // looking in my backpack
-  if(k===9){m.up.rotation.x+=.24;m.head.rotation.x=.34;hand(m,'R',V(-.13+Math.sin(t*3)*.05,.1,.43+Math.cos(t*3)*.04));hand(m,'L',V(.14,.09,.42))}   // at the workbench
+  if(k===9)m.up.rotation.x+=.24;   // at the workbench
   if(k===12){m.up.rotation.x+=.36;m.head.rotation.x=.2;hand(m,'R',V(-.13,.08+Math.sin(t*3)*.04,.48));hand(m,'L',V(.13,.08+Math.cos(t*2.6)*.04,.48))}   // sorting the storage chest
   if(k===13){m.head.rotation.set(.04,0,.08);hand(m,'R',V(-.1,.36+Math.sin(t*5)*.01,.46));hand(m,'L',V(.12,.08,.2))}   // turning the radio dial
   if(k===3)holdProp(m,'pills',.6);
-  if(k===5){const d=Math.abs(Math.sin(t*6.5));m.head.rotation.x=.08;m.up.rotation.y=.12*d-.05;hand(m,'R',V(-.16,.24+d*.24,.34-d*.1));hand(m,'L',V(.1,.3,.42))}}     // hammering
+  if(k===5)hammerAt(m,t,V(.04,.2,.47));
+  if(k===9){m.head.rotation.x=.34;hammerAt(m,t,V(.02,.08,.46))}
+  if(k===14){m.head.rotation.set(.06,Math.sin(t*.8)*.08,0);const o=Math.sin(t*2.2);hand(m,'R',V(-.12,.2+o*.02,.42+o*.03));m.Rh.rotation.set(-.2,1.5,0);setAt(prop(m,'coins','coins'),-.1,.25+o*.02,.48+o*.03);hand(m,'L',V(.24,.02,.14))}}   // trading: coins held out
+
+// a hammer in the right hand, driving a nail at P (chest space); the other hand steadies the work. Chips fly on each blow
+const _hm=V(0,0,0),CHIP=lin('#a8854f');
+function hammerAt(m,t,P){
+  const ph=(t%.62)/.62,up=ph<.72?ease(0,.6,ph):1-ease(.72,.92,ph);          // lifted, held, brought down fast
+  const d=V(0,lerp(-.12,.92,up),lerp(1,.28,up)).normalize(),G=V(P.x-.09,P.y+.02+up*.17,P.z-.17-up*.05),o=prop(m,'hammer','hammer');
+  o.position.copy(G).addScaledVector(d,.02);o.quaternion.setFromUnitVectors(UP,d);gripHand(m,'R',G.clone(),d,PR);
+  setAt(prop(m,'nail','nail'),P.x-.09,P.y-.04,P.z+.005,V(0,.25,-1).normalize());reach(m,'L',V(P.x+.06,P.y-.07,P.z-.05),...PL);
+  if(ph<(m.hp??0)){m.g.updateMatrixWorld(true);m.up.localToWorld(_hm.set(P.x-.09,P.y-.04,P.z));for(let i=0;i<5;i++)bit(_hm.x,_hm.y,_hm.z,rand(-1,1),rand(.5,2),rand(-1,1),rand(.01,.025),rand(.25,.45),CHIP)}m.hp=ph}
 
 // ---------- bandaging, eating and drinking: big enough to read from behind ----------
 // things I hold that are not in one hand: a bandage roll and its loose end, cans, bottles, a spoon. They live in chest space
@@ -189,6 +201,13 @@ const PROPS={
   roll:()=>new Build().cyl(0,0,0,.045,.045,.07,'#e4dfd0',12).cyl(0,0,0,.016,.016,.074,'#a89f8a',8),
   tail:()=>new Build().box(0,0,0,.006,1,.055,'#e4dfd0'),
   lid:()=>new Build().cyl(0,0,0,.052,.052,.006,'#c3c7c4',12),
+  part:()=>new Build().cyl(0,0,0,.06,.06,.06,'#5a6064',10).cyl(0,.036,0,.03,.04,.014,'#b9bec0',10).box(.062,-.012,0,.05,.018,.04,'#3d4245'),
+  screw:()=>new Build().cyl(0,0,0,.008,.008,.035,'#c3cbce',6).cyl(0,.021,0,.015,.015,.008,'#c9a23c',6),
+  hammer:()=>new Build().cyl(0,.05,0,.014,.016,.24,'#8a6a48',8).box(0,.175,.006,.036,.04,.11,'#4a4f52').box(0,.175,-.055,.03,.02,.03,'#b9bec0'),
+  nail:()=>new Build().cyl(0,0,0,.004,.004,.06,'#b9bec0',6).cyl(0,.032,0,.011,.011,.006,'#b9bec0',8),
+  pan:()=>new Build().cyl(0,0,0,.1,.085,.035,'#26282a',14).cyl(0,.019,0,.086,.086,.004,'#3a3d40',14).box(0,.004,-.17,.026,.016,.16,'#17191b'),
+  map:()=>{const b=new Build().box(0,0,0,.36,.005,.26,'#cdbf94');for(const[x,z,w,d,r,c]of[[-.02,.02,.34,.008,.35,'#6d5b44'],[.05,-.03,.008,.22,.2,'#6d5b44'],[-.09,.05,.07,.06,0,'#7f9163'],[.1,.06,.09,.07,.4,'#7f9163'],[-.1,-.07,.08,.04,0,'#6f93a8'],[.02,.01,.02,.02,0,'#a8341f']])b.box(x,.004,z,w,.002,d,c,r);b.box(-.06,.004,0,.003,.002,.26,'#a8976c');b.box(.06,.004,0,.003,.002,.26,'#a8976c');return b},
+  coins:()=>new Build().cyl(0,0,0,.022,.022,.012,'#d0a044',10).cyl(.014,.012,.006,.022,.022,.012,'#c9a23c',10),
   spoon:()=>new Build().box(0,0,0,.012,.13,.006,'#c9ccc8').box(0,.075,0,.032,.04,.008,'#c9ccc8')};
 function prop(m,key,name,sc=1,like){m.cp??={};let o=m.cp[key];if(!o){o=m.cp[key]=like?new THREE.Mesh(like.geometry,like.material):PROPS[name]?new THREE.Mesh(PROPS[name]().geo(),MAT):itemModel(name);o.castShadow=true;m.up.add(o)}o.scale.setScalar(sc);o.visible=true;return o}
 const noProps=m=>{for(const n in m.cp)m.cp[n].visible=false};
@@ -240,18 +259,93 @@ function consumeAnim(m,k,t,jt){
       grab(m,'R',sx-.05,sy,sz,d);setAt(prop(m,'spoon','spoon'),sx,sy,sz,d);m.head.rotation.set(lerp(.22,-.08,b),0,0)}
     return}
   if(DRINK.includes(k)){const soda=k==='soda',o=prop(m,'drink',k,soda?.85:1),open=jt<.5,q=ease(.5,.95,jt)*(1-ease(1.95,2.2,jt));
-    const d=V(0,1,0).lerp(V(0,-.5,-.87),q).normalize(),c=V(.04,.2,.31).lerp(_y.copy(MOUTH).addScaledVector(d,soda?-.1:-.17),q);setAt(o,c.x,c.y,c.z,d);
-    m.head.rotation.set(lerp(.2,-.38,q),0,0);m.up.rotation.x-=.08*q;
+    const d=V(0,1,0).lerp(V(0,-.08,-1),q).normalize(),c=V(.04,.2,.31).lerp(_y.copy(MOUTH).addScaledVector(d,soda?-.1:-.17),q);setAt(o,c.x,c.y,c.z,d);
+    m.head.rotation.set(lerp(.2,-.3,q),0,0);m.up.rotation.x-=.08*q;
     if(open){grab(m,'L',c.x+.045,c.y-.03,c.z,d);const a=jt*14;grab(m,'R',c.x-.04+Math.cos(a)*.02,c.y+(soda?.11:.17)+ease(.35,.5,jt)*.05,c.z+Math.sin(a)*.02,V(1,0,0))}
-    else{grab(m,'R',c.x-.045,c.y,c.z,d);reach(m,'L',V(.25,-.04,.07),...PL)}
+    else{grab(m,'R',c.x-.045,c.y,c.z,d);grab(m,'L',c.x+.045,c.y,c.z,d)}      // both hands, one on each side
     return}
   const o=prop(m,'food',k,.75),tear=pulse(.1,.3,.4,.6,jt),b=pulse(0,.35,.65,1,((Math.max(0,jt-.55))/.6)%1)*(jt>.55?1:0);
   const c=V(.02,.22,.31).lerp(V(-.02,MOUTH.y-.06,.22),b);setAt(o,c.x,c.y,c.z,V(0,1,-.5*b).normalize());grab(m,'R',c.x-.07,c.y,c.z);
   if(jt<.55){grab(m,'L',c.x+.07+tear*.1,c.y+tear*.04,c.z);m.head.rotation.set(.3*w,0,0)}else{reach(m,'L',V(.24,.02,.14),...PL);m.head.rotation.set(lerp(.15,-.05,b),0,0)}}
 
+// ---------- locks: kneeling square to them, with the tool on the metal ----------
+// the point the tool goes into, the way the front faces, and how: 0 crowbar, 1 key, 2 screwdriver in a lock, 3 screwdriver under a bonnet
+function lockPoint(b){
+  if(!b||b.k!=='safe'&&b.k!=='strong'&&b.k!=='bonnet')return null;const L=lockOf(b);if(!L||!L.t)return null;
+  if(b.k==='bonnet'){          // work from whichever side of the nose I am on, over the wing
+    const{M,truck,up}=b.bay,e=M.elements,ax=V(e[0],e[1],e[2]).normalize(),sd=(me.x-e[12])*ax.x+(me.z-e[14])*ax.z<0?-1:1,P=(truck?V(sd*.74,1.52,2.62):up?V(sd*.4,.93,1.42):V(sd*.52,.93,1.45)).applyMatrix4(M);
+    return[P.x,P.y,P.z,Math.atan2(ax.x*sd,ax.z*sd),3,boxId(b),lockDone(b)].map(v=>Math.round(v*100)/100)}
+  const F=b.k==='safe'?b.fr:b.lid;if(!F)return null;
+  const[u,y]=b.k==='safe'?[F.w/2-(L.pry?.04:.1),F.y+F.h*.56]:[L.pry?.14:0,F.y-(L.pry?.035:.07)],f=F.d/2+(b.k==='safe'||L.pry?.012:.04),c=Math.cos(F.ry),s=Math.sin(F.ry);
+  return[b.x+u*c+f*s,y,b.z-u*s+f*c,F.ry,L.pry?0:L.pick?2:1,boxId(b),lockDone(b)].map(v=>Math.round(v*100)/100)}
+const lockDone=b=>searching===b?clamp(searchT/searchNeed,0,1):0;
+// how far the lid or door has given while it is worked on, 0 to 1 of its swing: forced a bit further with each heave
+const lockGive=(how,p,pull)=>how===0?.05+.2*p+pull*(.05+.06*p):how===1?.16*ease(.55,.95,p):.16*ease(.82,.97,p);
+const _lw=V(0,0,0),_lu=V(0,0,0),_lq=new THREE.Quaternion();
+function lockPose(m,[x,y,z,ry,how,id,done],a,dt,s){
+  if(how===3)return bonnetPose(m,[x,y,z,ry],a,dt,done);
+  const f=V(Math.sin(ry),0,Math.cos(ry)),left=V(-f.z,0,f.x),key=how===1,pick=how===2,dist=how?.6:.68;
+  a.lt=a.lk===how?a.lt+dt:0;a.lk=how;const ph=(a.lt%.8)/.8,pull=key?0:ease(.05,.6,ph)*(1-ease(.74,.98,ph));
+  // in front of it, a little to the left so the right hand is in line with the work
+  const px=x+f.x*dist+left.x*.1,pz=z+f.z*dist+left.z*.1;s.pull=a.lt>.4?pull:0;
+  // the tool stays on the edge as it moves: a lid rises from its back hinge, a door swings out from its far side
+  {const B=boxes[id],give=smooth(lockGive(how,done,s.pull));if(B?.lid){y+=Math.sin(give*1.75)*B.lid.d*.9}else if(B?.fr){const t=give*1.4,w=B.fr.w-.08;x+=f.x*w*Math.sin(t)+left.x*w*(1-Math.cos(t))*(how?1:1);z+=f.z*w*Math.sin(t)+left.z*w*(1-Math.cos(t))}}
+  m.g.position.set(px,floorAt(px,pz),pz);m.g.rotation.set(0,ry+Math.PI,0,'YXZ');
+  walk(m,0,dt);hideArms(m);kneel(m,{},0);const high=clamp(y-m.g.position.y-.45,-.15,.4);m.hips.position.y+=high*.7;
+  m.up.rotation.set(.42-high*.3-pull*.16,how?0:.06+pull*.14,0);m.head.rotation.set(.16-high*.2+pull*.06,0,0);m.g.updateMatrixWorld(true);
+  m.up.getWorldQuaternion(_lq).invert();const local=v=>m.up.worldToLocal(v),tip=V(x,y,z);
+  if(key){                                     // the key goes in, is turned, and comes round again
+    const o=prop(m,'safekey','safekey',.55),turn=ease(.35,.75,(a.lt%1.1)/1.1),push=ease(0,.3,a.lt),at=local(tip.clone().addScaledVector(f,.075+.1*(1-push)));
+    o.position.copy(at);_lu.copy(f).applyQuaternion(_lq);o.quaternion.setFromUnitVectors(V(0,1,0),_lu);o.quaternion.premultiply(_q1.setFromAxisAngle(_lu,turn*1.5));
+    const G=local(tip.clone().addScaledVector(f,.15+.1*(1-push))),d=V(-left.x,.25+turn*.5,-left.z).normalize().applyQuaternion(_lq);gripHand(m,'R',G,d,PR);
+    reach(m,'L',local(tip.clone().addScaledVector(left,.2).addScaledVector(f,.06)).add(V(0,-.08,0)),...PL);return}
+  if(pick){                                    // the tip feels for the pins while the other hand keeps the lock under tension
+    const tw=Math.sin(a.lt*9)*.5+Math.sin(a.lt*23)*.2,jab=Math.max(0,Math.sin(a.lt*6.5))*.012,d=f.clone().multiplyScalar(-1).addScaledVector(left,.22+Math.sin(a.lt*4)*.07);d.y=.06+Math.sin(a.lt*5.3)*.07;d.normalize();
+    screwdriver(m,local(tip.clone().addScaledVector(d,-.2+jab)),d.applyQuaternion(_lq),tw);
+    reach(m,'L',local(tip.clone().addScaledVector(left,.09).addScaledVector(f,.07)).add(V(0,-.07,0)),...PL);return}
+  // crowbar: the flat end sits in the gap, both hands haul the bar round, then it springs back and is set again
+  m.hips.position.z-=pull*.07;m.g.updateMatrixWorld(true);m.up.getWorldQuaternion(_lq).invert();
+  const chest=y-m.g.position.y<.6,u=f.clone().multiplyScalar(.86).addScaledVector(left,chest?-.22:-.5+pull*.42);u.y=chest?.62-pull*.4:.3;u.normalize();
+  const o=prop(m,'crowbar','crowbar',1),mid=local(tip.clone().addScaledVector(u,.3));_lu.copy(u).applyQuaternion(_lq);
+  o.position.copy(mid);o.quaternion.setFromUnitVectors(V(0,1,0),_lu);
+  gripHand(m,'R',local(tip.clone().addScaledVector(u,.52)),_lu.clone(),PR);gripHand(m,'L',local(tip.clone().addScaledVector(u,.34)),_lu.clone(),PL)}
+
+// the screwdriver with its grip at G (chest space), pointing along d, turned by tw, held in the right hand
+function screwdriver(m,G,d,tw){const o=prop(m,'sdrv','screwdriver',1);o.position.copy(G);o.quaternion.setFromUnitVectors(V(0,1,0),d);o.quaternion.premultiply(_q1.setFromAxisAngle(d,tw));
+  gripHand(m,'R',G.clone(),d.clone(),PR)}
+// taking an engine apart: bent over the wing, turning screws, one hand steadying the part
+function bonnetPose(m,[x,y,z,ry],a,dt,done){
+  const f=V(Math.sin(ry),0,Math.cos(ry)),left=V(-f.z,0,f.x),px=x+f.x*.68+left.x*.1,pz=z+f.z*.68+left.z*.1;
+  a.lt=a.lk===3?a.lt+dt:0;a.lk=3;m.g.position.set(px,floorAt(px,pz),pz);m.g.rotation.set(0,ry+Math.PI,0,'YXZ');walk(m,0,dt);hideArms(m);
+  const h=y-m.g.position.y,low=clamp(1.5-h,0,.65),ph=(a.lt%1.1)/1.1,turn=ease(0,.6,ph),wrench=ph>.75?Math.sin((ph-.75)*50)*.02:0;
+  m.hips.position.y-=low*.14;m.LL.rotation.x=m.LR.rotation.x=-low*.25;m.LLk.rotation.x=m.LRk.rotation.x=low*.5;
+  m.up.rotation.set(low*.95,0,0);m.head.rotation.set(.3-low*.2,0,0);m.g.updateMatrixWorld(true);m.up.getWorldQuaternion(_lq).invert();
+  const local=v=>m.up.worldToLocal(v),d=f.clone().multiplyScalar(-.5).addScaledVector(left,.12);d.y=-.86;d.normalize();
+  const tip=V(x,y+.01,z).addScaledVector(left,wrench),G=local(tip.clone().addScaledVector(d,-.2));screwdriver(m,G,d.applyQuaternion(_lq),turn*2.4-1.2);
+  // the part being taken off: its screws back out, then it comes away in the other hand
+  const part=prop(m,'part','part'),free=ease(.82,1,done),at=V(x,y+.035*ease(0,.8,done),z).addScaledVector(left,.1).addScaledVector(f,free*.22);at.y+=free*.2;
+  part.position.copy(local(at.clone()));part.quaternion.copy(_lq);part.rotateY(ry+turn*.15);
+  for(let i=0;i<3&&!free;i++){const b=ry+i*2.1,o=prop(m,'screw'+i,'screw'),out=ease(i*.24,i*.24+.24,done);
+    o.position.copy(local(V(at.x+Math.sin(b)*.075,at.y+.005+.04*out,at.z+Math.cos(b)*.075)));o.quaternion.copy(_lq);o.rotateY(out*14)}
+  reach(m,'L',local(at.clone().addScaledVector(left,.06).addScaledVector(f,.07).add(V(0,.04,0))),...PL)}
+
+// over the fire with a pan: the food is shaken and tossed now and then
+function cookPose(m,s,t){kneel(m,s,t);m.head.rotation.x=.25;const ph=(t%1.3)/1.3,toss=pulse(0,.12,.12,.3,ph),j=Math.sin(t*11)*.006,P=V(.02,.46+toss*.05+j,.48);
+  setAt(prop(m,'pan','pan'),P.x,P.y,P.z,V(0,1,-toss*.5).normalize());gripHand(m,'R',V(P.x-.01,P.y+.004-toss*.03,P.z-.2),V(.05,toss*.4,1).normalize(),PR);
+  const air=ph<.34?Math.sin(ph/.34*Math.PI):0,f=prop(m,'cooked_'+m.uk,m.uk,1),g=f.geometry??f.children[0]?.geometry;
+  if(g){if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox,k=.13/Math.max(b.max.x-b.min.x,b.max.y-b.min.y,b.max.z-b.min.z,.01);f.scale.setScalar(k);
+    f.rotation.set(0,0,ph<.34?ph/.34*Math.PI*2:0);f.position.copy(b.getCenter(V(0,0,0)).multiplyScalar(-k).applyEuler(f.rotation)).add(V(P.x,P.y+.045+air*.12,P.z))}
+  hand(m,'L',V(.17,.04,.26))}
+// the paper map, held up in both hands
+function mapPose(m){hideArms(m);const o=prop(m,'map','map'),c=V(0,.27,.4),d=V(0,.72,-.7).normalize();setAt(o,c.x,c.y,c.z,d);m.head.rotation.set(.34,0,0);
+  grab(m,'R',-.18,c.y-.02,c.z-.02,V(0,.7,.72));grab(m,'L',.18,c.y-.02,c.z-.02,V(0,.7,.72))}
+// on the edge of the bed, on the way in or out
+function bedSit(m,s,dt){const B=hm.h.bed,z=B.z+B.hd-.08;walk(m,0,dt);m.g.position.set(B.x+((s.c??net.slot)-1.5)*.18,floorAt(B.x,B.z+B.hd+.3),z);m.g.rotation.set(0,0,0,'YXZ');
+  for(const w of[...m.wm,...m.back])w.visible=false;m.hips.position.y=.74;m.LR.rotation.x=m.LL.rotation.x=-1.35;m.LRk.rotation.x=m.LLk.rotation.x=1.4;m.up.rotation.set(.14,0,0);m.head.rotation.set(.12,0,0);hand(m,'R',V(-.2,-.02,.16));hand(m,'L',V(.2,-.02,.16))}
+
 // ---------- one thing at a time: a short move for everything else I do ----------
 // seconds each one takes. gesture() starts one; friends see it through pack()
-const GEST={pick:.6,drop:.55,door:.5,torch:.4,wear:1,mod:.9,pill:1,fire:1.5,feed:.9,spikes:1.3,craft:1.1,chest:.65,radio:1,pump:1.4,cord:1,pour:1.5,throw:.7};
+const GEST={build:1.3,unbuild:1.2,give:1,pick:.6,drop:.55,door:.5,torch:.4,wear:1,mod:.9,pill:1,fire:1.5,feed:.9,spikes:1.3,craft:1.1,chest:.65,radio:1,pump:1.4,cord:1,pour:1.5,throw:.7};
 function gesture(k){me.gk=k;me.gn=(me.gn||0)+1}
 // the thing in my right hand while I use it
 function holdProp(m,k,sc=.5){for(const n in m.pr)m.pr[n].visible=n===k;if(!k)return;m.pr??={};let o=m.pr[k];if(!o){o=m.pr[k]=itemModel(k);o.scale.setScalar(sc);o.position.set(0,-.085,.045);m.Rh.add(o)}o.visible=true}
@@ -259,6 +353,9 @@ function squat(m,k,lean){m.hips.position.y-=.38*k;m.LR.rotation.x-=1.05*k;m.LRk.
 function gesturePose(m,k,p,t,v){
   hideArms(m);const still=v<.6?1:0,e=pulse(0,.3,.65,1,p),w=pulse(0,.3,.72,1,p),h=(S,x,y,z)=>{const o=S==='R'?-.23:.23;hand(m,S,V(lerp(o,x,w),lerp(-.06,y,w)+Math.sin(w*Math.PI)*.04,lerp(.05,z,w)))};
   m.up.rotation.x+=.06*w;m.head.rotation.x+=.08*w;m.hips.position.x+=Math.sin(w*Math.PI/2)*.012;
+  if(k==='build'){squat(m,still*.6,.3);m.head.rotation.x=.25;hammerAt(m,t,V(.02,.12,.5));return}
+  if(k==='unbuild'){squat(m,still*.6,.4);m.head.rotation.x=.25;const a=Math.sin(t*8);h('R',-.1,.14+a*.07,.48-a*.06);h('L',.1,.14-a*.07,.48+a*.04);return}
+  if(k==='give'){const f=pulse(0,.35,.6,1,p);m.head.rotation.x=.08*f;h('R',-.1,.22,.3+.24*f);setAt(prop(m,'coins','coins'),-.08,lerp(.1,.27,w),lerp(.15,.36+.24*f,w));return}
   if(k==='pick'){squat(m,e*still,.55);m.head.rotation.x=.25*e;h('R',-.12,lerp(.1,-.14,e),lerp(.2,.44,e))}
   if(k==='drop'){const f=ease(.15,.55,p);m.up.rotation.y+=lerp(.25,-.15,f);h('R',-.16,lerp(.24,.2,f),lerp(.1,.52,f))}
   if(k==='throw'){           // overarm: wind up behind the ear with the other arm pointing ahead, let go at p=.4 from head height, follow through across the body
@@ -295,10 +392,11 @@ function dress(m,s,dt){                       // pose for all survivors
   if(a.cr>.01&&!s.st){const k=a.cr;m.hips.position.y-=.33*k;m.LR.rotation.x-=.95*k;m.LL.rotation.x-=.95*k;m.LRk.rotation.x+=1.45*k;m.LLk.rotation.x+=1.45*k;m.up.rotation.x+=.3*k}
   m.wm.forEach((w,i)=>{w.visible=i===s.w&&!s.st;if(w.visible&&w.at)w.at.forEach((q,k)=>{if(q)q.visible=!!((s.md??me.mods[me.w])>>k&1)})});{const used={};for(const w of m.back){w.visible=w.i!==s.w&&!!(s.hv>>w.i&1)&&!used[w.sp];if(w.visible&&w.sp)used[w.sp]=1}}
   if(m.rag){if(s.st){for(const w of m.wm)w.visible=false;const h=m.rag.p[0],dx=s.x-h.x,dz=s.z-h.z,d=Math.hypot(dx,dz);if(d>.8){const k=(d>4?1:Math.min(1,dt*3))*(d-.75)/d;for(const p of m.rag.p){p.x+=dx*k;p.z+=dz*k;p.o.x+=dx*k;p.o.z+=dz*k}m.rag.sleep=false;m.rag.still=0}m.rag.update(dt);return}m.rag=null;m.hips.position.set(0,.95,0);m.hips.rotation.set(0,0,0);a.key=undefined;a.dur=0}
-  if(s.bed&&hm.h){m.g.visible=true;walk(m,0,dt);m.g.position.set(hm.h.bed.x+.82,.86,hm.h.bed.z+((s.c??net.slot)-1.5)*.16);m.g.rotation.set(-Math.PI/2,Math.PI/2,0,'YXZ');for(const w of[...m.wm,...m.back])w.visible=false;m.up.rotation.x+=Math.sin(t*1.6)*.02;return blend(m,'bed',dt)}
+  if(s.bed&&hm.h){m.g.visible=true;a.up0=.6;if((a.down=(a.down??0)+dt)<.6){bedSit(m,s,dt);return blend(m,'bedsit',dt)}walk(m,0,dt);m.g.position.set(hm.h.bed.x+.82,.86,hm.h.bed.z+((s.c??net.slot)-1.5)*.16);m.g.rotation.set(-Math.PI/2,Math.PI/2,0,'YXZ');for(const w of[...m.wm,...m.back])w.visible=false;m.up.rotation.x+=Math.sin(t*1.6)*.02;return blend(m,'bed',dt)}
   if(s.car>=0&&cars[s.car]&&!s.st&&sit(m,s,dt))return blend(m,'car'+s.car+s.seat,dt);
   if(s.st){m.g.updateMatrixWorld(true);const y=Math.random()*.8-.4+s.face;m.rag=new Ragdoll(m,-Math.sin(y)*1.4,-Math.cos(y)*1.4,false);return}m.g.visible=true;
   const car=s.car>=0?'car'+s.car+s.seat:'';
+  a.down=0;if(a.up0>0&&hm.h&&!s.st){a.up0-=dt;if(a.up0>0){bedSit(m,s,dt);return blend(m,'bedup',dt)}}
   {const q=job+(s.se?'s':'');if(a.q!==q){a.q=q;a.jt=0}a.jt+=dt}
   holdProp(m,'');noProps(m);m.uk=s===me?me.use?.k:s.uk;m.thr=s===me?thk:s.tk;
   if(job===1)a.wrapT=t;else if(a.wrapT&&t-a.wrapT>45)a.wrapT=0;if(job!==1)wrap_(m,a.wrapT&&!s.st?6:0);
@@ -312,8 +410,11 @@ function dress(m,s,dt){                       // pose for all survivors
   if(a.flinch){const k=Math.sin(a.flinch*Math.PI);m.up.rotation.x-=.25*k;m.up.rotation.z+=.12*k;m.head.rotation.x-=.2*k}
   if(!car&&!s.rv){const k=wildPose(m,s,t,a);if(k)return blend(m,k,dt)}
   if(!car&&a.g&&!s.rv){gesturePose(m,a.g,a.gt/GEST[a.g],t,v);return blend(m,'g'+a.gn,dt)}
+  const lk=!car&&!s.rv&&s.lock;if(lk){m.overCar=true;lockPose(m,lk,a,dt,s);return blend(m,'bed'+'lock',dt)}else a.lk=-1;   // 'bed…': glide into place instead of jumping
   if(!car&&(s===me?me.bino:s.bino)&&!s.rv&&!s.se&&!job){binoPose(m,s);return blend(m,'bino',dt)}
   if(!car&&s.fill&&!s.rv&&!s.se){fillPose(m,s,dt);return blend(m,'fill',dt)}
+  if(!car&&!s.rv&&job===4&&m.uk){hideArms(m);cookPose(m,s,t);return blend(m,'cook',dt)}
+  if(!car&&(s===me?mapOn:s.mp)&&!s.rv&&!s.se&&!job){mapPose(m);return blend(m,'map',dt)}
   if(!car&&(s.rv||job===4||(s.se&&!job))){kneel(m,s,t);if(s.se&&a.jt<.45){const f=ease(.2,.45,a.jt);hand(m,'R',V(lerp(-.08,-.28,f),lerp(.1,.22,f),lerp(.5,.3,f)))}return blend(m,'kneel',dt)}
   if(job&&job!==4){handJob(m,job,t,a.jt);return blend(m,car+'job'+job,dt)}
   m.hold+=((s.act||s.re?1:0)-m.hold)*(1-Math.exp(-dt*13));
@@ -328,7 +429,7 @@ function myJob(){
   if(me.heal)return 1;
   if(me.use){const k=me.use.k;return me.use.cook?4:k==='splint'?11:k==='medkit'?1:k==='pills'||k==='pain'?3:ITEMS[k].food>(ITEMS[k].water||0)?2:3}
   if(fixT||claimT)return 5;if(patT)return 7;if(searching)return lootTall?6:0;
-  const L=ui?.loot;if(L?.box)lootTall=(TALL.includes(L.box.k)||!!L.box.boot)&&!(L.box.fr?.h<1.1);if(ui)return!L?8:L.bench?(L.cid===undefined?9:0):L.chest?(L.cid===undefined?12:0):L.radio?13:lootTall?6:4;
+  const L=ui?.loot;if(L?.trade){me.face=Math.atan2(POST.stand.x-me.x,POST.stand.z-me.z);return 14}if(L?.box)lootTall=(TALL.includes(L.box.k)||!!L.box.boot)&&!(L.box.fr?.h<1.1);if(ui)return!L?8:L.bench?(L.cid===undefined?9:0):L.chest?(L.cid===undefined?12:0):L.radio?13:lootTall?6:4;
   return 0}
 
 // ---------- zombies ----------

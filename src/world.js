@@ -334,7 +334,7 @@ function buildWorld(scene,mat){
    for(const[x,z]of[[97,-104],[98.2,-104.3],[97.5,-93],[104,-80]]){b.box(x,.5,z,1,1,1,'#66703f',x);b.box(x,.5,z,1.05,.15,1.05,'#454d2b',x);solidBox(x,z,1.1,1.1,0,1);box(x,z,1.1,1.1,'crate');boxes[boxes.length-1].ry=x}loot.push({x:97,z:-101,k:'mil'},{x:103,z:-104,k:'mil'},{x:109,z:-79,k:'mil'})}
   // vehicles: built facing +z, then turned into place
   // ride: a car that can be repaired and driven. It is built in carmodel.js; here it only keeps its place, so that everything placed at random after it stays where it was
-  function car(x,z,ry,c,truck,ride){const b=ride?new Build():at(x,z),y=height(x,z),L=truck?5.8:4.4,W=truck?2.2:1.82,tz=truck?-3:-2.35;box(x+Math.sin(ry)*tz,z+Math.cos(ry)*tz,.5,.5,truck?'crate':'trunk');if(ride){boxes[boxes.length-1].x=1e4;carSpots.push({x,z,ry,c,truck:!!truck})}const flat=hash(x,z)>.5;b.M=mat4(x,y,z,1,1,1,ry,0,flat?.035:0);if(!ride)boxes[boxes.length-1].boot={M:b.M.clone(),col:c,truck:!!truck};      // opening.js gives a wreck its boot lid or tailgate
+  function car(x,z,ry,c,truck,ride){const b=ride?new Build():at(x,z),y=height(x,z),L=truck?5.8:4.4,W=truck?2.2:1.82,tz=truck?-3:-2.35;box(x+Math.sin(ry)*tz,z+Math.cos(ry)*tz,.5,.5,truck?'crate':'trunk');if(ride){boxes[boxes.length-1].x=1e4;carSpots.push({x,z,ry,c,truck:!!truck})}const flat=hash(x,z)>.5;b.M=mat4(x,y,z,1,1,1,ry,0,flat?.035:0);if(!ride)boxes[boxes.length-1].boot={M:b.M.clone(),col:c,truck:!!truck,up:!truck&&hash(x*3,z)<.3};      // opening.js gives a wreck its boot lid or tailgate
     const rust=(X,Y,Z,w,h,d)=>b.box(X,Y,Z,w,h,d,tint('#7a452b',.7+R()*.5)),dark='#1a1c1e';
     if(truck){b.extr([[-2.9,.55],[-2.9,.8],[1.1,.8],[1.1,.55]],1.2,'#2c2f2c');b.extr([[1.15,.55],[1.15,1.0],[2.35,1.0],[2.35,.55]],W,c);b.extr([[2.3,.55],[2.3,1.6],[2.95,1.45],[3,.55]],W,c,W*.9);b.box(0,1.68,1.17,W*.94,1.42,.06,c);b.extr([[1.12,2.35],[1.15,2.42],[1.9,2.44],[2.1,2.36]],W*.93,c,W*.86);
       b.box(0,1.012,1.76,W*.9,.02,1.1,'#2b2a24');b.box(0,1.62,1.21,W*.88,1.2,.02,'#4a5034');b.bev(0,1.47,2.24,W*.82,.24,.24,'#2b2d2a');b.add(new THREE.TorusGeometry(.2,.022,5,12),mat4(.5,1.52,1.98,1,1,1,0,.75),'#17191a');
@@ -434,6 +434,8 @@ function buildWorld(scene,mat){
   {const far=boxes.splice(far0,far1-far0),cab=c=>{box(c.x,c.z,c.e?.24:.64,c.e?.64:.24,'bathcab');fitDoors(c.x,1.3,c.z,c.ry,.64,.24,.62,'#c9d2d0')};
     cabs.slice(0,cab0).forEach(cab);buildLocked({at,tint});for(const q of station)boxes.push(...boxes.splice(boxes.indexOf(q),1));
     boxes.push(...far);cabs.slice(cab0).forEach(c=>{cab(c);boxes[boxes.length-1].far=45});const n=boxes.length;buildLocked({at,tint},true);for(const q of boxes.slice(n))q.far=45}
+  // under the bonnet of every wreck, for whoever has a screwdriver. bay: for a lid that lifts
+  for(const q of boxes.filter(q=>q.boot)){const G=q.boot,e=G.M.elements,L=Math.hypot(e[8],e[10]),t=G.truck?2.7:1.75;box(e[12]+e[8]/L*t,e[14]+e[10]/L*t,.5,.5,'bonnet');Object.assign(boxes[boxes.length-1],{bay:{M:G.M,col:G.col,truck:G.truck,up:G.up},far:q.far})}
   for(const q of loot)push(q,.3,height(q.x,q.z));      // floor finds never lie inside furniture
   buildEdge({scene});                             // the mountains round the edge. After everything that could be in their way
   closePockets();
