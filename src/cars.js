@@ -143,12 +143,13 @@ addEventListener('mousemove',e=>{if(playing&&!ui&&Math.abs(e.movementX)+Math.abs
 // ---------- what you see ----------
 // hands on the wheel where it really is. Reversing, a car's driver puts an arm behind the other seat and looks back
 const _wh=new THREE.Vector3(),_wp=new THREE.Vector3();
-function driverPose(m,c,dt){const big=c.K.half>2.5,p=c.K.seats[0],r=big?.22:.17,turn_=clamp(c.m.sw.rotation.z,-.95,.95),sw=c.m.sw;
+function driverPose(m,c,dt){const big=c.K.half>2.5,p=c.K.seats[0],r=big?.22:.17,turn_=clamp(c.m.sw.rotation.z,-.65,.65),sw=c.m.sw;
   const k=m.rvk=clamp((m.rvk||0)+(c.rv?dt:-dt)*2.2,0,1),e=smooth(k),free=!big&&!c.seats[1],bk=free?e:0;
   m.up.rotation.set(-.06,(big?.35:-.6)*e,0);m.head.rotation.set(.1,lerp(clamp(c.sr*.9,-.5,.5),big?1.25:-1.5,e),0);
   m.g.updateMatrixWorld(true);
-  for(const[S,q]of[['R',2.62],['L',.52]]){const t=S==='L'?lerp(q+turn_,.75,bk):q+turn_;
-    _wh.set(Math.cos(t)*r,Math.sin(t)*r,-.065);sw.localToWorld(_wh);m.up.worldToLocal(_wh);
+  // nine and three o'clock: neither hand ever comes over to the other side
+  for(const[S,q]of[['R',2.97],['L',.17]]){const t=S==='L'?lerp(q+turn_,.75,bk):q+turn_;
+    const u=t-sw.rotation.z;_wh.set(Math.cos(u)*r,Math.sin(u)*r,-.065);sw.localToWorld(_wh);m.up.worldToLocal(_wh);
     if(S==='R'&&bk){_wp.set(p[0]-.66,p[1]+.57,p[2]-.17);c.m.body.localToWorld(_wp);m.up.worldToLocal(_wp);_wh.lerp(_wp,bk);_wh.y+=Math.sin(bk*3.1416)*.14}
     reach(m,S,_wh,S==='R'?-.75:.7,-.85,-.2);m[S+'h'].rotation.set(-.5,S==='R'?1.2:-1.2,0)}}
 function sit(m,s,dt){                         // pose in a seat. Returns true when nothing else may move the arms
@@ -163,17 +164,28 @@ function carCam(dt){const c=cars[me.car];if(!c)return false;const aim=me.aim&&me
   const on=c.li&&c.bat,hi=on&&c.hb;torch.intensity=on?hi?13:9:0;torch.distance=hi?140:70;torch.angle=hi?.5:.62;if(on){torch.position.copy(cam.worldToLocal(c.g.localToWorld(_sv.set(0,c.K.ly+.35,c.K.front+.1))));torch.target.position.copy(cam.worldToLocal(c.g.localToWorld(_sv.set(0,c.K.ly-(hi?.3:1.5),c.K.front+(hi?30:12)))))}
   sky.position.copy(cam.position);torchOut=true;return true}
 let torchOut=false;const torchBack=()=>{if(!torchOut)return;torchOut=false;torch.distance=38;torch.angle=.5;torch.position.set(.25,-.1,0);torch.target.position.set(0,0,-10)};
-const dash=el('div');dash.id='dash';dash.hidden=true;dash.style.cssText='position:absolute;right:18px;bottom:18px;text-align:right;font-size:17px;font-weight:700;line-height:1.25';const dashV=el('div'),dashT=el('div');dashV.style.cssText='font-size:44px;font-weight:800;line-height:1';const dashC=el('canvas');dashC.width=460;dashC.height=240;dashC.style.cssText='display:block;margin-left:auto;width:230px;height:120px';dash.append(dashC,dashV,dashT);$('hud').append(dash);
+const dash=el('div');dash.id='dash';dash.hidden=true;dash.style.cssText='position:absolute;right:18px;bottom:18px;width:300px';const dashC=el('canvas');dashC.width=600;dashC.height=336;dashC.style.cssText='display:block;width:300px;height:168px';const dashT=el('div');dashT.style.cssText='font-size:15px;font-weight:700;text-align:right;margin-top:4px;color:#ff8b6e';dash.append(dashC,dashT);$('hud').append(dash);
 document.querySelector('#pause .keys').insertAdjacentHTML('beforeend','<b>E</b><span>Get in or out of a car</span><b>C</b><span>Change seat</span><b>W A S D</b><span>Drive</span><b>Space</b><span>Handbrake</span><b>Left click</b><span>Horn, when driving</span><b>F</b><span>Car lights</span><b>L</b><span>High beam, when driving</span><b>, and .</b><span>Blinker left and right</span><b>J</b><span>Hazard lights</span>');
-function carHud(){const c=cars[me.car],dr=c&&me.seat===0;dash.hidden=!c||me.st>0;$('gun').style.visibility=dr?'hidden':'';if(dr||(c&&WEP[me.w].melee))$('cross').style.opacity=0;if(!c)return;dash.style.bottom=dr?'18px':'118px';carGauges(c,dr);txt(dashV,kmh(c)+' km/h');const L=lacks(c);txt(dashT,L?'Needs '+L:'Fuel '+Math.ceil(c.fuel)+' of '+c.K.tank+' L, engine '+Math.round(c.hp)+'%');dashT.style.color=L||c.fuel<5||c.hp<25?'#ff8b6e':''}
-// speedometer, fuel gauge and the little lamps
-function carGauges(c,dr){dashC.style.display=dr?'block':'none';if(!dr)return;const g=dashC.getContext('2d'),bat=!!c.bat,b=blinkOn(c);g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,230,120);g.lineCap='round';
-  const dial=(x,y,r,u,top,label)=>{g.fillStyle='rgba(12,14,16,.72)';g.beginPath();g.arc(x,y,r+7,0,6.2832);g.fill();g.strokeStyle='#d8d2c2';for(let i=0;i<=10;i++){const a=2.356+i*.4712,in_=r-(i%5?4:8);g.lineWidth=i%5?1:2;g.beginPath();g.moveTo(x+Math.cos(a)*in_,y+Math.sin(a)*in_);g.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r);g.stroke()}
-    const a=2.356+4.712*clamp(bat?u:0,0,1);g.strokeStyle='#ff7a4a';g.lineWidth=2.5;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*(r-6),y+Math.sin(a)*(r-6));g.stroke();g.fillStyle='#d8d2c2';g.font='bold 10px sans-serif';g.textAlign='center';g.fillText(label,x,y+r*.7);if(top)g.fillText(top,x,y-r*.35)};
-  dial(176,62,46,kmh(c)/100,'','km/h');dial(84,76,30,c.fuel/c.K.tank,'','FUEL');
-  const lamp=(on,col,x,y,f)=>{g.fillStyle=on?col:'rgba(255,255,255,.18)';g.beginPath();f(x,y);g.fill()},arrow=d=>(x,y)=>{g.moveTo(x+d*10,y);g.lineTo(x,y-9);g.lineTo(x,y-4);g.lineTo(x-d*9,y-4);g.lineTo(x-d*9,y+4);g.lineTo(x,y+4);g.lineTo(x,y+9);g.closePath()};
-  lamp(b&&(c.hz||c.bl>0),'#38e060',56,20,arrow(-1));lamp(b&&(c.hz||c.bl<0),'#38e060',112,20,arrow(1));lamp(bat&&c.li&&c.hb,'#4a9cff',84,20,(x,y)=>g.arc(x,y,6,-1.5708,1.5708));for(let k=-1;k<2;k++){g.strokeStyle=bat&&c.li&&c.hb?'#4a9cff':'rgba(255,255,255,.18)';g.lineWidth=2;g.beginPath();g.moveTo(74,20+k*4.5);g.lineTo(81,20+k*4.5);g.stroke()}
-  if(c.br&&bat){g.fillStyle='#ff4a30';g.beginPath();g.arc(30,40,5,0,6.2832);g.fill()}if(c.rv&&bat){g.fillStyle='#fff';g.font='bold 14px sans-serif';g.textAlign='center';g.fillText('R',30,60)}}
+function carHud(){const c=cars[me.car],dr=c&&me.seat===0;dash.hidden=!c||me.st>0;$('gun').style.visibility=dr?'hidden':'';if(dr||(c&&WEP[me.w].melee))$('cross').style.opacity=0;if(!c)return;dash.style.bottom=dr?'18px':'118px';carGauges(c);const L=lacks(c);txt(dashT,L?'Needs '+L:'')}
+// one panel: a speedometer with the number in the middle, fuel and engine as bars, and the little lamps along the top
+function carGauges(c){const g=dashC.getContext('2d'),bat=!!c.bat,b=blinkOn(c),v=kmh(c);g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,300,168);g.lineCap='round';g.textBaseline='alphabetic';
+  const box=(x,y,w,h,r,col)=>{g.fillStyle=col;g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();g.fill()},text=(t,x,y,px,col,al='center')=>{g.fillStyle=col;g.font='800 '+px+'px system-ui,sans-serif';g.textAlign=al;g.fillText(t,x,y)};
+  box(0,0,300,168,16,'rgba(14,17,20,.66)');g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=1;g.beginPath();g.moveTo(14,38);g.lineTo(286,38);g.stroke();
+  // the lamps
+  const off='rgba(255,255,255,.16)',arrow=(x,d,on)=>{g.fillStyle=on?'#3ee06a':off;g.beginPath();g.moveTo(x+d*10,20);g.lineTo(x,11);g.lineTo(x,16);g.lineTo(x-d*9,16);g.lineTo(x-d*9,24);g.lineTo(x,24);g.lineTo(x,29);g.closePath();g.fill()};
+  arrow(28,-1,b&&(c.hz||c.bl>0));arrow(272,1,b&&(c.hz||c.bl<0));
+  const li=bat&&c.li,hi=li&&c.hb,lc=hi?'#4a9cff':li?'#6fe08a':off;g.fillStyle=lc;g.beginPath();g.arc(96,20,8,-1.5708,1.5708);g.fill();g.strokeStyle=lc;g.lineWidth=2.4;for(let k=-1;k<2;k++){g.beginPath();g.moveTo(79,20+k*5.5+(hi?0:2));g.lineTo(90,20+k*5.5-(hi?0:1));g.stroke()}
+  g.strokeStyle=bat&&c.br?'#ff5a46':off;g.lineWidth=2.4;g.beginPath();g.arc(150,20,7,0,6.2832);g.stroke();for(const d of[-1,1]){g.beginPath();g.arc(150,20,11.5,(d>0?0:3.1416)-.8,(d>0?0:3.1416)+.8);g.stroke()}text('!',150,24.5,12,bat&&c.br?'#ff5a46':off);
+  text('R',204,26,17,bat&&c.rv?'#ffffff':off);
+  // the speedometer
+  const x=82,y=106,r=52,a0=2.356,sw=4.712,top=c.K.half>2.5?80:100,u=clamp(v/top,0,1);g.lineWidth=9;g.strokeStyle='rgba(255,255,255,.13)';g.beginPath();g.arc(x,y,r,a0,a0+sw);g.stroke();
+  if(u>.005){g.strokeStyle=u>.8?'#ff6a4a':'#f0a33c';g.beginPath();g.arc(x,y,r,a0,a0+sw*u);g.stroke()}
+  g.lineWidth=1.5;g.strokeStyle='rgba(255,255,255,.4)';for(let i=0;i<=10;i++){const a=a0+i*sw/10;g.beginPath();g.moveTo(x+Math.cos(a)*(r-10),y+Math.sin(a)*(r-10));g.lineTo(x+Math.cos(a)*(r-(i%5?13:16)),y+Math.sin(a)*(r-(i%5?13:16)));g.stroke()}
+  text(v,x,y+9,30,'#fff');text('km/h',x,y+25,11,'rgba(255,255,255,.65)');text(c.rv?'R':v<1?'N':'D',x,y+46,13,c.rv?'#fff':'rgba(255,255,255,.65)');
+  // fuel and engine
+  const bar=(y,name,val,frac,low)=>{text(name,160,y,11,'rgba(255,255,255,.65)','left');text(bat?val:'',282,y,13,low?'#ff8b6e':'#fff','right');box(160,y+7,122,8,4,'rgba(255,255,255,.13)');const w=122*clamp(bat?frac:0,0,1);if(w>1)box(160,y+7,Math.max(8,w),8,4,low?'#ff6a4a':'#f0e4c0')};
+  bar(70,'FUEL',Math.ceil(c.fuel)+' / '+c.K.tank+' L',c.fuel/c.K.tank,c.fuel<5);bar(116,'ENGINE',Math.round(c.hp)+'%',c.hp/100,c.hp<25);
+  text(c.K.n.toUpperCase(),282,156,10,'rgba(255,255,255,.4)','right')}
 // the bonnet: what is fitted and what you can do about it
 function carRows(L){const c=cars[L.cid],K=c.K,row=(ic,t,s,...B)=>{const d=el('div','rec'),m=el('img'),q=el('div');m.src=icons[ic];m.alt='';q.append(el('b','',t),el('span','',s));d.append(m,q,...B);return d},have=k=>'You have '+count(k),use=(k,n,p)=>()=>{if(count(k)<n)return;carDo(c,p,()=>{if(count(k)<n)return false;lose(k,n);return true})},off=p=>()=>carDo(c,p);
   return[row('battery',c.bat?'Battery fitted':'No battery',c.bat?'Lights, horn and engine work':have('battery'),c.bat?btn('Take out',off('xbat')):btn('Fit',use('battery',1,'bat'),!count('battery'))),
