@@ -39,7 +39,7 @@ function ivNext(){if(ivJob)return null;const top=ivPlain(ui?.loot)&&ivNear[0]?.i
 function ivNote(it){const d=ITEMS[it.k],p=[];if(d.w){const w=WEP[d.w];return w.melee?'Hand weapon':(it.m&NOMAG?'No magazine':w.mag?(it.mag||0)+' of '+capOf(d.w,it.m||0)+' rounds':'')}
   if(d.mg)return(it.r||0)+' of '+d.mcap+' rounds';if(d.am)return'For the '+WEP[d.am].n.toLowerCase().replace('smg','SMG');if(d.cap)return d.cap+' spaces';
   if(d.food)p.push((d.food>0?'+':'')+d.food+' food');if(d.water)p.push((d.water>0?'+':'')+d.water+' water');if(d.ill)p.push('makes you ill');if(p.length)return p.join(', ');
-  if(d.wear)return'Clothes, warmth '+(d.warm||0);return(d.t||'').split(/(?<=[.!?]) /)[0]}
+  if(d.wear)return d.t.slice(0,-1);return(d.t||'').split(/(?<=[.!?]) /)[0]}
 function ivRow(it,f,own){const b=el('button','nr'),t=el('div'),m=el('img');b.type='button';m.alt='';if(own){m.src=icons.bag2;t.append('Your old backpack',el('span','','Everything you had when you fell'))}else{m.src=icons[it.k];t.append(cap1(itemName(it.k,1)),el('span','',ivNote(it)))}b.append(m,t);if(it.n>1)b.append(el('b','','× '+it.n));b.onclick=f;return b}
 function ivGrab(e,o){e.ivd=o;return e}
 function drawNear(){const box=$('lootg'),y=box.scrollTop;box.className='list';
@@ -65,7 +65,7 @@ function ivDoll(){const key=JSON.stringify([me.lk,me.wear,net.slot]);if(key===iv
 // put a weapon away: into the open chest or container, to the trader, or on the ground
 function ivGun(i,to){const q={k:WPK[i],n:1,mag:me.mag[i],m:me.mods[i]};me.have[i]=0;me.mods[i]=0;me.mag[i]=0;if(me.w===i){me.w=0;me.re=0}bagDirty=true;if(to==='chest')ask({k:'put',it:q});else if(to!=='')putInto(to,q);else{gesture('drop');putDown(q)}drawBag()}
 function drawYou(){txt($('youn'),name);ivDoll();
-  $('worn').replaceChildren(...[['h','Head'],['b','Body'],['v','Vest']].map(([s,n])=>{const k=me.wear[s],d=el('div'),off=()=>{unwear(s);drawBag()};d.append(k?ivGrab(slot({k,n:1},off),{off,img:k}):slot(null),n);if(k)d.firstChild.dataset.tip='Take off the '+ITEMS[k].n;return d}));
+  $('worn').replaceChildren(...Object.entries(WNAME).map(([s,n])=>{const k=me.wear[s],d=el('div'),off=()=>{unwear(s);drawBag()};d.append(k?ivGrab(slot({k,n:1},off),{off,img:k}):slot(null),n);d.firstChild.dataset.tip=k?'Take off the '+ITEMS[k].n+' ('+ITEMS[k].t.slice(0,-1).toLowerCase()+')':'Your own. Wear something you find over it';return d}));
   const L=ui.loot,own=WEP.map((_,i)=>i).filter(i=>i&&me.have[i]);
   $('guns').replaceChildren(...[...own,0].map(i=>{const w=WEP[i],e=el('div','wp'+(me.w===i?' on':'')),b=el('button','nr'),t=el('div'),m=el('img');b.type='button';m.alt='';if(i)m.src=icons[WPK[i]];else m.style.visibility='hidden';
     t.append(w.n,el('span','',me.mods[i]&NOMAG?'No magazine':w.mag?me.mag[i]+' of '+capOf(i,me.mods[i])+' rounds, '+me.ammo[i]+' more':i?me.w===i?'In your hands':'Click to hold it':me.w?'Click to empty your hands':'Nothing in your hands'));b.append(m,t);b.onclick=()=>{swap(i);drawBag()};e.append(b);if(!i)return e;

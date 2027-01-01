@@ -10,3 +10,4 @@ for(const[k,L]of Object.entries({
   trunk:[['pistol',1,.1],['axe',1,.8],['bat',1,.5]],woodbox:[['axe',1,1.5]],workbench:[['axe',1,.5]],toolchest:[['axe',1,.8]],
   locker:[['pistol',1,.35],['mag1',1,.3],['knife',1,.5],['bat',1,.5],['axe',1,.4]],crate:[['axe',1,.5],['knife',1,.4]],
   footlocker:[['pistol',1,.12],['mag1',1,.3],['mag3',1,.2],['knife',1,.5]],armory:[['pistol',1,.9],['mag1',1,.9],['mag3',1,.9],['mag7',1,.8],['mag3x',1,.2],['mag7x',1,.2]],stash:[['mag1',1,.5],['mag3',1,.3],['mag7',1,.4],['pistol',1,.25],['knife',1,.4]],strong:[['mag3',1,.8],['mag7',1,.6]]}))if(FIND[k])FIND[k].push(...L);
+placeClothes();

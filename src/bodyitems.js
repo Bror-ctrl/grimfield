@@ -17,13 +17,15 @@ FIND.gas=[['fuel',1,1]];BOXN.gas='gas pump';      // no longer searched: E pumps
 for(const[k,w]of[['trunk',.9],['crate',.5],['town',.3]])FIND[k].push(['ecan',1,w]);
 RECIPES.push({k:'splint',n:1,need:{wood:2,cloth:1}},{k:'hat',n:1,need:{cloth:3}},{k:'jacket',n:1,need:{cloth:8}},{k:'gen',n:1,need:{scrap:10,wood:2}});
 // how worn clothes change the survivor
-const WLOOK={jacket:{jacket:'#6b4430'},rainc:{jacket:'#b3932c',shirt:'#b3932c',hood:1},parka:{jacket:'#4d573b',shirt:'#4d573b',hood:1,scarf:'#6d6a52'},hat:{beanie:'#7c3129'}};
-const wearLook=w=>({...(w?.b?{vest:undefined,pad:undefined,rig:undefined,longs:1,...WLOOK[w.b]}:{}),...(w?.h?{helmet:undefined,cap:undefined,hair:undefined,...WLOOK[w.h]}:{}),...(w?.v?WLOOK[w.v]:{})});
+const WLOOK={hat:{beanie:'#7c3129'}};       // filled in wardrobe.js
+const own0=(...L)=>Object.fromEntries(L.map(k=>[k,undefined]));       // putting something on takes away what the survivor has there by themselves
+const WOFF={b:{...own0('vest','pad','rig','jacket','hood','bare','plaid','plain','tie','scarf','tuck'),longs:1},h:own0('helmet','cap','beanie','hair'),v:own0('vest','pad','rig'),f:own0('mask','scarf'),e:own0('glasses','goggles','ek'),g:own0('glove'),l:own0('knee','cargo','pants'),s:own0('boot')};
+function wearLook(w){const o={};if(w)for(const s of['b','v','h','f','e','g','l','s'])if(w[s]){const keep=s==='f'&&!WLOOK[w.f].scarf&&w.b&&o.scarf;Object.assign(o,WOFF[s],WLOOK[w[s]]);if(keep)o.scarf=keep}
+  if(w?.l)o.nopk=1;if(o.hk==='moto'){o.fk=o.ek=o.mask=o.glasses=o.goggles=undefined;if(!o.hood)o.scarf=undefined;o.fk='none'}   // a full helmet hides the face
+  return o}
 function genBuild(b){const M='#3b4043',R='#9a3a26';for(const s of[-1,1]){for(const y of[.06,.62])b.box(0,y,s*.27,.9,.045,.045,M);for(const x of[-.43,.43])b.box(x,.34,s*.27,.045,.6,.045,M)}for(const x of[-.43,.43])for(const y of[.06,.62])b.box(x,y,0,.045,.045,.55,M);
   b.bev(-.16,.29,0,.42,.36,.4,'#5d6467');for(let i=0;i<5;i++)b.box(-.16,.16+i*.065,.205,.34,.02,.02,'#2b2f31');b.cyl(.2,.28,0,.16,.16,.32,'#777d7e',10,1,0,Math.PI/2).cyl(.38,.28,0,.11,.11,.06,'#2b2f31',10,1,0,Math.PI/2);b.bev(0,.6,0,.74,.17,.46,R);b.cyl(-.2,.7,0,.05,.05,.05,'#22272a',8);b.box(.24,.46,.25,.24,.14,.04,'#c9c3ae');for(const x of[.19,.29])b.cyl(x,.46,.28,.03,.03,.02,'#22272a',7,1,Math.PI/2);b.cyl(-.42,.42,-.14,.035,.035,.3,'#4a3329',7);return b}
-Object.assign(MORE_MODELS,(()=>{const coat=(c,d)=>b=>{b.bev(0,0,0,.36,.09,.3,c).bev(0,.07,.01,.32,.07,.26,shade(c,1.12)).box(0,.108,.02,.016,.012,.22,d);for(const s of[-1,1])b.bev(s*.1,.115,-.06,.13,.035,.1,shade(c,.8),s*.3);return b};return{
-  jacket:coat('#6b4430','#c9b98c'),rainc:coat('#b3932c','#4a4332'),parka:coat('#4d573b','#22251c'),
-  hat:b=>b.loft([[-.09,.13,.13,0],[-.03,.135,.135,0]],'#5f261f',10,ID,1).loft([[-.04,.12,.12,0],[.05,.1,.1,0],[.1,.05,.05,0],[.11,.01,.01,0]],'#7c3129',10,ID,1).ball(0,.13,0,.035,'#c9c0a8'),
+Object.assign(MORE_MODELS,(()=>{return{
   pills:b=>b.cyl(0,0,0,.06,.06,.16,'#b8622a',10).cyl(0,0,0,.0615,.0615,.08,'#e6e1d2',10).cyl(0,.1,0,.064,.064,.045,'#e9e6dc',10).box(0,.0,.0615,.05,.014,.004,'#a8281f'),
   splint:b=>{for(const s of[-1,1])b.box(s*.06,0,0,.045,.03,.5,'#9a7347');for(const z of[-.16,0,.16])b.bev(0,0,z,.19,.055,.05,'#cfc8b4');return b},
   fuel:b=>{b.bev(0,0,0,.3,.36,.15,'#96331f');for(const s of[-1,1])b.box(0,0,s*.077,.2,.03,.008,'#6d2415',0,0,.9*s).box(0,0,s*.077,.2,.03,.008,'#6d2415',0,0,-.9*s);b.box(-.03,.21,0,.17,.025,.03,'#6d2415');for(const x of[-.1,.04])b.box(x,.19,0,.025,.05,.03,'#6d2415');return b.cyl(.11,.2,0,.03,.035,.07,'#26282a',8)},

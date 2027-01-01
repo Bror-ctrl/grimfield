@@ -35,12 +35,14 @@ function noise(x,z,r,by){spook(x,z,r);for(const q of zeds.values()){if(q.st===3|
     if(d>=(TYPES[q.t].gun?r*1.3:r)||inPost(x,z))continue;const err=d*.08,X=x+rand(-err,err),Z=z+rand(-err,err);
     if(TYPES[q.t].gun){if(!q.al){q.react=rand(.7,1.3);q.tg=by;q.al=16;q.lx=X;q.lz=Z;q.heard=1}continue}
     if(q.al>20)continue;q.tg=by;q.al=Math.max(q.al||0,10);q.pal=q.al;q.lx=X;q.lz=Z;q.srch=0;q.lost=0;q.bt=0}}
+// camouflage shortens how far they can see you, bright colours do the opposite. Nobody sees clothes in a car
+const seenK=p=>p.car>=0?1:clamp(1-wearSum(p.wear,'hide'),.45,1.3);
 let stepT=0;const heardShots=new Map();
 function hearing(dt,pl){
   pBudget=4;
   for(const p of pl){const o=heardShots.get(p.id);if(o!==undefined&&o!==p.sh)noise(p.x,p.z,p.nz||38,p.id);heardShots.set(p.id,p.sh)}
   if((stepT-=dt)>0)return;stepT=.5;
-  for(const p of pl){if(p.st||p.safe||p.car>=0)continue;const v=p.v||0,r=v>5?15:v>1.5?(p.cr?2:6):0;if(r)noise(p.x,p.z,inHome(p.x,p.z)?r*.5:r,p.id)}}
+  for(const p of pl){if(p.st||p.safe||p.car>=0)continue;const v=p.v||0,r=(v>5?15:v>1.5?(p.cr?2:6):0)*(1-wearSum(p.wear,'quiet'));if(r)noise(p.x,p.z,inHome(p.x,p.z)?r*.5:r,p.id)}}
 
 // ---- the dead ----
 const bandits=()=>[...zeds.values()].filter(q=>TYPES[q.t].gun&&q.st!==3);
@@ -51,7 +53,7 @@ function zedThink(z,T,dt,up,near,nd,gunmen){
   z.al=Math.max(0,(z.al||0)-dt);z.grace=Math.max(0,(z.grace||0)-dt);
   z.lk=(z.lk??rand(0,.5))-dt;
   if(z.lk<0){z.lk=.35+Math.random()*.1;z.sees=false;
-    if(near){const fwd=Math.cos(Math.atan2(near.x-z.x,near.z-z.z)-z.yaw),see=nd<(inHome(near.x,near.z)&&!inHome(z.x,z.z)?6:fwd>.2?26:9)*(near.cr?.5:1);   // quiet people indoors are hard to notice
+    if(near){const fwd=Math.cos(Math.atan2(near.x-z.x,near.z-z.z)-z.yaw),see=nd<(inHome(near.x,near.z)&&!inHome(z.x,z.z)?6:fwd>.2?26:9)*(near.cr?.5:1)*seenK(near);   // quiet people indoors are hard to notice
       if(see&&(nd<4||ray(z.x,z.y+1.5,z.z,(near.x-z.x)/nd,(near.y-z.y)/nd,(near.z-z.z)/nd,nd,false)>=nd-(near.car>=0?3.2:.1))){
         const first=!p||!z.grace;if(!p||near===p||nd<Math.hypot(p.x-z.x,p.z-z.z)-3)z.tg=near.id;p=up.find(q=>q.id===z.tg);
         if(p===near){z.sees=true;z.al=Math.max(z.al,9);z.grace=2.5;z.lx=p.x;z.lz=p.z;z.srch=0;z.lost=0;z.bt=0;
@@ -116,7 +118,7 @@ function simBandit(z,T,dt,up){
   const night=nightK>.5,was=z.al;
   // ---- look ----
   if((z.lk=(z.lk||0)-dt)<0){z.lk=.25;let seen=null,bd=1e9;
-    for(const p of up){const d=Math.hypot(p.x-z.x,p.z-z.z),range=(z.al?60:night?20:38)*(p.cr?.55:1),front=Math.cos(Math.atan2(p.x-z.x,p.z-z.z)-z.yaw)>(z.al?-1:.1)||d<7;if(d<range&&d<bd&&front&&sight(z.x,z.y+1.6,z.z,p.x,p.y+eyeH(p),p.z)){bd=d;seen=p}}
+    for(const p of up){const d=Math.hypot(p.x-z.x,p.z-z.z),range=(z.al?60:night?20:38)*(p.cr?.55:1)*seenK(p),front=Math.cos(Math.atan2(p.x-z.x,p.z-z.z)-z.yaw)>(z.al?-1:.1)||d<7;if(d<range&&d<bd&&front&&sight(z.x,z.y+1.6,z.z,p.x,p.y+eyeH(p),p.z)){bd=d;seen=p}}
     z.sees=!!seen;if(seen){if(!z.al)z.react=night?1.1:.7;z.al=14;z.tg=seen.id;z.lx=seen.x;z.lz=seen.z;z.heard=0;c.seen=g.t;
       for(const o of mates_(z))if(!o.sees){if(!o.al){o.react=rand(.9,1.6);o.al=10;o.tg=seen.id}if(o.tg===seen.id){o.al=Math.max(o.al,10);o.lx=seen.x;o.lz=seen.z;o.heard=0}}}}     // a shout: the others learn where
   // ---- being hit ----
