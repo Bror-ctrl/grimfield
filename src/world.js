@@ -110,11 +110,12 @@ const roadD=(x,z)=>Math.min(Math.abs(x)>OLD?99:Math.abs(z),Math.abs(z)>OLD?99:Ma
 const pathD=(x,z)=>Math.min(z<-4&&z>-68?Math.abs(x-95):99,z<-4&&z>-54?Math.abs(x+95):99,Math.hypot(x+85,z-79)-2);
 const woodAt=(x,z)=>{const m=Math.max(Math.abs(x),Math.abs(z));return smooth((fbm(x*.022+4,z*.022+8)-.4)*6+(m<OLD?(m>118?(m-118)*.07:0):wildWood(x,z,m)))};
 const dirtAt=(x,z)=>Math.max(smooth((fbm(x*.07+30,z*.07)-.6)*11),1-smooth((roadD(x,z)-4.2)/2.2),1-smooth((pathD(x,z)-1.6)/1.5),1-smooth(inCamp(x,z)/3),1-smooth(inField(x,z)/2),Math.max(Math.abs(x),Math.abs(z))>OLD-30?wildDirt(x,z):0);
-const PAL=Object.fromEntries(Object.entries({g1:'#4f5a2f',g2:'#6b7039',g3:'#8b864e',wood:'#45472a',dirt:'#6b5138',dirt2:'#806a4b',rock:'#6f716b',soil:'#4f3826'}).map(([k,v])=>[k,new THREE.Color(v)]));
+const PAL=Object.fromEntries(Object.entries({g1:'#4f5a2f',g2:'#6b7039',g3:'#8b864e',wood:'#45472a',dirt:'#6b5138',dirt2:'#806a4b',rock:'#6f716b',soil:'#4f3826',mown:'#646d39'}).map(([k,v])=>[k,new THREE.Color(v)]));
 function groundCol(x,z,c){                     // sRGB colour of the ground
   const n=fbm(x*.05,z*.05),f=vn(x*.9,z*.9),e=Math.max(Math.abs(x),Math.abs(z))-HALF+20;
   c.copy(PAL.g1).lerp(PAL.g2,smooth((n-.3)*2.6)).lerp(PAL.g3,smooth((fbm(x*.11+9,z*.11)-.5)*4)*.6).lerp(PAL.wood,woodAt(x,z)*.7);
   c.lerp(f>.5?PAL.dirt2:PAL.dirt,dirtAt(x,z)*(.82+f*.18)*(1-smooth(e/6)*(roadD(x,z)>5?1:0)));if(inField(x,z)===0)c.lerp(PAL.soil,.5+.4*Math.sin(z*3.9));
+  if(x>499&&x<737&&z>-336&&z<336){const k=smooth(Math.min(x-499,737-x,336-Math.abs(z))/4);c.lerp(PAL.mown,k*.9);c.multiplyScalar(1+(Math.floor(x/6)%2?.035:-.035)*k)}     // the airfield, cut in stripes
   if(e>3)c.lerp(PAL.wood,smooth(e/8)*.7).lerp(PAL.rock,smooth((e-9)/8)*.35*smooth((n-.35)*4));return c.multiplyScalar(.86+f*.16+hash(Math.floor(x*3),Math.floor(z*3))*.07)}
 
 // ---- materials with world-space grain, wind and soft foliage light ----
@@ -155,7 +156,7 @@ const plants={mats:{},near:[],far:[],trees:[],chunks:[],dens:1};
 const GC=20;
 function grassChunk(ix,iz,R){                   // one 20 m square of grass, flowers
   const x0=-HALF+ix*GC,z0=-HALF+iz*GC,pts=[],fl=[],c=new THREE.Color();
-  for(let i=0;i<1250;i++){const x=x0+R()*GC,z=z0+R()*GC,m=Math.max(Math.abs(x),Math.abs(z));if(m>HALF-11||(x<-220&&lakeD(x,z)<1))continue;const d=dirtAt(x,z),w=woodAt(x,z),town=rectD(x,z,-76,76,-28,28)===0||rectD(x,z,-26,26,-80,80)===0,cl=smooth((fbm(x*.16+5,z*.16)-.33)*4);
+  for(let i=0;i<1250;i++){const x=x0+R()*GC,z=z0+R()*GC,m=Math.max(Math.abs(x),Math.abs(z));if(m>HALF-11||x>503&&x<733&&Math.abs(z)<332||(x<-220&&lakeD(x,z)<1))continue;const d=dirtAt(x,z),w=woodAt(x,z),town=rectD(x,z,-76,76,-28,28)===0||rectD(x,z,-26,26,-80,80)===0,cl=smooth((fbm(x*.16+5,z*.16)-.33)*4);
     if(R()>(1-d*1.35)*(town?.5:.35+cl*.8)*(1-w*.45)||!FREE(x,z)||floorAt(x,z)-height(x,z)>.06)continue;(cl>.45&&!town&&R()<.02?fl:pts).push([x,z,(town?.4:.5+cl*.42)*(.75+R()*.5)])}
   const mk=(a,geo,mat,col)=>{if(!a.length)return null;const m=new THREE.InstancedMesh(geo,mat,a.length),t=new THREE.Matrix4();a.forEach(([x,z,s],i)=>{t.compose(new THREE.Vector3(x,height(x,z),z),_q.setFromEuler(_e.set(0,R()*6.3,0)),new THREE.Vector3(s*1.1,s,s*1.1));m.setMatrixAt(i,t);m.setColorAt(i,col(x,z))});m.frustumCulled=true;m.receiveShadow=true;m.full=a.length;
     geo.boundingSphere=null;const g=geo.clone();g.boundingSphere=new THREE.Sphere(new THREE.Vector3(x0+GC/2,height(x0+GC/2,z0+GC/2),z0+GC/2),GC*.8);m.geometry=g;return m};
