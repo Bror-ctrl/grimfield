@@ -425,6 +425,7 @@ function buildWorld(scene,mat){
   buildHospital({scene,mat,tint});                  // last: it adds search boxes, and saves remember those by number
   // bathroom cabinets get the very last box numbers: saved worlds count boxes, so anything added by other buildings goes above this
   for(const c of cabs){box(c.x,c.z,c.e?.24:.64,c.e?.64:.24,'bathcab');fitDoors(c.x,1.3,c.z,c.ry,.64,.24,.62,'#c9d2d0')}
+  buildLocked({at,tint});                            // safes and chests: after everything, so nothing ends up inside them
   closePockets();
   bakeBlock();
   for(const[k,b]of chunks){if(!b.p.length)continue;const m=new THREE.Mesh(b.geo(),mat);m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;const[i,j]=k.split(',');m.cx=(+i+.5)*CH-HALF;m.cz=(+j+.5)*CH-HALF;m.cr=CH*.72;plants.far2.push(m);scene.add(m)}
