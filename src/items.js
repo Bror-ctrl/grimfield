@@ -22,8 +22,10 @@ const ITEMS={
   pistol:{n:'pistol',w:1},shotgun:{n:'shotgun',w:2},rifle:{n:'rifle',w:3},
   knife:{n:'knife',w:4},bat:{n:'baseball bat',w:5},bow:{n:'bow',w:6},smg:{n:'submachine gun',w:7},hunt:{n:'hunting rifle',w:8},
   silencer:{n:'silencer',mod:1,t:'Shots from a gun with a silencer are only heard nearby.'},scope:{n:'scope',mod:2,t:'Aim far away with the right mouse button.'},light:{n:'gun light',mod:4,t:'A stronger flashlight while you hold the gun.'},
+  machete:{n:'machete',w:10,val:35,t:'Quick, wide cuts. Easy on the breath.'},sledge:{n:'sledgehammer',w:11,val:50,t:'Slow and heavy. One swing comes down on one zombie, the next sweeps across several.'},
+  spear:{n:'spear',w:12,val:30,t:'Reaches further than anything else you swing. Aim it straight.'},
   case:{n:'marked case',p:'marked cases',t:'Bring it to the radio at home.'}};
-const AMK=['','am9','shell','am5','','','arrow','am9','am7','am7'],WPK=['','pistol','shotgun','rifle','knife','bat','bow','smg','hunt','lrr'],BAG0=12,NW=10;
+const AMK=['','am9','shell','am5','','','arrow','am9','am7','am7','','',''],WPK=['','pistol','shotgun','rifle','knife','bat','bow','smg','hunt','lrr','machete','sledge','spear'],BAG0=12,NW=13;
 const MODN=['silencer','scope','light','','reddot','grip','laser','comp'],none=()=>Array(NW).fill(0),fits=(w,m)=>!!((WEP[w].fit||0)&m);          // what can be fitted to a gun, as bits. Bit 8 is a bigger magazine
 // how many rounds gun w holds with m fitted to it, and the items that m stands for
 const capOf=(w,m)=>(m&8&&ITEMS['mag'+w+'x']?ITEMS['mag'+w+'x'].mcap:WEP[w].mag)||0,partsOf=(w,m)=>MODN.map((k,b)=>m>>b&1?(b===3?'mag'+w+'x':k):null).filter(Boolean);
@@ -48,7 +50,7 @@ const FIND={
   crate:[['am5',30,3],['shell',8,1.4],['band',2,1.2],['beans',2,1.5],['water',1,1.4],['bag3',1,.6],['scrap',4,1.2],['am7',10,1],['light',1,.3]],
   supply:[['am5',45,2],['am7',15,2],['shell',12,1.5],['band',3,2],['smg',1,1.2],['hunt',1,1.2],['silencer',1,1.2],['scope',1,1.2],['light',1,.8],['bag3',1,1],['beansh',2,1],['water',2,1.2]]};
 // made at the workbench. need: what it costs, n: how many you get
-const RECIPES=[{k:'spikes',n:1,need:{wood:3,scrap:1}},{k:'band',n:1,need:{cloth:2}},{k:'am9',n:12,need:{scrap:2}},{k:'shell',n:4,need:{scrap:2}},{k:'am5',n:12,need:{scrap:3}},{k:'am7',n:6,need:{scrap:3}},{k:'arrow',n:4,need:{wood:1,scrap:1}},{k:'bow',n:1,need:{wood:4,cloth:2}},{k:'bag2',n:1,need:{cloth:5,scrap:1}},{big:1,t:'Bigger storage, 48 spaces',need:{wood:6,scrap:3}}];
+const RECIPES=[{k:'spikes',n:1,need:{wood:3,scrap:1}},{k:'band',n:1,need:{cloth:2}},{k:'am9',n:12,need:{scrap:2}},{k:'shell',n:4,need:{scrap:2}},{k:'am5',n:12,need:{scrap:3}},{k:'am7',n:6,need:{scrap:3}},{k:'arrow',n:4,need:{wood:1,scrap:1}},{k:'bow',n:1,need:{wood:4,cloth:2}},{k:'bag2',n:1,need:{cloth:5,scrap:1}},{k:'spear',n:1,need:{wood:3,scrap:1}},{k:'machete',n:1,need:{scrap:4,wood:1}},{big:1,t:'Bigger storage, 48 spaces',need:{wood:6,scrap:3}}];
 const BOXN={fridge:'fridge',cupboard:'kitchen cupboard',wardrobe:'cabinet',trunk:'car trunk',shelf:'shop shelf',medbox:'medicine cabinet',locker:'locker',crate:'supply crate',supply:'supply drop'};
 function rollItem(kind,cap=0){const t=FIND[kind].filter(e=>!(ITEMS[e[0]].cap<=cap));let q=Math.random()*t.reduce((s,e)=>s+e[2],0),r=t[0];for(const e of t)if((q-=e[2])<0){r=e;break}
   const d=ITEMS[r[0]],o={k:r[0],n:Math.min(d.max||1,d.am?Math.max(2,Math.round(r[1]*(.6+Math.random()*.7))):r[1])};if(d.w)o.mag=WEP[d.w].mag||0;if(d.mg)o.r=Math.round(d.mcap*(.3+Math.random()*.7));return o}

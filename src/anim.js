@@ -96,6 +96,10 @@ const SWING={
   4:[[[[-.27,.12,.03],[.05,.05,1],[0,-1,0],0,-.4],[[-.06,.22,.53],[0,0,1],[0,-1,0],.14,.38],[[-.06,.21,.51],[0,0,1],[0,-1,0],.14,.36]],
      [[[-.36,.36,.16],[-.5,.4,.77],[.6,-.6,.52],-.05,-.45],[[0,.19,.47],[.55,-.1,.83],[.6,-.6,-.52],.14,.22],[[.17,.08,.33],[.92,-.2,.34],[.2,-.8,-.56],.18,.5]]],
   5:[SLASH,DIAG]};
+// stand-ins for the three new hand weapons, until they get poses of their own
+CARRY[10]=CARRY[5];CARRY[11]=CARRY[0];SWING[10]=[SLASH,DIAG];SWING[11]=[SLASH,SWING[0][0]];   // 11: odd swings come down, even ones go across
+CARRY[12]={gy:[-.05,.3],two:1,rest:[[-.24,0,.14],[0,.42,.9],[0,-.9,.42]],guard:[[-.2,.08,.16],[.04,.1,1],[0,-1,0]]};
+SWING[12]=[[[[-.24,.1,-.08],[.03,.06,1],[0,-1,0],-.08,-.45],[[-.07,.2,.56],[0,0,1],[0,-1,0],.3,.34],[[-.08,.19,.5],[0,0,1],[0,-1,0],.22,.28]]];
 const CHOP=SLASH;                             // into a tree trunk: level, from the side
 const _f=V(0,0,0),_x=V(0,0,0),_y=V(0,0,0),_z=V(0,0,0),_rm=new THREE.Matrix4(),_rq=new THREE.Quaternion(),_wq=V(0,0,0),_ax=V(0,0,0);
 // close a hand round a handle: G is where the palm goes, d runs towards the head. The wrist follows the forearm
