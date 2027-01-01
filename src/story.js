@@ -29,7 +29,7 @@ Object.assign(SFX,{
 const STM=(f)=>{const b=new Build();f(b);const m=new THREE.Mesh(b.geo(),MAT);m.castShadow=m.receiveShadow=true;return m};
 const scrawl=(b,w,h,n,y=.003)=>{for(let i=0;i<n;i++)b.box(-w*.06+(hash(i,n)-.5)*.01,y,-h*.38+i*h*.76/n,w*(.62+hash(n,i)*.22),.001,.005,'#4a4a52')};
 PROPS.paper=()=>{const b=new Build().box(0,0,0,.21,.002,.29,'#e2dcc8');scrawl(b,.21,.29,13);b.box(.07,.002,.12,.05,.001,.02,'#a8382a');return b};
-PROPS.nbook=()=>{const b=new Build();for(const s of[-1,1]){b.box(s*.083,-.006,0,.17,.006,.235,'#5a2f26');b.box(s*.08,0,0,.155,.01,.22,'#e6dfca');for(let i=0;i<9;i++)b.box(s*.078,.006,-.085+i*.02,.115*(.6+hash(i,s+2)*.4),.001,.003,'#4a4a52')}b.box(0,.001,0,.012,.012,.235,'#4a261f');return b};
+const bookProp=(cov,spine)=>()=>{const b=new Build();for(const s of[-1,1]){b.box(s*.083,-.006,0,.17,.006,.235,cov);b.box(s*.08,0,0,.155,.01,.22,'#e6dfca');for(let i=0;i<9;i++)b.box(s*.078,.006,-.085+i*.02,.115*(.6+hash(i,s+2)*.4),.001,.003,'#4a4a52')}b.box(0,.001,0,.012,.012,.235,spine);return b};PROPS.nbook=bookProp('#5a2f26','#4a261f');PROPS.lbook=bookProp('#24407a','#1c3260');
 function clueModel(c){const g=new THREE.Group(),k=c.kind;g.u={};
   if(k==='note')g.add(STM(b=>{b.box(.012,.003,.01,.21,.004,.29,'#cfc8b2',.14);b.M=mat4(0,.007,0,1,1,1);b.box(0,0,0,.21,.002,.29,'#ebe5d2');scrawl(b,.21,.29,13);b.M=null;b.box(.06,.012,-.12,.022,.006,.05,'#8d9490')}));
   if(k==='log'){g.add(STM(b=>{b.box(0,.008,0,.24,.016,.32,'#3f4a5a');b.box(.004,.026,0,.222,.022,.3,'#e6dfca');b.M=mat4(.004,.0375,0,1,1,1);scrawl(b,.21,.29,12,.001);b.M=null}));const h=g.u.cover=new THREE.Group();h.position.set(-.12,.04,0);h.add(STM(b=>{b.box(.12,.004,0,.24,.008,.32,'#4b586b');b.box(.12,.0085,-.05,.13,.002,.07,'#d9d2bc');b.box(.12,-.0005,0,.215,.001,.29,'#d9d2bc')}));g.add(h)}
@@ -107,7 +107,7 @@ function rdOpen(c){me.rd=c.id;rdT=0;if(c.kind==='tape'){playTape(c);return}readC
 function rdClose(quiet){if(!me.rd)return;const c=CLUE[me.rd];if(!quiet&&c&&c.kind!=='tape')sfx('page');me.rd=0;readC.hidden=true}
 
 // ---- standing at something from the story ----
-let styT=0,leverOn=0;
+let styT=0,leverOn=0,leverT=0;
 const styAt=()=>{const ch=chapter(),L=[];for(const c of Object.values(CLUE))if(Math.abs(c.x-me.x)<3&&Math.abs(c.z-me.z)<3&&c.m.visible)L.push({c,x:c.x,z:c.z,r:1.45});
   // looking straight at the radio is enough: in some houses a sofa or the door stands so close that it could not be reached otherwise
   if(hm.h?.radio)L.push({k:ch?'radio':'hi',x:hm.h.radio.x,z:hm.h.radio.z,r:1.7,f:ch?.93:0});
@@ -115,10 +115,11 @@ const styAt=()=>{const ch=chapter(),L=[];for(const c of Object.values(CLUE))if(M
   else if(ch){L.push({k:'door',x:READ.x,z:READ.z+.1,r:1.5},{k:'power',x:LEVER.x-.2,z:LEVER.z,r:1.1})}if(ch<4)L.push({k:'hut',x:76.5,z:HUT.z0,r:1.3});
   if(knows('hut')&&!storyEnd()&&!hm.fin)for(const t of TAPES)L.push({k:t.id,x:t.x,z:TAPEZ,r:1.2});return L};
 function storyNear(dt,on){near.sty=null;if(me.car>=0||ui)return false;let b=null,bs=9;const s=Math.sin(me.yaw),c=Math.cos(me.yaw);
-  for(const o of styAt()){const dx=o.x-me.x,dz=o.z-me.z,d=Math.hypot(dx,dz);if(d>o.r||walled(me.x,me.z,o.x,o.z))continue;const f=d<.3?1:(dx*s+dz*c)/d,q=d*.5+(1-f)*4;if(f<(o.f||.25)&&d>.45)continue;if(q<bs){bs=q;b=o}}
+  for(const o of styAt()){const dx=o.x-me.x,dz=o.z-me.z,d=Math.hypot(dx,dz);if(d>o.r||walled(me.x,me.z,o.x,o.z))continue;const f=d<.3?1:(dx*s+dz*c)/d,q=d*.5+(1-f)*4;const on1=styT&&o.k==='power';if(f<(o.f||.25)&&d>.45&&!on1)continue;if(on1){b=o;break}if(q<bs){bs=q;b=o}}
   near.sty=b;const hold=b&&!b.c&&(b.k==='power'||b.k.startsWith('end'))&&canDo(b.k);
-  if(hold&&on('KeyE')){faceTo(b);if(!styT&&b.k==='power')gesture('lever');styT+=dt;if(styT>1.4){styT=0;keys.delete('KeyE');if(b.k!=='power'){gesture('press');sfx('tapego',b.x,HUT.y+.8,b.z)}askStory(b.k)}}else styT=0;
-  leverOn=hold&&b.k==='power'?clamp(styT/1.4,0,1):0;return!!b}
+  if(hold&&on('KeyE')){faceTo(b);if(!styT&&b.k==='power')gesture('lever');styT+=dt;if(b.k==='power'){const e=1-Math.exp(-dt*9),X=LEVER.x-.8;me.x+=(X-me.x)*e;me.z+=(LEVER.z-me.z)*e}      // one step to where the hands reach it
+    if(styT>1.4){styT=0;if(b.k==='power')leverT=2;keys.delete('KeyE');if(b.k!=='power'){gesture('press');sfx('tapego',b.x,HUT.y+.8,b.z)}askStory(b.k)}}else styT=0;
+  leverT=Math.max(0,leverT-dt);leverOn=leverT?1:hold&&b.k==='power'?clamp(styT/1.4,0,1):0;return!!b}
 const askStory=id=>ask({k:'sty',id});
 const faceTo=b=>{if(Math.hypot(b.x-me.x,b.z-me.z)>.15)me.face=Math.atan2(b.x-me.x,b.z-me.z)};      // the body turns to what the hands do
 function useStory(){const b=near.sty;if(!b)return false;faceTo(b);if(b.c){const c=b.c;if(!knows(c.id))askStory(c.id);
@@ -129,7 +130,7 @@ function useStory(){const b=near.sty;if(!b)return false;faceTo(b);if(b.c){const 
   else if(b.k==='hut'){gesture('door');if(canDo('hut')){sfx('tapego',76.5,HUT.y+1,HUT.z0);setTimeout(()=>askStory('hut'),350)}else{sfx('dry');log('Locked. Something inside clicks, over and over')}}
   else if(b.k==='power'&&!canDo('power')){log('The line to the quarry. No reason to touch it yet')}
   else if(b.k.startsWith('end')&&!knows('proof')){log('Not yet. First find out what really happened, in the bunker at the quarry')}return true}
-function storyTip(){if(me.rd&&CLUE[me.rd]&&CLUE[me.rd].kind!=='tape')return'E: put it down';const b=near.sty;if(!b)return'';
+function storyTip(){if(me.rd&&CLUE[me.rd]&&CLUE[me.rd].kind!=='tape')return'\u00a0';const b=near.sty;if(!b)return'';
   if(b.c){const c=b.c,w={note:'E: read the paper',log:'E: read the book',tape:me.rd===c.id?'E: stop the tape':'E: play the tape',card:'E: take the key card',case:'E: look in the case'}[c.kind];return w+(knows(c.id)&&c.kind!=='card'&&me.rd!==c.id?' again':'')}
   if(b.k==='hi')return'E: listen to the voice on the radio';if(b.k==='radio')return count('case')?'E: hand over the case':'E: use the radio';if(b.k==='door')return canDo('door')?'E: hold up the key card':'A steel door with a card reader';if(b.k==='hut')return canDo('hut')?'E: unlock the hut':'E: try the door';
   if(b.k==='power')return canDo('power')?(styT?'Pulling the lever '+Math.round(styT/1.4*100)+'%':'Hold E to pull the lever'):'A lever: quarry line, pump house 3';
@@ -169,8 +170,8 @@ function shutBook(){if(!nbOn)return;nbOn=false;nbC.hidden=true;if(me.rd==='nb')m
 // ---- how reading looks. Returns a name for blend() ----
 GEST.press=.7;GEST.lever=1.5;
 function readPose(m,id,t){const kind=id==='nb'?'nb':CLUE[id]?.kind;if(!kind||kind==='tape'||kind==='card')return'';hideArms(m);
-  if(kind==='nb'||kind==='note'||kind==='photo'){const o=kind==='nb'?prop(m,'nbook','nbook'):prop(m,'paper','paper'),c=V(0,.28+Math.sin(t*1.3)*.004,.38),w=kind==='nb'?.165:.1;setAt(o,c.x,c.y,c.z,V(0,.72,-.7).normalize());m.head.rotation.set(.32,0,Math.sin(t*.7)*.03);grab(m,'R',-w,c.y-.03,c.z-.03,V(0,.7,.72));grab(m,'L',w,c.y-.03,c.z-.03,V(0,.7,.72));return kind}
-  m.up.rotation.x+=.3;m.head.rotation.x=.3;const f=Math.sin(t*.8);hand(m,'R',V(-.06+f*.05,-.02,.48-Math.abs(f)*.04));hand(m,'L',V(.26,-.06,.36));return'log'}
+  const bk=kind==='nb'?'nbook':kind==='log'?'lbook':'';
+  const o=bk?prop(m,bk,bk):prop(m,'paper','paper'),c=V(0,.28+Math.sin(t*1.3)*.004,.38),w=bk?.165:.1;setAt(o,c.x,c.y,c.z,V(0,.72,-.7).normalize());m.head.rotation.set(.32,0,Math.sin(t*.7)*.03);grab(m,'R',-w,c.y-.03,c.z-.03,V(0,.7,.72));grab(m,'L',w,c.y-.03,c.z-.03,V(0,.7,.72));return kind}
 function storyGesture(m,k,p){const e=pulse(0,.35,.6,1,p);hideArms(m);
   if(k==='press'){m.up.rotation.x+=.12*e;m.head.rotation.x=.14*e;hand(m,'R',V(lerp(-.23,-.04,e),lerp(-.06,.12,e),lerp(.05,.52,e)));return true}
   if(k==='lever'){const g=ease(0,.2,p)*(1-ease(.88,1,p)),d=ease(.25,.85,p);m.up.rotation.x+=(.05+.28*d)*g;m.head.rotation.x=.1*g;const y=lerp(.52,.1,d);hand(m,'R',V(lerp(-.23,-.09,g),lerp(-.06,y,g),lerp(.05,.46,g)));hand(m,'L',V(lerp(.23,.09,g),lerp(-.06,y,g),lerp(.05,.46,g)));return true}return false}
@@ -180,8 +181,8 @@ let stySay=0,homeCr=3,repT=0,finT=0,heardT=null;
 function simStory(dt,now){
   if(mode==='menu'){for(const c of Object.values(CLUE))c.m.visible=false;return}
   const ch=chapter(),held=new Set([me.rd,...[...mates.values()].map(m=>m.rd)]);
-  for(const c of Object.values(CLUE)){const d=Math.hypot(c.x-cam.position.x,c.z-cam.position.z);let v=d<46&&(!c.ch||c.ch<=ch)&&!(c.kind==='card'&&knows(c.id));if(v&&c.kind==='note'&&held.has(c.id))v=false;c.m.visible=v;if(!v)continue;
-    if(c.kind==='log'){const to=held.has(c.id)?1:0;if(c.a!==to){c.a=clamp(c.a+(to?dt*2.4:-dt*2.4),0,1);c.m.u.cover.rotation.z=smooth(c.a)*3.02;c.m.u.cover.position.y=.04-.032*smooth(c.a)}}
+  for(const c of Object.values(CLUE)){const d=Math.hypot(c.x-cam.position.x,c.z-cam.position.z);let v=d<46&&(!c.ch||c.ch<=ch)&&!(c.kind==='card'&&knows(c.id));if(v&&(c.kind==='note'||c.kind==='log'||c.kind==='photo')&&held.has(c.id))v=false;      // somebody holds it
+    c.m.visible=v;if(!v)continue;
     if(c.kind==='tape'){const on=sayNow?.c===c||say[0]?.c===c;if(on)for(const r of c.m.u.reels)r.rotation.y+=dt*3.4;c.m.u.key.position.y=on?.073:.078}}
   // a friend plays a tape close by: everybody who stands there hears it
   {let h=null;for(const m of mates.values())if(m.rd&&CLUE[m.rd]?.kind==='tape'&&Math.hypot(m.x-me.x,m.z-me.z)<12)h=m.rd;if(h!==heardT){heardT=h;if(h&&sayNow?.c?.id!==h)playTape(CLUE[h])}}
@@ -189,7 +190,7 @@ function simStory(dt,now){
   if(nbOn&&(me.st||me.hurt>.8))closeBag();
   talk(dt);if(subC.m!==mapOn){subC.m=mapOn;subC.style.width=mapOn?'20vw':''}subC.style.left=mapOn?'88%':readC.hidden?'50%':'72%';
   // doors, lever, lamps
-  const go=(k,to,v)=>{if(mv[k]===to)return false;mv[k]=clamp(mv[k]+Math.sign(to-mv[k])*dt*v,0,1);return true};
+  const go=(k,to,v)=>{if(mv[k]===to)return false;mv[k]+=clamp(to-mv[k],-dt*v,dt*v);return true};
   go('lever',knows('power')?1:leverOn,knows('power')?3:2.2);leverA.rotation.x=lerp(-.85,.85,smooth(mv.lever));go('door',knows('door')?1:0,.62);bunkD.position.x=BD.x-2.06*smooth(mv.door);BD.sol.off=mv.door>.55;
   {const s=BD.sol,x=bunkD.position.x;if(mv.door>=1&&s.x0!==x-1.07&&!BD.in){BD.in=true}}
   go('hut',knows('hut')?1:0,1.5);hutD.rotation.y=-1.75*smooth(mv.hut);HUT.door.sol.off=mv.hut>.3;
@@ -201,7 +202,7 @@ function simStory(dt,now){
   // looking into a hidden box crosses it off for everybody
   if(ui?.loot?.box?.stash){const id='x_'+ui.loot.box.stash;if(!knows(id)&&!styl[id]){styl[id]=1;askStory(id)}}else for(const[id]of STASH)if(styl['x_'+id]&&!knows('x_'+id))styl['x_'+id]=0;
   // the goal, at the left edge
-  {const gl=me.safe||endT>now?null:goal(),key=gl?gl.join():'';if(styl.k!==key){styl.k=key;styl.replaceChildren(...(gl?[el('b','',gl[0]),el('span','',gl[1]),el('i','','O: notebook')]:[]))}}
+  {const gl=me.safe||endT>now||!readC.hidden?null:goal(),key=gl?gl.join():'';if(styl.k!==key){styl.k=key;styl.replaceChildren(...(gl?[el('b','',gl[0]),el('span','',gl[1]),el('i','','O: notebook')]:[]))}}
   if(hm.fin&&net.host===false)hm.fin.left=Math.max(0,hm.fin.left-(Math.hypot(me.x-hm.fin.x,me.z-hm.fin.z)<14?dt:0))}
 // the host: holding the mast, and the answer that comes some time after
 function hostStoryTick(dt,pl,up){if(storyEnd()&&!knows('rep')&&(repT+=dt)>28){repT=0;addStory('rep')}

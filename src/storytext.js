@@ -1,6 +1,6 @@
 // ---------- what the mystery story says. Spoilers from here on ----------
 // Every clue: [id, chapter, kind, x, z, height over the ground (null: on the floor), turn, title, where it was found, lines]
-// kinds: note, photo, log (a book that opens where it lies), tape (a recorder that plays), card (the group takes it), case
+// kinds: note, photo, log (a book), tape (a recorder that plays), card (the group takes it), case
 // side stories have chapter 0. New clues can be added anywhere: worlds save the ids, never the order
 const CHAPN=['','The first night','The ones who left','The ones who knew','The last broadcast'];
 const CLUES=[
