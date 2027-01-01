@@ -7,7 +7,7 @@ for(let i=0;i<boxes.length;i++){const B=boxes[i],T=B.boot;if(!T)continue;
   const m=new THREE.Mesh(b.geo(),MAT);m.castShadow=m.receiveShadow=true;hinge.add(m);g.add(hinge,load);m.frustumCulled=false;(T.glass||[]).forEach((q,j)=>{const gl=new THREE.Mesh(quadGeo([q]),carGlass());gl.renderOrder=2;g.add(gl);wreckGlass.push({k:atKey('g',B.x,B.z)+'.'+j,x:B.x,z:B.z,m:gl})});   // one mesh a pane, so each breaks by itself
   T.M.decompose(g.position,g.quaternion,g.scale);scene.add(g);
   const o={id:i,name:T.truck?'tailgate':'trunk',x:B.x,z:B.z,g,a:0,set(a){hinge.rotation.x=a*(T.truck?-2.5:1.15)}};openers.push(o);
-  m.onBeforeRender=()=>{if(!B.items&&o.a>0)boxOpen(B);const key=(B.items||[]).map(it=>it.k).join();if(key===o.key)return;o.key=key;load.clear();
+  m.onBeforeRender=()=>{if(stale(B)&&o.a>0)boxOpen(B);const key=(B.items||[]).map(it=>it.k).join();if(key===o.key)return;o.key=key;load.clear();
       (B.items||[]).slice(0,12).forEach((it,n)=>{const m=itemModel(it.k),w=ITEMS[it.k]?.w,col=n%4,row=n/4|0;m.scale.setScalar(w?.55:.7);m.position.set((col-1.5)*(T.truck?.3:.28),T.truck?1.12:.72,T.truck?-2.7+row*.28:-1.98+row*.24);
         if(w)m.rotation.set(0,Math.PI/2,Math.PI/2);else m.rotation.y=(n*1.7)%.8-.4;load.add(m)})}}
 
