@@ -89,7 +89,7 @@ select{font:inherit;color:inherit;height:46px;width:100%;border:2px solid #66736
  <div id="invite"><p>Room code <b id="pcode"></b>. Friends open the same game page, type the code and press Join friends.</p><div class="row"><button id="copy">Copy invite</button></div></div>
  <div class="row"><button id="resume" class="hot">Play</button><button id="leave">Leave game</button></div>
  <p id="pmsg" role="status"></p>
- <div class="keys"><b>W A S D</b><span>Move</span><b>Mouse</b><span>Look</span><b>Shift</b><span>Sprint</span><b>Left click</b><span>Attack</span><b>Space</b><span>Jump</span><b>Right click</b><span>Aim</span><b>1 to 9</b><span>Weapons</span><b>R</b><span>Reload</span><b>E</b><span>Use, search, revive</span><b>Tab</b><span>Backpack</span><b>M</b><span>Map</span><b>H</b><span>Bandage</span><b>Z</b><span>Eat</span><b>X</b><span>Drink</span><b>F</b><span>Flashlight</span><b>B</b><span>Board up, repair</span><b>C</b><span>Crouch</span><b>Esc</b><span>This menu</span></div>
+ <div class="keys"><b>W A S D</b><span>Move</span><b>Mouse</b><span>Look</span><b>Shift</b><span>Sprint</span><b>Left click</b><span>Attack</span><b>Space</b><span>Jump</span><b>Right click</b><span>Aim</span><b>1 to 9</b><span>Weapons</span><b>R</b><span>Reload</span><b>E</b><span>Use, search, revive</span><b>Q</b><span>Close what you searched</span><b>Tab</b><span>Backpack</span><b>M</b><span>Map</span><b>H</b><span>Bandage</span><b>Z</b><span>Eat</span><b>X</b><span>Drink</span><b>F</b><span>Flashlight</span><b>B</b><span>Board up, repair</span><b>C</b><span>Crouch</span><b>Esc</b><span>This menu</span></div>
  <label for="sens">Mouse speed<input type="range" id="sens" min="0.3" max="2.5" step="0.1" value="1"></label>
  <label for="vol">Sound<input type="range" id="vol" min="0" max="1" step="0.05" value="0.6"></label>
  <label for="low"><input type="checkbox" id="low"> Faster graphics (no shadows, less grass)</label>
@@ -343,7 +343,8 @@ function buildWorld(scene,mat){
     if(o.shop){for(const s of[-1,1])if(ns){const sx=s*(w/2-2.4),l=d-4.5;solidBox(x+sx,z,.8,l,0,1.7);b.box(x+sx,.95,z,.08,1.7,l,'#8d8a7e');box(x+sx,z,.8,l,'shelf');const rack=boxes[boxes.length-1].rack=[];for(const y of[.25,.8,1.35]){b.box(x+sx,y,z,.8,.05,l,'#b9b4a4');for(const e of[-1,1])rack.push({x:x+sx+e*.23,y:y+.025,z,len:l-.1,ax:'z'});for(let i=0;i<9;i++)if(R()<.6){R();R();R()}}}}
     else{home.bed={x:x-cx+.1,z:z-cz+.2,hw:.85,hd:.65};home.table={x:x+cx-.1,z:z-cz+.1,hw:.6,hd:.6};f(-cx+.1,-cz+.2,1.7,1.3,.35,'#6d513a');b.box(x-cx+.1,.53,z-cz+.2,1.6,.18,1.2,'#b7b19d');b.box(x-cx+.3,.63,z-cz+.2,1.15,.06,1.24,'#55707f');b.box(x-cx-.45,.66,z-cz+.2,.35,.1,.7,'#dcd6c6');
       {const ew=!ns,fc=med?'#c9d2d0':mil?'#5c6862':'#cfcbbd',fx=-cx-.34,fz=cz+.28,kx=ew?-cx+.72:-cx-.32,kz=ew?cz+.3:cz-.78,kw=ew?1.15:.74,kd=ew?.74:1.15;
-        hollow(b,x+fx,.1,z+fz,Math.PI/2,.7,.72,1.75,fc);solidBox(x+fx,z+fz,.72,.7,0,1.75);box(x+fx,z+fz,.72,.7,med?'medbox':mil?'locker':'fridge');fitDoors(x+fx,.1,z+fz,Math.PI/2,.7,.72,1.75,fc);
+        const fry=ew?Math.PI:Math.PI/2,fw=ew?.7:.72,fd=ew?.72:.7;   // it faces the room, not the side of the counter
+        hollow(b,x+fx,.1,z+fz,fry,.7,.72,1.75,fc);solidBox(x+fx,z+fz,fw,fd,0,1.75);box(x+fx,z+fz,fw,fd,med?'medbox':mil?'locker':'fridge');fitDoors(x+fx,.1,z+fz,fry,.7,.72,1.75,fc);
         {const ry=ew?Math.PI:Math.PI/2;hollow(b,x+kx,.1,z+kz,ry,1.14,.74,.86,med||mil?'#8a918d':'#7d5c3c');solidBox(x+kx,z+kz,kw,kd,0,.86)}b.box(x+kx,.99,z+kz,kw+.06,.06,kd+.06,med||mil?'#b7bab3':'#a59b86');box(x+kx,z+kz,kw,kd,med?'medbox':mil?'locker':'cupboard');fitDoors(x+kx,.1,z+kz,ew?Math.PI:Math.PI/2,1.14,.74,.86,med||mil?'#a0a6a1':'#91704b')}
       box(x+cx,z+cz-.1,1.3,.6,med?'medbox':mil?'locker':'wardrobe');
       {const X=x+cx,Z=z+cz-.1,W='#5f422b',rack=boxes[boxes.length-1].rack=[];solidBox(X,Z,1.3,.6,0,1.9);b.box(X,1.05,Z+.275,1.3,1.9,.05,'#4a3322');for(const e of[-1,1])b.box(X+e*.625,1.05,Z,.05,1.9,.6,W);b.box(X,1.975,Z,1.34,.05,.62,W);for(const y of[.14,.5,1.0,1.5]){b.box(X,y,Z,1.2,.05,.56,'#7a5a3c');rack.push({x:X,y:y+.025,z:Z-.02,len:1.18,ax:'x'})}}
@@ -2038,10 +2039,10 @@ function simZeds(dt){
 const turn=(a,b,k)=>{let d=(b-a)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return a+clamp(d,-k,k)*Math.min(1,Math.abs(d)*3+.05)};
 
 // ---------- network glue ----------
-const pack=()=>({n:name,c:net.slot,p:[r1(me.x),r1(me.y),r1(me.z),r1(me.face),r1(me.pitch)],v:r1(me.v),w:me.w,st:me.st,hp:Math.ceil(me.hp),sh:me.sh,ml:me.ml,fl:me.fl,rv:me.rv,re:me.re>0?1:0,bl:Math.ceil(me.bleed),sf:me.safe?1:0,a:me.act?1:0,hv:me.hv||0,se:me.se?1:0,bd:me.bed?1:0,cr:me.cr?1:0,nz:me.nz,md:me.mods[me.w]||0,job:me.job||0,gs:[me.gn||0,me.gk||''],ob:me.ob??-1,...bodyPack(),...carPack()});
+const pack=()=>({n:name,c:net.slot,p:[r1(me.x),r1(me.y),r1(me.z),r1(me.face),r1(me.pitch)],v:r1(me.v),w:me.w,st:me.st,hp:Math.ceil(me.hp),sh:me.sh,ml:me.ml,fl:me.fl,rv:me.rv,re:me.re>0?1:0,bl:Math.ceil(me.bleed),sf:me.safe?1:0,a:me.act?1:0,hv:me.hv||0,se:me.se?1:0,bd:me.bed?1:0,cr:me.cr?1:0,nz:me.nz,md:me.mods[me.w]||0,job:me.job||0,gs:[me.gn||0,me.gk||''],...bodyPack(),...carPack()});
 function takeState(id,s){
   if(!s||!Array.isArray(s.p))return;let m=mates.get(id);if(!m){m={id,x:F(s.p[0]),y:F(s.p[1]),z:F(s.p[2]),face:F(s.p[3]),sh:F(s.sh),ml:F(s.ml),swing:0};mates.set(id,m)}
-  m.n=clean(s.n);m.tx=clamp(F(s.p[0]),-HALF,HALF);m.ty=clamp(F(s.p[1]),-5,60);m.tz=clamp(F(s.p[2]),-HALF,HALF);m.tf=F(s.p[3]);m.pitch=clamp(F(s.p[4]),-1.5,1.5);m.v=F(s.v);m.w=clamp(F(s.w)|0,0,NW-1);m.cr=!!s.cr;m.nz=clamp(F(s.nz),0,90);m.md=F(s.md)&7;m.job=F(s.job)|0;m.ob=typeof s.ob==='number'||/^c\d+$/.test(s.ob)?s.ob:-1;m.gn=F(s.gs?.[0]);m.gk=Object.hasOwn(GEST,s.gs?.[1])?s.gs[1]:'';m.hp=F(s.hp);m.fl=!!s.fl;m.rv=s.rv||null;m.bl=F(s.bl);m.safe=!!s.sf;m.act=!!s.a;m.se=!!s.se;m.bed=!!s.bd;m.hv=F(s.hv);m.re=!!s.re;
+  m.n=clean(s.n);m.tx=clamp(F(s.p[0]),-HALF,HALF);m.ty=clamp(F(s.p[1]),-5,60);m.tz=clamp(F(s.p[2]),-HALF,HALF);m.tf=F(s.p[3]);m.pitch=clamp(F(s.p[4]),-1.5,1.5);m.v=F(s.v);m.w=clamp(F(s.w)|0,0,NW-1);m.cr=!!s.cr;m.nz=clamp(F(s.nz),0,90);m.md=F(s.md)&7;m.job=F(s.job)|0;m.gn=F(s.gs?.[0]);m.gk=Object.hasOwn(GEST,s.gs?.[1])?s.gs[1]:'';m.hp=F(s.hp);m.fl=!!s.fl;m.rv=s.rv||null;m.bl=F(s.bl);m.safe=!!s.sf;m.act=!!s.a;m.se=!!s.se;m.bed=!!s.bd;m.hv=F(s.hv);m.re=!!s.re;
   const c=clamp(F(s.c)|0,0,3);if(c!==m.c){if(m.m)scene.remove(m.m.g);m.c=c;m.m=outfit(c)}mateBody(m,s);
   const st=F(s.st);if(st===1&&m.st===0)log(m.n+' is down');m.st=st;
   if(s.sh!==m.sh){if(F(s.sh)>m.sh)carFree(m.car,()=>mateShot(m));m.sh=F(s.sh)}if(s.ml!==m.ml){m.swing=1;m.ml=F(s.ml)}m.raw=s;carTake(id,s);
@@ -2051,7 +2052,7 @@ net.on={join:(id,slot,n)=>{log(n+' joined');objT=0;carsT=0;homeT=homeAt=0},leave
   state:(id,s)=>{if(mode!=='menu'&&s){s.c=net.conns.get(id)?.slot;takeState(id,s)}},
   event:(from,e)=>{if(!e||mode==='menu')return;
     if(e.k==='hit'&&net.host)hitZed(e.i,clamp(F(e.d),0,200),clamp(F(e.x),-9,9),clamp(F(e.z),-9,9),from,e.h);
-    if(net.host){if(e.k==='drop')hostDrop(e.it,F(e.x),F(e.z));if(e.k==='take')hostTake(e.id,from);if(e.k==='fire')hostFire(F(e.x),F(e.z));if(e.k==='fuel')hostFuel(e.id);if(['claim','door','fix','put','tk','big','trap','job','nojob','hand','opened','gen','gsw','gfu'].includes(e.k))hostHome(e,from);if(['carin','carout','carhorn','carfix'].includes(e.k))hostCar(e,from)}
+    if(net.host){if(e.k==='drop')hostDrop(e.it,F(e.x),F(e.z));if(e.k==='take')hostTake(e.id,from);if(e.k==='fire')hostFire(F(e.x),F(e.z));if(e.k==='fuel')hostFuel(e.id);if(['claim','door','fix','put','tk','big','trap','job','nojob','hand','opened','gen','gsw','gfu','cont'].includes(e.k))hostHome(e,from);if(['carin','carout','carhorn','carfix'].includes(e.k))hostCar(e,from)}
     else if(e.k==='got'){const it=okItem(e.it);if(it)receive(it,true)}else if(e.k==='objs')objs(e);else if(e.k==='home')net.home(e);else if(e.k==='cars')takeCars(e);else if(e.k==='carhorn'){const c=cars[e.c];if(c&&!drives(c))horn(c)}else if(e.k==='say')log(String(e.s||'').slice(0,80));else if(e.k==='morn')morning();
     bodyEvent(e,from);outEvent(e,from);if(e.k==='rev'){if(e.to===net.id)revived();else if(net.host)net.event(e,e.to)}},
   world:m=>{if(mode!=='join'||!m.g||!Array.isArray(m.z))return;g={t:F(m.g.t),k:m.g.k||{}};
@@ -2062,7 +2063,7 @@ net.on={join:(id,slot,n)=>{log(n+' joined');objT=0;carsT=0;homeT=homeAt=0},leave
 let sendT=0,arrive=false;
 function netTick(now){
   if(mode==='menu'||mode==='solo'||now-sendT<62)return;sendT=now;net.check();
-  if(net.host){if(!net.conns.size)return;homeSend(now);carNet(now);if(now>objT){objT=now+4000;net.event({k:'objs',d:[...drops.values()].map(d=>[d.id,d.it,r1(d.x),r1(d.z)]),f:[...fires.values()].map(f=>[f.id,r1(f.x),r1(f.z),Math.round(f.t)]),t:[...traps.values()].map(t=>[t.id,r1(t.x),r1(t.z),r1(t.a),t.hp]),c:[...crates.values()].map(c=>[c.id,r1(c.x),r1(c.z),r1(c.age)])})}const p={[net.id]:pack()};for(const[id,m]of mates)if(m.raw)p[id]=m.raw;
+  if(net.host){if(!net.conns.size)return;homeSend(now);carNet(now);if(now>objT){objT=now+4000;net.event({k:'objs',d:[...drops.values()].map(d=>[d.id,d.it,r1(d.x),r1(d.z)]),f:[...fires.values()].map(f=>[f.id,r1(f.x),r1(f.z),Math.round(f.t)]),t:[...traps.values()].map(t=>[t.id,r1(t.x),r1(t.z),r1(t.a),t.hp]),c:[...crates.values()].map(c=>[c.id,r1(c.x),r1(c.z),r1(c.age)]),o:[...opened]})}const p={[net.id]:pack()};for(const[id,m]of mates)if(m.raw)p[id]=m.raw;
     net.world({t:'w',g:{t:r1(g.t),k:g.k},p,c:carRoll(),z:[...zeds.values()].map(z=>[z.id,z.t,Math.round(z.x*10),Math.round(z.z*10),Math.round(z.yaw*10),z.st,z.k,Math.round(z.v*10),...(z.st===3?[r1(z.dx),r1(z.dz),z.hd]:[])])})}
   else net.state(pack());
 }
@@ -2095,7 +2096,8 @@ function hostTake(id,by){const d=drops.get(id);if(!d)return;gone(drops,id);objT=
 function showFire(id,x,z,t){const m=fireModel(),y=floorAt(x,z);m.position.set(x,y,z);scene.add(m);fires.set(id,{id,x,y,z,t,m})}
 function hostFire(x,z){x=clamp(x,-LIM,LIM);z=clamp(z,-LIM,LIM);showFire(oid++,x,z,FIRE_T);if(fires.size>10)gone(fires,fires.keys().next().value);objT=0}
 function hostFuel(id){const f=fires.get(id);if(f){f.t=Math.min(720,f.t+90);objT=0}}
-function objs(e){for(const[k,map,show]of[['d',drops,a=>{const it=okItem(a[1]);if(it)showDrop(a[0],it,F(a[2]),F(a[3]))}],['f',fires,a=>showFire(a[0],F(a[1]),F(a[2]),F(a[3]))],['t',traps,a=>showTrap(a[0],F(a[1]),F(a[2]),F(a[3]),F(a[4]))],['c',crates,a=>showCrate(a[0],F(a[1]),F(a[2]),F(a[3]))]]){const got=new Set();for(const a of(Array.isArray(e[k])?e[k]:[]).slice(0,99)){got.add(a[0]);if(!map.has(a[0]))show(a);else if(k==='f')map.get(a[0]).t=F(a[3])}for(const id of[...map.keys()])if(!got.has(id))gone(map,id)}}
+function objs(e){if(Array.isArray(e.o)){opened.clear();for(const id of e.o.slice(0,OPEN_MAX))if(okLid(id))opened.add(id)}
+  for(const[k,map,show]of[['d',drops,a=>{const it=okItem(a[1]);if(it)showDrop(a[0],it,F(a[2]),F(a[3]))}],['f',fires,a=>showFire(a[0],F(a[1]),F(a[2]),F(a[3]))],['t',traps,a=>showTrap(a[0],F(a[1]),F(a[2]),F(a[3]),F(a[4]))],['c',crates,a=>showCrate(a[0],F(a[1]),F(a[2]),F(a[3]))]]){const got=new Set();for(const a of(Array.isArray(e[k])?e[k]:[]).slice(0,99)){got.add(a[0]);if(!map.has(a[0]))show(a);else if(k==='f')map.get(a[0]).t=F(a[3])}for(const id of[...map.keys()])if(!got.has(id))gone(map,id)}}
 function clearObjs(){for(const id of[...crates.keys()])dropCrate(id);for(const id of[...drops.keys()])gone(drops,id);for(const id of[...fires.keys()])gone(fires,id)}
 const fireL=new THREE.PointLight(0xff9a45,0,13,1.5);scene.add(fireL);let crackT=0;
 function simFires(dt,now){let b=null,bd=60;for(const f of fires.values()){f.t-=dt*fireRate(f);if(f.t<=0&&net.host){gone(fires,f.id);objT=0;continue}const k=clamp(f.t/40,.35,1);f.m.fl.forEach((c,i)=>{const w=now/1000*(7+i*2)+f.id+i*2;c.scale.set(k*(1+.15*Math.sin(w)),k*(1+.22*Math.sin(w*1.3)),k*(1+.15*Math.cos(w)));c.rotation.y=w*.4;c.position.x=Math.sin(w*.7)*.03});const d=Math.hypot(f.x-me.x,f.z-me.z);if(d<bd){bd=d;b=f}}
@@ -2279,7 +2281,7 @@ function opHit(o,d){const was=boardsOf(o),w=o.hp>0;setOp(o,Math.max(0,o.hp-d),o.
 
 // ---------- what players ask for. The host does it ----------
 const ask=e=>{if((e.k==='put'||e.k==='tk')&&ui?.loot?.cid!==undefined)e.c=ui.loot.cid;return net.host?hostHome(e,net.id):net.event(e)};
-function hostHome(e,by){if(hostBody(e,by))return;const o=hm.h&&hm.h.ops[e.i],back=(k,n)=>{const it=okItem({k,n});if(it)by===net.id?receive(it,true):net.event({k:'got',it},by)};
+function hostHome(e,by){if(hostBody(e,by))return;if(e.k==='cont'){hostOpen(e);return}const o=hm.h&&hm.h.ops[e.i],back=(k,n)=>{const it=okItem({k,n});if(it)by===net.id?receive(it,true):net.event({k:'got',it},by)};
   if(e.k==='claim'){const h=homes[e.i];if(!h||hm.i===e.i||hordeOn.on)return;if([...zeds.values()].some(z=>z.st!==3&&Math.abs(z.x-h.x)<h.w/2+1&&Math.abs(z.z-h.z)<h.d/2+1)){tell('There is a zombie in the house',by);return}setHome(e.i);tell((by===net.id?name:mates.get(by)?.n||'A friend')+' chose a new home')}
   else if(e.k==='door'){if(!o||o.k!=='d'||o.hp<=0)return;if(o.open&&[...everyone().filter(p=>p.st<2),...[...zeds.values()].filter(z=>z.st!==3)].some(p=>Math.abs((p.x-o.x)*o.nx+(p.z-o.z)*o.nz)<.42&&Math.abs((p.x-o.x)*o.ax+(p.z-o.z)*o.az)<o.w/2+.1)){tell('Something is in the doorway',by);return}setOp(o,o.hp,!o.open);doorSnd(o)}
   else if(e.k==='fix'){if(!o||o.hp>OPMAX(o)-5){back('wood',1);return}setOp(o,Math.min(OPMAX(o),o.hp+BOARD),o.hp>0?o.open:false);chips(o,3);OPSND(o,'hammer')}
@@ -2344,15 +2346,16 @@ function simDoors(dt){if(hm.h)for(const o of hm.h.ops)if(o.k==='d'){const w=o.op
 
 // ---------- saved worlds. Everyone who plays in a world keeps a copy, so any of you can continue it ----------
 const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),v=>v.toString(36)).join('').slice(0,12);
-function okWorld(o){if(!o||typeof o!=='object'||o.v!==1||!/^[a-z0-9]{3,20}$/.test(o.id))return null;const A=a=>Array.isArray(a)?a:[],h=o.h&&homes[o.h.i]?o.h:null;return{v:1,id:o.id,n:clean(o.n),t:clampN(o.t,0,1e7,0),at:clampN(o.at,0,1e14,0),nx:clampN(o.nx,0,1e5,0)|0,
+function okWorld(o){if(!o||typeof o!=='object'||o.v!==1||!/^[a-z0-9]{3,20}$/.test(o.id))return null;const A=a=>Array.isArray(a)?a:[],h=o.h&&homes[o.h.i]?o.h:null;return{v:1,id:o.id,n:clean(o.n),t:clampN(o.t,0,1e7,0),at:clampN(o.at,0,1e14,0),nx:clampN(o.nx,0,1e5,0)|0,od:(Array.isArray(o.od)?o.od:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<1e5).slice(0,300),
     h:h&&{i:h.i,h:A(h.h).slice(0,12).map(F),o:A(h.o).slice(0,12).map(v=>v?1:0)},jb:okJob(o.jb),jd:clampN(o.jd,0,9999,0)|0,won:o.won?1:0,dt:clampN(o.dt,0,1e7,0),it:okItems(o.it,48),cap:o.cap===48?48:24,gen:Array.isArray(o.gen)?[o.gen[0]?1:0,clampN(o.gen[1],0,TANK,0)]:null,tr:A(o.tr).slice(0,20).filter(Array.isArray).map(a=>a.slice(0,4).map(F)),dr:A(o.dr).slice(0,70).filter(Array.isArray).map(a=>[okItem(a[0]),F(a[1]),F(a[2])]).filter(a=>a[0]),cr:okCars(o.cr)}}
 function worlds(){try{return(JSON.parse(save('worlds')||'[]')).map(okWorld).filter(Boolean).sort((a,b)=>b.at-a.at)}catch{return[]}}
 const putWorlds=L=>save('worlds',JSON.stringify(L.sort((a,b)=>b.at-a.at).slice(0,8)));
-function snapshot(){return{v:1,id:wd.id,n:wd.n,t:Math.round(g.t),at:Date.now(),nx:hm.next,h:hm.h&&{i:hm.i,h:hm.h.ops.map(o=>Math.round(o.hp)),o:hm.h.ops.map(o=>o.open?1:0)},jb:hm.job,jd:hm.done,won:hm.won?1:0,dt:Math.round(hm.drop),it:hm.items,cap:hm.cap,gen:genPack(),tr:[...traps.values()].map(t=>[r1(t.x),r1(t.z),r1(t.a),t.hp]),dr:[...drops.values()].map(d=>[d.it,r1(d.x),r1(d.z)]),cr:carSave()}}
+function snapshot(){return{v:1,id:wd.id,n:wd.n,t:Math.round(g.t),at:Date.now(),nx:hm.next,h:hm.h&&{i:hm.i,h:hm.h.ops.map(o=>Math.round(o.hp)),o:hm.h.ops.map(o=>o.open?1:0)},jb:hm.job,jd:hm.done,won:hm.won?1:0,dt:Math.round(hm.drop),it:hm.items,cap:hm.cap,gen:genPack(),od:[...opened].filter(Number.isInteger),tr:[...traps.values()].map(t=>[r1(t.x),r1(t.z),r1(t.a),t.hp]),dr:[...drops.values()].map(d=>[d.it,r1(d.x),r1(d.z)]),cr:carSave()}}
 function storeWorld(){if(!wd.id||(!net.host&&me.safe))return;putWorlds([snapshot(),...worlds().filter(w=>w.id!==wd.id)])}
 function keepNewer(o){const L=worlds().filter(w=>w.id!==o.id);putWorlds([...L,{...o,id:newId(),n:o.n}]);log('Your newer copy of this world was kept as well')}
-function clearHome(){resetCars();setHome(-1);Object.assign(hm,{items:[],cap:24,next:3,left:0,job:null,offers:[],done:0,drop:0,gen:null,won:false});resetCamps();showBeacon();hordeOn.on=false;hordeKey='';me.bed=false;for(const id of[...traps.keys()])gone(traps,id)}
-function loadWorld(id){clearHome();const o=worlds().find(w=>w.id===id);wd={id:o?o.id:newId(),n:o?o.n:name};if(!o)return;loadCars(o.cr);g.t=o.t;hm.next=Math.max(o.nx,0)||Math.max(3,dayOf(o.t)+2);hm.cap=o.cap;hm.gen=okGen(o.gen);hm.items=o.it.slice(0,o.cap);hm.job=o.jb;hm.done=o.jd;hm.won=!!o.won;hm.drop=o.dt;showBeacon();
+const opened=new Set();              // containers standing open
+function clearHome(){opened.clear();resetCars();setHome(-1);Object.assign(hm,{items:[],cap:24,next:3,left:0,job:null,offers:[],done:0,drop:0,gen:null,won:false});resetCamps();showBeacon();hordeOn.on=false;hordeKey='';me.bed=false;for(const id of[...traps.keys()])gone(traps,id)}
+function loadWorld(id){clearHome();const o=worlds().find(w=>w.id===id);wd={id:o?o.id:newId(),n:o?o.n:name};if(!o)return;loadCars(o.cr);g.t=o.t;hm.next=Math.max(o.nx,0)||Math.max(3,dayOf(o.t)+2);hm.cap=o.cap;hm.gen=okGen(o.gen);hm.items=o.it.slice(0,o.cap);hm.job=o.jb;hm.done=o.jd;hm.won=!!o.won;hm.drop=o.dt;for(const i of o.od)opened.add(i);showBeacon();
   if(o.h){setHome(o.h.i);hm.h.ops.forEach((q,n)=>{setOp(q,clamp(F(o.h.h[n]),0,OPMAX(q)),!!o.h.o[n]);if(q.k==='d')q.a=q.open?q.ang+.2:0;drawOp(q)})}
   for(const t of o.tr)showTrap(oid++,t[0],t[1],t[2],clamp(t[3]|0,1,TRAPHP));for(const[it,x,z]of o.dr)showDrop(oid++,it,x,z)}
 const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<2?'just now':m<90?m+' min ago':m<2160?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'};
@@ -3030,29 +3033,46 @@ function zedPose(m,z,dt,now){
     m.LL.rotation.x-=d*.35;m.LLk.rotation.x+=d*.25}else m.atk=0;
   if(hit){m.up.rotation.x-=hit*(z.t===2?.18:.42);m.up.rotation.y+=hit*(id%2?.35:-.35);m.head.rotation.x-=hit*.45;m.R.rotation.z-=hit*.4;m.L.rotation.z+=hit*.4;m.hips.position.z=-hit*.07}}
 
-// ---------- containers open while someone searches them: cabinet doors, crate lids ----------
+// ---------- searched containers stay open until somebody closes them with Q: cabinet doors, crate lids ----------
 // world.js draws the hollow cabinets and says where their doors go (box.fr). Crates get a lid here
-const openers=[],OPEN_FAR=90;
+const openers=[],OPEN_FAR=90,OPEN_MAX=300;
+// the host keeps what is open (opened, in home.js) and sends it out with the other things on the ground.
+// ids: a box number, c and the number of a supply drop, car and the number of a car. Others add their own lids with
+// openers.push({id,name,x,z,a:0,set(a)}), where x,z is where you stand and a runs 0..1
+const okLid=id=>Number.isInteger(id)?id>=0&&id<boxes.length:/^(c|car)\d{1,6}$/.test(id),isOpen=id=>opened.has(id);
+function keepLid(id,v){if(!v)opened.delete(id);else{opened.add(id);if(opened.size>OPEN_MAX)opened.delete(opened.values().next().value)}}
+function setOpen(id,v){if(!okLid(id)||isOpen(id)===!!v)return;keepLid(id,v);ask({k:'cont',id,v:v?1:0})}
+function hostOpen(e){if(okLid(e.id)){keepLid(e.id,e.v);objT=0}}
+// how far something can swing before it meets a wall or the neighbour: pts(angle) gives points along it
+function swingMax(full,pts){let best=0;for(let t=.4;;t+=.1){const a=Math.min(t,full);for(const[x,y,z]of pts(a)){const p={x,z};push(p,.004,y-.3);if(Math.hypot(p.x-x,p.z-z)>.002)return best}best=a;if(a===full)return best}}
+const along=(len,f)=>{const o=[];for(let s=.15;s<len;s+=.1)o.push(f(s));o.push(f(len));return o};
 function doorMesh(w,h,col,hinge,vents){const b=new Build(),s=-hinge,x=s*w/2;b.box(x,h/2,0,w-.012,h-.02,.035,col);b.box(s*(w-.07),h*.55,.032,.028,Math.min(.24,h*.3),.026,'#6d716e');
   if(vents)for(let i=0;i<3;i++)b.box(x,h*.82-i*.07,.021,w*.48,.025,.01,'#2c312e');b.box(x,h/2,-.022,w-.09,h-.1,.008,shade(col,.8));const m=new THREE.Mesh(b.geo(),MAT);m.castShadow=m.receiveShadow=true;return m}
 function lidParts(w,d,col){const b=new Build();b.box(0,.04,d/2,w,.075,d,col);for(const s of[-1,1]){const e=shade(col,.72);b.box(s*(w/2-.06),.083,d/2,.08,.02,d,e);b.box(0,.083,d/2+s*(d/2-.06),w,.02,.08,e)}
   const t=new Build();t.box(0,.004,0,w-.14,.008,d-.14,'#1c1a15');for(let i=0;i<14;i++)t.box((hash(i,3)-.5)*(w-.3),.012,(hash(i,9)-.5)*(d-.3),.17,.008,.012,'#a8925c',hash(i,5)*3.1);
   const lid=new THREE.Mesh(b.geo(),MAT),tray=new THREE.Mesh(t.geo(),MAT);lid.castShadow=lid.receiveShadow=true;return[lid,tray]}
 // a lid on a crate whose top is at y. Returns the opener
-function lidOn(parent,y,w,d,col){const[lid,tray]=lidParts(w,d,col),hinge=new THREE.Group();hinge.position.set(0,y,-d/2);hinge.add(lid);tray.position.y=y;tray.visible=false;parent.add(tray,hinge);
-  return{a:0,set(a){hinge.rotation.x=-a*1.75;tray.visible=a>.02}}}
+function lidOn(parent,y,w,d,col,max=1.75){const[lid,tray]=lidParts(w,d,col),hinge=new THREE.Group();hinge.position.set(0,y,-d/2);hinge.add(lid);tray.position.y=y;tray.visible=false;parent.add(tray,hinge);
+  return{a:0,set(a){hinge.rotation.x=-a*max;tray.visible=a>.02}}}
 for(let i=0;i<boxes.length;i++){const B=boxes[i],f=B.fr;
-  if(f){const g=new THREE.Group(),n=f.w>.72?2:1,w=f.w/n,D=[];g.position.set(B.x,f.y,B.z);g.rotation.y=f.ry;
-    for(let k=0;k<n;k++){const hinge=k?1:-1,m=doorMesh(w,f.h,f.col,hinge,f.vents);m.position.set(hinge*f.w/2,0,f.d/2+.018);g.add(m);D.push([m,hinge])}
-    scene.add(g);openers.push({id:i,x:B.x,z:B.z,g,a:0,set(a){for(const[m,h]of D)m.rotation.y=h*a*1.6}})}
-  else if((B.k==='crate'||B.k==='woodbox')&&B.hw>.4&&!B.nolid){const s=Math.min(1,B.hw*2-.02),g=new THREE.Group();g.position.set(B.x,height(B.x,B.z)+(B.top??s),B.z);g.rotation.y=B.ry??.3;const o=lidOn(g,0,s,s,B.k==='woodbox'?'#8d7150':'#66703f');scene.add(g);openers.push(Object.assign(o,{id:i,x:B.x,z:B.z,g}))}}
-// which container somebody has open: a box number, or c and the number of a supply drop
+  if(f){const g=new THREE.Group(),n=f.w>.72?2:1,w=f.w/n,D=[],c=Math.cos(f.ry),k2=Math.sin(f.ry);g.position.set(B.x,f.y,B.z);g.rotation.y=f.ry;
+    for(let k=0;k<n;k++){const hinge=k?1:-1,m=doorMesh(w,f.h,f.col,hinge,f.vents);m.position.set(hinge*f.w/2,0,f.d/2+.018);g.add(m);
+      D.push([m,hinge,swingMax(1.6,t=>along(w,s=>{const lx=hinge*(f.w/2-s*Math.cos(t)),lz=f.d/2+.018+s*Math.sin(t);return[B.x+lx*c+lz*k2,f.y,B.z-lx*k2+lz*c]}))])}
+    scene.add(g);openers.push({id:i,box:B,name:BOXN[B.k],x:B.x,z:B.z,g,D,a:0,set(a){for(const[m,h,max]of D)m.rotation.y=h*a*max}})}
+  else if((B.k==='crate'||B.k==='woodbox')&&B.hw>.4&&!B.nolid){const s=Math.min(1,B.hw*2-.02),g=new THREE.Group(),y=height(B.x,B.z)+(B.top??s),ry=B.ry??.3;g.position.set(B.x,y,B.z);g.rotation.y=ry;
+    const max=swingMax(1.75,t=>along(s,d=>{const lz=-s/2+d*Math.cos(t);return[B.x+lz*Math.sin(ry),y,B.z+lz*Math.cos(ry)]}).filter(p=>Math.cos(t)<.1));
+    const o=lidOn(g,0,s,s,B.k==='woodbox'?'#8d7150':'#66703f',max);scene.add(g);openers.push(Object.assign(o,{id:i,box:B,name:BOXN[B.k],x:B.x,z:B.z,g,max}))}}
 const boxId=b=>!b?-1:b.cid!==undefined?'c'+b.cid:boxes.indexOf(b);
-const openNow=new Set();
+// the open thing within reach that Q would close
+function nearOpen(){let best=null,bd=1.5;if(!opened.size)return null;
+  const see=(o,d)=>{if(d<bd){bd=d;best=o}};
+  for(const o of openers)if(isOpen(o.id)){const B=o.box||boxes[o.id];if(B){if(Math.abs(o.x-me.x)<5&&Math.abs(o.z-me.z)<5)see(o,boxDist(B))}else see(o,Math.hypot(o.x-me.x,o.z-me.z))}
+  for(const b of landed())if(isOpen('c'+b.cid))see({id:'c'+b.cid,name:BOXN[b.k]},boxDist(b));
+  return best}
+function closeNear(){const o=nearOpen();if(!o)return false;setOpen(o.id,false);gesture('door');sfx('cardoor');return true}
 function simOpen(dt){
-  openNow.clear();openNow.add(me.st?-1:me.ob);for(const m of mates.values())if(!m.st)openNow.add(m.ob);
-  const move=(o,id)=>{const to=openNow.has(id)?1:0;if(o.a===to)return;o.a=clamp(o.a+(to?dt*3.2:-dt*2.6),0,1);o.set(smooth(o.a))};
-  for(const o of openers){o.g.visible=Math.hypot(o.x-cam.position.x,o.z-cam.position.z)<OPEN_FAR;move(o,o.id)}
+  const move=(o,id)=>{const to=isOpen(id)?1:0;if(o.a===to)return;o.a=clamp(o.a+(to?dt*3.2:-dt*2.6),0,1);o.set(smooth(o.a))};
+  for(const o of openers){if(o.g)o.g.visible=Math.hypot(o.x-cam.position.x,o.z-cam.position.z)<OPEN_FAR;move(o,o.id)}
   for(const c of crates.values())if(c.down){c.lid??=lidOn(c.m,.9,1.2,.9,'#5b6639');move(c.lid,'c'+c.id)}}
 
 // ---------- wrecked cars open too (opening.js moves the lids) ----------
@@ -3158,7 +3178,7 @@ function banditDied(z){const c=camps[z.cp];if(c&&!c.dead.includes(z.slot))c.dead
 
 // gentle: they miss a lot, more when you are far, crouched or running, and at night
 function banditFire(z,T,p){const d=Math.hypot(p.x-z.x,p.z-z.z),clear=sight(z.x,z.y+1.45,z.z,p.x,p.y+eyeH(p)-.25,p.z);
-  const speed=p.v||0,odds=clamp(.38-d*.0075,.04,.3)*(p.cr?.7:1)*(speed>5?.55:speed>2?.8:1)*(nightK>.5?.65:1)*(z.t===B0+3?1.15:1);
+  const speed=p.v||0,odds=clamp(.52-d*.009,.06,.42)*(p.cr?.7:1)*(speed>5?.55:speed>2?.8:1)*(nightK>.5?.65:1)*(z.t===B0+3?1.15:1);
   const e={k:'bshot',i:z.id,to:p.id,h:clear&&Math.random()<odds?1:0};net.event(e);banditShot(e);
   for(const o of zeds.values())if(o.st===0&&!TYPES[o.t].gun&&Math.hypot(o.x-z.x,o.z-z.z)<35)o.inv={x:z.x,z:z.z,t:25}}
 function banditShot(e){const z=zeds.get(e.i);if(!z)return;const T=TYPES[z.t];if(!T?.gun)return;z.sh=(z.sh||0)+1;
@@ -3315,7 +3335,7 @@ function simBandit(z,T,dt,up){
   // ---- look ----
   if((z.lk=(z.lk||0)-dt)<0){z.lk=.25;let seen=null,bd=1e9;
     for(const p of up){const d=Math.hypot(p.x-z.x,p.z-z.z),range=(z.al?60:night?20:38)*(p.cr?.55:1),front=Math.cos(Math.atan2(p.x-z.x,p.z-z.z)-z.yaw)>(z.al?-1:.1)||d<7;if(d<range&&d<bd&&front&&sight(z.x,z.y+1.6,z.z,p.x,p.y+eyeH(p),p.z)){bd=d;seen=p}}
-    z.sees=!!seen;if(seen){if(!z.al)z.react=night?1.3:.9;z.al=14;z.tg=seen.id;z.lx=seen.x;z.lz=seen.z;z.heard=0;c.seen=g.t;
+    z.sees=!!seen;if(seen){if(!z.al)z.react=night?1.1:.7;z.al=14;z.tg=seen.id;z.lx=seen.x;z.lz=seen.z;z.heard=0;c.seen=g.t;
       for(const o of mates_(z))if(!o.sees){if(!o.al){o.react=rand(.9,1.6);o.al=10;o.tg=seen.id}if(o.tg===seen.id){o.al=Math.max(o.al,10);o.lx=seen.x;o.lz=seen.z;o.heard=0}}}}     // a shout: the others learn where
   // ---- being hit ----
   if(z.shot){z.shot=0;const p=up.find(q=>q.id===z.tg);if(p){if(!was||z.lx===undefined||!z.sees){z.lx=p.x+rand(-2,2);z.lz=p.z+rand(-2,2)}z.al=16;z.react=Math.min(z.react||0,.25);
@@ -3345,7 +3365,7 @@ function simBandit(z,T,dt,up){
         moveTo(z,coverSpot(z,tEye,(x,y,r)=>{const a=wrap(Math.atan2(x-z.lx,y-z.lz)-base);return Math.abs(a-sd*1.35)*7+Math.abs(r-13)*.5}),'hide',6)}
       else if(lost&&(z.slot%2===0||!left||g.t-(c.seen||0)>8)&&z.t!==B0+3){const far=Math.hypot(z.lx-c.x,z.lz-c.z),k=Math.min(1,26/(far||1)),x=c.x+(z.lx-c.x)*k,y=c.z+(z.lz-c.z)*k;    // go and look
         moveTo(z,Math.hypot(x-z.x,y-z.z)>8?coverSpot(z,tEye,(a,b)=>Math.hypot(a-x,b-y)*.8)||[x,y]:inFree(x,y)?[x,y]:null,'search',7)}
-      else{set(z,'aim',rand(.55,.95)*(night?1.3:1));z.left=T.burst}}}
+      else{set(z,'aim',rand(.4,.75)*(night?1.3:1));z.left=T.burst}}}
   else if(z.m==='load'){z.st=5;face();if(z.tm<0){z.mag=T.mag;set(z,'hide',rand(.3,.8))}}
   else if(z.m==='aim'){z.st=4;face();if(z.tm<0){
       const busy=mates_(z).filter(q=>q.m==='fire').length,inWay=mates_(z).some(q=>{const ax=q.x-z.x,az=q.z-z.z,bx=t.x-z.x,bz=t.z-z.z,L=Math.hypot(bx,bz)||1,u=(ax*bx+az*bz)/L;return u>.5&&u<L&&Math.abs(ax*bz-az*bx)/L<.6});
@@ -3370,6 +3390,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&e.target.type==='t
   if(/^Digit[1-9]$/.test(e.code))swap(+e.code[5]-1);if(e.code==='KeyR')reload();if(e.code==='KeyC'&&!me.st&&!me.bed)me.cr^=1;if(e.code==='KeyF'&&me.st===0){me.fl^=1;gesture('torch');sfx('torch')}
   if(e.code==='KeyH'&&me.st===0&&me.band&&canBand()&&!me.heal){me.heal=2;me.re=0}
   if(e.code==='KeyB'&&me.st===0)pourFuel();
+  if(e.code==='KeyQ'&&!e.repeat&&me.st===0&&!ui)closeNear();
   if(e.code==='KeyE'&&me.st===0&&!near.mate&&!near.pat){if(near.item)pick(near.item);else if(near.use&&!near.body&&!near.box)useHome();else if(near.car)useCar();else if(near.trader)openTrade();else if(near.pump)pump();else if(near.fire)openBag()}});
 addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>{keys.clear();fire=me.aim=false});
 addEventListener('mousemove',e=>{if(!playing||ui)return;const k=.0022*sens*(me.aim?me.mods[me.w]&2?.25:.6:1);me.yaw-=clamp(e.movementX,-300,300)*k;me.pitch=clamp(me.pitch-clamp(e.movementY,-300,300)*k,-1.25,1.2)});
@@ -3450,7 +3471,7 @@ function simMe(dt){
     near.pump=pumps.find(p=>Math.hypot(p.x-me.x,p.z-me.z)<1.5)||(inLake()?LAKE:null);near.fire=nearFire();
     if(near.item&&near.use&&near.use.d<.7&&Math.hypot(near.item.x-me.x,near.item.z-me.z)>1)near.item=null;   // the closest thing wins
     traderNear();bodyNear(dt,on);if(near.item)near.body=near.box=near.use=null;if(near.body)near.box=near.use=null;if(near.box&&near.use){if(near.use.d<bd)near.box=null;else near.use=null}const tg=near.body||near.box;if(tg||near.use)near.pump=near.fire=null;if(tg||near.use?.k==='gen')near.op=null;near.car=null;if(!tg&&!near.use&&!near.item&&!near.mate)nearCar();
-    if(tg&&on('KeyE')){if(searching!==tg){searching=tg;searchT=0;sfx('search')}searchT+=dt;if(searchT>(near.body?.9:1.1)){keys.delete('KeyE');searching=null;const bx=near.box,L=bx?boxOpen(bx):tg.loot;if(bx?.cid)ask({k:'opened',id:bx.cid});if(!L.length){if(!bx)tg.done=true;log(bx?'The '+BOXN[bx.k]+' is empty':'Nothing on this body')}else openBag({box:bx,n:bx?cap1(BOXN[bx.k]):'Body',items:L,done:()=>{if(!bx&&!L.length)tg.done=true}})}}else searching=null;}
+    if(tg&&on('KeyE')){if(searching!==tg){searching=tg;searchT=0;sfx('search');if(tg===near.box)setOpen(boxId(tg),true)}searchT+=dt;if(searchT>(near.body?.9:1.1)){keys.delete('KeyE');searching=null;const bx=near.box,L=bx?boxOpen(bx):tg.loot;if(bx?.cid)ask({k:'opened',id:bx.cid});if(!L.length){if(!bx)tg.done=true;log(bx?'The '+BOXN[bx.k]+' is empty':'Nothing on this body')}else openBag({box:bx,n:bx?cap1(BOXN[bx.k]):'Body',items:L,done:()=>{if(!bx&&!L.length)tg.done=true}})}}else searching=null;}
     if(ui?.loot&&me.hurt>.9)closeBag();
   }
   for(const q of spots)if(!q.it&&(q.t-=dt)<0){if(Math.hypot(q.x-me.x,q.z-me.z)>18)stock(q,roll(q.k));else q.t=15}
@@ -3481,7 +3502,7 @@ const birds=Array.from({length:9},(_,i)=>{const b=new Build();b.add(tri([0,0,.16
 function fly(t){for(const B of birds){const i=B.i,a=t*.05+(i>5?2.4:0)+(i%6)*.035,R=70+(i>5?30:0)+(i%3)*3;B.position.set(Math.cos(a)*R,34+(i%4)*1.6+Math.sin(t*.3+i)*1.5,Math.sin(a)*R);B.rotation.y=-a;const f=Math.sin(t*7+i*1.7)*(Math.sin(t*.6+i)>-.2?.55:.08)+.12;B.r.rotation.z=f;B.l.rotation.z=-f;B.visible=nightK<.6}}
 const models=new Map(),_g=new THREE.Vector3();
 function view(dt,now){
-  if(mine.m){me.job=myJob();me.se=!!searching;me.ob=boxId(searching&&near.box===searching?searching:ui?.loot?.box);me.act=me.aim||fire||me.cd>0||now-(me.lastShot||0)<1600;me.hv=me.have.reduce((s,h,i)=>s|(h?1<<i:0),0);dress(mine.m,me,dt);if(me.aim)for(const w of mine.m.back)w.visible=false}
+  if(mine.m){me.job=myJob();me.se=!!searching;me.act=me.aim||fire||me.cd>0||now-(me.lastShot||0)<1600;me.hv=me.have.reduce((s,h,i)=>s|(h?1<<i:0),0);dress(mine.m,me,dt);if(me.aim)for(const w of mine.m.back)w.visible=false}
   for(const m of mates.values()){const k=1-Math.exp(-dt*13);m.x=lerp(m.x,m.tx,k);m.y=lerp(m.y,m.ty,k);m.z=lerp(m.z,m.tz,k);m.face=turn(m.face,m.tf,dt*12);m.swing=Math.max(0,m.swing-dt*2.6);dress(m.m,m,dt);
     if(m.fl&&!m.beam){m.beam=new THREE.Mesh(new THREE.ConeGeometry(2.2,9,10,1,true).rotateX(-Math.PI/2).translate(0,0,4.6),new THREE.MeshBasicMaterial({color:'#fff0c0',transparent:true,opacity:.1,depthWrite:false,side:THREE.DoubleSide,fog:false}));m.beam.position.set(0,.4,.25);m.m.up.add(m.beam)}if(m.beam){m.beam.visible=m.fl&&!m.st;if(m.beam.parent!==m.m.up)m.m.up.add(m.beam)}}
   simOpen(dt);
@@ -3531,7 +3552,7 @@ function hud(dt,now){
   if(hm.h){const d=Math.round(Math.hypot(hm.h.x-me.x,hm.h.z-me.z));if(d>14)tag('home',hm.h.x,3.2,hm.h.z,'Home '+d+' m','#b9d6a4')}
   for(const[k,e]of tags)if(!e.live){e.remove();tags.delete(k)}
   const helper=[...mates.values()].find(m=>m.rv===net.id);
-  txt($('tip'),me.st||ui?'':me.bed?(mates.size&&[...mates.values()].some(m=>!m.safe&&!m.bed)?'Waiting for your friends to go to bed. Move to get up':'Sleeping…'):me.rv?'Reviving '+(mates.get(me.rv)?.n||'')+' '+Math.min(100,Math.max(0,Math.round(me.rvT/reviveT()*100)))+'%':me.heal?'Bandaging…':me.use?(me.use.cook?'Cooking…':ITEMS[me.use.k].v?ITEMS[me.use.k].v:ITEMS[me.use.k].food>(ITEMS[me.use.k].water||0)?'Eating…':'Drinking…'):me.re?'Reloading…':near.mate?'Hold E to revive '+near.mate.n:near.pat?bodyTip():near.item?'E: take '+label(near.item.it):searching?'Searching '+Math.min(100,Math.round(searchT*100))+'%':near.body?'Hold E to search the body':near.box?'Hold E to search the '+BOXN[near.box.k]:near.use||near.op?homeTip():near.car?carTip():near.trader?'E: trade':near.pump?(count('empty')?'E: fill your empty bottles':near.pump===LAKE?'E: drink from the lake':'E: drink from the pump'):near.fire?'E: cook at the campfire':selfTip()?selfTip():me.hp<50&&me.band?'H: use a bandage':me.food<20&&me.items.some(i=>ITEMS[i.k].food>10)?'Z: eat something':me.water<20&&me.items.some(i=>ITEMS[i.k].water>10&&!ITEMS[i.k].ill)?'X: drink something':W.mag&&!me.mag[me.w]&&!me.ammo[me.w]?'Out of ammo. Press 1 for the axe':'');
+  txt($('tip'),me.st||ui?'':me.bed?(mates.size&&[...mates.values()].some(m=>!m.safe&&!m.bed)?'Waiting for your friends to go to bed. Move to get up':'Sleeping…'):me.rv?'Reviving '+(mates.get(me.rv)?.n||'')+' '+Math.min(100,Math.max(0,Math.round(me.rvT/reviveT()*100)))+'%':me.heal?'Bandaging…':me.use?(me.use.cook?'Cooking…':ITEMS[me.use.k].v?ITEMS[me.use.k].v:ITEMS[me.use.k].food>(ITEMS[me.use.k].water||0)?'Eating…':'Drinking…'):me.re?'Reloading…':near.mate?'Hold E to revive '+near.mate.n:near.pat?bodyTip():near.item?'E: take '+label(near.item.it):searching?'Searching '+Math.min(100,Math.round(searchT*100))+'%':near.body?'Hold E to search the body':near.box?'Hold E to search the '+BOXN[near.box.k]+(isOpen(boxId(near.box))?'. Q: close it':''):near.use||near.op?homeTip():near.car?carTip()+(nearOpen()?'. Q: close the '+nearOpen().name:''):near.trader?'E: trade':near.pump?(count('empty')?'E: fill your empty bottles':near.pump===LAKE?'E: drink from the lake':'E: drink from the pump'):near.fire?'E: cook at the campfire':nearOpen()?'Q: close the '+nearOpen().name:selfTip()?selfTip():me.hp<50&&me.band?'H: use a bandage':me.food<20&&me.items.some(i=>ITEMS[i.k].food>10)?'Z: eat something':me.water<20&&me.items.some(i=>ITEMS[i.k].water>10&&!ITEMS[i.k].ill)?'X: drink something':W.mag&&!me.mag[me.w]&&!me.ammo[me.w]?'Out of ammo. Press 1 for the axe':'');
   const big=!me.st&&now<endT?['The valley heard you','Help is on the way. Grimfield is yours: play on as long as you like.']:me.st===1?['You are down',helper?helper.n+' is helping you':mates.size?'A friend can revive you. '+Math.ceil(me.bleed)+' s left':'']:me.st===2?['You died','Back in '+Math.ceil(me.bleed)+' s. Your backpack stays where you fell.']:['',''];
   const bk=big.join('|');if($('big').k!==bk){$('big').k=bk;$('big').textContent=big[0];if(big[1]){const s=document.createElement('small');s.textContent=big[1];$('big').append(s)}}
   while(logs[0]&&now-logs[0][1]>5000)logs.shift();const lt=logs.map(l=>l[0]).join('\n');if($('log').k!==lt){$('log').k=lt;$('log').replaceChildren(...logs.map(l=>{const d=document.createElement('div');d.textContent=l[0];return d}))}
@@ -3574,7 +3595,7 @@ try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessag
 // worlds from before homes existed only had a day count in the survivor's save
 if(save('worlds')===null){const o=readSave();if(o&&o.t>20)putWorlds([{v:1,id:newId(),n:name,t:o.t,at:Date.now(),nx:0,h:null,it:[],cap:24,tr:[],dr:[]}])}
 showWorlds();
-window.GF={hitZed,lose,crates,callDrop,level,learn,room,job:()=>hm.job,offers:()=>hm.offers,body,sim,cars,askCar,leaveCar,simCars,carSave,inHome,hourOf,dayOf,hm,homes,traps,worlds,ask,hostHome,hordeOn,storeWorld,get wd(){return wd},near,placeSpikes,drops,fires,boxes,pumps,count,give,openBag,closeBag,takeAll,putDown,buildFire,store,readSave,trees:plants.trees,ITEMS,icons,get ui(){return ui},corpses,fell,three:ren,cam,light,tune:v=>{auto=v;tuned=-1e9;quality()},me,zeds,mates,net,spots,get g(){return g},set play(v){playing=v},keys,info:ren.info,hurt,addZed,swap,view:()=>[mode,playing]};
+window.GF={opened,openers,hitZed,lose,crates,callDrop,level,learn,room,job:()=>hm.job,offers:()=>hm.offers,body,sim,cars,askCar,leaveCar,simCars,carSave,inHome,hourOf,dayOf,hm,homes,traps,worlds,ask,hostHome,hordeOn,storeWorld,get wd(){return wd},near,placeSpikes,drops,fires,boxes,pumps,count,give,openBag,closeBag,takeAll,putDown,buildFire,store,readSave,trees:plants.trees,ITEMS,icons,get ui(){return ui},corpses,fell,three:ren,cam,light,tune:v=>{auto=v;tuned=-1e9;quality()},me,zeds,mates,net,spots,get g(){return g},set play(v){playing=v},keys,info:ren.info,hurt,addZed,swap,view:()=>[mode,playing]};
 makeIcons();
 // draw one of everything once, so nothing has to be prepared in the middle of a fight
 {const tmp=new THREE.Group(),show=[bits,fm,...lines,...bodyShow],on=show.map(o=>o.visible);show.forEach(o=>o.visible=true);scene.add(tmp);view(0,0);eye.value.copy(cam.position);updatePlants(scene,cam.position.x,cam.position.z,0);light(18.6,0,0);
