@@ -1,7 +1,7 @@
 // ---------- cars: doors, bonnet and boot that open, and what people do with their hands ----------
 // Getting in, out and changing seat is worked out on every PC from who sits where. Work on a car (boot, bonnet, repairs) is sent as `ca`.
 const CAW={openhood:1.2,opentrunk:.65,shuthood:.9,shuttrunk:.6,bat:2.8,xbat:2.4,tyre:2.6,xtyre:2.4,fuel:3.4,pump:3.2,hp:2.6,lean:Infinity,rummage:Infinity},CAK=Object.keys(CAW);
-const CAD={in:1.25,out:1.1,shift:.6,roll:.7,horn:.35,lights:.45,start:.8};
+const CAD={in:1.25,out:1.1,shift:.6,roll:.7,horn:.35,lights:.45,stalk:.4,start:.8};
 const acts=new Map(),caSeat=new Map();let caSeq=0,caUI=null;
 const carBusy=()=>{const a=acts.get(net.id);return!!a&&a.k in CAW&&a.k!=='lean'&&a.k!=='rummage'},carGetting=id=>{const a=acts.get(id);return!!a&&(a.k==='in'||a.k==='shift')};
 function act(id,k,c,o){const old=acts.get(id);if(old)actEnd(id,old);const a={k,c,t:0,dur:CAD[k]??CAW[k],...o};if(k==='bat'&&a.j)a.dur=4.2;acts.set(id,a);if(id===net.id&&k in CAW)a.seq=++caSeq;return a}
@@ -39,7 +39,9 @@ function caStep(dt){
   for(const[id,[i,n]]of caSeat)if(!now.has(id)&&(id===net.id||mates.has(id))){const c=cars[i],v=Math.hypot(c.vx,c.vz),P=id===net.id?me:mates.get(id);act(id,v>4?'roll':'out',i,{n,x:P.x,z:P.z,tx:id===net.id?me.x:P.tx,tz:id===net.id?me.z:P.tz})}
   caSeat.clear();for(const[id,v]of now)caSeat.set(id,v);
   // the driver turns the key, reaches for the lights and beats the horn
-  const mc=cars[me.car];if(mc&&me.seat===0){const on=!!mc.on,li=me.fl;if(!acts.get(net.id)){if(on&&mc.wasOn===false)act(net.id,'start',mc.i);else if(mc.wasLi!==undefined&&li!==mc.wasLi)act(net.id,'lights',mc.i)}if(!carGetting(net.id))mc.wasOn=on;mc.wasLi=li}else for(const c of cars){c.wasOn=false;c.wasLi=undefined}
+  const mc=cars[me.car];if(mc&&me.seat===0){const on=!!mc.on,li=me.fl;if(!acts.get(net.id)&&on&&mc.wasOn===false)act(net.id,'start',mc.i);if(!carGetting(net.id))mc.wasOn=on}else for(const c of cars)c.wasOn=false;
+  // on every PC: the driver flicks the stalk for a blinker and reaches to the dash for the other switches
+  for(const c of cars){const id=c.seats[0],f=id?carF(c)&31:undefined,o=c.wasF;c.wasF=f;if(f===undefined||o===undefined||f===o||caQuiet>0||acts.get(id))continue;if((f^o)&19)act(id,'lights',c.i);else if(f&12&~o)act(id,'stalk',c.i)}
   const a=acts.get(net.id);
   // closing the panel closes the bonnet or boot
   if(caUI&&!(ui?.loot&&ui.loot.cid===caUI.i)){const c=cars[caUI.i],k=caUI.part;caUI=null;if(k!=='hood'&&caKeeps()){if(a&&a.k in CAW)actEnd(net.id,a)}else if(!me.st&&me.car<0&&me.hurt<.9&&Math.hypot(me.x-c.x,me.z-c.z)<c.K.half+2)carWork(k==='hood'?'shuthood':'shuttrunk',c);else if(a&&a.k in CAW)actEnd(net.id,a)}
@@ -169,8 +171,9 @@ function carAct(m,s,dt){                      // called from dress(). True while
   if(k==='in'||k==='out'){if(k==='in'&&!seated)return false;if(k==='out'){if(s.car>=0)return false;if(Math.hypot((s===me?s.x:s.tx)-a.tx,(s===me?s.z:s.tz)-a.tz)>.6){actEnd(id,a);return false}}m.g.visible=true;caDoor(m,s,a,dt,c,k==='out');return done()}
   if(k==='roll'){if(s.car>=0)return false;const w=smooth(u);m.hips.position.y=.95-Math.sin(u*Math.PI)*.5;m.hips.rotation.x=w*Math.PI*2;m.up.rotation.x=.9;m.LR.rotation.x=m.LL.rotation.x=-1.6;m.LRk.rotation.x=m.LLk.rotation.x=1.9;m.R.rotation.x=m.L.rotation.x=-1.4;for(const w of m.wm)w.visible=false;return done()}
   if(k==='shift'){if(!seated)return false;sit(m,s,dt);const p=c.K.seats[a.from],q=c.K.seats[a.n],e=smooth(u),arc=Math.sin(e*Math.PI);const big=c.K.half>2.5;m.hips.position.set(lerp(p[0],q[0],e),lerp(p[1],q[1],e)+arc*(big?.16:0),lerp(p[2],q[2],e));m.up.rotation.x+=arc*(big?.45:.9);m.head.rotation.x+=arc*(big?0:.3);if(big&&(a.from>1)!==(a.n>1)&&u>.1&&u<.9)m.g.visible=false;m.R.rotation.x-=arc*.5;m.L.rotation.x-=arc*.5;for(const w of m.wm)w.visible=false;return done()}
+  if(k==='stalk'){if(!seated)return false;sit(m,s,dt);const W=c.K.wheel,p=c.K.seats[s.seat],w=pulse(0,.3,.7,1,u),q=m.L.quaternion.clone(),r=m.Le.quaternion.clone();reach(m,'L',V(W[0]-p[0]+(c.K.half>2.5?.2:.16),W[1]-p[1]-.04,W[2]-p[2]-.03-Math.sin(u*6.28)*.02),.7,-.85,-.2);const q1=m.L.quaternion.clone(),r1_=m.Le.quaternion.clone();m.L.quaternion.copy(q).slerp(q1,w);m.Le.quaternion.copy(r).slerp(r1_,w);return done()}
   if(k==='horn'||k==='lights'||k==='start'){if(!seated)return false;sit(m,s,dt);const e=Math.sin(u*Math.PI),W=c.K.wheel,p=c.K.seats[s.seat],base=W[1]-p[1]-.05,fz=W[2]-p[2];
-    const T=k==='horn'?V(0,base-e*.02,fz-.1+e*.07):k==='lights'?V(.2,base+.03,fz+.02*e):V(-.17,base-.08,fz+.02*e);const q=m.R.quaternion.clone(),r=m.Re.quaternion.clone();reach(m,'R',T,-.75,-.85,-.2);const q1=m.R.quaternion.clone(),r1_=m.Re.quaternion.clone(),w=pulse(0,.25,.75,1,u);m.R.quaternion.copy(q).slerp(q1,w);m.Re.quaternion.copy(r).slerp(r1_,w);if(k==='start')m.Rh.rotation.z=ease(.3,.6,u)*1.1;return done()}
+    const T=k==='horn'?V(0,base-e*.02,fz-.1+e*.07):k==='lights'?V(-.13,base+.03,fz+.02*e):V(-.17,base-.08,fz+.02*e);const q=m.R.quaternion.clone(),r=m.Re.quaternion.clone();reach(m,'R',T,-.75,-.85,-.2);const q1=m.R.quaternion.clone(),r1_=m.Re.quaternion.clone(),w=pulse(0,.25,.75,1,u);m.R.quaternion.copy(q).slerp(q1,w);m.Re.quaternion.copy(r).slerp(r1_,w);if(k==='start')m.Rh.rotation.z=ease(.3,.6,u)*1.1;return done()}
   if(s.car>=0)return false;for(const w of[...m.wm,...m.back||[]])w.visible=false;const w0=ease(0,.25,t);
   if(t<.3&&s===me){const mv=Math.hypot(a.x1-a.x0,a.z1-a.z0);if(mv>.3){walk(m,3,dt);m.hips.position.y=.93;return done()}}
   if(k==='openhood'||k==='shuthood'){const h=c.m.hood,L=c.K.half>2.5?.62:1.2,A=c.ang?.hood||0,grab=k==='openhood'?pulse(.2,.42,.95,1.15,t):pulse(0,.15,.75,.9,t);

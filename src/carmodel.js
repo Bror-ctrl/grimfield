@@ -99,7 +99,7 @@ function carModel(q,i){
       for(let k=0;k<3;k++)beamCar(d,Q[k],Q[k+1],.05,.035,md);beamCar(d,Q[3],Q[0],.05,.05,md);doors.push({g:hinged(body,[s*(W/2-.03),1.3,2.31],d,[Q]),s})}
     const hb=new Build();sheet(hb,[[2.33,1.615],[2.96,1.47]],W*.86,c,.05);hb.box(0,1.49,2.66,.5,.02,.3,dk,0,.23);hood=hinged(body,[0,1.6,2.33],hb);
     for(const k of[0,1]){const s=K.seats[k];carSeat(b,s[0],s[1],s[2],.72)}b.bev(0,1.47,2.24,W*.84,.24,.24,'#2b2d2a');
-    for(const x of[.4,.55,.68]){b.cyl(x,1.55,2.118,.045,.045,.012,'#0d0e0f',10,1,Math.PI/2);b.box(x,1.562,2.11,.008,.035,.004,'#d8d2c2',0,0,x-.5)}b.box(0,1.46,2.118,.26,.1,.012,'#15171a');b.box(-.52,1.46,2.118,.4,.13,.01,'#3a3d34');
+    for(const x of[.4,.55,.68]){b.cyl(x,1.55,2.118,.045,.045,.012,'#0d0e0f',10,1,Math.PI/2);for(let k=0;k<7;k++){const a=-2.3+k*.767;b.box(x-Math.sin(a)*.036,1.55+Math.cos(a)*.036,2.11,.004,.01,.003,'#d8d2c2',0,0,a)}}b.box(0,1.46,2.118,.26,.1,.012,'#15171a');b.box(-.52,1.46,2.118,.4,.13,.01,'#3a3d34');
     b.cyl(0,1.2,1.92,.018,.018,.4,'#15171a',6,1,-.3);b.bev(0,1.41,1.86,.07,.07,.07,'#101112');for(let k=0;k<3;k++)b.box(.3+k*.13,1.07,2.24,.07,.1,.03,'#5d6264',0,.5);
     b.box(0,.95,-.95,W,.16,3.9,'#4d5438');for(const s of[-1,1]){b.box(s*(W/2-.04),1.22,-.95,.06,.42,3.86,'#555d3f');for(let k=0;k<5;k++)b.box(s*(W/2),1.2,-2.7+k*.88,.03,.44,.09,'#454c32')}b.box(0,1.22,.97,W,.42,.06,'#555d3f');
     const tb=new Build();tb.box(0,1.23,-2.9,W*.94,.42,.06,'#555d3f');for(const s of[-1,1]){tb.box(s*W*.4,1.23,-2.94,.09,.44,.02,'#454c32');tb.box(s*W*.43,1.4,-2.945,.05,.06,.03,'#8d9092')}lid={g:hinged(body,[0,1.03,-2.9],tb),ax:-2.5};
@@ -114,14 +114,26 @@ function carModel(q,i){
   const fb=new Build();fb.box(filler[0]-.035,filler[1],filler[2],.015,.17,.17,c);fb.box(filler[0]-.044,filler[1],filler[2]-.05,.006,.03,.03,dark);const flap=hinged(body,[filler[0]-.035,filler[1],filler[2]+.085],fb);
   {const p=batt.position;b.box(p.x,p.y-.122,p.z,.42,.024,.28,'#0d0e0f');for(const s of[-1,1])beamCar(b,[p.x+s*.11,p.y+.17,p.z+.04],[p.x+s*.17-.12,p.y+.03,p.z-.2],.028,.028,s>0?'#b8281f':'#101112')}
   const db=new Build();db.bev(0,0,0,.34,.22,.2,'#5a4a38').box(0,.12,0,.345,.03,.205,'#6b5a44').box(.04,.0,.103,.14,.08,.008,'#7a3f22');for(const s of[-1,1])db.cyl(s*.11,.155,.04,.03,.032,.05,'#9db5a4',8);const dead=mesh(db);dead.position.copy(batt.position);body.add(dead);
+  // amber lenses for the blinkers, and the truck's reversing lamps
+  for(const s of[-1,1]){if(!T){b.box(s*.86,.67,2.14,.08,.09,.08,'#8a5f16');b.box(s*.805,.74,-2.2,.07,.13,.03,'#8a5f16')}else{b.box(s,1.05,2.99,.09,.16,.06,'#8a5f16');b.box(s*.79,.86,-2.95,.09,.1,.05,'#8a5f16');b.box(s*.66,.86,-2.95,.1,.1,.05,'#b3aa8c')}}
   const main=mesh(b);body.add(main,batt);const cargo=new THREE.Group();body.add(cargo);
   const gl=new THREE.Mesh(quadGeo(glass),carGlass());gl.renderOrder=2;body.add(gl);
   const sb=new Build();sb.add(new THREE.TorusGeometry(T?.22:.17,.018,5,14),ID,'#1d1f20').box(0,0,0,T?.42:.32,.03,.02,'#26292a').box(0,-.08,0,.03,.15,.02,'#26292a').cyl(0,0,.1,.025,.025,.24,'#26292a',6,1,Math.PI/2);const sw=mesh(sb,false);sw.position.set(...K.wheel);sw.rotation.order='YXZ';sw.rotation.x=T?.75:.4;body.add(sw);
   const wheels=[];for(const z of K.wz)for(const s of[1,-1]){const p=new THREE.Group(),spin=new THREE.Group(),key=K.rr;const full=new THREE.Mesh(carGeo['w'+key]??=wheelGeo(key),CMAT),bare=new THREE.Mesh(carGeo['b'+key]??=wheelGeo(key,true),CMAT);full.castShadow=bare.castShadow=true;spin.add(full,bare);p.add(spin);p.position.set(s*K.wx,K.rr,z);g.add(p);wheels.push({p,spin,full,bare,front:z===K.wz[0],s,z})}
   // lit lamps and a soft cone of light, shown when the lights are on
-  const lb=new Build();for(const s of[-1,1]){lb.box(s*K.lx,K.ly,K.front+.02,.27,.11,.04,'#fff3cf');lb.box(s*(T?.95:W*.36),T?.86:.74,-K.half-(T?.03:0),.22,.1,.05,'#ff3a22')}
+  const lb=new Build();for(const s of[-1,1]){lb.box(s*K.lx,K.ly,K.front+.02,.27,.11,.04,'#fff3cf');lb.box(s*(T?.95:W*.36),T?.86:.74,-K.half-(T?.03:0),.22,.1,.05,'#c4281a')}
   const lamps=new THREE.Group();lamps.add(new THREE.Mesh(lb.geo(),carMats.l??=new THREE.MeshBasicMaterial({vertexColors:true})));for(const s of[-1,1]){const k=new THREE.Mesh(carGeo.cone??=new THREE.ConeGeometry(2.4,11,10,1,true).rotateX(-Math.PI/2).translate(0,0,5.5),carMats.c??=new THREE.MeshBasicMaterial({color:'#fff0c0',transparent:true,opacity:.07,depthWrite:false,side:THREE.DoubleSide,fog:false}));k.position.set(s*K.lx,K.ly,K.front+.05);k.rotation.x=.05;lamps.add(k)}
-  lamps.visible=false;body.add(lamps);g.add(body);g.rotation.order='YXZ';return{g,body,sw,wheels,lamps,doors,hood,lid,batt,engine,dead,flap,cargo,filler}}
+  lamps.visible=false;body.add(lamps);g.add(body);g.rotation.order='YXZ';const sig=carSignals(K,T,body),dials=carDials(K,T,body);return{g,body,sw,wheels,lamps,sig,dials,doors,hood,lid,batt,engine,dead,flap,cargo,filler}}
+// the lamps that come and go while driving. +x is the car's left side
+function carSignals(K,T,body){const mat=carMats.l??=new THREE.MeshBasicMaterial({vertexColors:true}),z=-K.half,lamp=f=>{const b=new Build();f(b);const m=new THREE.Mesh(b.geo(),mat);m.visible=false;body.add(m);return m},side=s=>lamp(b=>{if(T){b.box(s,1.05,3.025,.11,.18,.03,'#ffae18');b.box(s*.79,.86,z-.04,.11,.12,.04,'#ffae18')}else{b.box(s*.86,.67,2.18,.1,.11,.03,'#ffae18');b.box(s*.815,.74,z-.028,.09,.14,.03,'#ffae18')}});
+  return{left:side(1),right:side(-1),brake:lamp(b=>{for(const s of[-1,1])b.box(s*(T?.95:K.W*.36),T?.86:.74,z-(T?.06:.03),T?.23:.24,.125,.012,'#ff5a3c');b.box(0,T?1.4:1.01,z+(T?-.03:.645),.3,.035,.02,'#ff4a30')}),
+    rev:lamp(b=>{for(const s of[-1,1])b.box(s*(T?.66:K.W*.27),T?.86:.74,z-(T?.03:.026),.1,.11,.025,'#ffffff')})}}
+// a dashboard that works: speed and fuel needles, engine gauge and the little lamps. The driver looks forward along +z
+function carDials(K,T,body){const b=new Build(),y=T?1.55:.955,z=T?2.104:.8,X=T?[.55,.68,.4]:[.38,.25,.51],R=T?.045:.052;
+  if(!T){b.box(.38,.945,.84,.44,.13,.06,'#181b1d');for(let i=0;i<3;i++)b.cyl(X[i],y,z+.008,i?.04:R,i?.04:R,.012,'#48535a',14,1,Math.PI/2);for(let i=0;i<3;i++){const r=(i?.04:R)*.82;for(let k=0;k<7;k++){const a=-2.3+k*.767;b.box(X[i]-Math.sin(a)*r,y+Math.cos(a)*r,z,.004,.011,.003,'#d8d2c2',0,0,a)}}body.add(mesh(b,false))}
+  const mat=c=>new THREE.MeshBasicMaterial({color:c}),needle=(x,l)=>{const g=new THREE.Group(),m=new THREE.Mesh(new THREE.BoxGeometry(.005,l,.003),carMats.n??=mat('#ff7a4a'));m.position.y=l/2-.006;g.add(m);g.position.set(x,y,z-.004);body.add(g);return g},
+    tell=(x,ty,c)=>{const m=new THREE.Mesh(carGeo.tell??=new THREE.BoxGeometry(.018,.012,.004),carMats['t'+c]??=mat(c));m.position.set(x,ty,z-.004);m.visible=false;body.add(m);return m},ty=y+(T?.062:-.052);
+  const[x0]=X;return{spd:needle(X[0],T?.038:.044),fuel:needle(X[1],T?.036:.032),temp:needle(X[2],T?.036:.032),left:tell(x0+.045,ty,'#38e060'),right:tell(x0-.045,ty,'#38e060'),high:tell(x0+.015,ty,'#3a8cff'),warn:tell(x0-.015,ty,'#ff3a22')}}
 function quadGeo(Q){const g=tri(Q.flatMap(([a,b,c,d])=>[...a,...b,...c,...a,...c,...d]));g.computeVertexNormals();return g}
 // things in the backpack
 const CARITEM={
