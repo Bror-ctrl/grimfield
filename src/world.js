@@ -73,9 +73,9 @@ function push(p,r,foot){                    // slide a circle out of everything 
   p.x=clamp(p.x,-LIM,LIM);p.z=clamp(p.z,-LIM,LIM);if(p.x<-220&&p.z<0)shore(p);
 }
 // furniture standing a little way off a wall left a slot nobody fits in, and walking into it put them half inside both
-function closePockets(){const walls=cols.filter(o=>!o.r&&o.y1-o.y0>=2&&o.y0<1);
+function closePockets(){const no=new Map(cols.map((o,i)=>[o,i])),wallsBy=f=>{const L=new Set();for(let i=gi(f.x0-.7);i<=gi(f.x1+.7);i++)for(let j=gi(f.z0-.7);j<=gi(f.z1+.7);j++)for(const o of grid[j*GN+i])if(!o.r&&o.y1-o.y0>=2&&o.y0<1)L.add(o);return[...L].sort((a,b)=>no.get(a)-no.get(b))};      // only the walls next to it
   for(const f of cols){if(f.r||f.y1-f.y0>=2||f.y0>.5)continue;
-    for(const[lo,hi,a0,a1]of[['x0','x1','z0','z1'],['z0','z1','x0','x1']])for(const w of walls){if(w.y0>f.y1||w[a1]<=f[a0]||w[a0]>=f[a1])continue;
+    for(const[lo,hi,a0,a1]of[['x0','x1','z0','z1'],['z0','z1','x0','x1']])for(const w of wallsBy(f)){if(w.y0>f.y1||w[a1]<=f[a0]||w[a0]>=f[a1])continue;
       const l=f[lo]-w[hi],h=w[lo]-f[hi];if(l>-.01&&l<.68){f[lo]=Math.min(f[lo],w[hi]);f['s'+lo]=1}if(h>-.01&&h<.68){f[hi]=Math.max(f[hi],w[lo]);f['s'+hi]=1}}}      // s…: that side is against a wall, never push out through it
   for(const o of cols)if(!o.r)for(let i=gi(o.x0);i<=gi(o.x1);i++)for(let j=gi(o.z0);j<=gi(o.z1);j++)if(!grid[j*GN+i].includes(o))grid[j*GN+i].push(o)}      // wider now, maybe into a new cell
 let stamp=0;
@@ -372,7 +372,7 @@ function buildWorld(scene,mat){
       b.cyl(X,rr-(low?.03:0),q,rr,rr,.22,'#222425',14,1,0,Math.PI/2);b.cyl(X+s*.1,rr-(low?.03:0),q,rr*.62,rr*.58,.04,'#777b7a',9,1,0,Math.PI/2);b.cyl(X+s*.125,rr-(low?.03:0),q,rr*.2,rr*.16,.03,'#4c4f4f',7,1,0,Math.PI/2);if(low)b.bev(X,.045,q,.27,.09,.42,'#1b1c1d')}
     for(let i=0;i<9;i++)b.box((R()-.5)*3.4,.075,(R()-.5)*5,.05+R()*.08,.02,.05+R()*.08,'#a9bdc2',R()*3);b.M=null;
     const n=truck?4:3;for(let i=0;i<n;i++){const t=lerp(-L/2+W/2,L/2-W/2,i/(n-1));solid({x:x+Math.sin(ry)*t,z:z+Math.cos(ry)*t,r:W/2,y0:y,y1:y+(truck?2.4:1.45),off:!!ride})}}
-  car(-34,2.2,1.4,'#8c4436',0,1);car(-12,-2.4,1.75,'#b9b4a4');car(30,1.6,1.2,'#48646f');car(33.5,-2.8,2.4,'#a58846');car(52,2.4,1.57,'#6f7a72');car(2,24,.3,'#c4bfae');car(-2.4,-33,2.9,'#7a3f34');car(2.2,-58,.1,'#44566b');car(-70,-2,1.2,'#6b7f55',0,1);car(90,-78,.25,'#6b7448',1,1);car(37,10.7,1.57,'#b5b0a0',0,1);car(-3,96,.5,'#8c6f42',0,1);car(84,1.8,1.9,'#5d4a63');
+  car(-34,2.2,1.4,'#8c4436',0,1);car(-12,-2.4,1.75,'#b9b4a4');car(30,1.6,1.2,'#48646f');car(33.5,-2.8,2.4,'#a58846');car(52,2.4,1.57,'#6f7a72');car(2,24,.3,'#c4bfae');car(-2.4,-33,2.9,'#7a3f34');car(2.2,-58,.1,'#44566b');car(-70,-2,1.2,'#6b7f55',0,1);car(90,-78,.25,'#6b7448',1,1);car(50,14,.06,'#b5b0a0',0,1);car(-3,96,.5,'#8c6f42',0,1);car(84,1.8,1.9,'#5d4a63');
   // power line along the main road, lamps, guard rails
   const poles=[];for(let x=-140;x<=140;x+=28){if(Math.abs(x)<8)continue;const z=8.6,b=at(x,z),y=height(x,z);b.cyl(x,y+4,z,.11,.17,8.4,'#584331',7);b.box(x,y+7.5,z,.12,.14,2.2,'#4d3a2b');for(const s of[-.95,0,.95])b.cyl(x,y+7.66,z+s,.05,.06,.18,'#a9b0a8',6);if(Math.round(x/28)%3===0)b.cyl(x+.28,y+6.6,z,.22,.22,.75,'#6f7674',8);solid({x,z,r:.2,y0:y,y1:y+8});poles.push([x,y+7.7,z])}
   for(let i=0;i<poles.length-1;i++)for(const s of[-.95,0,.95]){const[a,b0]=[poles[i],poles[i+1]];for(let k=0;k<5;k++){const u=k/5,v=(k+1)/5,Y=t=>lerp(a[1],b0[1],t)-3.2*t*(1-t),x0=lerp(a[0],b0[0],u),x1=lerp(a[0],b0[0],v);at((x0+x1)/2,a[2]).box((x0+x1)/2,(Y(u)+Y(v))/2,a[2]+s,Math.hypot(x1-x0,Y(v)-Y(u)),.022,.022,'#1d1f20',0,0,Math.atan2(Y(v)-Y(u),x1-x0))}}
@@ -389,7 +389,7 @@ function buildWorld(scene,mat){
   const barrel=(x,z,c,down)=>{const b=at(x,z),y=height(x,z);b.M=mat4(x,y+(down?.3:0),z,1,1,1,x*3,down?Math.PI/2:0);b.cyl(0,down?0:.45,0,.3,.3,.9,c,12);for(const k of[.02,.3,.6,.88])b.cyl(0,(down?-.45:0)+k,0,.315,.315,.035,tint(c,.75),12);b.M=null;solid({x,z,r:.32,y0:y,y1:y+.9})},
    tyres=(x,z,n)=>{for(let i=0;i<n;i++){const b=at(x,z);b.cyl(x+(hash(i,x)-.5)*.12,.12+i*.21,z+(hash(i,z)-.5)*.12,.36,.36,.2,'#212324',12);b.cyl(x,.125+i*.21,z,.2,.2,.205,'#0f1011',10)}solid({x,z,r:.38,y0:0,y1:n*.21})},
    crate=(x,z,s,y=0,ry=.3)=>{const b=at(x,z);b.M=mat4(x,y+s/2,z,1,1,1,ry);b.box(0,0,0,s*.94,s*.94,s*.94,'#755a3b');for(const a of[-1,1])for(const c of[-1,1]){b.box(a*s*.47,0,c*s*.47,s*.1,s,s*.1,'#8d7150');b.box(0,a*s*.47,c*s*.47,s,s*.1,s*.1,'#8d7150');b.box(a*s*.47,c*s*.47,0,s*.1,s*.1,s,'#8d7150')}b.M=null;if(!y){solidBox(x,z,s*1.05,s*1.05,0,s);crates0.push([x,z,s,ry])}else stacked.push([x,z])};
-  barrel(33.2,9.3,'#8a3a2c');barrel(33.9,9.9,'#3f5a66');barrel(34.9,20.6,'#7a7d3a',1);tyres(46.8,19.6,4);tyres(46,20.4,2);tyres(47.6,18.8,1);barrel(104.6,-83,'#4f5a38');barrel(105.4,-83.4,'#4f5a38');barrel(86,-72.6,'#4f5a38');barrel(-79,-59,'#6d4a35');tyres(-77.5,-58.6,3);
+  barrel(32.6,17.4,'#8a3a2c');barrel(32.7,16.6,'#3f5a66');for(const[x,z]of[[33.2,9.3],[33.9,9.9]])solid({x,z,r:.32,y0:0,y1:.9,off:true});barrel(34.9,20.6,'#7a7d3a',1);tyres(46.8,19.6,4);tyres(46,20.4,2);tyres(47.6,18.8,1);barrel(104.6,-83,'#4f5a38');barrel(105.4,-83.4,'#4f5a38');barrel(86,-72.6,'#4f5a38');barrel(-79,-59,'#6d4a35');tyres(-77.5,-58.6,3);
   crate(-18.6,-25,1);crate(-17.5,-25.3,.8,0,.1);crate(-18.3,-25.1,.7,1,.7);crate(100.5,-96,1);crate(101.7,-96.2,1,0,.05);crate(-91,-59.5,1);crate(26.8,24.4,.9);
   // roadblock on the eastern road, pushed aside so that a car fits through on the south side. The old places stay reserved (off), or everything random after this would move
   const aside=[[72,-2.6],[72.6,-.9],[75.4,5.3]];for(const[x0,z0]of[[72,-2.6],[72.6,.4],[70.4,2.8]])solid({x0:x0-.35,x1:x0+.35,z0:z0-.95,z1:z0+.95,y0:0,y1:1,off:true});
@@ -421,14 +421,17 @@ function buildWorld(scene,mat){
   lids(crates0.slice(0,crates0.cut[1]));boxes.push(...late);lids(crates0.slice(crates0.cut[1]));
   for(const q of boxes)if(stacked.some(([x,z])=>Math.abs(q.x-x)<.9&&Math.abs(q.z-z)<.9)){q.nolid=true;q.x=1e4}      // a crate with another on top can't be opened, so it isn't searched either
   buildBase({scene,mat,at,tint});                 // the fort and the army camp. Its boxes come after all others
+  // the gas station's shop, behind the pumps. Built this late so nothing else in the world moves; its boxes are moved to the very end below
+  const first=boxes.length;house(40,25,12,8,'n','#d8d2c2','#6d6a63',{flat:1,shop:1,n:3});const station=boxes.slice(first);sign(40,20.7,'#cf4327');
   const far0=boxes.length,cab0=cabs.length;buildOutland(K);const far1=boxes.length;                                // the city, the airport and everything else beyond 480 m. Also after all others
   buildLived({scene,mat,at,tint,splat});          // furniture, washing lines and other things people left behind
   for(const q of loot)push(q,.3,height(q.x,q.z));      // floor finds never lie inside furniture
+  buildStations({at,tint,scene},false);                          // lanes in to the gas pumps
   buildAround({scene,mat,at,tint});buildAround({scene,mat,at,tint},true);                // roadsides, woods, meadows and the lake shore
   buildHospital({scene,mat,tint});                  // last: it adds search boxes, and saves remember those by number
   // bathroom cabinets get numbers after every other box this side of MID, then come the boxes beyond it, and the cabinets there last of all
   {const far=boxes.splice(far0,far1-far0),cab=c=>{box(c.x,c.z,c.e?.24:.64,c.e?.64:.24,'bathcab');fitDoors(c.x,1.3,c.z,c.ry,.64,.24,.62,'#c9d2d0')};
-    cabs.slice(0,cab0).forEach(cab);boxes.push(...far);cabs.slice(cab0).forEach(c=>{cab(c);boxes[boxes.length-1].far=45})}
+    cabs.slice(0,cab0).forEach(cab);for(const q of station)boxes.push(...boxes.splice(boxes.indexOf(q),1));boxes.push(...far);cabs.slice(cab0).forEach(c=>{cab(c);boxes[boxes.length-1].far=45})}
   closePockets();
   bakeBlock();
   for(const[k,b]of chunks){if(!b.p.length)continue;const m=new THREE.Mesh(b.geo(),mat);m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;const[i,j]=k.split(',');m.cx=(+i+.5)*CH-HALF;m.cz=(+j+.5)*CH-HALF;m.cr=CH*.72;plants.far2.push(m);scene.add(m)}

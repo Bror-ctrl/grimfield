@@ -11,7 +11,7 @@ function buildLived({scene,mat,at,tint,splat}){
   const over=(a,b,m=0)=>a[0]<b[1]+m&&a[1]>b[0]-m&&a[2]<b[3]+m&&a[3]>b[2]-m;          // rectangles [x0,x1,z0,z1]
   const rectOf=o=>o.r?[o.x-o.r,o.x+o.r,o.z-o.r,o.z+o.r]:[o.x0,o.x1,o.z0,o.z1];
   const near=r=>{const L=new Set();for(let i=gi(r[0]-2);i<=gi(r[1]+2);i++)for(let j=gi(r[2]-2);j<=gi(r[3]+2);j++)for(const o of grid[j*GN+i])L.add(o);return[...L]};
-  const ptD=(x,z,r)=>Math.hypot(Math.max(r[0]-x,0,x-r[1]),Math.max(r[2]-z,0,z-r[3]));
+  const ptD=(x,z,r)=>{const a=x<r[0]?r[0]-x:x>r[1]?x-r[1]:0,b=z<r[2]?r[2]-z:z>r[3]?z-r[3]:0;return!a?b:!b?a:Math.sqrt(a*a+b*b)};
   // ---- words painted on walls and paper, each a small see-through picture ----
   const paint=(lines,w,h,col,px=96)=>{const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);const q=c.getContext('2d');q.font='700 '+px+'px "Barlow Condensed","Bahnschrift","Arial Narrow",Arial,sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillStyle=col;
     lines.forEach((t,i)=>{const y=c.height*(i+.5)/lines.length;q.fillText(t,256,y,492);for(let k=0;k<5;k++){const X=80+hash(k,t.length+i)*350;q.fillRect(X,y+px*.25,3+hash(k,3)*3,8+hash(X,i)*34)}});
@@ -44,8 +44,11 @@ function buildLived({scene,mat,at,tint,splat}){
       const ok=new Uint8Array(GX*GZ),at2=(i,j)=>[x-w/2+(i+.5)*G,z-d/2+(j+.5)*G],free=(i,j)=>{const[X,Z]=at2(i,j);return!solidsNow.some(r=>ptD(X,Z,r)<.3)};
       const i0=clamp(Math.floor((front.x-(x-w/2)+(x-front.x)*.25)/G),0,GX-1),j0=clamp(Math.floor((front.z-(z-d/2)+(z-front.z)*.25)/G),0,GZ-1),Q=[[i0,j0]],got=[];ok[j0*GX+i0]=1;
       while(Q.length){const[i,j]=Q.pop();got.push(at2(i,j));for(const[u,v]of[[i+1,j],[i-1,j],[i,j+1],[i,j-1]])if(u>=0&&v>=0&&u<GX&&v<GZ&&!ok[v*GX+u]&&free(u,v)){ok[v*GX+u]=1;Q.push([u,v])}}
+      // and the same for the dead, who find their way on a grid a metre wide
+      const C=new Set(),Z2=[[Math.floor(front.x+Math.sign(x-front.x)*(front.hor?0:1)-(front.hor?.5:0)),Math.floor(front.z+Math.sign(z-front.z)*(front.hor?1:0)-(front.hor?0:.5))]],cells=[];
+      while(Z2.length){const[i,j]=Z2.pop(),k=i+','+j,X=i+.5,Z=j+.5;if(C.has(k)||Math.abs(X-x)>w/2||Math.abs(Z-z)>d/2||solidsNow.some(r=>ptD(X,Z,r)<.33))continue;C.add(k);cells.push([X,Z]);Z2.push([i+1,j],[i-1,j],[i,j+1],[i,j-1])}
       const hit=(r,m)=>got.some(([X,Z])=>ptD(X,Z,r)<m&&!walled(X,Z,clamp(X,r[0],r[1]),clamp(Z,r[2],r[3])));
-      return[...rooms.map(q=>got.some(([X,Z])=>X>q.r[0]&&X<q.r[1]&&Z>q.r[2]&&Z<q.r[3])),...ring.map(r=>hit(r,.9)),...ops.filter(o=>o.k==='d').map(o=>hit([o.x,o.x,o.z,o.z],.5)),...pts.map(l=>hit([l.x,l.x,l.z,l.z],1.5))]}
+      return[...[got,cells].flatMap(L=>rooms.map(q=>L.some(([X,Z])=>X>q.r[0]&&X<q.r[1]&&Z>q.r[2]&&Z<q.r[3]))),...ring.map(r=>hit(r,.9)),...ops.filter(o=>o.k==='d').map(o=>hit([o.x,o.x,o.z,o.z],.5)),...pts.map(l=>hit([l.x,l.x,l.z,l.z],1.5))]}
     const before=reach(),open=r=>reach(r).every((v,i)=>v||!before[i]);
     const rugs=[];
     let room=rooms[0];
@@ -220,7 +223,7 @@ function buildLived({scene,mat,at,tint,splat}){
   const shelter=(X,Z,ry)=>set('shelter',X,Z,ry,3.2,1.7,b=>{for(const s of[-1,1]){post(b,s*1.45,-.65,2.4,'#565d5c');post(b,s*1.45,.55,2.4,'#565d5c');b.box(s*1.45,1.25,-.25,.04,1.5,.7,'#7f969c')}b.box(0,2.45,-.05,3.2,.1,1.6,'#3e5a4a');b.box(-.75,1.35,-.68,1.35,1.5,.04,'#7f969c');b.box(.8,1.9,-.68,1.2,.4,.04,'#7f969c');b.box(0,.62,-.68,2.9,.05,.05,'#565d5c');
     b.box(-.1,.48,-.42,2.3,.06,.36,'#8a7050');for(const s of[-1,1])b.box(s*.9,.23,-.42,.06,.46,.3,'#3a3f40');b.box(1,1.45,-.65,.55,.7,.02,'#e6e1d0');for(let i=0;i<6;i++)b.box(1,1.7-i*.1,-.637,.42,.022,.004,'#5a5d58');b.box(1.13,1.18,-.63,.2,.18,.004,'#c9c6ba',0,0,.5);
     for(let i=0;i<9;i++)b.box((hash(i,X)-.5)*3,.01,(hash(i,Z)-.5)*1.5+.2,.09,.008,.06,'#9fb6bc',i)},[[-1.45,-.05,.12,1.3,2.4],[1.45,-.05,.12,1.3,2.4],[0,-.62,3,.14,2.1],[-.1,-.42,2.3,.36,.55]],.4);
-  for(const[x,z,ry]of[[-48,-8.2,0],[45,8.2,Math.PI],[-8.4,40,Q],[300,290,0],[-30,258,Q]])first('shelter',around2(x,z,ry),shelter);
+  for(const[x,z,ry]of[[-48,-8.2,0],[57,8.2,Math.PI],[-8.4,40,Q],[300,290,0],[-30,258,Q]])first('shelter',around2(x,z,ry),shelter);
   // red phone boxes
   const phone=(X,Z,ry)=>set('phone',X,Z,ry,1.1,1.1,b=>{b.box(0,.05,0,1,.1,1,'#6a6f68');for(const s of[-1,1])for(const t of[-1,1])b.box(s*.42,1.2,t*.42,.1,2.3,.1,'#8f2d24');b.box(0,2.42,0,.98,.2,.98,'#8f2d24');b.box(0,2.56,0,.7,.1,.7,'#7a261f');for(const s of[-1,1]){b.box(s*.43,1.5,0,.02,1.5,.74,'#7f969c');b.box(s*.43,.45,0,.05,.6,.74,'#8f2d24')}b.box(0,1.25,-.43,.74,2.1,.04,'#7a261f');
     b.box(0,1.35,-.38,.3,.42,.08,'#2c2f30');b.box(.16,.86,-.34,.012,.62,.012,'#191a1b',0,0,.12);b.box(.2,.55,-.33,.07,.2,.07,'#191a1b',0,0,.5);b.box(0,2.3,.47,.6,.14,.02,'#e6e1d3')},[[0,-.4,.94,.14,2.5],[-.42,0,.14,.94,2.5],[.42,0,.14,.94,2.5]],.4);

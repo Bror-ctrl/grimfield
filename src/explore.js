@@ -39,6 +39,7 @@ function paper(){const S=2048,k=S/HALF/2,c=el('canvas'),q=c.getContext('2d'),T=M
   q.beginPath();for(let i=0;i<80;i++){const a=i/80*6.2832,r=lakeR(a);q.lineTo(X(LAKE.x+Math.cos(a)*r),X(LAKE.z+Math.sin(a)*r))}q.closePath();q.fillStyle='#4f7f93';q.fill();q.strokeStyle='#335663';q.lineWidth=2.5;q.stroke();
   q.fillStyle='#2f3f228c';for(const t of plants.trees){q.beginPath();q.arc(X(t.x),X(t.z),2.1,0,7);q.fill()}
   q.lineJoin=q.lineCap='round';const way=(w,col,f)=>{q.strokeStyle=col;for(const r of ROADS){if(!f(r))continue;q.lineWidth=w;q.beginPath();for(const p of r.pts)q.lineTo(X(p[0]),X(p[1]));q.stroke()}};way(6,'#6b5138',r=>r.dirt);way(3.4,'#c3a77c',r=>r.dirt);way(13,'#3a3b3a',r=>!r.dirt&&!r.own);way(8.5,'#d8d0b4',r=>!r.dirt&&!r.own);
+  for(const[w,col]of[[6,'#3a3b3a'],[3.6,'#d8d0b4']])for(const s of STATIONS){q.lineWidth=w;q.strokeStyle=col;q.beginPath();for(const p of s.way)q.lineTo(X(p[0]),X(p[1]));q.stroke()}
   q.lineCap='butt';for(const[e,col]of[[3,'#3a3b3a'],[0,'#b9b6a4']])for(const r of ROADS)if(r.own){q.lineWidth=r.hw*2*k+e;q.strokeStyle=col;q.beginPath();for(const p of r.pts)q.lineTo(X(p[0]),X(p[1]));q.stroke()}
   q.lineWidth=2;q.strokeStyle='#2c2622';for(const o of cols)if(!o.r&&o.y0>=2.9&&o.x1-o.x0>5&&o.z1-o.z0>5){q.fillStyle=o.x1-o.x0>19||o.z1-o.z0>19?'#8f3a2c':'#a65b45';q.fillRect(X(o.x0),X(o.z0),(o.x1-o.x0)*k,(o.z1-o.z0)*k);q.strokeRect(X(o.x0),X(o.z0),(o.x1-o.x0)*k,(o.z1-o.z0)*k)}
   q.fillStyle='#8a7050';for(const d of DECKS)q.fillRect(X(d.x0),X(d.z0),(d.x1-d.x0)*k,(d.z1-d.z0)*k);return c}

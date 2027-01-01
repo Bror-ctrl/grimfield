@@ -23,7 +23,7 @@ function buildOutland(K){
   pieces.drop=p=>{p.g.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.material&&m.material!==mat){m.material.map?.dispose();m.material.dispose()}});scene.remove(p.g);p.g=p.rooms=null};
   const k=outKit(K);
   for(const r of ROADS)if(r.out&&!r.dirt)for(let i=0;i<r.pts.length-1;i+=20){const e=Math.min(i+20,r.pts.length-1),[a,b]=r.pts[i],[c,d]=r.pts[e];piece((a+c)/2,(b+d)/2,Math.hypot(a-c,b-d)/2+5,()=>{if(still)layRoads(at,r,i,e)})}
-  buildCity(K,k,piece);buildAirport(K,k,piece);buildFarPlaces(K,k,piece);
+  buildCity(K,k,piece);buildAirport(K,k,piece);buildFarPlaces(K,k,piece);buildStations(K,true,piece);
   // forest over what is left. The trees already standing are the ones to keep clear of
   const taken=plants.trees.filter(t=>Math.max(Math.abs(t.x),Math.abs(t.z))>MID-12).map(t=>[t.x,t.z]);
   wildPlants({...K,taken},MID-5,HALF,60611,2.5)}

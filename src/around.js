@@ -15,7 +15,7 @@ function buildAround({scene,mat,at,tint},far=false){
   const roadGap=(x,z)=>{const q=roadAt(x,z);return Math.min(q?q.d-q.hw:99,roadD(x,z)-6)};          // metres clear of the nearest road and pavement
   // room for something r wide? No wall, tree, car, search box, loot, pier or road in the way, and ground that is not too steep
   function free(x,z,r,o={}){if(Math.max(Math.abs(x),Math.abs(z))>EDGE-16)return false;if(!o.wet&&(deepWater(x,z)||lakeD(x,z)<r+1))return false;
-    if(roadGap(x,z)<r+(o.verge??1.5))return false;if(keep.some(q=>x>q[0]-r&&x<q[1]+r&&z>q[2]-r&&z<q[3]+r))return false;
+    if(roadGap(x,z)<r+(o.verge??1.5)||laneAt(x,z,r+.3))return false;if(keep.some(q=>x>q[0]-r&&x<q[1]+r&&z>q[2]-r&&z<q[3]+r))return false;
     const y=height(x,z);for(const[a,b]of[[r,0],[-r,0],[0,r],[0,-r]])if(Math.abs(height(x+a,z+b)-y)>.12+r*(o.slope??.22))return false;
     for(let i=gi(x-r-2);i<=gi(x+r+2);i++)for(let j=gi(z-r-2);j<=gi(z+r+2);j++)for(const c of grid[j*GN+i])if(c.r?Math.hypot(c.x-x,c.z-z)<c.r+r+.5:x>c.x0-r-.5&&x<c.x1+r+.5&&z>c.z0-r-.5&&z<c.z1+r+.5)return false;
     const far=(L,m)=>!L.some(q=>Math.abs(q.x-x)<m+r&&Math.abs(q.z-z)<m+r);return far(loot,2)&&far(boxes,2.5)&&far(pumps,2)&&far(carSpots,5)&&!DECKS.some(d=>x>d.x0-r-2&&x<d.x1+r+2&&z>d.z0-r-2&&z<d.z1+r+2)}

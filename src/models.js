@@ -191,7 +191,7 @@ const STICK=[[0,1],[0,3],[0,9],[1,3],[1,9],[3,9],[0,6],[0,12],[6,12],[3,6],[9,12
 const LIMIT=[[2,3,.21],[2,9,.21],[2,0,.62],[3,5,.24],[9,11,.24],[6,8,.42],[12,14,.42],[7,13,.13],[8,14,.14],[4,0,.2],[10,0,.2],[5,0,.17],[11,0,.17]];
 const _m=new THREE.Matrix4(),_x=new THREE.Vector3(),_y=new THREE.Vector3(),_z=new THREE.Vector3(),_w=new THREE.Vector3();
 const QH=new THREE.Quaternion(),QU=new THREE.Quaternion(),QT=new THREE.Quaternion(),QL=new THREE.Quaternion();
-const floorAt=(x,z)=>{const g=height(x,z);for(const[a,b,c,d]of decks)if(x>a&&x<b&&z>c&&z<d)return g+.13;for(const o of grid[gi(z)*GN+gi(x)])if(!o.r&&o.y0>=3&&x>o.x0&&x<o.x1&&z>o.z0&&z<o.z1)return g+.13;return g+(roadD(x,z)<4.1||(Math.max(Math.abs(x),Math.abs(z))>OLD-15&&onRoad(x,z)===2)?.05:Math.abs(z)<6.1&&Math.abs(x)>6&&Math.abs(x)<74?.14:0)};
+const floorAt=(x,z)=>{const g=height(x,z),s=laneAt(x,z);if(s)return g+laneY(s,x,z);for(const[a,b,c,d]of decks)if(x>a&&x<b&&z>c&&z<d)return g+.13;for(const o of grid[gi(z)*GN+gi(x)])if(!o.r&&o.y0>=3&&x>o.x0&&x<o.x1&&z>o.z0&&z<o.z1)return g+.13;return g+(roadD(x,z)<4.1||(Math.max(Math.abs(x),Math.abs(z))>OLD-15&&onRoad(x,z)===2)?.05:Math.abs(z)<6.1&&Math.abs(x)>6&&Math.abs(x)<74?.14:0)};
 class Ragdoll{
   constructor(m,vx,vz,head,hit=1){
     this.m=m;m.g.updateMatrixWorld(true);this.s=m.g.scale.x;this.t=0;this.acc=0;this.still=0;this.sleep=false;

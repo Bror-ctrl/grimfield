@@ -66,7 +66,7 @@ function nearRoad(x,z,fresh){                  // fresh: only roads of the bigge
   for(const s of L){if(fresh&&s.r.old)continue;const t=clamp((x-s.ax)*s.dx+(z-s.az)*s.dz,0,s.l),d=Math.hypot(x-s.ax-s.dx*t,z-s.az-s.dz*t)-s.r.hw;if(d<bd){bd=d;b=s}}
   return b&&{d:bd+b.r.hw,hw:b.r.hw,dirt:!!b.r.dirt,dx:b.dx,dz:b.dz,r:b.r}}
 const roadAt=(x,z)=>nearRoad(x,z,false);
-const onRoad=(x,z)=>{const r=nearRoad(x,z,false);return r&&r.d<r.hw+.2?r.dirt?1:2:0};
+const onRoad=(x,z)=>{const r=nearRoad(x,z,false);return r&&r.d<r.hw+.2&&!r.dirt||laneAt(x,z)?2:r&&r.d<r.hw+.2?1:0};
 const slopeAt=(x,z)=>{const a=height(x-.7,z)-height(x+.7,z),b=height(x,z-.7)-height(x,z+.7),l=Math.hypot(a,1.4,b);return{x:a/l,y:1.4/l,z:b/l}};
 function hits(x,z,r,foot=height(x,z),top=foot+1.5){const L=[];for(let i=gi(x-r);i<=gi(x+r);i++)for(let j=gi(z-r);j<=gi(z+r);j++)for(const o of grid[j*GN+i]){if(o.off||o.y0>top||o.y1<foot+.35||L.includes(o))continue;if(o.r?Math.hypot(x-o.x,z-o.z)<r+o.r:Math.hypot(x-clamp(x,o.x0,o.x1),z-clamp(z,o.z0,o.z1))<r)L.push(o)}return L}
 

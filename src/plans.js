@@ -4,7 +4,8 @@
 // Saved worlds remember boxes by number and a home's doors and windows by number: a plan may move them, never add, drop or reorder them.
 const parts=[];                          // inner walls as [x0,x1,z0,z1]: nothing can be searched or picked up through one
 function walled(x0,z0,x1,z1){            // is there an inner wall between the two points?
-  for(const[a,b,c,d]of parts){let lo=0,hi=1;for(const[p,q,l,h]of[[x0,x1-x0,a,b],[z0,z1-z0,c,d]]){if(Math.abs(q)<1e-9){if(p<l||p>h){lo=2;break}continue}let m=(l-p)/q,n=(h-p)/q;if(m>n)[m,n]=[n,m];lo=Math.max(lo,m);hi=Math.min(hi,n)}if(lo<=hi)return true}
+  const xa=Math.min(x0,x1),xb=Math.max(x0,x1),za=Math.min(z0,z1),zb=Math.max(z0,z1);
+  for(let i=0;i<parts.length;i++){const P=parts[i];if(P[0]>xb||P[1]<xa||P[2]>zb||P[3]<za)continue;const[a,b,c,d]=P;let lo=0,hi=1;for(const[p,q,l,h]of[[x0,x1-x0,a,b],[z0,z1-z0,c,d]]){if(Math.abs(q)<1e-9){if(p<l||p>h){lo=2;break}continue}let m=(l-p)/q,n=(h-p)/q;if(m>n)[m,n]=[n,m];lo=Math.max(lo,m);hi=Math.min(hi,n)}if(lo<=hi)return true}
   return false}
 
 // kind: home, shop, diner, med (clinic) or mil (police station). v: which of the home plans. m: 1, or -1 for the mirror image
