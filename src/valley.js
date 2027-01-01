@@ -141,7 +141,7 @@ const shareGeo=g=>{const o=new THREE.BufferGeometry();for(const k in g.attribute
 // forest, bushes, ferns and rocks in the ring from lo to hi. k: how many, compared with the ring from OLD to MID
 function wildPlants({scene,tree,taken,bush,fern,at,tint},lo,hi,seed,k){
   const R=rng(seed),big=()=>(R()-.5)*(hi*2-10),T=new Map(),far=(x,z)=>Math.max(Math.abs(x),Math.abs(z))>lo,key=(x,z)=>Math.floor(x/8)*1000+Math.floor(z/8);
-  const clear=(x,z,m)=>{if(padD(x,z)<m&&!(x<-230&&z<30&&z>-195&&lakeD(x,z)>4&&!DRY(x,z,m+3)))return false;const r=nearRoad(x,z,true);return!(r&&r.d<r.hw+m)};
+  const clear=(x,z,m)=>{if(Math.max(Math.abs(x),Math.abs(z))>LIM-Math.min(m,2))return false;if(padD(x,z)<m&&!(x<-230&&z<30&&z>-195&&lakeD(x,z)>4&&!DRY(x,z,m+3)))return false;const r=nearRoad(x,z,true);return!(r&&r.d<r.hw+m)};
   const DRY=(x,z,m)=>SPOTS.some(s=>Math.hypot(x-s[0],z-s[1])<s[2]+m);
   const near=(x,z)=>{for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const t of T.get(key(x+i*8,z+j*8))||[])if(Math.hypot(t[0]-x,t[1]-z)<3.3)return true;return false};for(const t of taken){const k=key(...t);T.has(k)?T.get(k).push(t):T.set(k,[t])}
   for(let i=0;i<46000*k;i++){const x=big(),z=big(),q=R(),s=.62+R()*.66;if(!far(x,z)||q>woodAt(x,z)*.8+.02||!clear(x,z,3.5)||near(x,z)||!FREE(x,z))continue;tree(x,z,s);const k=key(x,z);T.has(k)?T.get(k).push([x,z]):T.set(k,[[x,z]])}

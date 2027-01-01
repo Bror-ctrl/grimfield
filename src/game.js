@@ -22,12 +22,12 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(900,24,16),new THREE.ShaderMat
     c=mix(c,vec3(1.,.97,.88),smoothstep(.9991,.9995,q)*k);
     if(k<.5&&d.y>.05){vec2 g=floor(d.xz/(y+.3)*170.);c+=step(.9965,h(g))*(.5-k)*1.1*smoothstep(.05,.3,y);}c=mix(c,mix(b,a,smoothstep(0.,.5,y))*(.9+.25*f4(d.xz/(y+.25)*.9+t*.01)),w);gl_FragColor=vec4(c,1.);}`}));
 sky.renderOrder=10;
-// snow-capped mountains far behind the map, hazed with the sky colour
+// snow-capped mountains on the horizon, hazed with the sky colour. They go with the camera and lie behind everything, so they are never inside the map
 const peaks=(()=>{const p=[],N=[],C=[],put=(...t)=>{const[a,b,c]=t,u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],w=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];let n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];const l=Math.hypot(...n)*(n[1]<0?-1:1);n=n.map(v=>v/l);const my=(a[1]+b[1]+c[1])/3,sn=my>105+hash(a[0],b[2])*45&&n[1]>.2,k=sn?[.92,.95,1]:n[1]>.62&&my<60?[.2,.26,.17]:[.3,.32,.34];for(const v of t){p.push(...v);N.push(...n);C.push(...k)}};
-  for(const[R0,step,hi,seed]of[[330,46,105,3],[520,70,235,11]]){const A=112,rows=5,P=(i,j)=>{const a=((i%A)+(j%2)*.5)/A*6.2832,r=R0+j*step+hash(i%A+seed,j)*step*.5,rg=.25+.75*smooth((vn(Math.cos(a)*3.2+seed,Math.sin(a)*3.2+seed)-.2)*1.7),pk=[-.06,.34,.72,1,.6,.1][j];return[Math.cos(a)*r,-12+hi*rg*pk*(.72+hash(i%A,j+seed)*.5),Math.sin(a)*r]};
+  for(const[R0,step,hi,seed]of[[330,46,105,3],[520,70,235,11]]){const A=112,rows=5,P=(i,j)=>{const a=((i%A)+(j%2)*.5)/A*6.2832,r=R0+j*step+hash(i%A+seed,j)*step*.5,rg=.45+.55*smooth((vn(Math.cos(a)*3.2+seed,Math.sin(a)*3.2+seed)-.2)*1.7),pk=[-.06,.34,.72,1,.6,.1][j];return[Math.cos(a)*r,-12+hi*rg*pk*(.72+hash(i%A,j+seed)*.5),Math.sin(a)*r]};
     for(let j=0;j<rows;j++)for(let i=0;i<A;i++){const a=P(i,j),b=P(i+1,j),c=P(i+1,j+1),d=P(i,j+1);if(j%2){put(a,b,c);put(a,c,d)}else{put(a,b,d);put(b,c,d)}}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));
-  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({side:THREE.DoubleSide,vertexColors:true,fog:false,toneMapped:false,uniforms:skyU,vertexShader:'varying vec3 n,c,w;void main(){n=normal;c=color;w=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({side:THREE.DoubleSide,vertexColors:true,fog:false,toneMapped:false,uniforms:skyU,vertexShader:'varying vec3 n,c,w;void main(){n=normal;c=color;w=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w*(.9998+.00018*min(1.,length(position.xz)/900.));}',
     fragmentShader:'varying vec3 n,c,w;uniform vec3 a,b,s,l;uniform float k,hz;void main(){float d=max(dot(normalize(n),s),0.);vec3 o=c*(a*.55+b*.25+l*d*.95*k);float r=length(w.xz),z=clamp(.38+(r-330.)/900.,0.,.72)+(1.-smoothstep(0.,95.,w.y))*.5;gl_FragColor=vec4(mix(o,b,clamp(max(z,hz),0.,1.)),1.);}'}));m.frustumCulled=false;return m})();
 scene.add(peaks);
 sky.frustumCulled=false;scene.add(sky);
@@ -456,7 +456,7 @@ function view(dt,now){
     TYPES[z.t].gun?banditPose(m,z,dt):zedPose(m,z,dt,now);wallTuck(m,z,dt);
   }
   // camera over the right shoulder, pulled in by walls
-  if(mode==='menu'){if(creator){creatorView(dt);return}const a=now/26000;cam.position.set(Math.sin(a)*30+4,3.4+Math.sin(a*2)*.8,Math.cos(a)*34);cam.position.y+=height(cam.position.x,cam.position.z);cam.lookAt(Math.sin(a+2.2)*40,3,Math.cos(a+2.2)*40);torch.intensity=0;sky.position.copy(cam.position);return}
+  if(mode==='menu'){if(creator){creatorView(dt);return}const a=now/26000;cam.position.set(Math.sin(a)*30+4,3.4+Math.sin(a*2)*.8,Math.cos(a)*34);cam.position.y+=height(cam.position.x,cam.position.z);cam.lookAt(Math.sin(a+2.2)*40,3,Math.cos(a+2.2)*40);torch.intensity=0;sky.position.copy(cam.position);peaks.position.set(cam.position.x,0,cam.position.z);cliffHz.value=Math.min(1,skyU.hz.value*1.7);return}
   if(me.car>=0&&!me.st&&carCam(dt)){$('scope').hidden=true;return}torchBack();
   const f=fwd(),head=v3(me.x,me.y+(me.st?.7:(me.crh=lerp(me.crh??1.62,me.cr?1.22:1.62,1-Math.exp(-dt*10)))),me.z),side=me.aim?.48:.6,rx=-Math.cos(me.yaw),rz=Math.sin(me.yaw);
   const sd=Math.max(0,ray(head.x,head.y,head.z,rx,0,rz,side+.25,false)-.25);head.x+=rx*sd;head.z+=rz*sd;
