@@ -24,7 +24,7 @@ function buildEdge({scene}){
     const x=(a[0]+c[0]+d[0])/3,y=(a[1]+c[1]+d[1])/3,z=(a[2]+c[2]+d[2])/3,n=vn((x+z)*.035,y*.09);      // colour in broad patches and bands, not triangle by triangle
     b.add(tri([...a,...c,...d]),ID,lin(ledge?pick(GREEN):low&&n<.3?'#6f6657':ROCK[Math.min(3,n*n*(3-2*n)*4|0)]).multiplyScalar(.95+R()*.1))};
   const pine=(b,x,y,z,s)=>{const c=pick(['#243018','#2d3a1e','#34421f']);b.cyl(x,y+.5*s,z,.12*s,.16*s,s,'#4a372a',5);b.cyl(x,y+2.1*s,z,0,1.5*s,3*s,c,6);b.cyl(x,y+3.7*s,z,0,1.05*s,2.4*s,c,6)};
-  const show=(b,x,z)=>{if(!b.p.length)return;const m=new THREE.Mesh(b.geo(),mat);m.receiveShadow=true;m.matrixAutoUpdate=false;m.cx=x;m.cz=z;m.cr=330;plants.far2.push(m);scene.add(m)};     // seen from much further away than other things
+  const show=(b,x,z)=>{if(!b.p.length)return;const m=new THREE.Mesh(b.geo(),mat);m.receiveShadow=true;m.matrixAutoUpdate=false;m.cx=x;m.cz=z;m.cr=800;plants.far2.push(m);scene.add(m)};     // seen from much further away than other things
   for(let s=0;s<N;s+=PART){const b=new Build();
     for(let i=s;i<s+PART&&i<N;i++){const a=P[i],c=P[(i+1)%N];
       for(let j=0;j<ROWS.length-1;j++){if((i+j)%2){face(b,a[j],c[j],c[j+1],j<2);face(b,a[j],c[j+1],a[j+1],j<2)}else{face(b,a[j],c[j],a[j+1],j<2);face(b,c[j],c[j+1],a[j+1],j<2)}}
