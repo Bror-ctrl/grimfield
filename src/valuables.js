@@ -14,3 +14,5 @@ Object.assign(MORE_MODELS,{
   camera:b=>{b.box(0,0,0,.19,.11,.07,'#2c3033');b.box(0,.068,0,.07,.03,.06,'#8b9092');b.cyl(0,-.005,.06,.045,.048,.06,'#17191b',14,1,Math.PI/2);b.cyl(0,-.005,.092,.03,.03,.004,'#4d6f86',14,1,Math.PI/2);b.box(.065,.066,0,.03,.018,.03,'#c3c7c4');return b},
   silver:b=>{b.box(0,-.05,0,.2,.04,.13,'#5a3a26');for(const[x,h]of[[-.055,.17],[0,.18],[.055,.16]]){b.box(x,.04,0,.014,h,.008,'#c3c7c4');b.box(x,.04+h/2,0,.034,.05,.008,'#d6dad8')}return b},
   medal:b=>{b.box(0,.06,0,.07,.09,.008,'#8c2f24');b.box(0,.06,.005,.022,.09,.002,'#e4ddc6');b.cyl(0,-.03,0,.048,.048,.014,'#c9a13a',10,1,Math.PI/2);b.cyl(0,-.03,.009,.024,.024,.006,'#e6c45a',5,1,Math.PI/2);return b}});
+// the three new hand weapons lie about too
+for(const[k,L]of Object.entries({trunk:[['machete',1,.35],['sledge',1,.2]],woodbox:[['sledge',1,.3],['machete',1,.25],['spear',1,.15]],crate:[['machete',1,.25],['sledge',1,.2]],town:[['machete',1,.2],['spear',1,.12]],locker:[['machete',1,.2]],stash:[['machete',1,.5]]}))if(FIND[k])FIND[k].push(...L);

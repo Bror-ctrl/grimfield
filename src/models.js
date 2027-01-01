@@ -140,7 +140,11 @@ const WEP=[
   {n:'Bow',d:64,rate:.3,mag:1,re:.95,am:'arrows',sp:.005,kick:.003,snd:null,ns:5},
   {n:'SMG',d:19,rate:.072,auto:1,mag:30,re:1.7,am:'9 mm',sp:.026,kick:.007,snd:[1100,.11,.45],ns:40,fit:7,muz:[.03,.36],top:[.085,.05]},
   {n:'Hunting rifle',d:96,rate:1.1,mag:5,re:2.5,am:'7.62 mm',sp:.003,kick:.05,snd:[700,.3,1],ns:65,fit:7,muz:[.035,.86],top:[.075,.05]},
-  {n:'Long-range rifle',d:150,rate:1.6,mag:7,re:3,am:'7.62 mm',sp:.0015,kick:.075,snd:[500,.4,1],ns:80,fit:1,muz:[.032,.98],top:[.082,.04]}];
+  {n:'Long-range rifle',d:150,rate:1.6,mag:7,re:3,am:'7.62 mm',sp:.0015,kick:.075,snd:[500,.4,1],ns:80,fit:1,muz:[.032,.98],top:[.082,.04]},
+  // sw: how fast the swing is (the blow lands .44 of the way through), cone: how straight ahead a thing must be
+  {n:'Machete',melee:1,d:34,rate:.42,range:2.15,stam:6,sw:2.9},
+  {n:'Sledgehammer',melee:1,d:80,rate:1.35,range:2.5,stam:18,kb:14,many:3,sw:1.1,heavy:1},
+  {n:'Spear',melee:1,d:44,rate:.8,range:3.4,stam:9,kb:7,many:1,sw:2.2,cone:.85}];
 // grip points (right hand, left hand) in the weapon's own space
 const GRIP=[null,[[0,-.045,-.012],[.012,-.065,-.005]],[[0,-.03,-.075],[0,-.0,.32]],[[0,-.055,-.05],[0,.02,.3]],null,null,[[0,0,.07],[0,-.01,.4]],[[0,-.06,-.04],[0,-.01,.2]],[[0,-.035,-.09],[0,0,.34]],[[0,-.05,-.075],[0,-.02,.3]]];
 function partModel(k){const b=new Build();if(k===0)b.cyl(0,0,.08,.02,.02,.17,'#1d2022',9,1,Math.PI/2).cyl(0,0,.005,.022,.022,.02,'#2c3033',9,1,Math.PI/2);
