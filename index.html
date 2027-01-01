@@ -344,7 +344,7 @@ const GC=20;
 function grassChunk(ix,iz,R){                   // one 20 m square of grass, flowers
   const x0=-HALF+ix*GC,z0=-HALF+iz*GC,pts=[],fl=[],c=new THREE.Color();
   for(let i=0;i<1250;i++){const x=x0+R()*GC,z=z0+R()*GC,m=Math.max(Math.abs(x),Math.abs(z));if(m>HALF-11||x>503&&x<733&&Math.abs(z)<332||(x<-220&&lakeD(x,z)<1))continue;const d=dirtAt(x,z),w=woodAt(x,z),town=rectD(x,z,-76,76,-28,28)===0||rectD(x,z,-26,26,-80,80)===0,cl=smooth((fbm(x*.16+5,z*.16)-.33)*4);
-    if(R()>(1-d*1.35)*(town?.5:.35+cl*.8)*(1-w*.45)||!FREE(x,z)||bareAt(x,z)||floorAt(x,z)-height(x,z)>.06)continue;(cl>.45&&!town&&R()<.02?fl:pts).push([x,z,(town?.4:.5+cl*.42)*(.75+R()*.5)])}
+    if(R()>(1-d*1.35)*(town?.5:.35+cl*.8)*(1-w*.45)||!FREE(x,z)||⟦1|bareAt(x,z)||⟧floorAt(x,z)-height(x,z)>.06)continue;(cl>.45&&!town&&R()<.02?fl:pts).push([x,z,(town?.4:.5+cl*.42)*(.75+R()*.5)])}
   const mk=(a,geo,mat,col)=>{if(!a.length)return null;const m=new THREE.InstancedMesh(geo,mat,a.length),t=new THREE.Matrix4();a.forEach(([x,z,s],i)=>{t.compose(new THREE.Vector3(x,height(x,z),z),_q.setFromEuler(_e.set(0,R()*6.3,0)),new THREE.Vector3(s*1.1,s,s*1.1));m.setMatrixAt(i,t);m.setColorAt(i,col(x,z))});m.frustumCulled=true;m.receiveShadow=true;m.full=a.length;
     geo.boundingSphere=null;const g=geo.clone();g.boundingSphere=new THREE.Sphere(new THREE.Vector3(x0+GC/2,height(x0+GC/2,z0+GC/2),z0+GC/2),GC*.8);m.geometry=g;return m};
   const F=['#7f8be0','#e58ab8','#f0c53c','#d8472f','#efe9dd'],ff=F[hash(ix,iz)*5|0];
@@ -631,6 +631,7 @@ function buildWorld(scene,mat){
   // under the bonnet of every wreck, for whoever has a screwdriver. bay: for a lid that lifts
   const bonnets=list=>{for(const q of list.filter(q=>q.boot)){const G=q.boot,e=G.M.elements,L=Math.hypot(e[8],e[10]),t=G.truck?2.7:1.75;box(e[12]+e[8]/L*t,e[14]+e[10]/L*t,.5,.5,'bonnet');Object.assign(boxes[boxes.length-1],{bay:{M:G.M,col:G.col,truck:G.truck,up:G.up},far:q.far})}};bonnets([...boxes]);
   {const n=boxes.length;buildGarages({at,tint,car});bonnets(boxes.slice(n))}     // what is in the garages (yards.js): the newest boxes, so last
+  {const n=boxes.length;buildStreets({car,at,tint,scene});bonnets(boxes.slice(n))}   // bus stops and car parks; their cars come after every other box
   for(const q of loot)push(q,.3,height(q.x,q.z));      // floor finds never lie inside furniture
   buildEdge({scene});                             // the mountains round the edge. After everything that could be in their way
   closePockets();
@@ -2485,11 +2486,6 @@ function buildLived({scene,mat,at,tint,splat}){
   // ================= streets and the other places =================
   const first=(name,list,f)=>{for(const[X,Z,ry]of list)if(f(X,Z,ry))return true;return false};
   const around2=(x,z,ry)=>[[0,0],[1.5,0],[-1.5,0],[0,1.5],[0,-1.5],[3,0],[-3,0],[0,3],[0,-3],[4,4],[-4,4],[4,-4],[-4,-4],[6,0],[-6,0]].map(([a,c])=>[x+a,z+c,ry]);
-  // bus stops: a shelter with a bench and a torn timetable
-  const shelter=(X,Z,ry)=>set('shelter',X,Z,ry,3.2,1.7,b=>{for(const s of[-1,1]){post(b,s*1.45,-.65,2.4,'#565d5c');post(b,s*1.45,.55,2.4,'#565d5c');b.box(s*1.45,1.25,-.25,.04,1.5,.7,'#7f969c')}b.box(0,2.45,-.05,3.2,.1,1.6,'#3e5a4a');b.box(-.75,1.35,-.68,1.35,1.5,.04,'#7f969c');b.box(.8,1.9,-.68,1.2,.4,.04,'#7f969c');b.box(0,.62,-.68,2.9,.05,.05,'#565d5c');
-    b.box(-.1,.48,-.42,2.3,.06,.36,'#8a7050');for(const s of[-1,1])b.box(s*.9,.23,-.42,.06,.46,.3,'#3a3f40');b.box(1,1.45,-.65,.55,.7,.02,'#e6e1d0');for(let i=0;i<6;i++)b.box(1,1.7-i*.1,-.637,.42,.022,.004,'#5a5d58');b.box(1.13,1.18,-.63,.2,.18,.004,'#c9c6ba',0,0,.5);
-    for(let i=0;i<9;i++)b.box((hash(i,X)-.5)*3,.01,(hash(i,Z)-.5)*1.5+.2,.09,.008,.06,'#9fb6bc',i)},[[-1.45,-.05,.12,1.3,2.4],[1.45,-.05,.12,1.3,2.4],[0,-.62,3,.14,2.1],[-.1,-.42,2.3,.36,.55]],.4);
-  for(const[x,z,ry]of[[-48,-8.2,0],[57,8.2,Math.PI],[-8.4,40,Q],[300,290,0],[-30,258,Q]])first('shelter',around2(x,z,ry),shelter);
   // red phone boxes
   const phone=(X,Z,ry)=>set('phone',X,Z,ry,1.1,1.1,b=>{b.box(0,.05,0,1,.1,1,'#6a6f68');for(const s of[-1,1])for(const t of[-1,1])b.box(s*.42,1.2,t*.42,.1,2.3,.1,'#8f2d24');b.box(0,2.42,0,.98,.2,.98,'#8f2d24');b.box(0,2.56,0,.7,.1,.7,'#7a261f');for(const s of[-1,1]){b.box(s*.43,1.5,0,.02,1.5,.74,'#7f969c');b.box(s*.43,.45,0,.05,.6,.74,'#8f2d24')}b.box(0,1.25,-.43,.74,2.1,.04,'#7a261f');
     b.box(0,1.35,-.38,.3,.42,.08,'#2c2f30');b.box(.16,.86,-.34,.012,.62,.012,'#191a1b',0,0,.12);b.box(.2,.55,-.33,.07,.2,.07,'#191a1b',0,0,.5);b.box(0,2.3,.47,.6,.14,.02,'#e6e1d3')},[[0,-.4,.94,.14,2.5],[-.42,0,.14,.94,2.5],[.42,0,.14,.94,2.5]],.4);
@@ -2691,7 +2687,7 @@ function buildGrounds({scene,mat,at,tint}){
   // ---------- paths: a ribbon that lies on the ground ----------
   function path(pts,w,col,o={}){let s=0;
     for(let i=0;i<pts.length-1;i++){const[ax,az]=pts[i],[bx,bz]=pts[i+1],l=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.round(l/(o.flat?6:1.1))),px=-(bz-az)/l,pz=(bx-ax)/l;
-      for(let k=0;k<n;k++,s++){const q=t=>{const x=lerp(ax,bx,t/n),z=lerp(az,bz,t/n),wob=o.wob??.16,e=(side,j)=>{const W=w/2*(1+(hash(s+j,side*3+i)-.5)*wob*2),X=x+px*W*side,Z=z+pz*W*side;return[X,height(X,Z)+(o.y??.035),Z]};return[e(-1,t-k),e(1,t-k)]};
+      for(let k=0;k<n;k++,s++){const q=t=>{const x=lerp(ax,bx,t/n),z=lerp(az,bz,t/n),wob=o.wob??.16,e=(side,j)=>{const W=w/2*(1+(hash(s+j,side*3+i)-.5)*wob*2),X=x+px*W*side,Z=z+pz*W*side;return[X,height(X,Z)+(o.y??.05),Z]};return[e(-1,t-k),e(1,t-k)]};
         const[a,d]=q(k),[e,f]=q(k+1),mx=lerp(ax,bx,(k+.5)/n),mz=lerp(az,bz,(k+.5)/n);if(!o.flat&&(roadGap(mx,mz)<.1||floorAt(mx,mz)>height(mx,mz)+.1))continue;   // flat: paving on level ground, laid under whatever stands there
         B(mx,mz).add(tri([...a,...d,...f,...a,...f,...e]),ID,tint(col,.93+hash(s,i)*.14));grounds.paths++}}}
   const GRAVEL='#8a7c62',DIRT='#76603f',CONCRETE='#9b9890';
@@ -2929,12 +2925,9 @@ function buildScatter({inYard,free,block,blocked,roadGap,taken,tint}){
   const bin=(x,z,h)=>{if(!free(x,z,.35,{verge:.5}))return;const over=h<.25;big(x,z,h*6,b=>{if(over){b.cyl(0,.25,0,.24,.21,.7,'#3f5a4a',10,1,Q);for(let i=0;i<8;i++)b.ball((hash(i,x)-.5)*.6,.05,.45+hash(i,z)*.8,.08,pick(hash(i,3),['#d6d2c4','#b08d5c','#8a2f28']),.6,1,0,i)}else{b.cyl(0,.45,0,.26,.23,.9,'#3f5a4a',10);b.cyl(0,.94,0,.28,.28,.07,'#33393b',10)}});block(x,z,.28,.9)};
   const plug=(x,z)=>{if(!free(x,z,.25,{verge:.5}))return;big(x,z,0,b=>{b.cyl(0,.32,0,.13,.15,.64,'#b8352c',9);b.cyl(0,.68,0,.04,.15,.12,'#b8352c',9);b.cyl(0,.44,0,.06,.06,.4,'#a8302a',8,1,0,Q);b.cyl(0,.03,0,.2,.2,.06,'#8a2f28',10)});block(x,z,.17,.72)};
   const news=(x,z,ry,h)=>{if(!free(x,z,.35,{verge:.5}))return;big(x,z,ry,b=>{b.box(0,.62,0,.46,.72,.4,pick(h,['#2f5d8f','#b8352c','#c9a13a']));b.box(0,.74,.205,.34,.34,.012,'#d9d6c8');for(const s of[-1,1])b.box(s*.17,.13,0,.06,.26,.3,'#33393b')});block(x,z,.3,.98)};
-  const stop=(x,z,ry,name)=>{if(!free(x,z,1.7,{verge:.7}))return false;const c=Math.cos(ry),s=Math.sin(ry);big(x,z,ry,b=>{for(const e of[-1.4,1.4])for(const f of[-.6,.6])b.box(e,1.2,f,.08,2.4,.08,'#33414a');b.box(0,2.46,0,3.1,.1,1.5,'#33414a');b.box(0,1.35,-.64,2.8,1.7,.03,'#5b7884');b.box(0,.46,-.4,2.2,.06,.4,'#7d5a3c');for(const e of[-.9,.9])b.box(e,.22,-.4,.07,.44,.3,'#33393b');b.cyl(1.9,1.3,.6,.04,.04,2.6,'#8d928c',6);b.box(1.9,2.5,.62,.5,.4,.04,'#2f5d8f');b.box(1.9,2.5,.645,.3,.16,.006,'#ecebe2')});
-    for(const e of[-1.4,-.7,0,.7,1.4])block(x+c*e+s*-.6,z-s*e+c*-.6,.22,2.4);scatter.scenes++;return true};
-  for(const name of['Millbrook','Elmsworth','Southgate','Route 9 Diner','Pinewood trailer park','Sunset Motel','Trading post']){const p=PLACES.find(q=>q.n===name);if(!p)continue;let n=0,stopped=false;
+  for(const name of['Millbrook','Elmsworth','Southgate','Route 9 Diner','Pinewood trailer park','Sunset Motel','Trading post']){const p=PLACES.find(q=>q.n===name);if(!p)continue;let n=0;
     for(const road of ROADS){if(road.own||road.dirt||road.old)continue;const P=road.pts;let d=0;for(let i=1;i<P.length;i++){const[ax,az]=P[i-1],[bx,bz]=P[i],l=Math.hypot(bx-ax,bz-az)||1;d+=l;if(d<9||Math.hypot(bx-p.x,bz-p.z)>p.r+15)continue;d=0;
         const s=n%2?1:-1,o=road.hw+1.5,x=bx+(bz-az)/l*s*o,z=bz-(bx-ax)/l*s*o,ry=Math.atan2(-(bz-az)*s,(bx-ax)*s),h=hash(x,z);n++;
-        if(!stopped&&n>2&&stop(x-Math.sin(ry)*.8,z-Math.cos(ry)*.8,ry,name)){stopped=true;continue}
         [()=>seat(x,z,ry),()=>bin(x,z,h),()=>plug(x,z),()=>news(x,z,ry,h),()=>bin(x,z,h),()=>rubbish(x,z,h)][n%6]()}}}
 
   // ================= small stories =================
@@ -2968,6 +2961,126 @@ function buildScatter({inYard,free,block,blocked,roadGap,taken,tint}){
   [['North highway',.35],['Southeast road',.62],['West road',.9],['Northeast road',.2]].forEach(([n,f])=>beside(n,f,4,1.4,(x,z,a)=>{big(x,z,a,b=>{for(let i=0;i<3;i++){const X=-.9+i*.9;b.box(X,.07,.2,.55,.14,1.3,'#6b5138');b.box(X,.55,-.55,.08,1.05,.06,'#8a7050',0,0,(hash(i,x)-.5)*.16);b.box(X,.82,-.55,.5,.08,.06,'#8a7050')}b.ball(-.9,.2,.5,.08,'#e0c050',.7,1,0,1);b.ball(.9,.2,.3,.08,'#d9d6e8',.7,1,0,2);b.cyl(0,1.12,-.55,.16,.18,.12,'#4d5438',9)});for(const e of[-.9,0,.9])block(x+Math.cos(a)*e,z-Math.sin(a)*e,.3,.4)}));
 
   for(const t of tiles.values())pieces.push({x:t.x,z:t.z,r:TILE*.72,g:null,rooms:null,fn:()=>{play(part,t.big);play(part.inner,t.small)}});
+}
+
+</script>
+<script>
+// ---------- bus stops at the kerb, and car parks ----------
+// Built last of all, after the bonnets: the cars left in the car parks add boxes, and saved worlds count boxes, so theirs must come at the end.
+const streets={stops:[],lots:[],cars:0};
+
+// no grass comes up through the asphalt (grassChunk in world.js asks)
+const onLot=(x,z)=>streets.lots.some(L=>{const dx=x-L.x,dz=z-L.z,a=dx*L.ux+dz*L.uz,o=dx*L.road[0]+dz*L.road[1]-L.hw;return Math.abs(a)<L.A/2+.3&&o>L.off-.3&&o<L.off+DEEP+.3||Math.abs(a)<3.3&&o>0&&o<=L.off});
+const DEEP=11.5;
+
+// how far x,z is from the edge of the nearest paved road
+// (the road pieces are sorted into 16 m squares the first time: there are thousands of them, and this is asked very often. Beyond 12 m it says 99)
+let kerbCells=null;
+const kerbGap=(x,z)=>{if(!kerbCells){kerbCells=new Map();for(const r of ROADS){if(r.dirt)continue;const P=r.pts;for(let i=1;i<P.length;i++){const[ax,az]=P[i-1],[bx,bz]=P[i],m=r.hw+12,g=[ax,az,bx,bz,r.hw];
+      for(let I=Math.floor((Math.min(ax,bx)-m)/16);I<=Math.floor((Math.max(ax,bx)+m)/16);I++)for(let J=Math.floor((Math.min(az,bz)-m)/16);J<=Math.floor((Math.max(az,bz)+m)/16);J++){const k=I*4096+J;(kerbCells.get(k)||kerbCells.set(k,[]).get(k)).push(g)}}}}
+  let best=99;for(const[ax,az,bx,bz,hw]of kerbCells.get(Math.floor(x/16)*4096+Math.floor(z/16))||[]){const dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(x-ax-dx*t,z-az-dz*t)-hw;if(d<best)best=d}return best};
+// the point d metres along a road, and the way it runs there
+const along=(P,d)=>{for(let i=1;i<P.length;i++){const[ax,az]=P[i-1],[bx,bz]=P[i],l=Math.hypot(bx-ax,bz-az);if(d<=l||i===P.length-1){const t=clamp(d/(l||1),0,1);return[lerp(ax,bx,t),lerp(az,bz,t),(bx-ax)/(l||1),(bz-az)/(l||1)]}d-=l}};
+const lengthOf=P=>P.reduce((s,p,i)=>i?s+Math.hypot(p[0]-P[i-1][0],p[1]-P[i-1][1]):0,0);
+
+// the ground as it is drawn: flat triangles on a 2 m grid (groundTile in valley.js), which can stand a little above height()
+const drawnH=(x,z)=>{const i=Math.floor(x/2)*2,j=Math.floor(z/2)*2,u=(x-i)/2,v=(z-j)/2;return u+v<=1?ground(i,j)*(1-u-v)+ground(i+2,j)*u+ground(i,j+2)*v:ground(i+2,j+2)*(u+v-1)+ground(i,j+2)*(1-u)+ground(i+2,j)*(1-v)};
+
+function buildStreets({car,at,tint,scene}){
+  const Q=Math.PI/2;
+  const blocked=(x,z,r)=>{for(let i=gi(x-r-2);i<=gi(x+r+2);i++)for(let j=gi(z-r-2);j<=gi(z+r+2);j++)for(const c of grid[j*GN+i])if(c.r?Math.hypot(c.x-x,c.z-z)<c.r+r:x>c.x0-r&&x<c.x1+r&&z>c.z0-r&&z<c.z1+r)return true;return false};
+  const homeRects=yards.flatMap(Y=>[Y.rect,...Y.pave]),walks=yards.flatMap(Y=>[...Y.walk,...Y.kerb]);
+  const inRects=(L,x,z,r)=>{for(const q of L)if(x>q[0]-r&&x<q[1]+r&&z>q[2]-r&&z<q[3]+r)return true;return false};
+  const inYard=(x,z,r)=>inRects(homeRects,x,z,r);
+  // (floorAt() is too slow to ask at every spot: pavements are looked up by their own rectangles)
+  const onWalk=(x,z)=>inRects(walks,x,z,.2);
+  // (sorted into 16 m squares the first time: these lists are long. The car parks' own cars come later and need not be in it, they stand 40 m apart)
+  const cells=new Map(),near=(L,x,z,m)=>{let G=cells.get(L);if(!G){cells.set(L,G=new Map());for(const q of L){const k=Math.floor(q.x/16)*4096+Math.floor(q.z/16);(G.get(k)||G.set(k,[]).get(k)).push(q)}}
+    for(let i=Math.floor((x-m)/16);i<=Math.floor((x+m)/16);i++)for(let j=Math.floor((z-m)/16);j<=Math.floor((z+m)/16);j++)for(const q of G.get(i*4096+j)||[])if(Math.abs(q.x-x)<m&&Math.abs(q.z-z)<m)return true;return false};
+  const clear=(x,z,r,m=1)=>!blocked(x,z,r)&&!deepWater(x,z)&&!inYard(x,z,r)&&!near(boxes,x,z,r+m)&&!near(loot,x,z,r+.5)&&!near(carSpots,x,z,r+2.6)&&!near(pumps,x,z,r+1.5)&&!near(lamps,x,z,r+.2)&&lakeD(x,z)>r+1&&!laneAt(x,z,r);
+  // something standing on the ground or the pavement at x,z turned ry
+  const stand=(x,z,ry,fn,y=floorAt(x,z))=>{const b=at(x,z);b.M=mat4(x,y,z,1,1,1,ry);fn(b,y);b.M=null;return y};
+  const post=(x,z,r,h,y=floorAt(x,z))=>solid({x,z,r,y0:y-.5,y1:y+h});
+
+  // ================= bus stops =================
+  const shelter=(b,seed)=>{
+    for(const s of[-1,1]){for(const t of[-.65,.55])b.box(s*1.45,1.2,t,.09,2.4,.09,'#565d5c');b.box(s*1.45,1.25,-.25,.04,1.5,.7,'#7f969c')}
+    b.box(0,2.45,-.05,3.2,.1,1.6,'#3e5a4a');b.box(-.75,1.35,-.68,1.35,1.5,.04,'#7f969c');b.box(.8,1.9,-.68,1.2,.4,.04,'#7f969c');b.box(0,.62,-.68,2.9,.05,.05,'#565d5c');
+    b.box(-.1,.48,-.42,2.3,.06,.36,'#8a7050');for(const s of[-1,1])b.box(s*.9,.23,-.42,.06,.46,.3,'#3a3f40');
+    b.box(1,1.45,-.65,.55,.7,.02,'#e6e1d0');for(let i=0;i<6;i++)b.box(1,1.7-i*.1,-.637,.42,.022,.004,'#5a5d58');
+    for(let i=0;i<9;i++)b.box((hash(i,seed)-.5)*3,.01,(hash(seed,i)-.5)*1.5+.2,.09,.008,.06,'#9fb6bc',i)};
+  // one stop on a road, as near as there is room to d metres along it. The shelter stands a short step back from the kerb and faces the road
+  function busStop(road,d,name){const L=lengthOf(road.pts);
+    for(let k=0;k<60;k++){const D=d+(k%2?1:-1)*(k+1>>1)*2;if(D<8||D>L-8)continue;const[px,pz,ux,uz]=along(road.pts,D);
+      for(const s of(hash(px,pz)<.5?[1,-1]:[-1,1]))for(const off of[1.15,1.45]){const nx=uz*s,nz=-ux*s,W=(a,o)=>[px+ux*a+nx*(road.hw+o),pz+uz*a+nz*(road.hw+o)],[x,z]=W(0,off);
+        let ok=true;for(const a of[-1.4,-.7,0,.7,1.4])for(const o of[off-.6,off,off+.6]){const[X,Z]=W(a,o);if(!clear(X,Z,.25,.6)||kerbGap(X,Z)<.35)ok=false}
+        const[sx,sz]=W(2.3,.4);if(!ok||blocked(sx,sz,.2)||kerbGap(sx,sz)<.2||Math.abs(height(x+ux*1.5,z+uz*1.5)-height(x-ux*1.5,z-uz*1.5))>.25)continue;
+        const ry=Math.atan2(-nx,-nz),c=Math.cos(ry),q=Math.sin(ry),y=stand(x,z,ry,b=>shelter(b,x));
+        for(const[u,v]of[[-1.45,-.65],[-1.45,.55],[1.45,-.65],[1.45,.55]])post(x+u*c+v*q,z-u*q+v*c,.09,2.4,y);
+        for(let u=-1.2;u<=1.2;u+=.3)post(x+u*c-.62*q,z-u*q-.62*c,.15,2.1,y);
+        // the sign at the kerb
+        stand(sx,sz,ry,b=>{b.cyl(0,1.35,0,.045,.045,2.7,'#8a8f8c',6);b.box(0,2.5,0,.62,.62,.05,'#e0b83a');b.box(0,2.6,.031,.42,.2,.006,'#26282a');for(const e of[-.13,.13])b.cyl(e,2.47,.032,.05,.05,.008,'#26282a',8,1,Q);b.box(0,1.7,.03,.34,.46,.012,'#e6e1d0');for(let i=0;i<5;i++)b.box(0,1.86-i*.08,.038,.26,.016,.004,'#5a5d58')});post(sx,sz,.09,2.8);
+        // where the bus pulls in, painted on the road
+        for(let a=-5;a<=5;a+=1.25){const[X,Z]=W(a,-.35),[X1,Z1]=W(a,-1.9);const b=at(X,Z);b.box(X,height(X,Z)+.07,Z,.12,.012,.8,'#c9a94a',Math.atan2(ux,uz));if(Math.abs(a)===5){const mx=(X+X1)/2,mz=(Z+Z1)/2;at(mx,mz).box(mx,height(mx,mz)+.07,mz,.12,.012,1.5,'#c9a94a',Math.atan2(nx,nz))}}
+        streets.stops.push({x,z,name,gap:+(off-.75).toFixed(2)});return true}}
+    return false}
+  // the stop nearest to a spot: on the paved road that passes closest
+  const stopNear=(x,z,name)=>{let best=null;for(const road of ROADS){if(road.dirt||road.name==='Runway'||/Runway|Taxiway|Apron/.test(road.n))continue;let d=0;const P=road.pts;
+      for(let i=1;i<P.length;i++){const[ax,az]=P[i-1],[bx,bz]=P[i],dx=bx-ax,dz=bz-az,l=Math.hypot(dx,dz),t=clamp(((x-ax)*dx+(z-az)*dz)/(l*l||1),0,1),g=Math.hypot(x-ax-dx*t,z-az-dz*t);if(!best||g<best.g)best={g,road,d:d+l*t};d+=l}}
+    return best&&busStop(best.road,best.d,name)};
+  for(const[x,z,name]of[[-48,0,'Main Street west'],[57,0,'Main Street east'],[0,48,'Mill Street'],[300,301,'Hospital'],[-8,262,'South road'],          // Grimfield
+    [-20,-620,'Elmsworth'],[60,-600,'Elmsworth east'],[-619,-190,'Pinewood trailer park'],[-144,562,'Sunset Motel'],[196,560,'Hollis Orchard'],
+    [560,-632,'Blackgate Prison'],[500,5,'Harrow Airport'],[-619,530,'Harrow'],[-560,600,'Harrow west'],[-680,600,'Harrow market'],[440,540,'Southeast road']])stopNear(x,z,name);
+  for(const name of['Southgate','Route 9 Diner','Trading post']){const p=PLACES.find(q=>q.n===name);if(p)stopNear(p.x,p.z,name)}
+
+  // ================= car parks =================
+  // asphalt beside a road with painted bays, a sign, a lamp post and the cars that never left. Only where there is flat, empty ground for all of it
+  const tar=tint('#4a4c4f',1),W_BAY=2.8,EDGE=1.4;
+  function lot(road,d,n,name){const L=lengthOf(road.pts),A=n*W_BAY+1;
+    for(let k=0;k<40;k++){const D=d+(k%2?1:-1)*(k+1>>1)*3;if(D<A/2+4||D>L-A/2-4)continue;const[px,pz,ux,uz]=along(road.pts,D);
+      for(const s of(hash(px,pz)<.5?[1,-1]:[-1,1]))for(const off of[EDGE,3,5.5]){const nx=uz*s,nz=-ux*s,W=(a,o)=>[px+ux*a+nx*(road.hw+o),pz+uz*a+nz*(road.hw+o)];
+        // a quick look at the corners and the middle first: most places fail there, and looking at every spot is slow
+        if([[-A/2,off],[A/2,off],[-A/2,off+DEEP],[A/2,off+DEEP],[0,off+DEEP/2],[0,off+DEEP]].some(([a,o])=>{const[x,z]=W(a,o);return blocked(x,z,.7)||lakeD(x,z)<2}))continue;
+        let ok=true,lo=1e9,hi=-1e9;
+        for(let a=-A/2;ok&&a<=A/2+.01;a+=A/Math.ceil(A/1.1))for(let o=off;o<=off+DEEP+.01;o+=DEEP/10){const[x,z]=W(a,o),y=height(x,z);lo=Math.min(lo,y);hi=Math.max(hi,y);
+          if(!clear(x,z,.7,.8)||kerbGap(x,z)<EDGE-.1||onWalk(x,z)||Math.max(Math.abs(x),Math.abs(z))>HALF-16||DECKS.some(q=>x>q.x0-2&&x<q.x1+2&&z>q.z0-2&&z<q.z1+2)){ok=false;break}}
+        if(!ok||hi-lo>.7)continue;
+        for(let o=.1;o<off;o+=.6)for(const a of[-3,0,3]){const[x,z]=W(a,o);if(blocked(x,z,.4)||inYard(x,z,.4))ok=false}
+        if(!ok||streets.lots.some(q=>Math.hypot(q.x-px,q.z-pz)<40)||streets.stops.some(q=>Math.hypot(q.x-px,q.z-pz)<A/2+5))continue;
+        const ground=(a0,a1,o0,o1,y,col)=>{const na=Math.max(1,Math.ceil(a1-a0)),no=Math.max(1,Math.ceil(o1-o0));
+          for(let i=0;i<na;i++)for(let j=0;j<no;j++){const P=(u,v)=>{const[x,z]=W(lerp(a0,a1,u/na),lerp(o0,o1,v/no));return[x,drawnH(x,z)+y,z]},p=P(i,j),q=P(i+1,j),r=P(i+1,j+1),t=P(i,j+1),b=at(p[0],p[2]);b.M=null;
+            b.add(tri(s>0?[...p,...q,...r,...p,...r,...t]:[...p,...r,...q,...p,...t,...r]),ID,typeof col==='function'?col(i,j):col)}};
+        ground(-A/2,A/2,off,off+DEEP,.045,(i,j)=>tint('#4a4c4f',.94+hash(i+px,j)*.12));
+        ground(-3,3,-.1,off,.046,tar);
+        // kerb stones round the three far sides, painted bays, wheel stops
+        const line=(a0,a1,o0,o1)=>ground(a0,a1,o0,o1,.062,'#cfcdc3');
+        for(let i=0;i<=n;i++){const a=-A/2+.5+i*W_BAY;line(a-.06,a+.06,off+DEEP-5.4,off+DEEP-.5)}
+        line(-A/2+.5,A/2-.5,off+DEEP-.5,off+DEEP-.38);
+        const ry=Math.atan2(nx,nz),bay=i=>-A/2+.5+(i+.5)*W_BAY;
+        const spot=(a,o,r,fn)=>{const[x,z]=W(a,o);stand(x,z,r,fn)};
+        let parked=0;
+        for(let i=0;i<n;i++){const a=bay(i),[x,z]=W(a,off+DEEP-3),h=hash(x,z);
+          spot(a,off+DEEP-.85,ry,b=>{b.box(0,.09,0,1.6,.14,.22,'#b9b6aa');for(const e of[-.6,.6])b.box(e,.17,0,.24,.02,.23,'#c9a13a')});
+          if((h<.5||parked===0&&i===n-2)&&Math.abs(height(x,z)-lo)<.5){const turn=hash(z,x)<.7?0:Math.PI,m=boxes.length;
+            car(x,z,ry+turn+(hash(x,3)-.5)*.14,['#8c4436','#5a6f80','#b5b0a0','#55753f','#c9a13a','#6d5a86','#7a7f84','#2f5d8f'][(hash(x,z+9)*8)|0]);
+            if(Math.max(Math.abs(x),Math.abs(z))>MID)for(const q of boxes.slice(m))q.far=45;parked++;streets.cars++}
+          else if(h>.75)spot(a+.3,off+DEEP-3.2,h*6,b=>{for(let j=0;j<9;j++)b.box((hash(j,x)-.5)*1.4,.065,(hash(z,j)-.5)*2,.1,.006,.08,['#d6d2c4','#b08d5c','#8a2f28','#5a6f80'][j%4],j)})}
+        // the sign by the way in, and a lamp post at the back corner
+        const in0=[3.5,Math.min(off-.5,1)];
+        {const[x,z]=W(...in0),r=Math.atan2(-ux,-uz);stand(x,z,r,b=>{b.cyl(0,1.2,0,.05,.05,2.4,'#8a8f8c',6);b.box(0,2.35,0,.7,.7,.06,'#2f5d8f');for(const f of[-.034,.034]){b.box(-.1,2.35,f,.09,.46,.006,'#e6e6e0');b.box(.03,2.54,f,.22,.08,.006,'#e6e6e0');b.box(.03,2.34,f,.22,.08,.006,'#e6e6e0');b.box(.13,2.44,f,.08,.2,.006,'#e6e6e0')}});post(x,z,.08,2.7)}
+        {const[x,z]=W(A/2-.25,off+DEEP-.25);if(!blocked(x,z,.2)){stand(x,z,ry,b=>{b.cyl(0,2.4,0,.07,.1,4.8,'#5a6062',7);b.box(0,4.8,-.4,.1,.1,.9,'#5a6062');b.box(0,4.72,-.86,.34,.14,.46,'#3a3f40');b.box(0,4.64,-.86,.26,.02,.36,'#cfd2c8')});post(x,z,.12,4.8)}}
+        // a ticket machine and a bin
+        {const[x,z]=W(-A/2+.6,off+.6);if(!blocked(x,z,.4)){stand(x,z,ry,b=>{b.box(0,.65,0,.42,1.3,.3,'#3a4a58');b.box(0,1.05,-.16,.26,.2,.012,'#8fa2a8');b.box(0,.78,-.16,.16,.05,.012,'#191a1b');b.box(0,1.36,0,.46,.08,.34,'#c9a13a')});post(x,z,.24,1.4)}}
+        {const[x,z]=W(-A/2+1.5,off+.55);if(!blocked(x,z,.4)){stand(x,z,ry,b=>{b.cyl(0,.45,0,.28,.25,.9,'#3f5a4a',10);b.cyl(0,.93,0,.31,.31,.06,'#2f4438',10)});post(x,z,.28,.95)}}
+        streets.lots.push({x:px,z:pz,ux,uz,A,off,hw:road.hw,name,at:W(0,off+DEEP/2),road:[nx,nz]});return true}}
+    return false}
+  const lotNear=(x,z,n,name)=>{let best=null;for(const road of ROADS){if(road.dirt||/Runway|Taxiway|Apron/.test(road.n))continue;let d=0;const P=road.pts;
+      for(let i=1;i<P.length;i++){const[ax,az]=P[i-1],[bx,bz]=P[i],dx=bx-ax,dz=bz-az,l=Math.hypot(dx,dz),t=clamp(((x-ax)*dx+(z-az)*dz)/(l*l||1),0,1),g=Math.hypot(x-ax-dx*t,z-az-dz*t);if(!best||g<best.g)best={g,road,d:d+l*t};d+=l}}
+    // fewer bays if there is no room for them all
+    for(let m=n;best&&m>=4;m-=2)if(lot(best.road,best.d,m,name))return true;return false};
+  lotNear(165,8,7,'Grimfield');lotNear(270,292,8,'Hospital');lotNear(0,196,6,'Trading post');lotNear(0,270,6,'Southgate');
+  for(const[name,n]of[['Elmsworth',8],['Pinewood trailer park',6],['Sunset Motel',7],['Route 9 Diner',7],['Hollis Orchard',6],['Blackgate Prison',6],['Harrow Airport',8],['Harrow',8],['Old barn',5],['Army camp',5]]){const p=PLACES.find(q=>q.n===name);if(p)lotNear(p.x,p.z,n,name)}
+  lotNear(-430,150,5,'West road lay-by');lotNear(200,-400,5,'North road lay-by');lotNear(-300,-590,5,'North highway lay-by');lotNear(100,535,6,'Southeast road');
 }
 
 </script>
@@ -3408,7 +3521,7 @@ function planeModel(){const b=new Build();b.loft([[-7,.25,.3,.5],[-4,.7,.8,.2],[
 </script>
 <script>
 // Network: the host's browser runs the world; friends connect straight to it with a room code (WebRTC through PeerJS).
-const PROTO=24,PFX='grimfield-'+PROTO+'-';
+const PROTO=25,PFX='grimfield-'+PROTO+'-';
 const net={peer:null,host:true,code:'',id:'host',slot:0,conns:new Map(),up:null,last:0,on:{},
   opts(){return{debug:0,...(window.GF_PEER||{})}},
   makeCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ';return Array.from(crypto.getRandomValues(new Uint8Array(5)),v=>a[v%a.length]).join('')},
@@ -6189,22 +6302,36 @@ function woundPose(m,z,gun){
   if((wd&12)&&!noLegs(z)){const g=wd&4?1:-1,L=g>0?m.LL:m.LR,K=g>0?m.LLk:m.LRk,on=Math.max(0,g*Math.sin(ph))*mv;
     L.rotation.x=L.rotation.x*.35+.08;L.rotation.z=g*.16;K.rotation.x=K.rotation.x*.2+.05;
     m.hips.position.y-=.04+on*.12;m.up.rotation.z+=g*(.07+on*.26);m.up.rotation.x+=.14+on*.14;m.head.rotation.z-=g*on*.2}}
+// no heel, knee, hand or head goes under the ground: lift the body by whatever the lowest one is short
+const SOLES=[['LRk',0,-SHIN-.07,-.06],['LRk',0,-SHIN-.07,.17],['LLk',0,-SHIN-.07,-.06],['LLk',0,-SHIN-.07,.17]],JOINTS=[['LRk',0,0,0,.08],['LLk',0,0,0,.08],['Rh',0,-.05,0,.05],['Lh',0,-.05,0,.05],['head',0,.12,0,.13],['hips',0,0,0,.14],['up',0,.3,0,.14],['up',0,.3,.19,.03],['up',0,.3,-.19,.03]],_og=new THREE.Vector3(),_oq=new THREE.Quaternion(),_oe=new THREE.Euler();
+function onGround(m){
+  m.g.updateMatrixWorld(true);const k=m.g.scale.y;let low=0;
+  // a foot that would go under first folds its leg out of the way, whichever way lifts it, before the whole body is raised
+  const under=(L,K)=>{let u=0;for(const z of[-.06,.17]){K.localToWorld(_og.set(0,-SHIN-.07,z));u=Math.max(u,floorAt(_og.x,_og.z)-_og.y)}K.localToWorld(_og.set(0,0,0));return Math.max(u,floorAt(_og.x,_og.z)+.08*k-_og.y)};
+  for(const[L,K]of[[m.LR,m.LRk],[m.LL,m.LLk]]){
+    let u=under(L,K);for(let i=0;i<14&&u>.01;i++){let best=null;for(const[a,b]of[[-.14,0],[.14,0],[0,.2],[0,-.2],[-.14,.25]]){const ka=K.rotation.x+b;if(ka<0||ka>2.4)continue;L.rotation.x+=a;K.rotation.x+=b;L.updateMatrixWorld(true);const v=under(L,K);if(v<u-.003){u=v;best=[a,b]}L.rotation.x-=a;K.rotation.x-=b}
+      if(!best)break;L.rotation.x+=best[0];K.rotation.x+=best[1];L.updateMatrixWorld(true)}}
+  for(const[n,x,y,z,r=0]of SOLES.concat(JOINTS)){m[n].localToWorld(_og.set(x,y,z));low=Math.max(low,floorAt(_og.x,_og.z)+r*k-_og.y)}
+  if(low>0&&low<1.2)m.hips.position.y+=low/k}
 // what the blow does to them, over the top of whatever they were doing
 function hitPose(m,z,gun){
   if(!z.rn)return;const a=hitAge(z),T=TYPES[z.t];
   if(z.rd&&a<downFor(z)){
-    const back=z.rd===1,base=poseNow(m),lie=back?LIE_BACK:LIE_FRONT,D=downFor(z),k=a*2.6/D;
+    const back=z.rd===1,free=!gun||!back,base=poseNow(m),lie=back?LIE_BACK:LIE_FRONT,D=downFor(z),k=a*2.6/D;
     const flat={...base,up:[base.up[0],base.up[1],base.up[2]]};m.hips.rotation.y*=.3;m.hips.rotation.z*=.3;m.hips.position.x*=.3;
     let on=1;
-    if(a<.42){on=(a/.42)**2;hitMix(m,flat,lie,on,!gun);if(!back){const b=Math.sin(on*Math.PI);m.LRk.rotation.x+=b;m.LLk.rotation.x+=b}}
-    else if(noLegs(z)){on=1-ease(1,D,a);hitMix(m,base,lie,on,!gun)}
-    else if(k<1.5){hitMix(m,lie,lie,0,!gun);m.head.rotation.y+=Math.sin(a*5)*.25*ease(.8,1.4,k)}
-    else if(k<1.9){const w=ease(1.5,1.9,k);on=1-w*.7;hitMix(m,lie,back?SIT_UP:PUSH_UP,w,!gun)}
-    else if(k<2.2){const w=ease(1.9,2.2,k);on=.3*(1-w);hitMix(m,back?SIT_UP:PUSH_UP,KNEEL_UP,w,!gun)}
-    else{on=0;hitMix(m,KNEEL_UP,base,ease(2.2,2.6,k),!gun)}
+    if(a<.42){on=(a/.42)**2;hitMix(m,flat,lie,on,free);if(!back){const b=Math.sin(on*Math.PI);m.LRk.rotation.x+=b;m.LLk.rotation.x+=b}}
+    else if(noLegs(z)){on=1-ease(1,D,a);hitMix(m,base,lie,on,free)}
+    else if(k<1.5){hitMix(m,lie,lie,0,free);m.head.rotation.y+=Math.sin(a*5)*.25*ease(.8,1.4,k)}
+    else if(k<1.9){const w=ease(1.5,1.9,k);on=1-w*.7;hitMix(m,lie,back?SIT_UP:PUSH_UP,w,free)}
+    else if(k<2.2){const w=ease(1.9,2.2,k);on=.3*(1-w);hitMix(m,back?SIT_UP:PUSH_UP,KNEEL_UP,w,free)}
+    else{on=0;hitMix(m,KNEEL_UP,base,ease(2.2,2.6,k),free)}
     // on a slope the body lies along the ground, not through it
     const f=back?-1:1,s=Math.sin(z.yaw)*f*.8*T.s,c=Math.cos(z.yaw)*f*.8*T.s,y=m.g.position.y,hi=floorAt(z.x+s,z.z+c,y+.6),lo=floorAt(z.x-s,z.z-c,y+.6);
     if(Math.abs(hi-lo)<.9){const t=Math.atan2(hi-lo,1.6*T.s);m.hips.rotation.x-=f*t*on;m.hips.position.y+=((hi+lo)/2-y)/T.s*on}
+    if(gun&&!back){m.g.updateMatrixWorld(true);m.up.worldToLocal(m.Rh.localToWorld(_og.set(0,-.06,0)));
+      for(const w of m.wm)if(w&&w.visible){w.position.lerp(_og,on);w.quaternion.slerp(_oq.setFromEuler(_oe.set(-Math.PI/2,0,0)),on)}}
+    onGround(m);
     if(a>.4&&m.thud!==z.rn){m.thud=z.rn;if(a<.7)sfx('thud',z.x,z.y+.2,z.z,{v:.5})}
     return}
   if(z.rd||a>.5)return;

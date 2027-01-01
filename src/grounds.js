@@ -31,7 +31,7 @@ function buildGrounds({scene,mat,at,tint}){
   // ---------- paths: a ribbon that lies on the ground ----------
   function path(pts,w,col,o={}){let s=0;
     for(let i=0;i<pts.length-1;i++){const[ax,az]=pts[i],[bx,bz]=pts[i+1],l=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.round(l/(o.flat?6:1.1))),px=-(bz-az)/l,pz=(bx-ax)/l;
-      for(let k=0;k<n;k++,s++){const q=t=>{const x=lerp(ax,bx,t/n),z=lerp(az,bz,t/n),wob=o.wob??.16,e=(side,j)=>{const W=w/2*(1+(hash(s+j,side*3+i)-.5)*wob*2),X=x+px*W*side,Z=z+pz*W*side;return[X,height(X,Z)+(o.y??.035),Z]};return[e(-1,t-k),e(1,t-k)]};
+      for(let k=0;k<n;k++,s++){const q=t=>{const x=lerp(ax,bx,t/n),z=lerp(az,bz,t/n),wob=o.wob??.16,e=(side,j)=>{const W=w/2*(1+(hash(s+j,side*3+i)-.5)*wob*2),X=x+px*W*side,Z=z+pz*W*side;return[X,height(X,Z)+(o.y??.05),Z]};return[e(-1,t-k),e(1,t-k)]};
         const[a,d]=q(k),[e,f]=q(k+1),mx=lerp(ax,bx,(k+.5)/n),mz=lerp(az,bz,(k+.5)/n);if(!o.flat&&(roadGap(mx,mz)<.1||floorAt(mx,mz)>height(mx,mz)+.1))continue;   // flat: paving on level ground, laid under whatever stands there
         B(mx,mz).add(tri([...a,...d,...f,...a,...f,...e]),ID,tint(col,.93+hash(s,i)*.14));grounds.paths++}}}
   const GRAVEL='#8a7c62',DIRT='#76603f',CONCRETE='#9b9890';

@@ -66,12 +66,9 @@ function buildScatter({inYard,free,block,blocked,roadGap,taken,tint}){
   const bin=(x,z,h)=>{if(!free(x,z,.35,{verge:.5}))return;const over=h<.25;big(x,z,h*6,b=>{if(over){b.cyl(0,.25,0,.24,.21,.7,'#3f5a4a',10,1,Q);for(let i=0;i<8;i++)b.ball((hash(i,x)-.5)*.6,.05,.45+hash(i,z)*.8,.08,pick(hash(i,3),['#d6d2c4','#b08d5c','#8a2f28']),.6,1,0,i)}else{b.cyl(0,.45,0,.26,.23,.9,'#3f5a4a',10);b.cyl(0,.94,0,.28,.28,.07,'#33393b',10)}});block(x,z,.28,.9)};
   const plug=(x,z)=>{if(!free(x,z,.25,{verge:.5}))return;big(x,z,0,b=>{b.cyl(0,.32,0,.13,.15,.64,'#b8352c',9);b.cyl(0,.68,0,.04,.15,.12,'#b8352c',9);b.cyl(0,.44,0,.06,.06,.4,'#a8302a',8,1,0,Q);b.cyl(0,.03,0,.2,.2,.06,'#8a2f28',10)});block(x,z,.17,.72)};
   const news=(x,z,ry,h)=>{if(!free(x,z,.35,{verge:.5}))return;big(x,z,ry,b=>{b.box(0,.62,0,.46,.72,.4,pick(h,['#2f5d8f','#b8352c','#c9a13a']));b.box(0,.74,.205,.34,.34,.012,'#d9d6c8');for(const s of[-1,1])b.box(s*.17,.13,0,.06,.26,.3,'#33393b')});block(x,z,.3,.98)};
-  const stop=(x,z,ry,name)=>{if(!free(x,z,1.7,{verge:.7}))return false;const c=Math.cos(ry),s=Math.sin(ry);big(x,z,ry,b=>{for(const e of[-1.4,1.4])for(const f of[-.6,.6])b.box(e,1.2,f,.08,2.4,.08,'#33414a');b.box(0,2.46,0,3.1,.1,1.5,'#33414a');b.box(0,1.35,-.64,2.8,1.7,.03,'#5b7884');b.box(0,.46,-.4,2.2,.06,.4,'#7d5a3c');for(const e of[-.9,.9])b.box(e,.22,-.4,.07,.44,.3,'#33393b');b.cyl(1.9,1.3,.6,.04,.04,2.6,'#8d928c',6);b.box(1.9,2.5,.62,.5,.4,.04,'#2f5d8f');b.box(1.9,2.5,.645,.3,.16,.006,'#ecebe2')});
-    for(const e of[-1.4,-.7,0,.7,1.4])block(x+c*e+s*-.6,z-s*e+c*-.6,.22,2.4);scatter.scenes++;return true};
-  for(const name of['Millbrook','Elmsworth','Southgate','Route 9 Diner','Pinewood trailer park','Sunset Motel','Trading post']){const p=PLACES.find(q=>q.n===name);if(!p)continue;let n=0,stopped=false;
+  for(const name of['Millbrook','Elmsworth','Southgate','Route 9 Diner','Pinewood trailer park','Sunset Motel','Trading post']){const p=PLACES.find(q=>q.n===name);if(!p)continue;let n=0;
     for(const road of ROADS){if(road.own||road.dirt||road.old)continue;const P=road.pts;let d=0;for(let i=1;i<P.length;i++){const[ax,az]=P[i-1],[bx,bz]=P[i],l=Math.hypot(bx-ax,bz-az)||1;d+=l;if(d<9||Math.hypot(bx-p.x,bz-p.z)>p.r+15)continue;d=0;
         const s=n%2?1:-1,o=road.hw+1.5,x=bx+(bz-az)/l*s*o,z=bz-(bx-ax)/l*s*o,ry=Math.atan2(-(bz-az)*s,(bx-ax)*s),h=hash(x,z);n++;
-        if(!stopped&&n>2&&stop(x-Math.sin(ry)*.8,z-Math.cos(ry)*.8,ry,name)){stopped=true;continue}
         [()=>seat(x,z,ry),()=>bin(x,z,h),()=>plug(x,z),()=>news(x,z,ry,h),()=>bin(x,z,h),()=>rubbish(x,z,h)][n%6]()}}}
 
   // ================= small stories =================
