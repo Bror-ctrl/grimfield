@@ -53,7 +53,7 @@ function loadBuilds(a){for(const q of a||[])addBuild(bid++,...q)}
 function simBuilds(dt){for(const b of builds.values()){if(b.k!=='a')continue;b.ring-=dt;if(![...zeds.values()].some(z=>z.st!==3&&Math.abs(z.x-b.x)<5&&Math.abs(z.z-b.z)<5)){if(b.ring<-3)marks.delete('alarm'+b.id);continue}
     if(b.ring>0)continue;b.ring=1.6;sfx('alarm',b.x,b.y+1,b.z);marks.set('alarm'+b.id,{x:b.x,z:b.z,n:'Alarm',c:'#ffd24a'});if(me.bed){me.bed=false;log('The alarm woke you')}else if(g.t-alarmSaid>20||g.t<alarmSaid){alarmSaid=g.t;log('An alarm is ringing')}}
   nearB=null;if(me.st||me.car>=0||me.bed||ui){bHold=0;return}let bd=1.1;for(const b of builds.values()){const s=b.sol||foot(b.k,b.x,b.z,b.r),d=Math.hypot(Math.max(s.x0-me.x,0,me.x-s.x1),Math.max(s.z0-me.z,0,me.z-s.z1));if(d<bd){bd=d;nearB=b}}
-  if(near.item||near.use||near.box||near.body||near.car||near.mate||near.trader||near.pump||near.fire||near.op)nearB=null;
+  if(near.item||near.use||near.box||near.body||near.car||near.mate||near.trader||near.pump||near.gas||near.fire||near.op)nearB=null;
   const B=nearB&&BUILD[nearB.k],key=!nearB?'':keys.has('KeyE')?'E':keys.has('KeyB')&&nearB.hp<B.hp&&count(B.mat)?'B':'';if(!key||key!==bKey){bKey=key;bHold=0;return}
   if((bHold+=dt)<(key==='E'?1.5:.8))return;bHold=0;if(key==='E'){keys.delete('KeyE');gesture('unbuild');askBuild({k:'btake',id:nearB.id})}else{lose(B.mat,1);gesture('build');askBuild({k:'bfix',id:nearB.id})}}
 function buildTip(){const b=nearB,B=BUILD[b.k];if(bHold)return(bKey==='E'?'Taking it down ':'Repairing ')+Math.round(bHold/(bKey==='E'?1.5:.8)*100)+'%';

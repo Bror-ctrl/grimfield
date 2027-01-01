@@ -84,18 +84,17 @@ Object.assign(MORE_MODELS,{
 function signText(text,w,h,bg,fg){const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);const q=c.getContext('2d');q.fillStyle=bg;q.fillRect(0,0,c.width,c.height);q.strokeStyle=fg;q.lineWidth=5;q.strokeRect(9,9,c.width-18,c.height-18);q.fillStyle=fg;q.textAlign='center';q.textBaseline='middle';q.font='700 '+Math.round(c.height*.66)+'px "Barlow Condensed","Bahnschrift","Arial Narrow",Arial,sans-serif';q.fillText(text,c.width/2,c.height*.54,c.width-44);
   for(let i=0;i<260;i++){q.fillStyle='rgba(50,36,24,'+(.05+hash(i,3)*.16)+')';q.fillRect(hash(i,1)*c.width,hash(i,2)*c.height,1+hash(i,4)*7,1+hash(i,5)*3)}
   const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshLambertMaterial({map:t}))}
+// a gas pump: plinth, lit top, price window and a holder on both sides. The nozzles and hoses are in gas.js, because they can be taken
+function gasPumpModel(b,{x,z,w,top,H,c,ry},y){b.M=mat4(x,y,z,1,1,1,ry);
+  b.box(0,.1,0,w+.22,.16,top+.22,'#9a978c');b.bev(0,H+.2,0,w+.06,.3,top+.04,'#e6e1d3');b.box(0,H+.04,0,w+.08,.05,top+.06,shade(c,.7));b.bev(0,.18+(H-.16)/2,0,w,H-.16,top,c);
+  for(const s of[-1,1]){const f=s*(top/2+.035);b.box(0,H+.2,f-s*.008,w*.7,.17,.012,c);b.box(0,1.28,f-s*.012,w*.74,.42,.045,'#c9c6ba');b.box(0,1.38,f+s*.012,w*.56,.14,.008,'#1c2a22');for(let i=0;i<4;i++)b.box(-.12+i*.08,1.38,f+s*.018,.035,.07,.004,'#9fd68a');for(let i=0;i<3;i++)b.box(-.16+i*.16,1.15,f+s*.014,.09,.07,.01,['#c9a64c','#55753f','#3a3c3c'][i]);b.box(0,.62,f-s*.026,w*.74,.62,.03,shade(c,.75))
+    const X=s*(w/2+.045);b.box(X,1.14,.05,.09,.1,.16,'#26292b');b.box(X-s*.025,1.3,.02,.04,.34,.2,'#26292b');b.cyl(s*(w/2+.005),.72,-.13,.04,.04,.03,'#26292b',8,1,0,Math.PI/2)}b.M=null}
 function buildDetails(scene,mat){
   const put=(b,x,z,r,shadow=true)=>{if(!b.p.length)return;const m=new THREE.Mesh(b.geo(),mat);m.castShadow=shadow;m.receiveShadow=true;late(scene,m,x,z,r)};
   // [x, y, z, faces +z (1) or -z (-1), text, width, height, board, letters]
   for(const[x,y,z,s,t,w,h,bg,fg]of[[-26,3.75,-11.63,1,'GREEN’S GROCERY',4.34,.74,'#d3ab3c','#3b2a18'],[20,3.75,-11.63,1,'POLICE',4.34,.74,'#2f5d8f','#eef0ea'],[142,3.75,292.37,1,'SOUTHGATE SUPPLY',4.34,.74,'#3e7a8c','#eef0ea'],[40,3.75,326.63,-1,'POLICE',4.34,.74,'#2f5d8f','#eef0ea'],[276,3.75,316.63,-1,'MILLBROOK MARKET',4.34,.74,'#d3ab3c','#3b2a18'],[308,6.3,-4.12,1,'ROUTE 9 DINER',6.3,1.05,'#e6e1d3','#a24434'],[40,4.3,10.4,-1,'VALLEY FUEL',5.2,.44,'#e6e1d3','#a83422'],[308,4.5,24.9,-1,'ROUTE 9 FUEL',6,.44,'#e6e1d3','#2c5f70']]){
     const m=signText(t,w,h,bg,fg);m.position.set(x,y,z);if(s<0)m.rotation.y=Math.PI;late(scene,m,x,z,4)}
-  // fuel pumps: plinth, lit top, price window, hose and nozzle
-  for(const[x,z,w,top,H,c]of[[38,14,.7,.5,1.65,'#cf4327'],[42,14,.7,.5,1.65,'#cf4327'],[305.5,29,.8,.55,1.7,'#3e7a8c'],[310.5,29,.8,.55,1.7,'#3e7a8c']]){const b=new Build(),y=height(x,z);
-    b.box(x,y+.1,z,w+.22,.16,top+.22,'#9a978c');b.bev(x,y+H+.2,z,w+.06,.3,top+.04,'#e6e1d3');b.box(x,y+H+.04,z,w+.08,.05,top+.06,shade(c,.7));
-    for(const s of[-1,1]){const f=z+s*(top/2+.035);b.box(x,y+H+.2,f-s*.008,w*.7,.17,.012,c);b.box(x,y+1.28,f,w*.74,.42,.02,'#c9c6ba');b.box(x,y+1.38,f+s*.012,w*.56,.14,.008,'#1c2a22');for(let i=0;i<4;i++)b.box(x-.12+i*.08,y+1.38,f+s*.018,.035,.07,.004,'#9fd68a');for(let i=0;i<3;i++)b.box(x-.16+i*.16,y+1.15,f+s*.014,.09,.07,.01,['#c9a64c','#55753f','#3a3c3c'][i]);b.box(x,y+.62,f-s*.012,w*.74,.62,.01,shade(c,.75))}
-    for(const s of[-1,1]){const X=x+s*(w/2+.05);b.box(X,y+1.18,z,.09,.22,.18,'#26292b');b.box(X+s*.035,y+1.28,z+.02,.05,.07,.2,'#3a3f42',0,.35);beamCar(b,[X+s*.03,y+1.3,z-.08],[X+s*.07,y+1.44,z+.14],.025,.025,'#c2c4ba');
-      let p=[X,y+1.1,z];for(const q of[[X+s*.14,y+.75,z+.03],[X+s*.17,y+.42,z],[X+s*.11,y+.3,z-.04],[X-s*.01,y+.46,z-.1],[x+s*w*.5,y+.72,z-.13]]){beamCar(b,p,q,.035,.035,'#191a1b');p=q}}
-    put(b,x,z,3)}
+  for(const p of GASP)if(Math.max(Math.abs(p.x),Math.abs(p.z))<MID){const b=new Build();gasPumpModel(b,p,height(p.x,p.z));put(b,p.x,p.z,3)}
 }
 // a clump of ripe wheat instead of a cone. Used by the fields. Each stalk is only three triangles
 function sheaf(b,x,z,col){const c=lin(col);c.r*=1.25;c.g*=1.08;for(let i=0;i<11;i++){const h=q=>hash(x*3+i*q,z*5+q),a=i*.57+h(1)*3,r=.05+h(2)*.5,H=.62+h(3)*.3,sx=Math.sin(a),sz=Math.cos(a),X=x+sx*r,Z=z+sz*r,l=.04+h(4)*.14,tx=X+sx*l,tz=Z+sz*l,f=h(7)*3.14,px=Math.cos(f),pz=Math.sin(f),k=.8+h(5)*.4;

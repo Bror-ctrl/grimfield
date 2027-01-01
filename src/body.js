@@ -28,7 +28,7 @@ function syncGen(){const h=hm.gen&&hm.h||null;if(h===genH)return;if(genH?.gen)ge
 function hostBody(e,by){const back=k=>{const it=okItem({k,n:1});by===net.id?receive(it,true):net.event({k:'got',it},by)},G=hm.gen;
   if(e.k==='gen'){if(!hm.h||G||!genSpot(hm.h)){back('gen');tell(!hm.h?'You need a home first':G?'Your home already has a generator':'No room for a generator here',by)}else{hm.gen={on:0,f:CAN/2};tell('The generator is set up outside your home')}}
   else if(e.k==='gsw'){if(!G)return true;if(!G.on&&G.f<=0){tell('The generator is out of fuel',by);return true}G.on^=1}
-  else if(e.k==='gfu'){if(!G||G.f>TANK-CAN/4){back('fuel');tell('The tank is full',by);return true}G.f=Math.min(TANK,G.f+CAN)}
+  else if(e.k==='gfu'){if(!G||G.f>TANK-CAN/4){back('fuel');tell('The tank is full',by);return true}G.f=Math.min(TANK,G.f+CAN);back('ecan')}
   else return false;homeT=0;return true}
 let powT=0,powAt=0,powW='',gridWas=null,heliWas=false,callT=0;
 function simPower(dt){                        // only the host: fuel, and zombies that follow the noise

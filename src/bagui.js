@@ -14,7 +14,7 @@ const ivPlain=L=>!!L&&!L.bench&&!L.chest&&!L.radio&&!L.trade;
 function ivScan(){const L=ui?.loot,top=ivPlain(L)?L.id??null:null,R=[];if(top!==null)R.push({id:top,n:L.n,b:L.box||null,st:'open',d:-1});
   if(me.car>=0||me.st)return R;
   const G=[];for(const q of[...me.bags,...drops.values(),...spots])if(q.it){const d=Math.hypot(q.x-me.x,q.z-me.z);if(d<IV_ITEM&&ivFree(q.x,q.z))G.push([d,q])}
-  const C=[];for(const b of[...boxes,...landed()])if(Math.abs(b.x-me.x)<8&&Math.abs(b.z-me.z)<8){const d=boxDist(b);if(d>IV_BOX||!ivFree(clamp(me.x,b.x-b.hw,b.x+b.hw),clamp(me.z,b.z-b.hd,b.z+b.hd)))continue;
+  const C=[];for(const b of[...boxes,...landed()])if(b.k!=='gas'&&Math.abs(b.x-me.x)<8&&Math.abs(b.z-me.z)<8){const d=boxDist(b);if(d>IV_BOX||!ivFree(clamp(me.x,b.x-b.hw,b.x+b.hw),clamp(me.z,b.z-b.hd,b.z+b.hd)))continue;
       const id=lootId(b);if(id===top)continue;const lk=lockOf(b),open=!lk&&(isOpen(boxId(b))||b.rack&&!b.fr||ivSeen.has(id));if(!open&&!lk&&boxDone(b))continue;C.push({id,b,n:cap1(BOXN[b.k]),st:lk?'locked':open?'open':'shut',say:lk?.say,d})}
   for(const c of corpses.values())if(!c.done&&c.t>.8&&c.t<BODY_T){const d=ivBodyD(c),id=lootId(c);if(id!==top&&d<IV_BODY&&ivFree(c.rag.p[0].x,c.rag.p[0].z))C.push({id,b:c,n:'Body',st:ivSeen.has(id)?'open':'shut',d})}
   C.sort((a,b)=>a.d-b.d);R.push(...C.slice(0,7));if(G.length)R.splice(top!==null?1:0,0,{id:'ground',n:'On the ground',st:'ground',L:G.sort((a,b)=>a[0]-b[0]).slice(0,24).map(g=>g[1])});return R}
