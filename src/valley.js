@@ -13,7 +13,8 @@
 //   ray(...)             distance to the first wall, tree or hill.
 //   PLACES               towns and camps: {n: name, x,z, r: radius, danger: 0-3}. placeAt(x,z) and dangerAt(x,z) look them up.
 // far things melt into the haze at the foot of the mountains instead of turning into dark shapes
-THREE.ShaderChunk.fog_fragment=THREE.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );','gl_FragColor.rgb=mix(mix(gl_FragColor.rgb,fogColor,fogFactor),pow(fogColor/.7,vec3(.4545)),smoothstep(.66,1.,(vFogDepth-fogNear)/(fogFar-fogNear)));');
+// the decimals of fogFar say how bright the sky is next to the fog colour (half the factor), because rain and fog change that; weatherLook sets them
+THREE.ShaderChunk.fog_fragment=THREE.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );','gl_FragColor.rgb=mix(mix(gl_FragColor.rgb,fogColor,fogFactor),pow(fogColor*fract(fogFar)*2.,vec3(.4545)),smoothstep(.66,1.,(vFogDepth-fogNear)/(fogFar-fogNear)));');
 const OLD=160,LIM=HALF-12;                     // OLD: edge of the first map, which stays as it was
 const LAKE={x:-322,z:-96,r:64,y:-.55,deep:1.25};
 const lakeR=a=>LAKE.r*(1+.13*Math.sin(a*2+.6)+.07*Math.sin(a*3+2)+.035*Math.sin(a*5));

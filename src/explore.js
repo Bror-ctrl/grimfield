@@ -47,6 +47,7 @@ function drawMap(){mapBase=mapBase||paper();const S=Math.round(Math.min(innerHei
   const dot=(x,z,col,r=5)=>{q.beginPath();q.arc(X(x),X(z),r*u,0,7);q.fillStyle=col;q.fill();q.lineWidth=2*u;q.strokeStyle='#141815';q.stroke()};
   if(hm.h){const x=X(hm.h.x),y=X(hm.h.z),s=8*u;q.beginPath();q.moveTo(x-s,y);q.lineTo(x,y-s);q.lineTo(x+s,y);q.lineTo(x+s*.65,y);q.lineTo(x+s*.65,y+s*.8);q.lineTo(x-s*.65,y+s*.8);q.lineTo(x-s*.65,y);q.closePath();q.fillStyle='#b9d6a4';q.fill();q.lineWidth=2*u;q.strokeStyle='#141815';q.stroke();text('Home',x,y+17*u,14,'#d5ecc4')}
   for(const b of me.bags){dot(b.x,b.z,'#ffe08a');text('Your backpack',X(b.x),X(b.z)+14*u,14,'#ffe08a')}
+  for(const c of cars){if(c.i===me.car||!seen[(Math.floor((c.z+HALF)/MC))*MN+Math.floor((c.x+HALF)/MC)])continue;dot(c.x,c.z,'#9fd0e6',4);text(ready(c)?'Car, ready':'Car',X(c.x),X(c.z)+12*u,12,'#cfe8f2')}      // cars you can repair, once you have been near them
   for(const b of marks.values()){dot(b.x,b.z,b.c||'#ffd24a',6);text(b.n,X(b.x),X(b.z)+15*u,15,b.c||'#ffd24a')}
   for(const b of mates.values())if(b.st<2){dot(b.x,b.z,PCOL[b.c]);text(b.n,X(b.x),X(b.z)+14*u,15)}
   q.save();q.translate(X(me.x),X(me.z));q.rotate(Math.PI-me.yaw);q.beginPath();q.moveTo(0,-12*u);q.lineTo(7.5*u,8*u);q.lineTo(0,4*u);q.lineTo(-7.5*u,8*u);q.closePath();q.fillStyle='#fff';q.fill();q.lineWidth=2.5*u;q.strokeStyle='#cf4327';q.stroke();q.restore();
