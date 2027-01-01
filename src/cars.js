@@ -50,6 +50,15 @@ function ram(c){                              // zombies in the way
   for(const z of zeds.values()){if(z.st===3||(z.rt||0)>now)continue;const dx=z.x-c.x,dz=z.z-c.z;if(Math.abs(dx)+Math.abs(dz)>K.half+2.6)continue;const lz=dx*s+dz*k,lx=dx*k-dz*s;if(Math.abs(lz)>K.half+.35+v*.03||Math.abs(lx)>K.W/2+.28)continue;if((lz>0)!==(c.vx*s+c.vz*k>0)&&Math.abs(lz)>.6)continue;
     z.rt=now+450;const big=TYPES[z.t].hp>=200,e={k:'hit',i:z.id,d:Math.min(200,Math.round(v*9.5)),x:r1(c.vx*.45+k*Math.sign(lx)*1.5),z:r1(c.vz*.45-s*Math.sign(lx)*1.5),h:0,w:9};net.host?hitZed(e.i,e.d,e.x,e.z,net.id,0,9):net.event(e);
     const m=big?.62:K.half>2.5?.96:.9;c.vx*=m;c.vz*=m;c.hp=Math.max(0,c.hp-(big?5:1.1));sfx('bump',z.x,z.y+1,z.z);blood(z.x,z.y+.9,z.z,10)}}
+// zombies beat on a car with people in it. The car takes all of it, the people inside none
+function carNear(c,x,z){const s=Math.sin(c.yaw),k=Math.cos(c.yaw),dx=x-c.x,dz=z-c.z,lx=clamp(dx*k-dz*s,-c.K.W/2,c.K.W/2),lz=clamp(dx*s+dz*k,-c.K.half,c.K.half);return{x:c.x+k*lx+s*lz,z:c.z-s*lx+k*lz,lx,lz}}      // the point of the car closest to here
+function carStruck(z){                       // every PC sees and hears the blow; the one that keeps the car's condition (driver, or host without a driver) takes it off
+  const T=TYPES[z.t],fx=z.x+Math.sin(z.yaw)*1.1*T.s,fz=z.z+Math.cos(z.yaw)*1.1*T.s;
+  for(const c of cars){if(!c.seats.some(Boolean)||Math.abs(z.y-c.y)>1.5||Math.hypot(z.x-c.x,z.z-c.z)>c.K.half+2.5)continue;const q=carNear(c,z.x,z.z),f=carNear(c,fx,fz);if(Math.hypot(q.x-z.x,q.z-z.z)>1.15*T.s||Math.hypot(f.x-fx,f.z-fz)>.4)continue;
+    const e=Math.min(1,T.d/22);if(Math.abs(q.lx)>c.K.W/2-.02)c.lean+=Math.sign(q.lx)*(.02+.04*e);else c.dive-=Math.sign(q.lz)*(.015+.03*e);      // it rocks away from the blow
+    sfx('bump',q.x,z.y+1,q.z);for(let i=0;i<3;i++)bit(q.x,z.y+rand(.7,1.1),q.z,rand(-1.2,1.2),rand(.5,2),rand(-1.2,1.2),rand(.02,.05),.5,cGlass);
+    if(drives(c)||net.host&&!c.seats[0]){const was=c.hp;c.hp=Math.max(0,c.hp-T.d*.22);if(!drives(c))carsT=Math.min(carsT,performance.now()+400);if(was>5&&c.hp<=5&&me.car===c.i)log('The engine is broken. Repair it with scrap metal')}
+    return}}
 const keyOn=k=>playing&&!ui&&!me.st&&keys.has(k);
 
 // ---------- cars other people drive: play their path back a moment later, smoothly ----------
@@ -177,7 +186,7 @@ function carCam(dt){const c=cars[me.car];if(!c)return false;const aim=me.aim&&me
   sky.position.copy(cam.position);torchOut=true;return true}
 let torchOut=false;const torchBack=()=>{if(!torchOut)return;torchOut=false;torch.distance=38;torch.angle=.5;torch.position.set(.25,-.1,0);torch.target.position.set(0,0,-10)};
 const dash=el('div');dash.id='dash';dash.hidden=true;dash.style.cssText='position:absolute;right:18px;bottom:18px;width:300px';const dashC=el('canvas');dashC.width=600;dashC.height=336;dashC.style.cssText='display:block;width:300px;height:168px';const dashT=el('div');dashT.style.cssText='font-size:15px;font-weight:700;text-align:right;margin-top:4px;color:#ff8b6e';dash.append(dashC,dashT);$('hud').append(dash);
-document.querySelector('#pause .keys').insertAdjacentHTML('beforeend','<b>E</b><span>Get in or out of a car</span><b>C</b><span>Change seat</span><b>W A S D</b><span>Drive</span><b>Space</b><span>Handbrake</span><b>Left click</b><span>Horn, when driving</span><b>F</b><span>Car lights</span><b>L</b><span>High beam, when driving</span><b>, and .</b><span>Blinker left and right</span><b>J</b><span>Hazard lights</span>');
+document.querySelector('#pause .keys').insertAdjacentHTML('beforeend','<h4>Driving</h4>'+[['E','Get in or out'],['C','Change seat'],['W A S D','Drive'],['Space','Handbrake'],['','Horn','Left click'],['F','Car lights'],['L','High beam'],[', .','Blinker left and right'],['J','Hazard lights']].map(([k,s,w])=>`<b>${w||k.split(' ').map(q=>`<kbd>${q}</kbd>`).join(' ')}</b><span>${s}</span>`).join(''));
 function carHud(){const c=cars[me.car],dr=c&&me.seat===0;dash.hidden=!c||me.st>0;$('gun').style.visibility=dr?'hidden':'';if(dr||(c&&WEP[me.w].melee))$('cross').style.opacity=0;if(!c)return;dash.style.bottom=dr?'18px':'118px';carGauges(c);const L=lacks(c);txt(dashT,L?'Needs '+L:'')}
 // one panel: a speedometer with the number in the middle, fuel and engine as bars, and the little lamps along the top
 function carGauges(c){const g=dashC.getContext('2d'),bat=!!c.bat,b=blinkOn(c),v=kmh(c);g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,300,168);g.lineCap='round';g.textBaseline='alphabetic';
