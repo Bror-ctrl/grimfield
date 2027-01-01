@@ -267,7 +267,7 @@ function gesturePose(m,k,p,t,v){
     hand(m,'L',V(.23,-.06,.05).lerp(V(.17,.46,.5),wind*(1-fol)).lerp(V(.3,.08,-.12),fol*back));
     m.up.rotation.y+=(-.55*wind+1*go)*back;m.up.rotation.x+=(-.12*wind+.4*go)*back;m.head.rotation.y=(.35*wind-.55*go)*back;
     m.LL.rotation.x-=.35*wind*back*still;m.LLk.rotation.x+=.3*go*back*still;m.LR.rotation.x+=.22*go*back*still;
-    holdProp(m,p<.4?m.tk:'',.9)}
+    holdProp(m,p<.4?m.thr:'',.9)}
   if(k==='door'){const f=pulse(.25,.5,.6,.85,p);m.up.rotation.x+=.1*e+.06*f;m.up.rotation.y+=.1*e-.24*f;m.LL.rotation.x-=.18*e*still;m.LLk.rotation.x+=.18*e*still;h('R',-.12,.3,.38+.14*f)}
   if(k==='torch'){m.head.rotation.x=.2*e;h('L',.07,.34,.2+.04*pulse(.3,.45,.5,.65,p))}
   if(k==='wear'){m.head.rotation.x=.14;const y=lerp(.66,.4,ease(.35,.8,p));h('R',-.14,y,.1);h('L',.14,y,.1);m.Rh.rotation.set(-1,1,0);m.Lh.rotation.set(-1,-1,0)}
@@ -300,7 +300,7 @@ function dress(m,s,dt){                       // pose for all survivors
   if(s.st){m.g.updateMatrixWorld(true);const y=Math.random()*.8-.4+s.face;m.rag=new Ragdoll(m,-Math.sin(y)*1.4,-Math.cos(y)*1.4,false);return}m.g.visible=true;
   const car=s.car>=0?'car'+s.car+s.seat:'';
   {const q=job+(s.se?'s':'');if(a.q!==q){a.q=q;a.jt=0}a.jt+=dt}
-  holdProp(m,'');noProps(m);m.uk=s===me?me.use?.k:s.uk;m.tk=s===me?thk:s.tk;
+  holdProp(m,'');noProps(m);m.uk=s===me?me.use?.k:s.uk;m.thr=s===me?thk:s.tk;
   if(job===1)a.wrapT=t;else if(a.wrapT&&t-a.wrapT>45)a.wrapT=0;if(job!==1)wrap_(m,a.wrapT&&!s.st?6:0);
   if(a.gn!==s.gn){a.gn=s.gn;a.g=s.gk;a.gt=0}if(a.g&&(a.gt+=dt)>(GEST[a.g]||0))a.g='';
   // breathing, looking around when standing still, jumping, landing and being hit
