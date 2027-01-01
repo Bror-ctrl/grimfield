@@ -15,5 +15,5 @@ function fillRack(b){const R=b.shown??=new THREE.Group();if(!R.parent)scene.add(
     const s=b.rack[p.r];for(let j=0;j<n;j++){const m=P.o.clone(),a=p.at+(j-(n-1)/2)*step;m.position.set(s.x+(s.ax==='x'?a:0),s.y,s.z+(s.ax==='z'?a:0));R.add(m)}})}
 function showShelves(){for(const b of racks){const d=mode==='menu'?1e9:Math.hypot(me.x-b.x,me.z-b.z);
     if(net.host&&b.at&&d>25&&Date.now()-b.at>REFILL&&!someNear(b,25))b.items=null,b.at=0;
-    if(d>45){if(b.shown)b.shown.visible=false;continue}
+    if(d>45||b.inn&&Math.abs(me.y-b.up)>3.2){if(b.shown)b.shown.visible=false;continue}
     if(stale(b))boxOpen(b);if(!b.items){if(b.shown)b.shown.visible=false;continue}const key=b.items.map(i=>i.k+i.n).join();if(key!==b.key||!b.shown){b.key=key;fillRack(b)}b.shown.visible=true}}

@@ -26,7 +26,7 @@ function explore(dt,now){
     for(const m of mates.values())if(!m.safe)reveal(m.x,m.z,62);
     for(const k of[...marks.keys()])if(k==='job'||k.startsWith('drop'))marks.delete(k);
     {const j=hm.job;if(j&&j.k!=='reach'&&!(j.k==='find'&&j.got))marks.set('job',{x:j.x,z:j.z,n:jobText(j)[0]})}for(const c of crates.values())if(!boxDone(c))marks.set('drop'+c.id,{x:c.x,z:c.z,n:'Supply drop',c:'#ffb37a'});
-    for(const s of spots)if(s.m)s.m.visible=Math.hypot(s.x-me.x,s.z-me.z)<110}
+    for(const s of spots)if(s.m)s.m.visible=Math.hypot(s.x-me.x,s.z-me.z)<(s.inn?24:110)&&!(s.inn&&!storeySeen(s.y,cam.position.y))}      // inn: on a floor that is only seen from inside
   if((mapSaveT-=dt)<0){mapSaveT=10;saveMap()}
   if(mapOn&&now>mapDraw){mapDraw=now+120;drawMap()}}
 

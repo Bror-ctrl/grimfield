@@ -18,9 +18,9 @@ function buildOutland(K){
   // r: how far from x,z the piece reaches
   const piece=(x,z,r,fn)=>{const p={x,z,r,fn,g:null,rooms:null,homesBefore:dwellings.length};part=NIL;NIL.late=[];NIL.rooms=null;const n=boxes.length;fn();part=null;for(let i=n;i<boxes.length;i++)boxes[i].far=45;pieces.push(p)};
   // while a piece is drawn, dwellings is as long as it was the first time: house() may pick colours by it
-  pieces.make=p=>{const later=p.homesBefore===undefined?[]:dwellings.splice(p.homesBefore),n=LISTS.map(l=>l.length),b=new BigBuild(),m0=plants.trees.length;b.late=[];b.inner=new BigBuild();b.inner.late=b.late;part=b;still=true;try{p.fn()}finally{part=null;still=false;LISTS.forEach((l,i)=>l.length=n[i]);dwellings.push(...later)}
-    const g=p.g=new THREE.Group();g.matrixAutoUpdate=false;const put=(q,shadow)=>{if(!q.p.length)return null;const m=packMesh(q,shadow);g.add(m);return m};put(b,true);p.rooms=put(b.inner,false);for(const m of b.late){m.frustumCulled=true;g.add(m)}scene.add(g)};
-  pieces.drop=p=>{p.g.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.material&&m.material!==mat&&m.material!==packed.mat){m.material.map?.dispose();m.material.dispose()}});scene.remove(p.g);p.g=p.rooms=null};
+  pieces.make=p=>{const later=p.homesBefore===undefined?[]:dwellings.splice(p.homesBefore),n=LISTS.map(l=>l.length),b=new BigBuild(),m0=plants.trees.length;b.late=[];b.inner=new BigBuild();b.inner.late=b.late;b.glass=new BigBuild();part=b;still=true;try{p.fn()}finally{part=null;still=false;LISTS.forEach((l,i)=>l.length=n[i]);dwellings.push(...later)}
+    const g=p.g=new THREE.Group();g.matrixAutoUpdate=false;const put=(q,shadow,M)=>{if(!q.p.length)return null;const m=packMesh(q,shadow,M);g.add(m);return m};put(b,!p.fl);p.rooms=put(b.inner,false);p.glass=put(b.glass,false,packed.glass);for(const m of b.late){m.frustumCulled=true;g.add(m)}scene.add(g)};
+  pieces.drop=p=>{p.g.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.material&&m.material!==mat&&m.material!==packed.mat&&m.material!==packed.glass){m.material.map?.dispose();m.material.dispose()}});scene.remove(p.g);p.g=p.rooms=p.glass=null};
   pieces.add=piece;          // for what is laid out later (yards.js)
   const k=outKit(K);
   for(const r of ROADS)if(r.out&&!r.dirt)for(let i=0;i<r.pts.length-1;i+=20){const e=Math.min(i+20,r.pts.length-1),[a,b]=r.pts[i],[c,d]=r.pts[e];piece((a+c)/2,(b+d)/2,Math.hypot(a-c,b-d)/2+5,()=>{if(still)layRoads(at,r,i,e)})}
@@ -29,7 +29,11 @@ function buildOutland(K){
   const taken=plants.trees.filter(t=>Math.max(Math.abs(t.x),Math.abs(t.z))>MID-12).map(t=>[t.x,t.z]);
   wildPlants({...K,taken},MID-5,HALF,60611,2.5)}
 // called a few times a second with the place of the camera: one piece at a time, or all that should be in view after a jump
-function nearParts(x,z){let b=null,bd=MAKE;for(const p of pieces){const d=Math.hypot(p.x-x,p.z-z)-p.r;if(p.g){if(d>DROP){pieces.drop(p);continue}p.g.visible=d<VIEW;if(p.rooms)p.rooms.visible=d<ROOMVIEW-12}else if(d<VIEW-40)pieces.make(p);else if(d<bd){bd=d;b=p}}
+// fl: one floor of a building, {x0,x1,z0,z1,y}. It can only be seen from inside, so it is made when somebody comes to the floor below and hidden from everywhere else.
+// glass: the windows of a building whose floors can be walked, dark from the street. Away when one is inside or on a balcony
+const inBox=(f,x,z,m)=>x>f.x0-m&&x<f.x1+m&&z>f.z0-m&&z<f.z1+m,storeySeen=(y,cy)=>cy>y-1.5&&cy<y+4.4;
+function nearParts(x,z,y=2){let b=null,bd=MAKE;for(const p of pieces){if(p.fl){const f=p.fl,on=inBox(f,x,z,2.2);if(p.g){if(!inBox(f,x,z,40))pieces.drop(p);else p.g.visible=on&&storeySeen(f.y,y)}else if(on&&y>f.y-3.4&&y<f.y+6){pieces.make(p);p.g.visible=storeySeen(f.y,y)}continue}
+    if(p.glass)p.glass.visible=!(y>3.6&&inBox(p.in,x,z,1.9));const d=Math.hypot(p.x-x,p.z-z)-p.r;if(p.g){if(d>DROP){pieces.drop(p);continue}p.g.visible=d<VIEW;if(p.rooms)p.rooms.visible=d<ROOMVIEW-12}else if(d<VIEW-40)pieces.make(p);else if(d<bd){bd=d;b=p}}
   if(b){pieces.make(b);b.g.visible=bd<VIEW;if(b.rooms)b.rooms.visible=false}}
 
 // ================= the kit: walls, floors, furniture =================
@@ -80,22 +84,33 @@ function outKit(K){
   // the floors above: a closed block with windows. The way up is blocked inside
   // style: p plaster with sills, b brick with lintels and a cornice, c concrete bands, g glass
   function upper(w,d,H,fl,col,o={}){const S=o.style||'p',h=3.05,T=H+.3+fl*h,trim=o.trim||TR,y0=H+.3,u0=o.in||0;const open=o.open||[];      // open: floors with rooms in them, built in towers.js. hole: where the stairs go up
-    if(!o.open){rect(u0,w-u0,u0,d-u0,y0,T,col);hit(u0,w-u0,u0,d-u0,H,T)}else for(let k=0;k<fl;k++)if(!open.includes(k+1)){const c0=cols.length;ring(u0,w-u0,u0,d-u0,o.hole,(a,b,c,e)=>rect(a,b,c,e,y0+k*h,y0+k*h+h,col,true));for(let i=c0;i<cols.length;i++)cols[i].up=1}
+    if(o.cut);else if(!o.open){rect(u0,w-u0,u0,d-u0,y0,T,col);hit(u0,w-u0,u0,d-u0,H,T)}else for(let k=0;k<fl;k++)if(!open.includes(k+1)){const c0=cols.length;ring(u0,w-u0,u0,d-u0,o.hole,(a,b,c,e)=>rect(a,b,c,e,y0+k*h,y0+k*h+h,col,true));for(let i=c0;i<cols.length;i++)cols[i].up=1}
     const gl=()=>{const r=h1();return r<.62?'#2f3f47':r<.78?'#3d5059':r<.9?'#1b1f22':'#6b5a45'};
-    const face=(len,f,hor,s)=>{const bar=(a,b,y,y2,c,t)=>hor?rect(a,b,Math.min(f,f+s*t),Math.max(f,f+s*t),y,y2,c):rect(Math.min(f,f+s*t),Math.max(f,f+s*t),a,b,y,y2,c);const gap=S==='g'?len:o.gap||2.4,m=Math.max(1,Math.floor((len-.8)/gap)),st=len/m,ww=o.ww||1.3;
-      for(let k=0;k<fl;k++){if(open.includes(k+1))continue;const y=y0+k*h;
+    // floors that can be walked (uppers.js). cut(side, floor, window, middle) says what each window is: 'w' one to look out of, 'd' a door to a balcony, nothing: painted on
+    const pane=(hor,f,s,c,w,a,b,col)=>{const[x,z]=hor?P(c,f+s*.03):P(f+s*.03,c),G=part?.glass;if(!G||!still)return;G.add(shape(THREE.PlaneGeometry,1,1),mat4(x,(a+b)/2,z,w,b-a,1,A()+(hor?s>0?0:Math.PI:s*Q)),col)};
+    const upHit=(hor,a,b,f0,f1,ya,yb,o={})=>{if(still||b-a<.01)return;f0>f1&&([f0,f1]=[f1,f0]);hor?hit(a,b,f0,f1,ya,yb):hit(f0,f1,a,b,ya,yb);Object.assign(cols[cols.length-1],{up:1,...o})};
+    const balcony=(c,f,s,y)=>{const a=c-1.15,b=c+1.15,e=f+s*1.15,Y=y+F,R=(p,q,v0,v1,ya,yb)=>rect(p,q,Math.min(v0,v1),Math.max(v0,v1),ya,yb,'#5a6064');R(a,b,f+s*1.08,e+s*.02,y+1,y+1.07);for(const u of[a,b-.04]){for(const t of[.4,.72,1])R(u,u+.04,f,e,y+t,y+t+.04);R(u,u+.04,f+s*.55,f+s*.59,y+.14,y+1)}
+      if(still)return;const[x0,z0]=P(a,f),[x1,z1]=P(b,e);loft({x0:Math.min(x0,x1),x1:Math.max(x0,x1),z0:Math.min(z0,z1),z1:Math.max(z0,z1),y:Y});upHit(true,a,b,f,e,Y-.15,Y);upHit(true,a,b,f+s*1.09,e,Y,Y+1.05);for(const u of[a,b-.06])upHit(true,u,u+.06,f,e,Y,Y+1.05,{thin:1})};
+    const cutWall=(len,f,hor,s,y,holes,bar)=>{const a0=u0,a1=u0+len,In=-.24,g=f-s*.24,Y=y+F,doors=holes.filter(q=>q[2]);holes.sort((a,b)=>a[0]-b[0]);
+      bar(a0,a1,y+2.45,y+h,col,In);upHit(hor,a0,a1,f,g,y+2.45,y+h,{wall:1});
+      let p=a0;const seg=(a,b)=>{bar(a,b,y,y+.95,col,In);upHit(hor,a,b,f,g,y,y+.95,{wall:1});if(!still&&b-a>.01){const[x0,z0]=hor?P(a,f):P(f,a),[x1,z1]=hor?P(b,g):P(g,b);parts.push([Math.min(x0,x1),Math.max(x0,x1),Math.min(z0,z1),Math.max(z0,z1),Y])}};for(const q of doors){seg(p,q[0]);p=q[1]}seg(p,a1);
+      p=a0;for(const q of[...holes,[a1,a1]]){bar(p,q[0],y+.95,y+2.45,col,In);upHit(hor,p,q[0],f,g,y+.95,y+2.45,{wall:1});if(q[1]>q[0]&&!q[2])upHit(hor,q[0],q[1],f,g,y+.95,y+2.45,{thin:1});p=q[1]}};
+    const face=(len,f,hor,s)=>{const bar=(a,b,y,y2,c,t)=>hor?rect(a,b,Math.min(f,f+s*t),Math.max(f,f+s*t),y,y2,c):rect(Math.min(f,f+s*t),Math.max(f,f+s*t),a,b,y,y2,c);const gap=S==='g'?len:hor?o.gap||2.4:o.gapS||o.gap||2.4,m=Math.max(1,Math.floor((len-.8)/gap)),st=len/m,ww=o.ww||1.3;
+      for(let k=0;k<fl;k++){if(open.includes(k+1))continue;const y=y0+k*h,holes=[];
         if(S==='g'){const c=Math.max(2,Math.round(len/2.2));for(let i=0;i<c;i++)bar(u0+.25+(len-.5)*i/c,u0+.25+(len-.5)*(i+1)/c-.08,y+.75,y+2.75,gl(),.05);bar(u0,u0+len,y+.62,y+.75,trim,.12);continue}
         if(S==='c')bar(u0,u0+len,y-.16,y+.16,tn(trim,.92),.12);
-        for(let i=0;i<m;i++){const c=u0+st*(i+.5),r=h1();bar(c-ww/2,c+ww/2,y+.95,y+2.45,gl(),.04);bar(c-.025,c+.025,y+.95,y+2.45,trim,.07);bar(c-ww/2-.1,c+ww/2+.1,y+.85,y+.96,trim,.16);if(S==='b')bar(c-ww/2-.14,c+ww/2+.14,y+2.45,y+2.64,trim,.1);
-          if(r<.05)for(let j=0;j<3;j++)bar(c-ww/2-.1,c+ww/2+.1,y+1.1+j*.42,y+1.3+j*.42,'#77583a',.1);else if(r<.1)bar(c-ww/2+.1,c+.2,y-.6,y+1,pick(['#c9c3ae','#8a6a5a','#7f8f96']),.19);
-          if(o.balc&&hor&&s*o.balc>0&&i%2===0){bar(c-1.15,c+1.15,y+.02,y+.14,'#a9a69a',1.15);bar(c-1.15,c+1.15,y+1,y+1.06,'#5a6064',1.15);hor&&rect(c-1.15,c+1.15,f+s*1.1,f+s*1.15,y+.14,y+1,pick(['#6f8a94','#a58a5a','#8a8f86','#7d5a4a']))}}}
+        for(let i=0;i<m;i++){const c=u0+st*(i+.5),r=h1(),kind=o.cut?.(hor?s>0?'f':'b':s>0?'r':'l',k+1,i,c),door=kind==='d',hw=door?.56:ww/2,lo=door?F:.95;if(!kind)bar(c-ww/2,c+ww/2,y+.95,y+2.45,gl(),.04);else{holes.push([c-hw,c+hw,door]);pane(hor,f,s,c,hw*2,y+lo,y+2.45,gl(),door)}
+          if(!door)bar(c-.025,c+.025,y+.95,y+2.45,trim,.07);if(door){bar(c-.64,c-.55,y+F,y+2.5,trim,.06);bar(c+.55,c+.64,y+F,y+2.5,trim,.06);bar(c-.64,c+.64,y+2.43,y+2.52,trim,.06)}else bar(c-ww/2-.1,c+ww/2+.1,y+.85,y+.96,trim,.16);if(S==='b')bar(c-ww/2-.14,c+ww/2+.14,y+2.45,y+2.64,trim,.1);
+          if(door);else if(r<.05)for(let j=0;j<3;j++)bar(c-ww/2-.1,c+ww/2+.1,y+1.1+j*.42,y+1.3+j*.42,'#77583a',.1);else if(r<.1)bar(c-ww/2+.1,c+.2,y-.6,y+1,pick(['#c9c3ae','#8a6a5a','#7f8f96']),.19);
+          if(o.balc&&hor&&s*o.balc>0&&i%2===0){bar(c-1.15,c+1.15,y+.02,y+.14,'#a9a69a',1.15);if(o.cut)balcony(c,f,s,y);else bar(c-1.15,c+1.15,y+1,y+1.06,'#5a6064',1.15);hor&&rect(c-1.15,c+1.15,s>0?f+1.1:f-1.15,s>0?f+1.15:f-1.1,y+.14,y+1,pick(['#6f8a94','#a58a5a','#8a8f86','#7d5a4a']))}}
+        if(o.cut)cutWall(len,f,hor,s,y,holes,bar)}
       if(S==='b')bar(u0-.1,u0+len+.1,T-.35,T-.1,trim,.22)};
     face(w-2*u0,d-u0,true,1);face(w-2*u0,u0,true,-1);face(d-2*u0,w-u0,false,1);face(d-2*u0,u0,false,-1);
-    rect(u0-.1,w-u0+.1,u0-.1,u0+.2,T,T+.6,trim);rect(u0-.1,w-u0+.1,d-u0-.2,d-u0+.1,T,T+.6,trim);rect(u0-.1,u0+.2,u0+.2,d-u0-.2,T,T+.6,trim);rect(w-u0-.2,w-u0+.1,u0+.2,d-u0-.2,T,T+.6,trim);ring(u0+.2,w-u0-.2,u0+.2,d-u0-.2,o.lid,(a,b,c,e)=>rect(a,b,c,e,T,T+.06,'#6e6d67'));
-    const r=o.top||['ac','hut'];if(r.includes('ac'))for(let i=0;i<Math.max(1,w/9|0);i++)aircon(u0+2+h1()*(w-2*u0-4),u0+1.5+h1()*(d*.4),T);if(r.includes('hut')){const a=w*.5+(h1()-.5)*w*.3;rect(a-1.6,a+1.6,d*.55,d*.55+2.6,T,T+2.3,tn(col,.9));rect(a-1.75,a+1.75,d*.55-.15,d*.55+2.75,T+2.3,T+2.42,trim)}
-    if(r.includes('tank')){const[x,z]=P(w*.25,d*.5),b=at(x,z);for(const s of[-.8,.8])for(const t of[-.8,.8])b.box(x+s,T+.9,z+t,.14,1.8,.14,'#5f4630');b.cyl(x,T+2.9,z,1.35,1.35,2.2,'#7a5a3e',12);b.cyl(x,T+4.35,z,.1,1.5,.8,'#4a4f50',12)}
+    const c9=cols.length,rl=o.roofy,ph=rl?1.15:.6;rect(u0-.1,w-u0+.1,u0-.1,u0+.2,T,T+ph,trim,rl);rect(u0-.1,w-u0+.1,d-u0-.2,d-u0+.1,T,T+ph,trim,rl);rect(u0-.1,u0+.2,u0+.2,d-u0-.2,T,T+ph,trim,rl);rect(w-u0-.2,w-u0+.1,u0+.2,d-u0-.2,T,T+ph,trim,rl);ring(u0+.2,w-u0-.2,u0+.2,d-u0-.2,o.lid,(a,b,c,e)=>rect(a,b,c,e,T,T+.06,'#6e6d67'));
+    const r=o.top||['ac','hut'];if(r.includes('ac'))for(let i=0;i<Math.max(1,w/9|0);i++){const a=u0+2+h1()*(w-2*u0-4),b=u0+1.5+h1()*(d*.4);if(rl&&a>o.lid[0]-1.9&&a<o.lid[1]+1.9)continue;aircon(a,b,T);if(rl)hit(a-.8,a+.8,b-.6,b+.6,T,T+1)}if(r.includes('hut')){const a=w*.5+(h1()-.5)*w*.3;rect(a-1.6,a+1.6,d*.55,d*.55+2.6,T,T+2.3,tn(col,.9));rect(a-1.75,a+1.75,d*.55-.15,d*.55+2.75,T+2.3,T+2.42,trim)}
+    if(r.includes('tank')){const[x,z]=P(w*.25,d*.5),b=at(x,z);for(const s of[-.8,.8])for(const t of[-.8,.8]){b.box(x+s,T+.9,z+t,.14,1.8,.14,'#5f4630');if(rl)solidBox(x+s,z+t,.16,.16,T,T+1.8)}b.cyl(x,T+2.9,z,1.35,1.35,2.2,'#7a5a3e',12);b.cyl(x,T+4.35,z,.1,1.5,.8,'#4a4f50',12)}
     if(r.includes('mast')){const[x,z]=P(w*.7,d*.4),b=at(x,z);b.cyl(x,T+4,z,.05,.09,8,'#9a9d98',6);b.ball(x,T+8.1,z,.14,'#c5332a',1,1,1);for(const y of[3,5])b.box(x,T+y,z,1.4,.05,.05,'#9a9d98',y)}
-    return T}
+    if(!still&&rl)for(let i=c9;i<cols.length;i++)cols[i].up=1;return T}
   // words on a board that looks along ry
   const words=(u,v,y,ry,t,w,h,bg,fg)=>{const[x,z]=P(u,v);if(!still)return;const m=signText(t,w,h,bg,fg);m.position.set(x+Math.sin(A()+ry)*.03,y+LV,z+Math.cos(A()+ry)*.03);m.rotation.y=A()+ry;part.late.push(m)};
   const sign=(u,v,y,ry,t,w,h,bg,fg)=>{put(u,v,ry,0,0,0,b=>b.box(0,0,-.06,w+.1,h+.1,.12,tn(bg,.7)),y);words(u,v,y,ry,t,w,h,bg,fg)};
