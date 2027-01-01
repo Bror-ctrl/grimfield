@@ -16,6 +16,12 @@ const POLICE={kind:'police',hole:[6.62,9.38,13.6,19.38],gapS:2.6,cut:(side,k,i,c
 const roomOpen=(k,zone,j)=>!(!zone&&j===4)&&(k===7&&zone?true:hash(k*3.7+j,zone*5.1+2)>.4);
 const HOTEL={kind:'hotel',hole:[21.62,25.38,.62,6.7],lid:[21.62,25.38,.62,6.7],roofy:1,gapS:2.1,cut:(side,k,i,c)=>side==='l'||side==='r'?c>6.9&&c<9.1?'w':roomOpen(k,c>8?1:0,side==='r'?6:0)?'w':0:!roomOpen(k,side==='f'?1:0,i>>1)?0:side==='f'&&i%2===0?'d':'w'};
 
+// above the shops: flats, stock rooms and offices. The stairs stand in the back room and run along the back wall. About one floor in five is nailed shut
+const shopNail=(no,k,fl)=>fl>1&&hash(no*.71+k*3.3,k*2.3+4)<.2;
+const shopShell=(no,shop,fl)=>({kind:'shop',shop,hole:[4.5,9.88,.62,2.92],cut:(side,k,i,c)=>side==='l'||side==='r'||side==='b'&&c>3.5&&c<10.7||shopNail(no,k,fl)&&!(side==='b'&&c<4)?0:'w'});
+const BANK={kind:'bank',hole:[.62,3.38,12.6,18.36],cut:(side,k,i,c)=>side==='l'&&c>11.8&&c<18.8||side==='r'&&c<5.5||side==='b'&&c>10.3?0:'w'};
+const PRISON={kind:'prison',hole:[61.5,67.5,11.6,14.4],cut:()=>'w'};
+
 function buildUppers(K){
   const k=outKit(K),{P,frame,level,rect,put,wall,ring,lamp,indoors,spot,cab,fridge,counter,locker,med,J,words,tn,pick,h1,F,Q}=k,tk=towerKit(k),{plate,rail,stairwell,shaft,shut,tower,crew,cover}=tk,io={T:.16,trim:'#8a7a62'},PI=Math.PI,H=2.83,ceil=(a,b,c,e,hole,y)=>{ring(a,b,c,e,hole,(p,q,r,s)=>rect(p,q,r,s,y-.005,y+.1,tn('#b4c0f2',1.6)));if(hole){const[p,q,r,s]=hole,t=.012,E=(...o)=>rect(...o,y-.01,y+.1,'#aaa89c');E(p,p+t,r,s);E(q-t,q,r,s);E(p,q,r,r+t);E(p,q,s-t,s)}};
   const wallsC=['#cdc6b4','#b9c0b0','#c9b6a0','#b4bcc0','#cbbf9a','#c0aeb0'],floorsC=['#7d5d3e','#8a7a5c','#6f5a48','#8d8878','#75684f'];
@@ -28,9 +34,9 @@ function buildUppers(K){
   // paint and window sills on the inside of an outer wall. side as in cut(), from a to b
   const lining=(U,k,side,a,b,w,d,c)=>{const hor=side==='f'||side==='b',len=hor?w:d,gap=hor?U.gap||2.4:U.gapS||U.gap||2.4,m=Math.max(1,Math.floor((len-.8)/gap)),st=len/m,f=side==='b'?.24:side==='l'?.24:hor?d-.24:w-.24,s=side==='b'||side==='l'?1:-1,T=.02,lo=.95-F+F,
       bar=(p,q,y0,y1,t,c,o=0)=>{p=Math.max(a,p);q=Math.min(b,q);const g0=Math.min(f+s*o,f+s*t),g1=Math.max(f+s*o,f+s*t);hor?rect(p,q,g0,g1,y0,y1,c):rect(g0,g1,p,q,y0,y1,c)},skirt=tn(c,.72);
-    const L=[];for(let i=0;i<m;i++){const q=st*(i+.5),kind=U.cut(side,k,i,q);if(kind&&q>a&&q<b)L.push([q,kind==='d'?.56:.65,kind==='d'])}
+    const L=[];for(let i=0;i<m;i++){const q=st*(i+.5),kind=U.cut(side,k,i,q);if(kind&&q>a&&q<b)L.push([q,kind==='d'?.56:(U.ww||1.3)/2,kind==='d'])}
     bar(a,b,2.45,H,T,c);let p=a;for(const[q,h,door]of[...L,[b,0]]){bar(p,q-h,F,2.45,T,c);bar(p,q-h,F,F+.1,T+.02,skirt);if(h){if(!door){bar(q-h,q+h,F,.95,T,c);bar(q-h,q+h,F,F+.1,T+.02,skirt);bar(q-h-.08,q+h+.08,.9,.96,.14,'#d6d3c8')}for(const e of[-h,h])bar(q+e-.05,q+e+.05,door?F:.96,2.5,.05,'#d6d3c8');bar(q-h-.05,q+h+.05,2.45,2.54,.05,'#d6d3c8');
-        const r=h1();if(r<.62){const c0=pick(['#8a4a42','#4f6478','#7a7a52','#b0a488','#6a5470']),cc=U.kind==='school'?'#8a8f78':U.kind==='police'?'#7d868a':c0;bar(q-h-.3,q+h+.3,2.58,2.62,.12,'#5a4a38',.08);for(const e of r<.5?[-1,1]:[1])for(let i=0;i<3;i++)bar(q+e*(h+.06)+(i-1)*.13-.065,q+e*(h+.06)+(i-1)*.13+.065,door?.2:.72,2.6,.09+(i%2)*.04,tn(cc,i%2?.9:1),.05)}}
+        const r=h1();if(U.kind==='prison'){for(const t of[-.2,0,.2])hor?rect(q+t-.014,q+t+.014,f-s*.12-.014,f-s*.12+.014,.95,2.45,'#4a4f50'):rect(f-s*.12-.014,f-s*.12+.014,q+t-.014,q+t+.014,.95,2.45,'#4a4f50')}else if(r<.62){const c0=pick(['#8a4a42','#4f6478','#7a7a52','#b0a488','#6a5470']),cc=U.kind==='school'?'#8a8f78':U.kind==='police'||U.kind==='bank'?'#7d868a':c0;bar(q-h-.3,q+h+.3,2.58,2.62,.12,'#5a4a38',.08);for(const e of r<.5?[-1,1]:[1])for(let i=0;i<3;i++)bar(q+e*(h+.06)+(i-1)*.13-.065,q+e*(h+.06)+(i-1)*.13+.065,door?.2:.72,2.6,.09+(i%2)*.04,tn(cc,i%2?.9:1),.05)}}
       p=q+h}};
   // a small cabinet on a bathroom wall
   const bathcab=(u,v,ry,Y)=>put(u,v,ry,0,0,0,(b,x,z)=>{const a=k.A()+ry,e=Math.abs(Math.sin(a))>.7;hollow(b,x,Y+1.3,z,a,.64,.24,.62,'#dcdcd4');box(x,z,e?.24:.64,e?.64:.24,'bathcab');fitDoors(x,Y+1.3,z,a,.64,.24,.62,'#c9d2d0')});
@@ -178,5 +184,99 @@ function buildUppers(K){
         for(const[u,v]of[[12.6,14.6],[16.8,14.6],[12.6,17.4]])J.table(u,v,0,1.4,.9,4);fridge(19.5,18.9,-Q);counter(19.55,17.9,-Q);J.stove(19.5,17,-Q);J.sink(19.5,16.1,-Q);J.plant(10,19);J.litter(10,19,12,19,18);spot(17,17.8);
         if(!still)crew(T,y,[3,10],[26,10],[10.3,6.8],[22,6.4],[14.6,16.2],[4,13])}})};
 
-  const KINDS={flats:doFlats,hotel:doHotel,school:doSchool,police:doPolice};
+  // ================= above the shops =================
+  // stairs that run along u: the stairwell is made in a frame turned a quarter. Hole as in the building's own frame, one comes up at its low end
+  const turned=(U,w,fn)=>frame(U.x,U.z,U.w,U.d,'senw'[('senw'.indexOf(U.face)+3)%4],()=>{const[a,b,c,d]=U.hole;fn(c,d,w-b,w-a)});
+  const pallet=(u,v,r)=>put(u,v,0,1.3,1.1,1,b=>{b.box(0,.08,0,1.3,.14,1.1,'#8d7150');for(let t=0;t<2;t++)b.box(0,.38+t*.42,0,1.15,.4,1,tn('#a8895c',.85+hash(r,t)*.3))});
+  const doShop=(U,no)=>{const Y=upYs(U.H,U.fl),hole=U.hole,key=U.x+U.z,A=2.99,S=9.96;let T;
+    shell(U,Y,(w,d)=>{T=tower(0,w,0,d,Y);for(let i=1;i<=U.fl;i++)plate(0,w,0,d,hole,'#84806f',Y[i]);cover(0,w,0,d,U.H+.3+U.fl*FLOORH);
+      turned(U,w,(a,b,c,e)=>indoors(()=>stairwell(T,a,b,c,e,Y,{col:'#8a7a62',spine:'#b9ae98',n:['G',...Array.from({length:U.fl},(_,i)=>i+1)]})))});
+    for(let i=1;i<=U.fl;i++)storeyPiece(U,i,Y[i],(w,d)=>{const y=Y[i],r=j=>hash(key*.53+j*3.7,i*2.9+j),hall='#c3bba8',col=wallsC[r(1)*6|0],n=Math.floor((w-.8)/2.4),st=w/n,nail=shopNail(key,i,U.fl),last=i===U.fl,big=w>15,bx=big?st*5:w-.3,R=bx-(big?.08:0),L=st*3,M=d-4.9,e1=big?st*5:w-.3;
+      const use=!last&&['food','tools','med','guns'].includes(U.shop)&&r(2)<.6?'stock':r(2)>.82?'office':'flat',state=r(3)<(last?.35:.12)?3:r(3)<.68?0:1;
+      ceil(.3,w-.3,.3,d-.3,last?null:hole,H);lamp(2.3,1.7,H-.08);lining(U,i,'b',.3,4.45,w,d,hall);rect(4.45,S-.06,.24,.26,F,H,hall);lining(U,i,'l',.3,A,w,d,hall);J.litter(.8,4,.8,2.8,6);
+      wall(false,S,.3,A,H,hall,[],{T:.12,trim:io.trim});if(!still)crew(T,y,[2.6,1.7]);
+      if(nail){wall(true,A,.3,S,H,hall,[],{T:.12,trim:io.trim});nailed(2,A-.08,PI,no+i,y);return}
+      wall(true,A,.3,w-.3,H,col,[[1.4,2.56,'d'],[11,12.12,'d'],...(big?[[bx+.5,bx+1.62,'d']]:[])],{T:.14,trim:io.trim});
+      const fc=use==='flat'?floorsC[r(5)*5|0]:use==='stock'?'#8d8878':'#77746a';rect(.3,w-.3,A,d-.3,F,F+.006,fc);if(use!=='office')for(let v=A+.9;v<d-.4;v+=.9)rect(.3,w-.3,v-.01,v+.01,F+.006,F+.009,tn(fc,.7));
+      lining(U,i,'f',.3,w-.3,w,d,col);for(const q of['l','r'])lining(U,i,q,A,d-.3,w,d,col);
+      // the bath, and a closet beside it where there is room
+      rect(S,R,.3,A,F,F+.008,'#a9b0ac');lining(U,i,'b',S,R,w,d,'#c9ccc4');if(!big)lining(U,i,'r',.3,A,w,d,'#c9ccc4');lamp(11.4,1.8,H-.08);J.toilet(10.6,.66,0);J.basin(R-.35,2.5,-Q);if(use==='flat')J.tub(R-.44,1.2,Q);if(r(6)<.7)bathcab(S+.19,1.9,Q,y);
+      if(big){wall(false,bx,.3,A,H,col,[],io);rect(bx,w-.3,.3,A,F,F+.006,fc);lining(U,i,'b',bx,w-.3,w,d,col);lining(U,i,'r',.3,A,w,d,col);lamp((bx+w)/2,1.8,H-.08);cab(w-.62,1.5,-Q,r(7)<.5?'trunk':'cupboard',1.3,.55,1.9,'#6d4a35');if(r(8)<.5&&w>17)spot(bx+1,1.2)}
+      if(use==='flat'){
+        wall(false,L,M,d-.3,H,col,[],io);wall(true,M,L,w-.3,H,col,[[L+.3,L+1.42,'d'],...(big?[[e1+.3,e1+1.42,'d']]:[])],io);if(big)wall(false,e1,M,d-.3,H,col,[],io);
+        for(const[u,v]of[[L/2,d-3.4],[2.4,A+1.6],[(L+w)/2,(A+M)/2],[(L+e1)/2,d-2.4],...(big?[[(e1+w)/2,d-2.4]]:[])])lamp(u,v,H-.08);
+        // the kitchen along the side wall, the table, the sofa before the television
+        fridge(w-.68,4.55,-Q);counter(w-.64,5.5,-Q);J.stove(w-.64,6.42,-Q);J.sink(w-.64,7.28,-Q);
+        if(state===3){for(let q=0;q<3;q++)mattress(1.5+q*1.3,d-1.6,PI,['#7a4f45','#55707f','#5f6e50'][q]);candles(2.6,d-3.6);locker(.6,A+2.6,Q);J.table(L+2,5.5,0,1.3,.8,2);J.blood(L*.6,6.6,.9);J.litter(.8,L,A+1,d-3,20);spot(L-1.4,d-3.4,'mil');spot(3.4,A+1.4,'med');
+          words(.3+.03,d-3.4,F+1.8,Q,pick(['WE WENT TO THE HOTEL','DO NOT OPEN THE SHOP','STILL HERE','GOD HELP US']),2.2,.36,tn(col,.9),'#7a1e18')}
+        else{J.tv(.62,d-3.3,Q);J.sofa(3.5,d-3.3,-Q);J.low(2.3,d-3.3,Q);J.rug(2.3,d-3.3,2.4,1.9);J.plant(.7,d-.8);cab(.62,A+2.4,Q,'cupboard',1.3,.5,1.9,'#6a4c32');if(st*3>7.5)J.desk(L-1.6,d-.72,PI,1.3,true);J.table(L+2,5.5,0,1.3,.8,state?0:4);if(state){fallen(L+.9,6.6,r(9)*6);J.blood(L-1,A+2,.8)}J.litter(1,L,A+1,d-2,state?24:8);spot(L-1.2,A+2.6)}
+        const bed=(u,wd)=>{J.bed(u,d-1.74,PI,wd)};bed(e1-1,1.5);night(e1-2.06,d-.62,PI);cab(e1-.9,M+.4,0,'wardrobe',1.2,.55,1.9,pick(['#7a5a3c','#8a6a48','#9a8a6a']));J.rug(L+1.5,d-2.4,1.3,1.8);if(state===1)J.litter(L+.5,e1-.6,M+1,d-.8,14);spot(L+1.3,d-1.6,r(10)<.2?'med':'town');
+        if(big){const k9=w-.3-e1>3.5;bed(w-.92,1);if(k9){J.desk(e1+.5,d-2.6,Q,1.2,r(11)<.5);J.rug(e1+2.6,d-2.6,1.6,1.2);cab(w-1,M+.4,0,'wardrobe',1.2,.55,1.9,'#8a6a48')}}
+        if(!still&&state!==3)crew(T,y,[L-.6,A+1.2],...(r(12)<.5?[[L+2.2,M+1.3]]:[]))}
+      if(use==='stock'){for(const u of[w*.28,w*.5,w*.72])for(const v of[A+2.6,d-3])lamp(u,v,H-.08);
+        const kd=U.shop==='tools'?'trunk':'shelf';J.shelf(4,d-3.6,Q,3.6,kd);if(U.shop!=='guns')J.shelf(w-4.4,d-3.6,Q,3.6,kd);
+        if(U.shop==='med'){med(w-.6,A+2,-Q);med(w-.6,A+3.5,-Q);J.worktop(7,A+2.6,0,2.4,.8)}else if(U.shop==='guns'){locker(w-.6,A+2,-Q);J.safe(w-.6,A+3.8,-Q);J.worktop(7.4,A+2.8,0,2.6,.8);J.worktop(w-3.6,d-2.6,Q,2.6,.8);spot(w-2.4,A+2.6,'mil')}else{cab(w-.62,A+2.4,-Q,'cupboard',1.2,.55,1.9,'#6f6a58',true);J.table(6.6,A+2.6,0,1.6,.9,2)}
+        pallet(.3+1.1,d-1.3,no);pallet(w/2,d-1.5,no+1);if(r(13)<.6)pallet(w-1.4,d-1.3,no+2);J.desk(w/2-.2,d-4.6,0,1.3);J.office(w/2-.2,d-5.5,0);J.litter(1,w-1,A+1,d-1,26);spot(w/2+1.6,d-3.2,U.shop==='med'?'med':'town');if(!still)crew(T,y,[w/2,A+1.2],[w-2.4,d-2.2])}
+      if(use==='office'){for(const u of[w*.25,w*.5,w*.75])for(const v of[A+2.6,d-3])lamp(u,v,H-.08);wall(false,L,M,d-.3,H,col,[],io);wall(true,M,L,w-.3,H,col,[[L+.5,L+1.62,'d']],io);
+        for(const v of[d-1.9,d-4.4])for(const u of[2,4.8]){J.desk(u,v,0,1.5);J.office(u,v-.9,0)}J.board(.27,A+2.4,Q,2,1,'#c2b08a','#3a2a1a');cab(w-.62,A+2,-Q,'cupboard',1.2,.5,1.9,'#6f7a72',true);cab(w-.62,A+3.5,-Q,'cupboard',1.2,.5,1.9,'#6f7a72',true);J.seats(L+2.4,A+.5,0,3);J.plant(L-.5,d-.8);
+        J.desk((L+w)/2,d-2.2,0,2);J.office((L+w)/2,d-3.2,0);J.chair((L+w)/2,d-1.2,PI);cab(w-.64,d-1.6,-Q,'vault',1.3,.6,1.6,'#4a4f50');J.rug((L+w)/2,d-2.4,3.4,2.4);J.litter(1,w-1,A+1,d-1,30);spot(L-1.4,A+2.2);spot(L+1.1,d-1.2,'town');if(!still)crew(T,y,[L,A+1.8],[L+1.2,d-3.6])}})};
+
+  // ================= the bank =================
+  const doBank=U=>{const Y=upYs(U.H,1),hole=U.hole,y=Y[1],C=7.714,D=10.286,V=11;let T;
+    shell(U,Y,(w,d)=>{T=tower(0,w,0,d,Y);plate(0,w,0,d,hole,'#a39c8b',y);cover(0,w,0,d,U.H+.3+FLOORH);indoors(()=>stairwell(T,...hole,Y,{col:'#a9a293',n:['G']}))});
+    storeyPiece(U,1,y,(w,d)=>{const iw='#cdc6b4',o={...io,dado:'#7a6a52'},t={T:.12,trim:io.trim};ceil(.3,w-.3,.3,d-.3,null,H);
+      wall(true,V,.3,w-.3,H,iw,[[8.3,9.7,'o',2.45]],o);wall(false,C,.3,V,H,iw,[[3,4.12,'d'],[7.4,8.52,'d']],o);wall(false,D,.3,V,H,iw,[[7.4,8.52,'d']],o);wall(true,5.5,.3,C,H,iw,[],io);wall(true,5.5,D,w-.3,H,iw,[],io);wall(false,D,V,d-.3,H,iw,[[13.4,14.6,'d']],o);
+      wall(false,3.46,12.46,18.36,H,iw,[],t);wall(true,12.52,.3,3.52,H,iw,[],t);
+      for(const q of['b','f'])lining(U,1,q,.3,w-.3,w,d,iw);for(const q of['l','r'])lining(U,1,q,.3,d-.3,w,d,iw);
+      for(const[u,v]of[[9,3],[9,8],[4,3],[4,8.2],[14,8.2],[6.8,13.4],[6.8,18.6],[1.9,19.8],[14,13.6],[14,18.6]])lamp(u,v,H-.08);rect(C,D,.3,V,F,F+.008,'#7a5f48');
+      // behind a steel door nobody can open: the boxes of those who could pay
+      shut(D-.09,3.4,y,'#5a6064',-Q);words(D-.1,2.2,F+1.75,-Q,'DEPOSITS',1,.24,'#3a3f40','#e6e1d3');
+      // the archive, the meeting room, the canteen
+      for(const v of[1.3,2.7,4.3])cab(.62,v,Q,'cupboard',1.2,.5,1.9,'#6f7a72',true);J.shelf(4,1.3,0,3.6,'shelf');J.table(4.6,4,0,1.6,.8,0);J.litter(1,7.2,.8,5,30);spot(2.4,3.2);
+      J.table(4,8.2,0,3.4,1.2,4);for(const u of[2,6])J.office(u,8.2,u<4?Q:-Q);J.board(4,5.6,0,2.6,1.2,'#e6e4da','#2f4f86');J.plant(.8,10.4);J.litter(1,7,6,10.6,10);
+      fridge(17.3,6.2,-Q);counter(17.35,7.2,-Q);J.sink(17.35,8.3,-Q);J.table(13.4,8.4,0,1.5,.9,4);J.sofa(13,10.45,PI);J.litter(11,17,6,10,10);spot(11.5,9.7,'town');
+      // the clerks
+      for(const v of[14,17,20])for(const u of[5.4,8]){J.desk(u,v,0,1.5);if(h1()<.8)J.office(u,v-.9,0);else fallen(u,v-1,h1()*6)}cab(4.6,V+.4,0,'cupboard',1.2,.5,1.9,'#6f7a72',true);J.plant(1,11.8);J.litter(3.8,9.8,12,21,34);J.blood(6.6,15.6,1.1);spot(6.7,18.6);J.sofa(1.9,21.1,PI);
+      // the manager
+      J.desk(14,16.4,0,2.2);J.office(14,15.3,0);for(const u of[13.3,14.7])J.chair(u,17.7,PI);J.rug(14,17,4.4,3.6);cab(17.3,13,-Q,'vault',1.3,.6,1.6,'#4a4f50');cab(17.3,15,-Q,'wardrobe',1.2,.55,1.9,'#5a3d28');J.sofa(11.1,18.6,Q);J.low(12.3,18.6,Q);J.plant(17.2,21.1);J.board(14,V+.1,0,2,1.1,'#5a4a3a','#c9a13a');J.blood(15.4,18.8,.9);spot(12,20.6,'mil');
+      if(!still)crew(T,y,[9,5],[4.4,10],[7,12.4],[11.6,13.6],[12,7])})};
+
+  // ================= the prison =================
+  const doPrison=U=>{const Y=upYs(U.H,1),hole=U.hole,y=Y[1],st=70/23,A=5.5,B=20.5,W0=st*5,CW=22;let T;
+    shell(U,Y,(w,d)=>{T=tower(0,w,0,d,Y);plate(0,w,0,d,hole,'#8f908b',y);cover(0,w,0,d,U.H+.3+FLOORH);turned(U,w,(a,b,c,e)=>indoors(()=>stairwell(T,a,b,c,e,Y,{col:'#8d9490',spine:'#a8a69a',n:['A']})))});
+    storeyPiece(U,1,y,(w,d)=>{const iw='#b4b6ae',steel='#4a4f50',t={T:.12,trim:'#6a6f70'},o={T:.16,trim:'#6a6f70'};ceil(.3,w-.3,.3,d-.3,null,H);
+      for(const q of['b','f'])lining(U,1,q,.3,w-.3,w,d,iw);for(const q of['l','r'])lining(U,1,q,.3,d-.3,w,d,iw);for(const v of[11.54,14.46])wall(true,v,61.5,67.62,H,iw,[],t);wall(false,67.56,11.48,14.52,H,iw,[],t);
+      // the cells: a bunk, a toilet, a basin, bars in front
+      const open=(i,s)=>hash(i*1.9,s*2.7+5)<.62;
+      for(const s of[-1,1]){const V=(a,b)=>s<0?[a,b]:[d-b,d-a],f=s<0?A:B,T0=s<0?0:PI,at=e=>s<0?e:d-e;
+        for(let i=5;i<=CW;i++)wall(false,i*st,...V(.3,A),H,iw,[],{T:.14,bare:1});
+        for(let i=5;i<CW;i++){const u=i*st,o=open(i,s);for(let j=0;j<8;j++){const a=u+.2+j*.38;if(o&&a>u+1.45&&a<u+2.6)continue;put(a,f,0,0,0,0,b=>b.cyl(0,1.4,0,.022,.022,2.8,steel,6))}
+          for(const yy of[.3,1.3,2.5])for(const[a,c]of o?[[u+.07,u+1.42],[u+2.62,u+st-.07]]:[[u+.07,u+st-.07]])rect(a,c,f-.03,f+.03,F+yy,F+yy+.06,steel);
+          for(const[a,c]of o?[[u,u+1.42],[u+2.62,u+st]]:[[u,u+st]]){k.hit(a,c,f-.06,f+.06,F,2.8);if(!still)Object.assign(cols[cols.length-1],{up:1,thin:1})}
+          if(o)put(u+2.62,f-s*.55,0,0,0,0,b=>{for(let j=0;j<4;j++)b.cyl(0,1.4,(j-1.5)*.3,.022,.022,2.7,steel,6);for(const yy of[.1,1.4,2.7])b.box(0,yy,0,.05,.05,1.1,steel)});
+          J.bunk(u+.62,at(1.4),T0);J.toilet(u+st-.42,at(.68),T0);J.basin(u+st-.3,at(1.9),-Q);if(hash(i,s+2)<.3)J.litter(u+1.3,u+2.6,...V(1.4,4.8),5);if(hash(i,s+7)<.12)J.blood(u+1.9,at(3.2),.8);if(o&&hash(i*3.1,s+4)<.22)spot(u+1.9,at(3.4),'town')}
+        for(let u=20;u<66;u+=9)lamp(u,s<0?7.5:18.5,H-.08);J.litter(16,68,...V(6,9),30)}
+      // between the two rows: the sick bay, the library, the laundry
+      const m0=st*6,m1=st*10,m2=st*15,m3=st*19,p=9.5,q=16.5;
+      wall(true,p,m0,m3,H,iw,[[m0+5,m0+6.2,'d'],[m1+7,m1+8.2,'d'],[m2+5,m2+6.2,'d']],o);wall(true,q,m0,m3,H,iw,[[m0+3,m0+4.2,'d'],[m1+4,m1+5.2,'d'],[m2+7,m2+8.2,'d']],o);for(const u of[m0,m1,m2,m3])wall(false,u,p,q,H,iw,[],o);
+      for(const u of[m0+3,m0+9,m1+4,m1+11,m2+3,m2+9,60])lamp(u,13,H-.08);
+      for(const u of[m0+8,m0+10])J.bed(u,15.3,PI,.9);J.bed(m0+1,15.3,PI,.9);med(m1-.45,11,-Q);med(m0+2.6,p+.42,0);J.desk(m0+8.6,p+.6,0,1.4);J.office(m0+8.6,p+1.5,PI);J.basin(m0+.35,12.6,Q);J.curtain(m0+6.6,14.6,Q,1.8);J.blood(m0+5,13,1);J.litter(m0+1,m1-1,10,16,12);spot(m0+6,11.8,'med');
+      for(const u of[m1+1.1,m1+13.9])J.board(u-.0,p+.1,0,1.4,1,'#5a4a3a','#c9a13a');for(const u of[m1+3.4,m1+11])J.table(u,12.6,0,2.2,1,4);cab(m1+.45,14.4,Q,'cupboard',1.3,.5,1.9,'#7a5a3c');cab(m2-.45,14.4,-Q,'cupboard',1.3,.5,1.9,'#7a5a3c');cab(m2-.45,11.6,-Q,'cupboard',1.3,.5,1.9,'#6a4c32');J.litter(m1+1,m2-1,10,16,26);spot(m1+7.4,13.4);
+      for(let a=0;a<4;a++)put(m2+.5,10.6+a*.78,Q,.68,.66,.9,b=>{b.box(0,.45,0,.66,.9,.66,'#dcdcd4');b.cyl(0,.45,.335,.22,.22,.03,'#8d9490',14,1,Q);b.cyl(0,.45,.352,.16,.16,.01,'#22302f',14,1,Q)});J.worktop(m2+4,13.2,0,2.6,.9);J.worktop(m2+8.6,12.4,0,2.6,.9);cab(m3-.45,14.6,-Q,'wardrobe',1.2,.55,1.9,'#8a8f86');J.litter(m2+1,m3-1,10,16,20);spot(m2+6.4,14.6);
+      words(40,p-.1,F+1.9,PI,'KEEP RIGHT. NO TALKING.',3.4,.36,'#b4b6ae','#3a3f40');words(40,q+.1,F+1.9,0,'KEEP RIGHT. NO TALKING.',3.4,.36,'#b4b6ae','#3a3f40');
+      // the staff's end
+      const E=6.5+3.25,G=13,h=st*3;wall(false,W0,.3,d-.3,H,iw,[[10.8,12.2,'o',2.45],[7,8.1,'d'],[17.6,18.7,'d']].slice(0,1),o);wall(true,E,.3,W0,H,iw,[[3,4.2,'d'],[11,12.2,'d']],o);wall(true,G,.3,W0,H,iw,[[4,5.2,'d'],[11,12.2,'d']],o);wall(false,h,.3,E,H,iw,[],o);wall(false,h,G,d-.3,H,iw,[],o);
+      for(const[u,v]of[[4.6,4.6],[12,4.6],[4.6,11.4],[11,11.4],[4.6,19],[12,19]])lamp(u,v,H-.08);
+      // control: screens and keys. Lockers and showers next door
+      put(1.05,4.8,Q,3.6,.8,.95,b=>{b.box(0,.74,0,3.6,.04,.72,'#3f4748');b.box(0,.37,-.2,3.6,.72,.04,'#4f585a');for(let t=0;t<4;t++){b.box(-1.35+t*.9,1.02,-.15,.7,.46,.05,'#26282a');b.box(-1.35+t*.9,1.02,-.122,.62,.38,.006,'#131a1d')}});J.office(2.1,4,-Q);J.office(2.1,5.7,-Q);J.safe(6.6,.66,0);locker(h-.5,3.4,-Q);J.board(6.4,E-.1,PI,1.2,.9,'#c2b08a','#3a2a1a');J.litter(1,8.6,1,9,14);spot(5,3,'mil');
+      for(let a=0;a<3;a++)locker(h+1.2+a*1.6,.66,0);J.bench(h+2.8,3,0,2);J.sofa(W0-.6,5.6,-Q);fridge(h+.5,7.6,Q);counter(h+.45,6.5,Q);J.litter(h+.6,W0-.6,1,9,10);J.blood(h+3,5,.9);spot(h+4,4.4,'mil');
+      // the governor, and what is written about everyone
+      J.desk(4.6,20.4,0,2.2);J.office(4.6,21.5,PI);for(const u of[3.9,5.3])J.chair(u,19,0);J.rug(4.6,20.4,4.6,3.6);J.sofa(.85,16.6,Q);cab(h-.5,20,-Q,'vault',1.3,.6,1.6,'#4a4f50');cab(h-.5,17,-Q,'wardrobe',1.2,.55,1.9,'#5a3d28');J.plant(.8,25);J.plant(8.5,25);J.litter(1,8.6,14,25,12);spot(2.2,23.6,'mil');
+      for(const v of[15,16.5,18,19.5])cab(W0-.42,v,-Q,'cupboard',1.2,.5,1.9,'#6f7a72',true);J.shelf(h+2,21.4,Q,3.6,'shelf');J.desk(W0-2.6,24.8,PI,1.4);J.office(W0-2.6,23.9,0);J.litter(h+.6,W0-.8,14,25,40);spot(h+3.6,18.4);
+      J.blood(30,7.4,1.3);J.blood(52,18.2,1.2);J.blood(7,11.4,1);
+      if(!still)crew(T,y,[20,7.5],[34,7.5],[50,7.5],[24,18.5],[42,18.5],[58,18.5],[10,11.4],[m1+6,14.6],[m0+6,14],[5,7])})};
+
+  const KINDS={flats:doFlats,hotel:doHotel,school:doSchool,police:doPolice,shop:doShop,bank:doBank,prison:doPrison};
+  // the first kinds keep the first box numbers
+  const late=U=>['shop','bank','prison'].includes(U.kind);UPPERS.sort((a,b)=>late(a)-late(b));
   UPPERS.forEach((U,no)=>KINDS[U.kind]?.(U,no))}
