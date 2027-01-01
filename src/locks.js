@@ -27,7 +27,7 @@ function lockOf(b){if(b.k!=='safe'&&b.k!=='strong'&&b.k!=='bonnet'||isOpen(boxId
   return{t:0,say:'The '+what+' is locked. You need '+(b.k==='safe'?'a safe key, a crowbar or a screwdriver':'a crowbar or a screwdriver')}}
 const SDRV=WPK.indexOf('screwdriver');
 let pryT=0;
-function prying(b,dt){if((pryT-=dt)>0)return;pryT=.8;gesture('door');sfx('pry',b.x,b.y+.5,b.z);net.host?noise(b.x,b.z,28,net.id):net.event({k:'din',x:r1(b.x),z:r1(b.z)})}
+function prying(b,dt){if((pryT-=dt)>0)return;pryT=.8;sfx('pry',b.x,b.y+.5,b.z);net.host?noise(b.x,b.z,28,net.id):net.event({k:'din',x:r1(b.x),z:r1(b.z)})}
 let pickT=0;
-function picking(b,dt){if((pickT-=dt)>0)return;pickT=.9;gesture('door');sfx('pick',b.x,b.y+.5,b.z)}
+function picking(b,dt){if((pickT-=dt)>0)return;pickT=.9;sfx('pick',b.x,b.y+.5,b.z)}
 function lockEvent(e,from){if(e.k==='din'&&net.host)noise(clamp(F(e.x),-LIM,LIM),clamp(F(e.z),-LIM,LIM),28,from)}
