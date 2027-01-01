@@ -28,7 +28,7 @@ function showPing(from,e){const mate=mates.get(from),mine=from===net.id,c=mine?n
   pingOff(from);p.e=el('div','pg');p.t=el('div');p.d=el('i');p.e.append(p.t,p.d);p.e.style.color=PINGC[w];p.d.style.background=PCOL[c];pingBox.append(p.e);TG.pings.set(from,p);
   marks.set('ping'+from,{x:p.x,z:p.z,n:(mine?'':p.who+': ')+pingText(p),c:PCOL[c]});mapDraw=0;sfx('ping');if(!mine)log(p.who+': '+pingText(p))}
 function pingOff(id){const p=TG.pings.get(id);if(!p)return;p.e.remove();TG.pings.delete(id);marks.delete('ping'+id);mapDraw=0}
-function sendPing(e){const now=performance.now();if(now<TG.pingAt)return;TG.pingAt=now+600;e.k='ping';showPing(net.id,e);if(together())net.event(e)}
+function sendPing(e){const now=performance.now();if(now<TG.pingAt)return;TG.pingAt=now+600;e.k='ping';if(canEmote())gesture('em_point');showPing(net.id,e);if(together())net.event(e)}
 // what the crosshair is on
 function aimPing(){
   const o=cam.position,d=cam.getWorldDirection(v3(0,0,0)),wall=ray(o.x,o.y,o.z,d.x,d.y,d.z,250);
