@@ -16,8 +16,9 @@ for(const k of['add','loft','extr','bev','box','cyl','ball','roof'])Notes.protot
 function buildOutland(K){
   const{scene,mat,at,tree}=K,LISTS=[boxes,loot,homes,lamps,carSpots,decks,dwellings,pumps,crates0,stacked];
   // r: how far from x,z the piece reaches
-  const piece=(x,z,r,fn)=>{const p={x,z,r,fn,g:null,rooms:null};part=NIL;NIL.late=[];NIL.rooms=null;const n=boxes.length;fn();part=null;for(let i=n;i<boxes.length;i++)boxes[i].far=45;pieces.push(p)};
-  pieces.make=p=>{const n=LISTS.map(l=>l.length),b=new Build(),m0=plants.trees.length;b.late=[];b.inner=new Build();b.inner.late=b.late;part=b;still=true;try{p.fn()}finally{part=null;still=false;LISTS.forEach((l,i)=>l.length=n[i])}
+  const piece=(x,z,r,fn)=>{const p={x,z,r,fn,g:null,rooms:null,homesBefore:dwellings.length};part=NIL;NIL.late=[];NIL.rooms=null;const n=boxes.length;fn();part=null;for(let i=n;i<boxes.length;i++)boxes[i].far=45;pieces.push(p)};
+  // while a piece is drawn, dwellings is as long as it was the first time: house() may pick colours by it
+  pieces.make=p=>{const later=p.homesBefore===undefined?[]:dwellings.splice(p.homesBefore),n=LISTS.map(l=>l.length),b=new Build(),m0=plants.trees.length;b.late=[];b.inner=new Build();b.inner.late=b.late;part=b;still=true;try{p.fn()}finally{part=null;still=false;LISTS.forEach((l,i)=>l.length=n[i]);dwellings.push(...later)}
     const g=p.g=new THREE.Group();g.matrixAutoUpdate=false;const put=(q,shadow)=>{if(!q.p.length)return null;const m=new THREE.Mesh(q.geo(),mat);m.castShadow=shadow;m.receiveShadow=true;m.matrixAutoUpdate=false;g.add(m);return m};put(b,true);p.rooms=put(b.inner,false);for(const m of b.late){m.frustumCulled=true;g.add(m)}scene.add(g)};
   pieces.drop=p=>{p.g.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.material&&m.material!==mat){m.material.map?.dispose();m.material.dispose()}});scene.remove(p.g);p.g=p.rooms=null};
   const k=outKit(K);
