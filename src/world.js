@@ -433,6 +433,7 @@ function buildWorld(scene,mat){
   buildStations({at,tint,scene},false);                          // lanes in to the gas pumps
   buildAround({scene,mat,at,tint});buildAround({scene,mat,at,tint},true);                // roadsides, woods, meadows and the lake shore
   buildHospital({scene,mat,tint});                  // last: it adds search boxes, and saves remember those by number
+  buildYards({at,tint});                          // fences, driveways and pavements round the homes, once everything else stands
   // saved worlds count boxes, so the order is: everything this side of MID, its bathroom cabinets, its safes and chests, the gas station's shop.
   // Then the same again for what lies beyond MID. New boxes go after all of these
   {const far=boxes.splice(far0,far1-far0),cab=c=>{box(c.x,c.z,c.e?.24:.64,c.e?.64:.24,'bathcab');fitDoors(c.x,1.3,c.z,c.ry,.64,.24,.62,'#c9d2d0')};

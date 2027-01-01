@@ -205,7 +205,7 @@ function buildLived({scene,mat,at,tint,splat}){
     const on=(s,a,out)=>{const u=OUT[s];return[h.x+(u[0]?u[0]*(h.w/2+out):a),h.z+(u[1]?u[1]*(h.d/2+out):a),Math.atan2(u[0],u[1])]};
     const sides=h.face==='n'||h.face==='s'?['e','w']:['n','s'];
     // a drain pipe down one back corner
-    {const back={n:'s',s:'n',e:'w',w:'e'}[h.face],[X,Z]=on(back,L/2-.35,.09);b.M=null;b.cyl(X,y+H/2,Z,.05,.05,H-.1,'#8b918c',7);b.box(X,y+H-.12,Z,.16,.14,.16,'#8b918c')}
+    const back={n:'s',s:'n',e:'w',w:'e'}[h.face];if(!h.busy?.includes(back)){const[X,Z]=on(back,L/2-.35,.09);b.M=null;b.cyl(X,y+H/2,Z,.05,.05,H-.1,'#8b918c',7);b.box(X,y+H-.12,Z,.16,.14,.16,'#8b918c')}
     // a satellite dish on a side wall
     if(!h.flat&&n%3!==1&&!h.busy?.includes(sides[n%2])){const s=sides[n%2],[X,Z,ry]=on(s,(s==='e'||s==='w'?h.d:h.w)*.31,.06);b.M=mat4(X,y+2.5,Z,1,1,1,ry);b.box(0,0,.12,.05,.05,.3,'#6a6f68');b.add(new THREE.CylinderGeometry(.3,.3,.04,14),mat4(0,.08,.28,1,1,1,0,Q-.35),'#c9ccc4');b.box(0,.1,.46,.02,.02,.34,'#6a6f68');b.box(0,.14,.62,.06,.06,.06,'#3a3c3c');b.M=null}
     // flower pots on the porch, one of them knocked over

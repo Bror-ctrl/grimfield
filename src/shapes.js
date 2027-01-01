@@ -1,23 +1,28 @@
 // ---------- homes that are not a plain box: wings that make an L or a T, fireplaces with their chimneys, gables and dormers ----------
-// A house keeps its four old walls, doors, windows and search boxes, so saved worlds still fit. What is new is built onto it: a wing
-// is one more room beside a gable end, reached through a doorway cut in that wall. It has no search boxes and no door of its own.
+// A house keeps its four old walls, windows and search boxes, and as many doors, so saved worlds still fit. What is new is built onto it: a wing
+// is one more room, behind the house or (where the neighbours are far off) beside a gable end, reached through a doorway in that wall.
+// A wing at the back takes the back door with it: the old doorway leads into the wing and the door itself is in the wing's far wall.
+// Wings have no search boxes.
 // Which house gets which wing is written down in SHAPES (there has to be room for it), so it is the same on every PC.
-const SHAPES={'-62,-16':'+','-44,-16':'+','40,-16':'+','60,-16':'-','-62,16':'+','-44,16':'+','-24,16':'+-','60,16':'-','-16,44':'+','-16,66':'-','16,44':'+-','16,66':'+','-16,-46':'-','16,-46':'+','-16,-68':'+-','-85,85':'+','-300,-12':'-','-330,-10':'+-','-358,-16':'+','-300,-168':'-','-344,-174':'+-','-262,-150':'+','-48,-300':'-','-78,-300':'+-','-290,258':'+','-17,252':'-','-17,274':'+-','13,250':'+','13,272':'-','40,290':'+-','62,290':'+','84,290':'-','282,282':'+-','306,282':'+','330,284':'-','354,282':'+-','350,322':'+','368,316':'+','352,31':'-','-702,446':'+-','-684,446':'+','-666,446':'-','-632,446':'+-','-614,446':'+','-596,446':'-','-578,446':'+-','-560,446':'+','-542,446':'-','-702,726':'+-','-684,726':'+','-666,726':'-','-648,726':'+-','-630,726':'+','-612,726':'-','-594,726':'+-','-576,726':'+','-558,726':'-','-540,726':'+-','-506,478':'+','-506,496':'-','-506,542':'+-','-506,560':'+','-506,604':'-','-506,622':'+-','-506,666':'+','-506,684':'-','-62,-630':'+-','-44,-630':'+','-26,-632':'-','52,-620':'+-','70,-618':'+','-62,-590':'-','-44,-590':'+-','66,-582':'+','48,-642':'+','168,640':'-'};
+const SHAPES={'-62,-16':'b','-44,-16':'b','40,-16':'b','60,-16':'b','-62,16':'b','-44,16':'b','-24,16':'+','60,16':'b','-16,44':'-','-16,66':'+b','16,44':'-b','16,66':'b','-16,-46':'+','16,-46':'+b','-16,-68':'b','-85,85':'b','-300,-12':'+','-330,-10':'-','-358,-16':'+b','-300,-168':'+-','-344,-174':'b','-262,-150':'+-','-48,-300':'+','-78,-300':'-','-290,258':'+b','-17,252':'-','-17,274':'b','13,250':'-b','13,272':'+','40,290':'b','62,290':'b','84,290':'+b','282,282':'+-','306,282':'b','330,284':'+','354,282':'-','350,322':'b','368,316':'+b','352,31':'+-','-702,446':'-','-684,446':'b','-666,446':'b','-632,446':'-b','-614,446':'b','-596,446':'b','-578,446':'b','-560,446':'b','-542,446':'+','-702,726':'b','-684,726':'b','-666,726':'b','-648,726':'b','-630,726':'b','-612,726':'b','-594,726':'b','-576,726':'b','-558,726':'b','-540,726':'+b','-506,478':'-','-506,496':'b','-506,542':'-b','-506,560':'+','-506,604':'b','-506,622':'+b','-506,666':'-','-506,684':'b','-62,-630':'-b','-44,-630':'b','-26,-632':'+','52,-620':'b','70,-618':'+b','-62,-590':'-','-44,-590':'b','66,-582':'+','48,-642':'b','168,640':'+'};      // "x,z": where the wings are: '+' and '-' at the gable ends (+a and -a of the house), 'b' at the back
 const WINGD=4;                  // how far a wing reaches out
 // the four wings a home can have, before the plan is mirrored: by plan (v) and end (u). t: from, to. door: in the old wall
 const WINGS=[
   {1:{room:'dining',t:[0,5],door:[1,3],table:[2.2,1.35]},'-1':{room:'study',t:[-5,0],door:[-3,-1]}},
   {1:{room:'sunroom',t:[-2,2],door:[-2,0],win:-3},'-1':{room:'dining',t:[-5,0],door:[-3,-1],win:2,table:[-2.3,-3.2]}}];
 const inWing=(h,x,z,m=0)=>!!h.wings&&h.wings.some(w=>x>w[0]-m&&x<w[1]+m&&z>w[2]-m&&z<w[3]+m);
+// the wing behind the house, by plan (v). a: from, to, before mirroring. It holds the old back door's place
+const BACKS=[{room:'dining',a:[0,5]},{room:'study',a:[-2,3]}];
 let laterShapes=[];             // outside work of the houses near the middle, done when everything random has been placed
 function homeShape(P,x,z,L,D,v,m){
-  const have=SHAPES[x+','+z]||'',wing=[null,null];
+  const have=SHAPES[x+','+z]||'',wing=[null,null];let back=null;
+  if(have.includes('b')){const B=BACKS[v],a=B.a.map(q=>q*m).sort((p,q)=>p-q);back={room:B.room,a,door:P.back[1]}}
   for(const s of[1,-1])if(have.includes(s>0?'+':'-')){const u=s*m,g={...WINGS[v][u],s};wing[s>0?0:1]=g;
     // the middle of the front or back projects no further than one metre past the old wall
     g.t=[Math.max(g.t[0],-D/2-1),Math.min(g.t[1],D/2+1)];if(g.table)P.table=[g.table[0]*m,g.table[1]]}
   // the fireplace is in the living room: on the far wall of a wing there, or on the old gable end
   const u=v?1:-1,s=u*m,g=wing[s>0?0:1],fire={s,t:g?(g.t[0]+g.t[1])/2:v?-.5:-2,a:L/2+(g?WINGD:0)-.24};
-  return{wing,fire,roof:Math.floor(hash(x*.37,z*.53)*3)}}
+  return{wing,back,fire,roof:Math.floor(hash(x*.37,z*.53)*3)}}
 
 function shapeHouse(HS,h){
   const{b:inB,x,z,W,ns,L,D,H,wall,top,trim,rowH,dw,rh,tint,at}=h,l=L/2,d=D/2,home=dw.home;
@@ -52,33 +57,42 @@ function shapeHouse(HS,h){
   dw.wings=[];if(home)home.wings=dw.wings;
   // gable ends that are built against: nothing is hung or painted there
   dw.busy=[HS.fire.s,...HS.wing.filter(Boolean).map(g=>g.s)].map(s=>ns?(s>0?'e':'w'):(s>0?'s':'n'));
-  const plaster='#c9c2ac',wings=HS.wing.filter(Boolean);
-  for(const g of wings){const{s,t:[t0,t1],door,room}=g,a1=l+WINGD,mid=(door[0]+door[1])/2;
-    {const[X0,Z0]=W(s*l,t0),[X1,Z1]=W(s*a1,t1);dw.wings.push([Math.min(X0,X1),Math.max(X0,X1),Math.min(Z0,Z1),Math.max(Z0,Z1)])}
-    {const[X,Z]=W(s*(l-.12),mid);dw.doors.push({x:X,z:Z,hor:!ns,w:door[1]-door[0],wing:true})}}
+  if(HS.back)dw.busy.push({n:'s',s:'n',e:'w',w:'e'}[dw.face]);
+  const plaster='#c9c2ac';
+  // every wing in its own measure: u out from the old wall, v across. A(u,v) is the same place on the plan
+  const wings=[...HS.wing.filter(Boolean).map(g=>({side:true,s:g.s,v:g.t,door:g.door,room:g.room,half:d,A:(u,v)=>[g.s*(l+u),v]})),
+    ...(HS.back?[{side:false,s:0,v:HS.back.a,door:[HS.back.door-1,HS.back.door+1],room:HS.back.room,half:l,A:(u,v)=>[v,d+u]}]:[])];
+  const span=(g,u0,u1,v0,v1)=>{const[X0,Z0]=W(...g.A(u0,v0)),[X1,Z1]=W(...g.A(u1,v1));return[Math.min(X0,X1),Math.max(X0,X1),Math.min(Z0,Z1),Math.max(Z0,Z1)]};
+  for(const g of wings){dw.wings.push(span(g,0,WINGD,g.v[0],g.v[1]));
+    const[X,Z]=W(...g.A(-.12,(g.door[0]+g.door[1])/2));dw.doors.push({x:X,z:Z,hor:g.side?!ns:ns,w:g.door[1]-g.door[0],wing:true})}
+  // the back door itself moves to the far wall of the wing behind
+  if(HS.back&&home){const o=home.ops.filter(q=>q.k==='d').find(q=>{const[X,Z]=W(HS.back.door,d-.12);return Math.hypot((q.hor?q.c:q.f)-X,(q.hor?q.f:q.c)-Z)<.05});
+    if(o){const[X,Z]=W(0,d+WINGD-.12);o.f=o.hor?Z:X}}
   const outside=()=>{
     const b=at(x,z);
-    for(const g of wings){const{s,t:[t0,t1],door,room}=g,a1=l+WINGD,tm=(t0+t1)/2,mine=HS.fire.s===s;
-      // a box of the wing: u runs from the old gable end outwards
-      const R=(u0,u1,v0,v1,y0,y1,c,hit)=>rect(b,s*(l+u0),s*(l+u1),v0,v1,y0,y1,c,hit);
+    for(const g of wings){const{s,v:[t0,t1],door,room,half}=g,tm=(t0+t1)/2,mine=HS.fire.s===s;
+      // a box of the wing
+      const R=(u0,u1,v0,v1,y0,y1,c,hit)=>{const[a0,t0]=g.A(u0,v0),[a1,t1]=g.A(u1,v1);rect(b,a0,a1,t0,t1,y0,y1,c,hit)};
       R(0,WINGD+.15,t0-.15,t1+.15,-.11,.11,'#7b776d');R(0,WINGD-.05,t0+.05,t1-.05,.05,.13,room==='sunroom'?'#a9937a':'#7d5d3e');
-      {const[X0,Z0]=W(s*l,t0),[X1,Z1]=W(s*a1,t1);decks.push([Math.min(X0,X1),Math.max(X0,X1),Math.min(Z0,Z1),Math.max(Z0,Z1)])}
+      decks.push(span(g,0,WINGD,t0,t1));
       for(let u=.6;u<WINGD-.2;u+=.8)R(u,u+.03,t0+.24,t1-.24,.131,.134,'#5a4129');
       // a wall from p to q, outside walls: along a (hor: line is t, p and q are u) or along t (line is u). in: which way is indoors
       const run=(hor,line,p,q,inw,win)=>{const piece=(p,q,y0,y1)=>{if(q-p<.01)return;const bar=(y0,y1,c,k,o=0)=>hor?R(p,q,line-k/2+o,line+k/2+o,y0,y1,c):R(line-k/2+o,line+k/2+o,p,q,y0,y1,c);
             for(let r=Math.floor(y0/rowH+.001);r*rowH<y1-.001;r++){const a=Math.max(y0,r*rowH),e=Math.min(y1,(r+1)*rowH),k=(.9+hash(r,x+z)*.16)*(a<.5?.8:1);bar(a,e,tint(wall,k),.22);bar(a,a+.035,tint(wall,k*.62),.27)}
             bar(Math.max(y0,.13),y1,plaster,.02,inw*.135);hor?R(p,q,line-.12,line+.12,y0,y1,null,true):R(line-.12,line+.12,p,q,y0,y1,null,true);if(!still)cols[cols.length-1].wall=1};
           if(!win){piece(p,q,0,H);return}
+          if(win==='door'){const m=(door[0]+door[1])/2;piece(p,m-1,0,H);piece(m+1,q,0,H);piece(m-1,m+1,2.3,H);
+            for(const v of[m-1,m+1])hor?R(v-.07,v+.07,line-.18,line+.18,0,2.3,trim):R(line-.18,line+.18,v-.07,v+.07,0,2.3,trim);hor?R(m-1.1,m+1.1,line-.18,line+.18,2.3,2.44,trim):R(line-.18,line+.18,m-1.1,m+1.1,2.3,2.44,trim);return}
           const m=(p+q)/2,w0=m-.7,w1=m+.7;piece(p,w0,0,H);piece(w1,q,0,H);piece(w0,w1,0,1);piece(w0,w1,2.15,H);
           const fr=(a0,a1,y0,y1,k)=>hor?R(a0,a1,line-k/2,line+k/2,y0,y1,trim):R(line-k/2,line+k/2,a0,a1,y0,y1,trim);
           fr(w0-.12,w1+.12,.92,1.03,.44);fr(w0-.1,w1+.1,2.12,2.26,.36);for(const v of[w0,w1])fr(v-.07,v+.07,1,2.15,.36);fr(m-.025,m+.025,1,2.15,.07);fr(w0,w1,1.55,1.6,.07)};
-      run(false,WINGD-.12,t0,t1,-1,!mine);run(true,t0+.12,0,WINGD-.24,1,true);run(true,t1-.12,0,WINGD-.24,-1,true);
+      run(false,WINGD-.12,t0,t1,-1,g.side?!mine:'door');run(true,t0+.12,0,WINGD-.24,1,true);run(true,t1-.12,0,WINGD-.24,-1,true);
       // where the wing reaches past the old wall, and the old gable end seen from inside
-      if(t0<-d-.01)run(false,-.12,t0+.24,-d,1,false);if(t1>d+.01)run(false,-.12,d,t1-.24,1,false);
-      {const p0=Math.max(t0+.24,-d),p1=Math.min(t1-.24,d);for(const[p,q,y]of[[p0,door[0],.13],[door[1],p1,.13],[door[0],door[1],2.4]])if(q-p>.01)R(.002,.022,p,q,y,H,plaster)}
+      if(t0<-half-.01)run(false,-.12,t0+.24,-half,1,false);if(t1>half+.01)run(false,-.12,half,t1-.24,1,false);
+      {const p0=Math.max(t0+.24,-half),p1=Math.min(t1-.24,half);for(const[p,q,y]of[[p0,door[0],.13],[door[1],p1,.13],[door[0],door[1],2.4]])if(q-p>.01)R(.002,.022,p,q,y,H,plaster)}
       for(const v of[t0+.08,t1-.08])R(WINGD-.21,WINGD+.05,v-.13,v+.13,0,H,trim);
       R(0,WINGD,t0,t1,H,H+.08,'#b9ae98');
-      const rise=1.6;gable(b,s*(l+(WINGD+.4)/2),tm,H,true,WINGD+.4,(t1-t0)/2+.4,rise,.6);{const[X0,Z0]=W(s*l,t0),[X1,Z1]=W(s*a1,t1);solidBox((X0+X1)/2,(Z0+Z1)/2,Math.abs(X1-X0),Math.abs(Z1-Z0),H,H+rise*.6)}
+      const rise=1.6;gable(b,...g.A((WINGD+.4)/2,tm),H,g.side,WINGD+.4,(t1-t0)/2+.4,rise,.6);{const r=span(g,0,WINGD,t0,t1);solidBox((r[0]+r[1])/2,(r[2]+r[3])/2,r[1]-r[0],r[3]-r[2],H,H+rise*.6)}
       // ---- what is in it. Nothing here is searched, so nothing lies on anything that looks like loot ----
       const wood='#6d4c30',dk='#4d3a2b';
       const chair=(u,v,du,dv)=>{R(u-.21,u+.21,v-.21,v+.21,F+.44,F+.49,wood);for(const e of[-.18,.18])for(const f of[-.18,.18])R(u+e-.025,u+e+.025,v+f-.025,v+f+.025,F,F+.44,wood);
@@ -89,9 +103,9 @@ function shapeHouse(HS,h){
       const far=WINGD-.24,v0=t0+.24,v1=t1-.24,u=2.1;
       R(u-1.1,u+1.1,tm-1.3,tm+1.3,F+.005,F+.012,['#7a3b32','#3f5560','#6d6038'][Math.floor(hash(x,s)*3)]);          // a rug
       if(room==='dining'){table(u,tm,.95,1.7,.76,'#9a7049');for(const e of[-.45,.45]){chair(u-.75,tm+e,-1,0);chair(u+.75,tm+e,1,0)}
-        if(!mine){R(far-.46,far,tm-.9,tm+.9,F,F+.9,'#5f422b',true);R(far-.5,far,tm-.94,tm+.94,F+.9,F+.95,dk);for(const e of[-.45,0,.45])R(far-.47,far-.46,tm+e-.012,tm+e+.012,F+.1,F+.8,dk)}}
+        if(!mine&&g.side){R(far-.46,far,tm-.9,tm+.9,F,F+.9,'#5f422b',true);R(far-.5,far,tm-.94,tm+.94,F+.9,F+.95,dk);for(const e of[-.45,0,.45])R(far-.47,far-.46,tm+e-.012,tm+e+.012,F+.1,F+.8,dk)}}
       else if(room==='study'){table(u+.3,v0+.4,1.5,.7,.76,'#6d5a44');chair(u+.3,v0+1.05,0,1);R(u+.05,u+.55,v0+.28,v0+.6,F+.76,F+.8,'#8b918c');
-        seat(1.6,v1-.5,.9,.85,[0,1],'#6b4038');seat(2.75,v1-.5,.9,.85,[0,1],'#6b4038');table(2.2,v1-1.35,.7,.5,.42,'#6b4f33');if(!mine)pot(far-.3,tm)}
+        seat(1.6,v1-.5,.9,.85,[0,1],'#6b4038');seat(2.75,v1-.5,.9,.85,[0,1],'#6b4038');table(2.2,v1-1.35,.7,.5,.42,'#6b4f33');if(!mine&&g.side)pot(far-.3,tm)}
       else{seat(2.2,v1-.46,1.8,.75,[0,1],'#a58846');table(2.2,v1-1.35,.9,.55,.42,'#9a7049');chair(1.1,v0+.55,0,-1);chair(2.6,v0+.55,0,-1);pot(far-.28,v0+.28);pot(far-.28,v1-.28);pot(.5,v0+.28)}}
     // ---- the chimney, up the outside of the gable end and out above the roof ----
     {const C=(u0,u1,t0,t1,y0,y1,c,hit)=>rect(b,fs*(fa+.24+u0),fs*(fa+.24+u1),ft+t0,ft+t1,y0,y1,c,hit),topY=H+rh+.75,mid=1.9;
