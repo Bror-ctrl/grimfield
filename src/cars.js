@@ -34,14 +34,14 @@ function driveStep(c,dt,I){                        // one small step. I: th thro
   let hit=0;const p={};carFree(c.i,()=>{for(const t of K.rings){const ax=Math.sin(c.yaw)*t,az=Math.cos(c.yaw)*t,x=p.x=c.x+ax,z=p.z=c.z+az;push(p,K.W/2,floorAt(x,z));const dx=p.x-x,dz=p.z-z,l=Math.hypot(dx,dz);if(l<1e-4)continue;const nx=dx/l,nz=dz/l,arm=(az*nx-ax*nz);c.x+=dx;c.z+=dz;c.yaw+=arm*Math.min(l,.2)*.16;
       const vn=(c.vx+az*c.w)*nx+(c.vz-ax*c.w)*nz;if(vn<0){c.vx-=nx*vn*1.12;c.vz-=nz*vn*1.12;c.w+=clamp(arm*-vn*.16,-1.6,1.6);hit=Math.max(hit,-vn)}}});
   return hit}
-function crash(c,v){if(v<3.5||(c.ct||0)>performance.now())return;c.ct=performance.now()+350;c.hp=Math.max(0,c.hp-(v-3)*1.9);const k=far(c.x,c.z);burst(180,.3,Math.min(.9,v*.06)*k);burst(2400,.18,Math.min(.4,v*.03)*k,'bandpass');const s=Math.sin(c.yaw),q=Math.cos(c.yaw),d=(c.vx*s+c.vz*q)<0?-1:1;for(let i=0;i<8;i++)bit(c.x+s*c.K.half*d,c.y+.6,c.z+q*c.K.half*d,rand(-2,2),rand(.5,3),rand(-2,2),rand(.03,.08),.7,cGlass);
+function crash(c,v){if(v<3.5||(c.ct||0)>performance.now())return;c.ct=performance.now()+350;c.hp=Math.max(0,c.hp-(v-3)*1.9);sfx('crash',c.x,c.y+.8,c.z,{e:Math.min(1,v/16)});const s=Math.sin(c.yaw),q=Math.cos(c.yaw),d=(c.vx*s+c.vz*q)<0?-1:1;for(let i=0;i<8;i++)bit(c.x+s*c.K.half*d,c.y+.6,c.z+q*c.K.half*d,rand(-2,2),rand(.5,3),rand(-2,2),rand(.03,.08),.7,cGlass);
   if(v>10&&!me.safe){hurt((v-9)*3);if(v>16&&typeof breakLeg==='function'&&Math.random()<.35)breakLeg()}if(c.hp<=5)log('The engine is broken. Repair it with scrap metal')}
 const cGlass=C('#b9c8cc'),cSmoke=C('#55585a'),cDust=C('#8d7a5a');
 function ram(c){                              // zombies in the way
   const K=c.K,s=Math.sin(c.yaw),k=Math.cos(c.yaw),v=Math.hypot(c.vx,c.vz),now=performance.now();if(v<3.2)return;
   for(const z of zeds.values()){if(z.st===3||(z.rt||0)>now)continue;const dx=z.x-c.x,dz=z.z-c.z;if(Math.abs(dx)+Math.abs(dz)>K.half+2.6)continue;const lz=dx*s+dz*k,lx=dx*k-dz*s;if(Math.abs(lz)>K.half+.35+v*.03||Math.abs(lx)>K.W/2+.28)continue;if((lz>0)!==(c.vx*s+c.vz*k>0)&&Math.abs(lz)>.6)continue;
     z.rt=now+450;const big=TYPES[z.t].hp>=200,e={k:'hit',i:z.id,d:Math.min(200,Math.round(v*9.5)),x:r1(c.vx*.45+k*Math.sign(lx)*1.5),z:r1(c.vz*.45-s*Math.sign(lx)*1.5),h:0};net.host?hitZed(e.i,e.d,e.x,e.z,net.id,0):net.event(e);
-    const m=big?.62:K.half>2.5?.96:.9;c.vx*=m;c.vz*=m;c.hp=Math.max(0,c.hp-(big?5:1.1));burst(170,.2,.6);blood(z.x,z.y+.9,z.z,10)}}
+    const m=big?.62:K.half>2.5?.96:.9;c.vx*=m;c.vz*=m;c.hp=Math.max(0,c.hp-(big?5:1.1));sfx('bump',z.x,z.y+1,z.z);blood(z.x,z.y+.9,z.z,10)}}
 const keyOn=k=>playing&&!ui&&!me.st&&keys.has(k);
 
 // ---------- cars other people drive: play their path back a moment later, smoothly ----------
@@ -79,13 +79,13 @@ function hostCar(e,by){const c=cars[e.c];if(!c)return;const P=by===net.id?me:mat
     const ok=!c.seats[0]&&!far1&&({bat:!c.bat,tyre:c.ty<K.tyres,fuel:c.fuel<K.tank-3,hp:c.hp<100,xbat:!!c.bat,xtyre:c.ty>0,pump:atPump(c)}[p]);if(!ok){if(give1)back(...give1);if(c.seats[0])tell('The driver has to get out first',by);return}
     if(p==='bat')c.bat=1;if(p==='tyre')c.ty++;if(p==='fuel')c.fuel=Math.min(K.tank,c.fuel+CAN_L);if(p==='hp')c.hp=Math.min(100,c.hp+20);if(p==='xbat'){c.bat=0;back('battery',1)}if(p==='xtyre'){c.ty--;back('tyre',1)}if(p==='pump')c.fuel=K.tank;carsT=0;bagDirty=true}}
 const atPump=c=>GAS.some(p=>Math.hypot(p[0]-c.x,p[1]-c.z)<c.K.half+3.2);
-function horn(c){const k=far(c.x,c.z);for(const f of c.K.half>2.5?[185,233]:[370,466])tone(f,f,.45,.28*k,'square',1400)}
+function horn(c){sfx('horn',c.x,c.y+1,c.z,{e:c.K.half>2.5})}
 
 // ---------- every step: move the cars, then everyone who sits in them ----------
 let noiseT=0;const _sv=new THREE.Vector3();
 function seatAt(c,n){const s=c.K.seats[n];return c.g.localToWorld(_sv.set(s[0],s[1],s[2]))}
 function simCars(dt){if(mode==='menu'||(mode==='solo'&&!playing)||!(dt>0))return;
-  for(const c of cars){const was=c.on;c.on=!!c.seats[0]&&!!ready(c);if(c.on&&!was&&Math.hypot(c.x-me.x,c.z-me.z)<30)for(let i=0;i<3;i++)setTimeout(()=>tone(60,75,.16,.25*far(c.x,c.z),'sawtooth',500),i*150);
+  for(const c of cars){c.on=!!c.seats[0]&&!!ready(c);
     const mineC=drives(c);
     if(mineC||(net.host&&!c.seats[0]&&c.mv)){const I=mineC?{th:(keyOn('KeyW')||keyOn('ArrowUp')?1:0)-(keyOn('KeyS')||keyOn('ArrowDown')?1:0),st:(keyOn('KeyA')||keyOn('ArrowLeft')?1:0)-(keyOn('KeyD')||keyOn('ArrowRight')?1:0),hb:keyOn('Space')}:{th:0,st:0,hb:false};
       let r=dt;const y0=c.yaw;while(r>1e-5){const h=Math.min(r,.017);r-=h;const v=driveStep(c,h,I);if(mineC)crash(c,v)}c.ex=c.ez=c.ea=0;c.src='';if(mineC){ram(c);if(c.on){const v=Math.hypot(c.vx,c.vz);c.fuel=Math.max(0,c.fuel-dt*(.008+v*.009*(c.K.half>2.5?1.5:1)));if(!c.fuel)log('Out of fuel')}}
@@ -99,20 +99,13 @@ function simCars(dt){if(mode==='menu'||(mode==='solo'&&!playing)||!(dt>0))return
   if(net.host&&(noiseT-=dt)<0){noiseT=.5;for(const c of cars)if(c.on){const r=13+Math.hypot(c.vx,c.vz)*1.5;for(const z of zeds.values())if(z.st===0&&Math.hypot(z.x-c.x,z.z-c.z)<r){z.tg=c.seats[0];z.al=7}}}
   for(const m of mates.values())m.car=-1;let in1=null;
   for(const c of cars)c.seats.forEach((id,n)=>{if(!id)return;if(id===net.id){in1=[c,n];return}const m=mates.get(id);if(!m){if(net.host)freeSeat(id);return}m.car=c.i;m.seat=n;const p=seatAt(c,n);m.x=m.tx=p.x;m.z=m.tz=p.z;m.y=m.ty=p.y-.5;if(net.host&&m.st)freeSeat(id)});
-  if(in1){const[c,n]=in1;if(me.car!==c.i||me.seat!==n){const first=me.car!==c.i;me.car=c.i;me.seat=n;me.cyaw=c.yaw;if(first){me.yaw=c.yaw;me.pitch=-.17;me.aim=false;fire=false;camD=3;closeBag();burst(300,.14,.4)}if(!n){c.buf=[];c.play=null;me.fl=c.li;const L=lacks(c);if(L)log('It needs '+L)}else if(first)log('You are a passenger. Press C to change seat')}
+  if(in1){const[c,n]=in1;if(me.car!==c.i||me.seat!==n){const first=me.car!==c.i;me.car=c.i;me.seat=n;me.cyaw=c.yaw;if(first){me.yaw=c.yaw;me.pitch=-.17;me.aim=false;fire=false;camD=3;closeBag()}if(!n){c.buf=[];c.play=null;me.fl=c.li;const L=lacks(c);if(L)log('It needs '+L)}else if(first)log('You are a passenger. Press C to change seat')}
     if(me.st){leaveCar(true);return}const p=seatAt(c,n);me.x=p.x;me.y=p.y-.5;me.z=p.z;me.vx=me.vz=me.vy=0;
     me.yaw+=c.yaw-me.cyaw;me.cyaw=c.yaw;if(n===0)me.face=c.yaw;const v=c.vx*Math.sin(c.yaw)+c.vz*Math.cos(c.yaw);
     if(performance.now()-(me.looked||0)>1300&&Math.abs(v)>2.5&&n===0){me.yaw=turn(me.yaw,c.yaw+(v<-2.5?0:0),dt*1.5);me.pitch=lerp(me.pitch,-.17,1-Math.exp(-dt*1.5))}c.li=n===0?(me.fl?1:0):c.li}
   else if(me.car>=0){me.car=-1;me.cd=.2}
   if(ui?.loot&&ui.loot.cid!==undefined){const c=cars[ui.loot.cid];if(!c||Math.hypot(c.x-me.x,c.z-me.z)>c.K.half+3)closeBag()}
   engine(dt)}
-// one engine sound, for the nearest car that runs
-let eng=null,engC=null;
-function engine(dt){if(!ac||ac.state!=='running')return;let b=null,bd=75;for(const c of cars)if(c.on){const d=Math.hypot(c.x-me.x,c.z-me.z);if(d<bd){bd=d;b=c}}
-  if(!b){if(eng)eng.g.gain.setTargetAtTime(0,ac.currentTime,.12);return}
-  if(!eng){eng={a:ac.createOscillator(),b:ac.createOscillator(),n:ac.createBufferSource(),f:ac.createBiquadFilter(),h:ac.createGain(),k:ac.createGain(),kf:ac.createBiquadFilter(),g:ac.createGain()};eng.a.type='sawtooth';eng.b.type='triangle';eng.n.buffer=noiseBuf;eng.n.loop=true;eng.f.type='lowpass';eng.kf.type='bandpass';eng.kf.frequency.value=1100;eng.h.gain.value=.5;eng.k.gain.value=0;eng.g.gain.value=0;eng.a.connect(eng.f);eng.b.connect(eng.f);eng.n.connect(eng.kf).connect(eng.k).connect(eng.g);eng.f.connect(eng.h).connect(eng.g);eng.g.connect(master);eng.a.start();eng.b.start();eng.n.start()}
-  const v=Math.hypot(b.vx,b.vz),T=b.K.half>2.5,g=v/(T?5:6.5),gear=Math.min(3,g|0),rev=.22+.78*clamp(g-gear,0,1)*(gear?.75:1)+(gear?.18:0),f=(T?34:46)*(1+rev*1.5),t=ac.currentTime;eng.a.frequency.setTargetAtTime(f,t,.07);eng.b.frequency.setTargetAtTime(f*.5,t,.07);eng.f.frequency.setTargetAtTime(200+rev*520,t,.08);eng.k.gain.setTargetAtTime(drives(b)&&b.slip>2.2&&v>4&&tyreGrip(b.x,b.z)?.45:v*.004,t,.05);eng.g.gain.setTargetAtTime(.3/(1+bd*.1),t,.1)}
-
 // ---------- getting in and out ----------
 function lacks(c){const L=[];if(!c.bat)L.push('a battery');const n=c.K.tyres-c.ty;if(n>0)L.push(n>1?n+' tyres':'1 tyre');if(c.fuel<=0)L.push('fuel');if(c.hp<=5)L.push('engine repairs');return L.length>1?L.slice(0,-1).join(', ')+' and '+L[L.length-1]:L[0]||''}
 function nearCar(){near.car=null;let bd=1.15;for(const c of cars){const dx=me.x-c.x,dz=me.z-c.z;if(Math.abs(dx)+Math.abs(dz)>7||Math.abs(me.y-c.y)>1.6)continue;const s=Math.sin(c.yaw),k=Math.cos(c.yaw),lz=dx*s+dz*k,lx=dx*k-dz*s,K=c.K,ox=Math.abs(lx)-K.W/2,oz=Math.abs(lz)-K.half,d=Math.hypot(Math.max(0,ox),Math.max(0,oz));if(d<bd){bd=d;near.car=c;near.part=oz>-.15&&Math.abs(lx)<K.W/2+.15?(lz>0?'hood':'trunk'):'door'}}}
@@ -121,7 +114,7 @@ function carTip(){const c=near.car,L=lacks(c);if(near.part==='hood')return'E: lo
 function exitSpot(c,n){const K=c.K,s=Math.sin(c.yaw),k=Math.cos(c.yaw),[sx,,sz]=K.seats[n],q={};for(const[lx,lz]of[[Math.sign(sx)*(K.W/2+.5),K.half>2.5&&n>1?-K.half-.6:sz],[-Math.sign(sx)*(K.W/2+.5),sz],[0,-K.half-.6],[0,K.half+.6],[K.W/2+.5,-K.half],[-K.W/2-.5,-K.half],[K.W/2+.5,K.half],[-K.W/2-.5,K.half]]){const x=c.x+k*lx+s*lz,z=c.z-s*lx+k*lz;q.x=x;q.z=z;push(q,.34,floorAt(x,z));if(Math.hypot(q.x-x,q.z-z)<.12)return[q.x,q.z]}return null}
 function leaveCar(force){const c=cars[me.car];if(!c)return;const n=me.seat,p=exitSpot(c,n);if(!p&&!force){log('No room to get out here');return}const v=Math.hypot(c.vx,c.vz),e={k:'carout',c:c.i};if(!n)e.s=sample(c);
   if(net.host)hostCar(e,net.id);else{net.event(e);c.seats[n]=null;leaving=true;if(!n){c.rest=[c.x,c.z,c.yaw];c.src='rest';c.buf=[]}}
-  const vx=c.vx,vz=c.vz;me.car=-1;me.fl=0;if(p){me.x=p[0];me.z=p[1]}me.y=height(me.x,me.z);me.vx=vx*.5;me.vz=vz*.5;me.face=me.yaw;camD=1;burst(300,.14,.4);if(v>6.5&&!me.st){hurt((v-5)*3.2);if(v>11&&typeof breakLeg==='function')breakLeg()}}
+  const vx=c.vx,vz=c.vz;me.car=-1;me.fl=0;if(p){me.x=p[0];me.z=p[1]}me.y=height(me.x,me.z);me.vx=vx*.5;me.vz=vz*.5;me.face=me.yaw;camD=1;if(v>6.5&&!me.st){hurt((v-5)*3.2);if(v>11&&typeof breakLeg==='function')breakLeg()}}
 function carMe(dt){                           // what you can do in a seat
   for(const k in near)near[k]=null;const c=cars[me.car];me.rv=null;if(me.seat===0){if(playing&&fire&&!fired){fired=true;if(performance.now()>horned&&c.bat){horned=performance.now()+500;askCar({k:'carhorn',c:c.i});if(!net.host)horn(c)}}return}
   me.face=me.aim||fire||me.cd>0?me.yaw:c.yaw;me.v=.6;if(playing&&fire&&!ui&&me.w&&(WEP[me.w].auto||!fired))carFree(me.car,attack)}
@@ -146,7 +139,7 @@ const dash=el('div');dash.id='dash';dash.hidden=true;dash.style.cssText='positio
 document.querySelector('#pause .keys').insertAdjacentHTML('beforeend','<b>E</b><span>Get in or out of a car</span><b>C</b><span>Change seat</span><b>W A S D</b><span>Drive</span><b>Space</b><span>Handbrake</span><b>Left click</b><span>Horn, when driving</span><b>F</b><span>Car lights</span>');
 function carHud(){const c=cars[me.car],dr=c&&me.seat===0;dash.hidden=!c||me.st>0;$('gun').style.visibility=dr?'hidden':'';if(dr||(c&&WEP[me.w].melee))$('cross').style.opacity=0;if(!c)return;dash.style.bottom=dr?'18px':'118px';txt(dashV,kmh(c)+' km/h');const L=lacks(c);txt(dashT,L?'Needs '+L:'Fuel '+Math.ceil(c.fuel)+' of '+c.K.tank+' L, engine '+Math.round(c.hp)+'%');dashT.style.color=L||c.fuel<5||c.hp<25?'#ff8b6e':''}
 // the bonnet: what is fitted and what you can do about it
-function carRows(L){const c=cars[L.cid],K=c.K,row=(ic,t,s,...B)=>{const d=el('div','rec'),m=el('img'),q=el('div');m.src=icons[ic];m.alt='';q.append(el('b','',t),el('span','',s));d.append(m,q,...B);return d},have=k=>'You have '+count(k),use=(k,n,p)=>()=>{if(count(k)<n)return;lose(k,n);burst(420,.12,.35);setTimeout(()=>burst(900,.1,.25,'bandpass'),160);askCar({k:'carfix',c:c.i,p});drawBag()},off=p=>()=>{burst(420,.12,.35);askCar({k:'carfix',c:c.i,p})};
+function carRows(L){const c=cars[L.cid],K=c.K,row=(ic,t,s,...B)=>{const d=el('div','rec'),m=el('img'),q=el('div');m.src=icons[ic];m.alt='';q.append(el('b','',t),el('span','',s));d.append(m,q,...B);return d},have=k=>'You have '+count(k),use=(k,n,p)=>()=>{if(count(k)<n)return;lose(k,n);sfx(p==='fuel'?'pour':'wrench');askCar({k:'carfix',c:c.i,p});drawBag()},off=p=>()=>{sfx(p==='pump'?'pour':'wrench');askCar({k:'carfix',c:c.i,p})};
   return[row('battery',c.bat?'Battery fitted':'No battery',c.bat?'Lights, horn and engine work':have('battery'),c.bat?btn('Take out',off('xbat')):btn('Fit',use('battery',1,'bat'),!count('battery'))),
     row('tyre','Tyres: '+c.ty+' of '+K.tyres,have('tyre'),...(c.ty?[btn('Take off',off('xtyre'))]:[]),...(c.ty<K.tyres?[btn('Fit',use('tyre',1,'tyre'),!count('tyre'))]:[])),
     row('fuel','Fuel: '+Math.ceil(c.fuel)+' of '+K.tank+' litres',atPump(c)?'The gas station pump reaches the car':have('fuel'),...(atPump(c)?[btn('Fill up',off('pump'),c.fuel>K.tank-1)]:[]),btn('Pour in a can',use('fuel',1,'fuel'),!count('fuel')||c.fuel>=K.tank-3)),
