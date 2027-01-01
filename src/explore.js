@@ -42,7 +42,10 @@ function paper(){const S=2048,k=S/HALF/2,c=el('canvas'),q=c.getContext('2d'),T=M
   for(const[w,col]of[[6,'#3a3b3a'],[3.6,'#d8d0b4']])for(const s of STATIONS){q.lineWidth=w;q.strokeStyle=col;q.beginPath();for(const p of s.way)q.lineTo(X(p[0]),X(p[1]));q.stroke()}
   q.lineCap='butt';for(const[e,col]of[[3,'#3a3b3a'],[0,'#b9b6a4']])for(const r of ROADS)if(r.own){q.lineWidth=r.hw*2*k+e;q.strokeStyle=col;q.beginPath();for(const p of r.pts)q.lineTo(X(p[0]),X(p[1]));q.stroke()}
   q.lineWidth=2;q.strokeStyle='#2c2622';for(const o of cols)if(!o.r&&o.y0>=2.9&&o.x1-o.x0>5&&o.z1-o.z0>5){q.fillStyle=o.x1-o.x0>19||o.z1-o.z0>19?'#8f3a2c':'#a65b45';q.fillRect(X(o.x0),X(o.z0),(o.x1-o.x0)*k,(o.z1-o.z0)*k);q.strokeRect(X(o.x0),X(o.z0),(o.x1-o.x0)*k,(o.z1-o.z0)*k)}
-  q.fillStyle='#8a7050';for(const d of DECKS)q.fillRect(X(d.x0),X(d.z0),(d.x1-d.x0)*k,(d.z1-d.z0)*k);return c}
+  q.fillStyle='#8a7050';for(const d of DECKS)q.fillRect(X(d.x0),X(d.z0),(d.x1-d.x0)*k,(d.z1-d.z0)*k);
+  const R=rng(88),W=(HALF-LIM)*k*1.8;for(let s=0;s<4;s++){q.save();q.translate(S/2,S/2);q.rotate(s*Math.PI/2);q.translate(-S/2,-S/2);q.fillStyle='#6d685c';q.fillRect(0,0,S,W);
+    for(let x=-10;x<S;x+=17){const w=16+R()*14,h=W+6+R()*16;q.beginPath();q.moveTo(x,0);q.lineTo(x+w/2,h);q.lineTo(x+w,0);q.fill();q.beginPath();q.moveTo(x+w/2,h);q.lineTo(x+w,0);q.lineTo(x+w*.6,0);q.fillStyle='#4f4b42';q.fill();q.fillStyle='#6d685c'}q.restore()}
+  return c}
 const mapM=el('canvas');mapM.width=mapM.height=MN;
 function drawMap(){mapBase=mapBase||paper();const S=Math.round(Math.min(innerHeight*.88,innerWidth*.92)*Math.min(2,devicePixelRatio||1));if(mapC.width!==S)mapC.width=mapC.height=S;const q=mapC.getContext('2d'),k=S/HALF/2,X=v=>(v+HALF)*k,u=S/760;
   q.imageSmoothingQuality='high';q.drawImage(mapBase,0,0,S,S);const m=mapM.getContext('2d'),im=m.createImageData(MN,MN);for(let i=0;i<seen.length;i++){im.data[i*4]=38;im.data[i*4+1]=43;im.data[i*4+2]=39;im.data[i*4+3]=seen[i]?0:255}m.putImageData(im,0,0);q.drawImage(mapM,0,0,S,S);

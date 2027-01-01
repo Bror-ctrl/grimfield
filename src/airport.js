@@ -7,16 +7,54 @@ function wireFence(K,piece,a,c,e,f,H=2.4,wire=true){const{at}=K,hz=c===f,L=Math.
 function buildAirport(K,k,piece){
   const{at,car,crate,barrel,tyres,splat,container,bags,pump,tint}=K,{P,frame,indoors,rect,hit,put,spot,wall,lamp,sign,cab,fridge,counter,locker,med,J,tn,h1,Q}=k,{bld,wc}=outBuildings(K,k,piece),iw='#cfd0c8',io={T:.16,trim:'#8fa0a6'};
   const slab=(x0,x1,z0,z1,y,c)=>frame(0,0,1,1,'s',()=>rect(x0,x1,z0,z1,-.1,y,c)),box2=(x,z,s,kind='woodbox',ry=.3)=>{crate(x,z,s,0,ry);box(x,z,s*1.05,s*1.05,kind);boxes[boxes.length-1].ry=ry};
-  const tar='#4b4d50',con='#8d8c86';
+  const tar='#4b4d50',con='#7d7c75';
   // ---------- runway, taxiways, apron ----------
-  for(let z=-270;z<270;z+=45)piece(694,z+22.5,28,()=>{for(let i=0;i<3;i++)for(let j=0;j<2;j++)slab(679+j*15,694+j*15,z+i*15,z+(i+1)*15,.05,tint(tar,.9+hash(z+i,j)*.16));for(let t=0;t<2;t++)slab(693.6,694.4,z+4+t*22.5,z+17+t*22.5,.056,'#d6d4ca');for(const s of[-1,1]){slab(694+s*14-.15,694+s*14+.15,z,z+45,.056,'#d6d4ca');for(const t of[10,32]){at(694,z).cyl(694+s*15.6,.14,z+t,.09,.13,.28,'#c9a13a',8)}}
-    for(let i=0;i<7;i++){const x=694+(hash(i,z)-.5)*9;slab(x-.16,x+.16,z+hash(z,i)*20,z+14+hash(z,i)*30,.058,'#37383a')}
-    if(z===-270||z===225)for(let i=-5;i<=5;i++)if(i)slab(694+i*2.3-.55,694+i*2.3+.55,z===-270?z+3:z+32,z===-270?z+13:z+42,.057,'#d6d4ca')});
-  // the numbers at both ends
-  for(const[z,t,ry]of[[-246,'18',Math.PI],[246,'36',0]])piece(694,z,10,()=>{if(!still)return;const c=document.createElement('canvas');c.width=c.height=256;const q=c.getContext('2d');q.fillStyle='#d6d4ca';q.font='700 230px "Barlow Condensed","Arial Narrow",Arial,sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillText(t,128,138);const x=new THREE.CanvasTexture(c);x.encoding=THREE.sRGBEncoding;x.anisotropy=8;const m=new THREE.Mesh(new THREE.PlaneGeometry(9,9),new THREE.MeshLambertMaterial({map:x,transparent:true,depthWrite:false}));m.position.set(694,.064,z);m.rotation.set(-Q,0,ry,'YXZ');m.receiveShadow=true;part.late.push(m)});
-  for(let z=-236;z<236;z+=47.2)piece(648,z+23.6,26,()=>{for(let i=0;i<3;i++)slab(640,656,z+i*15.733,z+(i+1)*15.733,.05,tint(tar,.9+hash(z,i)*.14));slab(647.85,648.15,z,z+47.2,.056,'#c9a94a')});
-  for(const z of[-236,0,236])piece(667,z,24,()=>{slab(655,680,z-8,z+8,.049,tar);slab(649,694,z-.15,z+.15,.057,'#c9a94a');slab(675,675.4,z-7.5,z+7.5,.057,'#d6d4ca')});
-  for(let z=-62;z<62;z+=31)piece(606,z+15.5,40,()=>{for(let i=0;i<5;i++)for(let j=0;j<3;j++)slab(572+i*13.6,572+(i+1)*13.6,z+j*10.333,z+(j+1)*10.333,.05,tint(con,.86+hash(z+j,i)*.16));slab(611.9,612.1,z,z+31,.056,'#c9a94a')});
+  // Layers: paving to .05, paint at .062, rubber and oil just over the paint. Any closer together and they flicker from a distance.
+  const WHT='#d6d4ca',Y='#d2a93a',PY=.062;
+  const flat=(x,z,w,d,c,y=PY,ry=0)=>at(x,z).box(x,y-.03,z,w,.06,d,c,ry),tile=(x0,x1,z0,z1,y,c)=>slab(x0,x1,z0,z1,y,c);
+  const line=(x0,z0,x1,z1,w,c,y=PY)=>{const L=Math.hypot(x1-x0,z1-z0);flat((x0+x1)/2,(z0+z1)/2,w,L,c,y,Math.atan2(x1-x0,z1-z0))};
+  const arc=(cx,cz,r,a0,a1,w,c)=>{for(let i=0;i<10;i++){const a=lerp(a0,a1,i/10),b=lerp(a0,a1,(i+1)/10);line(cx+Math.sin(a)*r,cz+Math.cos(a)*r,cx+Math.sin(b)*r,cz+Math.cos(b)*r,w,c)}};
+  // paving that fills the inside corner where two strips meet: sx,sz point from the corner into the grass
+  const fillet=(x,z,sx,sz,r,c)=>{const v=[],q=i=>{const a=i/8*Q;return[x+sx*r*(1-Math.sin(a)),.048,z+sz*r*(1-Math.cos(a))]};for(let i=0;i<8;i++){const a=q(i),b=q(i+1),o=[x,.048,z];sx*sz>0?v.push(...o,...a,...b):v.push(...o,...b,...a)}at(x,z).add(tri(v),ID,c)};
+  const paint=(x,z,w,d,text,ry,col)=>{if(!still)return;const c=document.createElement('canvas');c.width=256;c.height=256;const q=c.getContext('2d');q.fillStyle=col;q.font='700 '+(text.length>2?150:230)+'px "Barlow Condensed","Arial Narrow",Arial,sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillText(text,128,138);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshLambertMaterial({map:t,transparent:true,depthWrite:false}));m.position.set(x,PY+.006,z);m.rotation.set(-Q,0,ry,'YXZ');m.receiveShadow=true;part.late.push(m)};
+  const lamp3=(x,z,c)=>{const b=at(x,z);b.cyl(x,.1,z,.05,.07,.2,'#c9a13a',8);b.cyl(x,.24,z,.09,.11,.09,c,8)};
+  // the runway, 30 m wide with gravelly shoulders
+  for(let z=-270;z<270;z+=45)piece(694,z+22.5,30,()=>{
+    for(let i=0;i<2;i++)for(let j=0;j<3;j++)tile(679+i*15,694+i*15,z+j*15,z+(j+1)*15,.05,tint(tar,.95+hash(z+i,j)*.07));
+    for(const s of[-1,1]){tile(694+s*15,694+s*18,z,z+45,.046,'#6a675f');flat(694+s*14,z+22.5,.5,45,WHT);flat(694+s*7.5,z+22.5,.1,45,'#37383b',.056);for(const t of[7.5,30])lamp3(694+s*16.5,z+t,'#e8e6da')}
+    for(let t=4;t<45;t+=22.5){const a=z+t;if(Math.abs(a+6.5)<232)flat(694,a+6.5,.7,13,WHT)}
+    // a crack or a patch of newer tar here and there
+    for(let i=0;i<3;i++){const x=694+(hash(i,z)-.5)*24,a=z+hash(z,i)*40;if(i){let px=x,pz=a;for(let k=0;k<5;k++){const nx=px+(hash(k,a+i)-.5)*2.4,nz=pz+.8+hash(a,k);line(px,pz,nx,nz,.06,'#2c2d30',.057);px=nx;pz=nz}}else flat(x,a+2,2+hash(a,1)*3,3+hash(1,a)*4,'#47494c',.054)}});
+  // each end: threshold bars, number, touchdown zone and aiming point, rubber from a thousand landings, lights, and a blast pad
+  for(const[e,num,ry]of[[-1,'18',Math.PI],[1,'36',0]]){const at0=d=>e*(270-d);     // d: metres in from the end
+    piece(694,at0(16),18,()=>{for(let i=-6;i<=6;i++)if(i)flat(694+i*1.95,at0(9),1.1,11,WHT);flat(694,at0(1),28,.6,WHT);paint(694,at0(24),9,11,num,ry,WHT);
+      for(let i=-7;i<=7;i++)lamp3(694+i*2,e*270.8,'#3f9a62')});
+    for(const[d,n]of[[45,3],[72,0],[102,2],[128,2],[154,1]])piece(694,at0(d+8),18,()=>{for(const s of[-1,1]){if(!n)flat(694+s*7,at0(d+12),4.2,26,WHT);else for(let i=0;i<n;i++)flat(694+s*(5+i*1.7),at0(d+6),1,13,WHT)}});
+    for(let k=0;k<4;k++)piece(694,at0(52+k*28),18,()=>{for(let i=0;i<130;i++){const h=m=>hash(i*3.1+m,k*17+e*5+m),d=38+k*28+h(1)*28,s=i%2?1:-1,x=694+s*(3.1+(h(2)-.5)*3.6*(.4+h(3))),l=3+h(4)*h(4)*18*(1-k*.18);if(h(5)<1-k*.2)flat(x,at0(d),.05+h(6)*h(6)*.2,l,['#36373a','#3f4043','#46474a'][h(7)*3|0],PY+.002+h(8)*.002)}});
+    piece(694,at0(-16),24,()=>{tile(679,709,Math.min(e*270,e*302),Math.max(e*270,e*302),.044,'#55554f');for(let t=0;t<3;t++){const z=e*(273+t*9);for(const s of[-1,1])line(694,z,694+s*12.5,z+e*8,.7,Y,PY-.004)}for(const s of[-1,1])for(let i=0;i<3;i++)lamp3(694+s*(8+i*2.6),e*268.6,'#b03a30')});
+    // the four lamps that tell a pilot the slope, and the board saying how far is left
+    piece(672,at0(64),5,()=>{for(let i=0;i<4;i++){const x=674.6-i*1.5,z=at0(64),b=at(x,z);b.box(x,.16,z,.08,.32,.08,'#8d9490');b.box(x,.4,z,.8,.22,.5,'#d8d6cc');b.box(x,.4,z+e*.26,.6,.12,.03,i<2?'#c5453a':'#f4f2e8');solidBox(x,z,.8,.5,0,.52)}});}
+  // yellow boards beside the runway
+  const board=(x,z,text,ry=0)=>piece(x,z,3,()=>{const b=at(x,z);for(const s of[-1,1])b.box(x+s*.6,.25,z,.07,.5,.07,'#8d9490');b.box(x,.72,z,1.7,.62,.12,'#26282a');solidBox(x,z,1.7,.2,0,1.05);if(still){sign(x,z+.07,.72,0,text,1.56,.5,'#d9b13c','#1c1d1e');sign(x,z-.07,.72,Math.PI,text,1.56,.5,'#d9b13c','#1c1d1e')}});
+  for(const z of[-236,0,236]){board(673.5,z-11,'A  18-36');board(673.5,z+11,'A  18-36')}
+  for(const[z,t]of[[-150,'7'],[-60,'5'],[60,'3'],[150,'1']])board(713,z,t);
+  // the taxiway and the three ways across to the runway
+  for(let z=-236;z<236;z+=47.2)piece(648,z+23.6,26,()=>{for(let i=0;i<3;i++)tile(640,656,z+i*15.733,z+(i+1)*15.733,.05,tint(tar,.95+hash(z,i)*.07));flat(648,z+23.6,.25,47.2,Y);
+    for(const x of[640.5,640.95,655.05,655.5])if(!(x<641&&z>-75&&z<40))flat(x,z+23.6,.16,47.2,Y);for(const x of[639.4,656.6])for(const t of[12,36])if(!(x<641&&Math.abs(z+t)<64))lamp3(x,z+t,'#3a62b0')});
+  for(const z of[-236,0,236])piece(667,z,28,()=>{tile(655,680,z-8,z+8,.049,tar);flat(665,z,34,.25,Y,PY+.001);
+    for(const s of[-1,1]){if(z*s<=0){fillet(656,z+s*8,1,s,9,tar);fillet(679,z+s*8,-1,s,9,tar)}if(z*s<=0)arc(682,z+s*12,12,s>0?Math.PI:0,Q,.25,Y)}
+    if(z){const s=-Math.sign(z);fillet(640,z,-1,s,0,tar)}
+    for(const[x,dash]of[[668.6,0],[669.3,0],[670.2,1],[670.9,1]])for(let t=-7.5;t<7.5;t+=dash?2:15)flat(x,z+t+(dash?.6:7.5),.22,dash?1.2:15,Y)});
+  // the apron: big concrete slabs, the lines the planes were walked in on, and what dripped out of them since
+  for(let z=-62;z<62;z+=31)piece(606,z+15.5,42,()=>{for(let i=0;i<8;i++)for(let j=0;j<4;j++)tile(572+i*8.5,572+(i+1)*8.5,z+j*7.75,z+(j+1)*7.75,.05,tint(con,.9+hash(z+j,i)*.09));
+    for(let i=1;i<8;i++)flat(572+i*8.5,z+15.5,.07,31,'#55554f',.056);for(let j=0;j<4;j++)flat(606,z+j*7.75,68,.07,'#55554f',.056);
+    // the service road along the terminal side
+    for(const x of[573.4,578.6])flat(x,z+15.5,.18,31,WHT);for(let t=2;t<31;t+=6)flat(576,z+t,.16,2.6,WHT)});
+  for(const[z,z1,no]of[[-46,-46,'1'],[-20,-20,'2'],[32,27.4,'3'],[54,54,'4']])piece(612,(z+z1)/2,40,()=>{
+    line(636,z,610,z,.28,Y);line(610,z,584,z1,.28,Y);arc(636,z+(z<0?12:-12),12,z<0?Math.PI:0,z<0?Q:Q,.28,Y);flat(584,z1,.35,5,Y);paint(581.5,z1,2.6,3.4,no,Q,Y);
+    for(let i=0;i<14;i++){const x=589+hash(i,z)*20,a=z+(hash(z,i)-.5)*9,r=.25+hash(i,i+z)*hash(i,z)*1.3;at(x,a).cyl(x,PY-.028+i*.0003,a,r,r*.8,.06,i%3?'#55534c':'#3f3d38',7)}});
+  for(const z of[-62,62])piece(606,z,40,()=>{flat(606,z-Math.sign(z)*.5,68,.35,'#b03a30')});
   // ---------- the terminal: hall, check-in, security, café, gate lounge, lost luggage ----------
   bld(530,-34,26,68,'e',{col:'#c6c9c4',H:5.2,fl:0,floor:'#b3b6b2',fo:{tiles:1},trim:'#3f6a88',ops:{f:[[3,11,'g',3.4],[13,16,'d',2.6],[18,29,'g',3.4],[32,36,'o',2.8],[39,50,'g',3.4],[52,55,'d',2.6],[57,65,'g',3.4]],b:[[4,12,'g',3.4],[20,26,'g',3.4],[30,38,'o',3],[42,48,'g',3.4],[56,64,'g',3.4]],l:[[8,11,'w']],r:[[16,18,'d']]}},(w,d,H)=>{   // back = the street, front = the planes. u runs from south to north
     wall(true,12.5,.5,w-.5,H,iw,[[6,8,'d'],[18,20,'d'],[31,37,'o',3],[48,50,'d'],[60,62,'d']],io);wall(false,13.5,.5,12.5,H,iw,[[8,10,'d']],io);wall(false,54.5,.5,12.5,H,iw,[[8,10,'d']],io);wall(false,26.5,.5,8,H,iw,[],io);wall(false,42.5,.5,8,H,iw,[],io);for(const v of[.5,4.5])wc(H,50.5,54.5,v,v+4,{l:v+1.5,f:null});
