@@ -2,7 +2,7 @@
 // The ground floors are in airport.js and city.js. Called after every other builder, so the boxes here get the newest numbers.
 // towerKit() is for anything with stairs; watchHouse() is the small wooden or concrete kind with a ladder.
 // A new tower: give bld() a hole (and open floors), then call stairwell() and storey() in the same frame with the same hole.
-function towerKit(k){const{P,rect,put,level,ring,wall,words,tn,F,Q}=k;
+function towerKit(k){const{P,rect,put,level,ring,wall,words,tn,F,Q,indoors}=k;
   const world=(u,v)=>P(u,v),span=(u0,u1,v0,v1)=>{const[a,b]=P(u0,v0),[c,d]=P(u1,v1);return{x0:Math.min(a,c),x1:Math.max(a,c),z0:Math.min(b,d),z1:Math.max(b,d)}};
   // a floor to stand on, with a hole for the stairs. Its top is at F above the level
   const plate=(u0,u1,v0,v1,hole,c,y,t=.25)=>level(y,()=>ring(u0,u1,v0,v1,hole,(a,b,e,f)=>{rect(a,b,e,f,F-t,F,c,true);loft({...span(a,b,e,f),y})}));
@@ -28,7 +28,12 @@ function towerKit(k){const{P,rect,put,level,ring,wall,words,tn,F,Q}=k;
   const tower=(u0,u1,v0,v1,ys)=>{const T={...span(u0,u1,v0,v1),ys,st:[],spots:[]};if(!still)towers.push(T);return T};
   const crew=(T,y,...L)=>{for(const[u,v]of L){const[x,z]=P(u,v);T.spots.push([x,y,z])}};
   const cover=(u0,u1,v0,v1,y)=>{if(!still)covers.push({...span(u0,u1,v0,v1),y0:y,y1:y+.3})};
-  return{plate,rail,flight,stairwell,shaft,shut,tower,crew,cover,span}}
+  const ceil=(u0,u1,v0,v1,hole,y)=>ring(u0,u1,v0,v1,hole,(a,b,c,d)=>rect(a,b,c,d,y-.03,y-.005,'#cfcdc3'));
+  // one storey: floor, outer walls with windows, a ceiling, a band outside at the height of the floor
+  const storey=(y,w,d,i,hole,o)=>{plate(i,w-i,i,d-i,hole,o.floor,y);level(y,()=>{const H=o.H||2.8,O={T:.24,trim:o.trim||'#d6d3c8',bare:o.bare};
+      for(const[hor,f,a,b,ops]of[[true,i+.5,i+.5,w-i-.5,o.b],[true,d-i-.5,i+.5,w-i-.5,o.f],[false,i+.5,i+.5,d-i-.5,o.l],[false,w-i-.5,i+.5,d-i-.5,o.r]])wall(hor,f,a,b,H,o.col,ops||[],O);
+      ring(i-.06,w-i+.06,i-.06,d-i+.06,[i+.1,w-i-.1,i+.1,d-i-.1],(a,b,c,e)=>rect(a,b,c,e,F-.3,F+.06,o.trim||'#d6d3c8'));indoors(()=>ceil(i+.6,w-i-.6,i+.6,d-i-.6,hole,F+H))})};
+  return{ceil,storey,plate,rail,flight,stairwell,shaft,shut,tower,crew,cover,span}}
 
 // the heights of the floors, shared with the ground floors' files
 const CTRL=[.13,3.93,6.98,10.03,13.08,16.13,19.3],MERI=[.13,...Array.from({length:14},(_,i)=>4.83+i*3.05)],HALL=[.13,4.83,7.88,10.98,14.03,17.08],MOPEN=[1,2,7,13];
@@ -42,12 +47,7 @@ function lookout(b,x,z,y,half,a,c,o={}){const s=Math.round(Math.sin(a)),k=Math.r
   ladder(b,x-s*(half+.45),z-k*(half+.45),a,g,y,[x-s*(half-.55),z-k*(half-.55)],c)}
 
 function buildTowers(K){
-  const{at,crate}=K,k=outKit(K),{frame,level,rect,put,wall,walls,ring,lamp,indoors,spot,cab,fridge,counter,locker,med,J,words,sign,tn,F,Q}=k,tk=towerKit(k),{plate,rail,stairwell,shaft,shut,tower,crew,cover}=tk,piece=pieces.add,iw='#b9bab0',io={T:.16,trim:'#8a7a62'};
-  const ceil=(u0,u1,v0,v1,hole,y)=>ring(u0,u1,v0,v1,hole,(a,b,c,d)=>rect(a,b,c,d,y-.03,y-.005,'#cfcdc3'));
-  // one storey: floor, outer walls with windows, a ceiling, a band outside at the height of the floor
-  const storey=(y,w,d,i,hole,o)=>{plate(i,w-i,i,d-i,hole,o.floor,y);level(y,()=>{const H=o.H||2.8,O={T:.24,trim:o.trim||'#d6d3c8',bare:o.bare};
-      for(const[hor,f,a,b,ops]of[[true,i+.5,i+.5,w-i-.5,o.b],[true,d-i-.5,i+.5,w-i-.5,o.f],[false,i+.5,i+.5,d-i-.5,o.l],[false,w-i-.5,i+.5,d-i-.5,o.r]])wall(hor,f,a,b,H,o.col,ops||[],O);
-      ring(i-.06,w-i+.06,i-.06,d-i+.06,[i+.1,w-i-.1,i+.1,d-i-.1],(a,b,c,e)=>rect(a,b,c,e,F-.3,F+.06,o.trim||'#d6d3c8'));indoors(()=>ceil(i+.6,w-i-.6,i+.6,d-i-.6,hole,F+H))})};
+  const{at,crate}=K,k=outKit(K),{frame,level,rect,put,wall,walls,ring,lamp,indoors,spot,cab,fridge,counter,locker,med,J,words,sign,tn,F,Q}=k,tk=towerKit(k),{storey,plate,rail,stairwell,shaft,shut,tower,crew,cover}=tk,piece=pieces.add,iw='#b9bab0',io={T:.16,trim:'#8a7a62'};
   const radio=(u,v,ry)=>put(u,v,ry,1.5,.8,.95,b=>{b.box(0,.74,0,1.5,.04,.72,'#3f4748');b.box(0,.37,.3,1.5,.72,.04,'#4f585a');for(const s of[-1,1])b.box(s*.73,.37,0,.04,.72,.66,'#4f585a');b.box(0,.86,.2,1.44,.22,.3,'#2c3335',0,-.25);for(let i=0;i<9;i++)b.box(-.62+i*.155,.9,.05,.07,.05,.012,['#c5332a','#d3ab3c','#6f9a6a'][i%3],0,-.25);b.cyl(-.45,.79,-.15,.03,.05,.06,'#1b1f22',8);b.box(-.45,.88,-.15,.02,.16,.02,'#1b1f22',0,.4);b.box(.35,.765,-.18,.3,.01,.22,'#d9d4c2',.3)});
   const scope=(u,v,ry)=>put(u,v,ry,.8,.85,1.1,b=>{b.box(0,.45,0,.78,.9,.78,'#4f585a');b.box(0,.95,-.02,.78,.2,.8,'#3a4345',0,-.2);b.cyl(0,1.06,-.03,.3,.3,.03,'#1f3a2c',20,1,-.2);b.cyl(0,1.08,-.03,.2,.2,.02,'#2b5a3f',20,1,-.2)});
 
