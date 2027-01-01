@@ -83,7 +83,7 @@ const pid=id=>id==='host'?PFX+net.code:id,mateOf=peer=>peer===PFX+net.code?'host
 const silentTrack=()=>{TG.silent??=ac.createMediaStreamDestination().stream;return TG.silent.getAudioTracks()[0]};
 const myTrack=()=>TG.mic?.getAudioTracks()[0]||silentTrack();
 const sending=()=>!!TG.mic&&(TG.mode==='ptt'?TG.held:TG.on);
-function feed(l){const s=l.call?.peerConnection?.getSenders().find(q=>q.track?.kind==='audio'||q===l.sender);if(!s)return;l.sender=s;const t=myTrack();if(s.track!==t)s.replaceTrack(t).catch(()=>{})}
+function feedMic(l){const s=l.call?.peerConnection?.getSenders().find(q=>q.track?.kind==='audio'||q===l.sender);if(!s)return;l.sender=s;const t=myTrack();if(s.track!==t)s.replaceTrack(t).catch(()=>{})}
 function meter(a){if(!a)return 0;a.getByteTimeDomainData(a.buf);let s=0;for(const v of a.buf)s+=(v-128)*(v-128);return Math.sqrt(s/a.buf.length)/128}
 const analyser=src=>{const a=ac.createAnalyser();a.fftSize=512;a.buf=new Uint8Array(512);src.connect(a);return a};
 async function micStart(){
@@ -97,7 +97,7 @@ async function micStart(){
   catch(e){micSay(e?.name==='NotFoundError'?'No microphone found. You can still hear your friends.':'The microphone is not allowed. You can still hear your friends.')}
   finally{TG.asking=false;apply()}}
 function micStop(){for(const t of TG.mic?.getTracks()||[])t.stop();TG.mic=null;TG.own=null;TG.on=TG.held=false;apply()}
-function apply(){if(TG.mic)TG.mic.getAudioTracks()[0].enabled=sending();for(const l of TG.links.values())feed(l);voiceUI()}
+function apply(){if(TG.mic)TG.mic.getAudioTracks()[0].enabled=sending();for(const l of TG.links.values())feedMic(l);voiceUI()}
 function micSay(s){vmsg.textContent=s;if(s)log(s)}
 function unlink(id){const l=TG.links.get(id);if(!l)return;TG.links.delete(id);l.tag?.remove();l.audio&&(l.audio.srcObject=null);for(const n of l.nodes||[])n.disconnect();try{l.call?.close()}catch{}}
 function hook(id,l,call){
@@ -111,7 +111,7 @@ function hook(id,l,call){
 let heard=null;
 function listen(peer){peer.on('call',call=>{const id=mateOf(call.peer);
   if(peer!==net.peer||!ac||!(net.host?net.conns.has(call.peer):mates.has(id)))return call.close();     // only people in this game
-  unlink(id);const l={at:performance.now()};TG.links.set(id,l);hook(id,l,call);call.answer(new MediaStream([myTrack()]));feed(l)})}
+  unlink(id);const l={at:performance.now()};TG.links.set(id,l);hook(id,l,call);call.answer(new MediaStream([myTrack()]));feedMic(l)})}
 function voiceTick(){
   if(!together()){if(TG.mic)micStop();for(const id of[...TG.links.keys()])unlink(id);for(const id of[...TG.pings.keys()])if(mode==='menu')pingOff(id);return}
   const peer=net.peer;if(!peer?.id||!ac)return;if(heard!==peer){heard=peer;for(const id of[...TG.links.keys()])unlink(id);listen(peer)}
@@ -120,11 +120,11 @@ function voiceTick(){
   for(const id of TG.links.keys())if(!mates.has(id))unlink(id);
   for(const id of mates.keys()){const other=pid(id);let l=TG.links.get(id);
     const pc=l?.call?.peerConnection;if(l&&(pc?.connectionState==='failed'||(!l.nodes&&now-l.at>6000))){unlink(id);TG.failed??=new Set();TG.failed.add(id);l=null}
-    if(l){if(l.nodes)TG.failed?.delete(id);feed(l);continue}
+    if(l){if(l.nodes)TG.failed?.delete(id);feedMic(l);continue}
     if(peer.id>other){l={at:now};TG.links.set(id,l);const call=peer.call(other,new MediaStream([myTrack()]));if(call)hook(id,l,call);else TG.links.delete(id)}}
   voiceUI()}
 // quieter with distance: all of it within 5 m, nothing past 45 m, muffled through walls
-function place(now){
+function placePing(now){
   if(!ac)return;
   for(const[id,l]of TG.links){const m=mates.get(id);if(!l.g||!m)continue;
     const dx=m.x-me.x,dz=m.z-me.z,d=Math.hypot(dx,dz),s=Math.sin(me.yaw),c=Math.cos(me.yaw),h=d||1;
@@ -191,6 +191,6 @@ function togetherFrame(now){requestAnimationFrame(togetherFrame);try{
   if(mapOn!==curShown){curShown=mapOn;if(mapOn){TG.cur.x=innerWidth/2;TG.cur.y=innerHeight/2}}
   mapCur.hidden=!mapOn;if(mapOn){mapCur.style.left=TG.cur.x+'px';mapCur.style.top=TG.cur.y+'px'}
   if(TG.wheel&&(now>TG.wheel||!canEmote()))wheel(false);
-  drawPings(performance.now());place(now);talkers();micHud()}catch(e){console.error(e)}}
+  drawPings(performance.now());placePing(now);talkers();micHud()}catch(e){console.error(e)}}
 requestAnimationFrame(togetherFrame);setInterval(()=>{try{voiceTick()}catch(e){console.error(e)}},400);
 Object.assign(window.GF,{TG,showPing,aimPing,sendPing,mapPing,micStart,micStop,showMap});
