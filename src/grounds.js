@@ -175,8 +175,8 @@ function buildGrounds({scene,mat,at,tint}){
   // benches to sit and watch from, and the warnings on the wire
   for(let k=0;k<2;k++){const x=652+k*9,z=-576;put(x,z,2,0,1.2,b=>{for(let i=0;i<3;i++){b.box(0,.42+i*.34,-i*.5,3.8,.07,.34,'#a5a8a8');for(const e of[-1.7,0,1.7])b.box(e,(.42+i*.34)/2,-i*.5,.07,.42+i*.34,.07,'#5a6064')}})}
   for(const[x,z,ry]of[[556.5,-660,Q],[620,-574.5,Math.PI],[691.5,-650,-Q],[588,-598,-Q]])board(x,z,ry,['STOP','NO PRISONERS BEYOND THIS FENCE'],'#d9d6c8','#a8281e',2,.8,{top:1.5});
-  // steel tables bolted down in the yard
-  for(const[x,z]of[[600,-598],[600,-582],[650,-598],[650,-588],[666,-594]])put(x,z,1.1,0,.8,b=>{b.cyl(0,.4,0,.08,.08,.8,'#5a6064',8);b.cyl(0,.8,0,.8,.8,.06,'#a5a8a8',14);for(let i=0;i<4;i++){const a=i*Q;b.box(Math.sin(a)*.6,.25,Math.cos(a)*.6,.06,.06,1.1,'#5a6064',a);b.cyl(Math.sin(a)*1.15,.46,Math.cos(a)*1.15,.24,.24,.06,'#a5a8a8',10)}});
+  // rows of steel benches bolted down in the yard
+  for(const[x,z,ry]of[[600,-598,0],[600,-593,0],[600,-588,0],[606,-594,0],[606,-589,0],[650,-598,0],[650,-592,0],[666,-598,Q],[666,-590,Q]])put(x,z,1,ry,.8,b=>{for(const t of[-.17,0,.17])b.box(0,.46,t,2,.05,.14,'#a5a8a8');for(const e of[-.8,.8]){b.box(e,.23,0,.08,.46,.08,'#5a6064');b.box(e,.02,0,.22,.04,.46,'#5a6064')}});
   for(const[x,z,ry]of[[600,-655,Q],[614,-655,-Q],[560,-616,0],[640,-602,0]])bench(x,z,ry);
   pallets(694,-610,0);pallets(694,-606,.4);pipes(694,-598,0);reel(690,-590,.7);
   // outside the gate: where visitors left the car, and the booth that turned them round
