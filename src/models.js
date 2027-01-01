@@ -123,7 +123,7 @@ const PLOOK=[
   {skin:'#b98461',shirt:'#a8a18c',jacket:'#41596a',rig:'#5a5238',beanie:'#2a363c',beard:'#4a3021',hair:'#4a3021',scarf:'#6e3a2c',pack:'#756539',pants:'#51493a',glove:'#3a352c'},
   {skin:'#8a5a3c',shirt:'#86673a',hood:1,vest:'#474c38',cap:'#54452d',hair:'#1f1814',goggles:.2,pack:'#64442f',pants:'#3f493b',glove:'#2f2b26',knee:'#34342b',longs:1},
   {skin:'#c08e6b',shirt:'#4a5940',rig:'#4e4632',hair:'#2f2438',beard:'#2b2030',plain:1,pack:'#4d5755',pants:'#3a404b',watch:1}];
-const playerModel=c=>human({...PLOOK[c],seed:c+11,gear:'#5a5138',strap:'#3a3527',boot:'#4a3625'});
+const playerModel=(c,w)=>human({...PLOOK[c],...wearLook(w),seed:c+11,gear:'#5a5138',strap:'#3a3527',boot:'#4a3625'});
 
 const WEP=[
   // ns: how far zombies hear it, fit: which parts go on it (1 silencer, 2 scope, 4 light), muz and top: where they sit
@@ -155,7 +155,9 @@ function partModel(k){const b=new Build();if(k===0)b.cyl(0,0,.08,.02,.02,.17,'#1
   if(k===1){b.cyl(0,.02,.02,.018,.018,.2,'#1d2022',9,1,Math.PI/2).cyl(0,.02,.13,.027,.02,.06,'#24282a',9,1,Math.PI/2).cyl(0,.02,-.09,.022,.018,.04,'#24282a',9,1,Math.PI/2).cyl(0,.02,.161,.022,.022,.002,'#4d6f86',9,1,Math.PI/2).cyl(0,.044,.02,.009,.009,.02,'#3a3f42',7);for(const z of[-.03,.07])b.box(0,-.005,z,.022,.03,.016,'#3a3f42')}
   if(k===2)b.cyl(0,-.03,.03,.015,.015,.1,'#26292b',8,1,Math.PI/2).cyl(0,-.03,.085,.02,.016,.025,'#33373a',8,1,Math.PI/2).cyl(0,-.03,.099,.016,.016,.002,'#f2e6bd',8,1,Math.PI/2);return mesh(b)}
 function weaponModel(w){const m=new THREE.Mesh(wgeo[w]??=weaponGeo(w),CMAT);m.castShadow=true;return m}
+const MORE_MODELS={};                       // item key: function that fills a Build
 function itemModel(k){
+  if(MORE_MODELS[k])return mesh(MORE_MODELS[k](new Build()));
   const d=ITEMS[k]||{};if(d.w)return weaponModel(d.w);if(d.mod){const g=partModel(MODN.indexOf(k));g.scale.setScalar(1.6);return g}const b=new Build(),can=(x,y,z,c,c2)=>{b.cyl(x,y,z,.055,.055,.16,c,10);b.cyl(x,y,z,.0565,.0565,.075,c2,10);for(const s of[-1,1])b.cyl(x,y+s*.08,z,.058,.058,.012,'#a9adab',10)},
     bottle=(c,w)=>{b.loft([[-.13,.05,.05,0],[-.115,.062,.062,0],[.05,.062,.062,0],[.105,.03,.03,0],[.13,.026,.026,0]],c,9);if(w)b.cyl(0,-.02,0,.064,.064,.08,w,9);b.cyl(0,.142,0,.03,.03,.035,'#34607c',8)};
   if(k==='band')b.box(0,0,0,.34,.2,.24,'#d8d2c2').box(0,.03,0,.35,.012,.25,'#b9b3a2').box(0,.105,0,.17,.02,.05,'#b8281f').box(0,.105,0,.05,.02,.17,'#b8281f').box(0,.02,.13,.07,.05,.02,'#8d9092').box(0,.14,0,.12,.03,.03,'#4a4a46');
