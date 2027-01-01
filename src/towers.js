@@ -28,7 +28,7 @@ function towerKit(k){const{P,rect,put,level,ring,wall,words,tn,F,Q,indoors}=k;
   const tower=(u0,u1,v0,v1,ys)=>{const T={...span(u0,u1,v0,v1),ys,st:[],spots:[]};if(!still)towers.push(T);return T};
   const crew=(T,y,...L)=>{for(const[u,v]of L){const[x,z]=P(u,v);T.spots.push([x,y,z])}};
   const cover=(u0,u1,v0,v1,y)=>{if(!still)covers.push({...span(u0,u1,v0,v1),y0:y,y1:y+.3})};
-  const ceil=(u0,u1,v0,v1,hole,y)=>ring(u0,u1,v0,v1,hole,(a,b,c,d)=>rect(a,b,c,d,y-.03,y-.005,'#cfcdc3'));
+  const ceil=(u0,u1,v0,v1,hole,y)=>ring(u0,u1,v0,v1,hole,(a,b,c,d)=>rect(a,b,c,d,y-.03,y-.005,tn('#b4c0f2',1.6)));
   // one storey: floor, outer walls with windows, a ceiling, a band outside at the height of the floor
   const storey=(y,w,d,i,hole,o)=>{plate(i,w-i,i,d-i,hole,o.floor,y);level(y,()=>{const H=o.H||2.8,O={T:.24,trim:o.trim||'#d6d3c8',bare:o.bare};
       for(const[hor,f,a,b,ops]of[[true,i+.5,i+.5,w-i-.5,o.b],[true,d-i-.5,i+.5,w-i-.5,o.f],[false,i+.5,i+.5,d-i-.5,o.l],[false,w-i-.5,i+.5,d-i-.5,o.r]])wall(hor,f,a,b,H,o.col,ops||[],O);
@@ -70,7 +70,7 @@ function buildTowers(K){
         for(const[a,b]of gap?[[1.5,5],[7,10.5]]:[[1.5,10.5]]){B(a,b,F-.1,F+.8,'#dcdcd4',.24,true);if(!still){B(a,b,F+.8,H-.3,null,.1,true);cols[cols.length-1].thin=1}const m=Math.round((b-a)/1.75);for(let i=0;i<=m;i++)B(a+(b-a)*i/m-.06,a+(b-a)*i/m+.06,F+.8,H-.3,'#dcdcd4',.14);
           for(let i=0;i<m;i++)if(hash(i+f,a+(hor?3:9))<.22)B(a+(b-a)*i/m+.06,a+(b-a)*i/m+.06+.5*(b-a)/m,F+.8,F+1.15,'#3d5059',.02)}
         B(1.38,10.62,H-.3,H,'#dcdcd4',.3)}
-      rect(.9,11.1,.9,11.1,H,H+.35,'#dcdcd4',true);rect(1.3,10.7,1.3,10.7,H+.35,H+.45,'#6e6d67');indoors(()=>rect(1.6,10.4,1.6,10.4,H-.03,H-.005,'#b9bab0'));
+      rect(.9,11.1,.9,11.1,H,H+.35,'#dcdcd4',true);rect(1.3,10.7,1.3,10.7,H+.35,H+.45,'#6e6d67');indoors(()=>rect(1.6,10.4,1.6,10.4,H-.03,H-.005,tn('#b4c0f2',1.6)));
       put(6,6,0,0,0,0,b=>{b.cyl(2.4,H+2.9,2.4,.05,.08,5,'#9a9d98',6);b.ball(2.4,H+5.4,2.4,.16,'#c5332a',1,1,1);b.cyl(-1.6,H+1.1,-1,.3,.3,1.4,'#8d9490',8);b.box(-1.6,H+2.1,-1,3,.9,.2,'#a8382a',.6);for(const s of[-1,1])b.cyl(s*3,H+1.3,-3,.03,.03,1.9,'#9a9d98',5)})});
     stairwell(T,...hole,Y,{col:'#98958a',cover:'#5f6b66',openTop:1,n:['G','1','2','3','4','5']});
     for(const[a,b,c,d]of[[.03,11.97,.03,.09],[.03,11.97,11.91,11.97],[.03,.09,.1,11.9],[11.91,11.97,.1,11.9]])rail(a,b,c,d,Y[6]);
@@ -109,7 +109,7 @@ function buildTowers(K){
     // 13: the top floor, for the few
     level(Y[13],()=>{wall(true,8.5,1.5,13.5,2.8,'#7a5f48',[[6,8,'d']],io);wall(false,13.5,1.5,8.5,2.8,'#7a5f48',[],io);wall(false,12.5,15.5,24.5,2.8,'#7a5f48',[],io);wall(true,15.5,1.5,12.5,2.8,'#7a5f48',[[6,8,'d']],io);
       indoors(()=>{lamps();J.desk(6.5,4,0,2);J.office(6.5,2.9,0);J.chair(5.8,5.2,Math.PI);J.chair(7.2,5.2,Math.PI);cab(2.1,3.4,Q,'vault',1.3,.6,1.6,'#4a4f50');cab(12.9,4,-Q,'wardrobe',1.2,.55,1.9,'#5a3d28');J.rug(6.5,5,5,4);J.plant(12.6,7.6);J.plant(2.3,7.6);
-        J.table(7,20,0,6,1.6,4);for(const u of[4.6,6.2,7.8,9.4])for(const s of[-1,1])J.office(u,20+s*1.25,s<0?0:Math.PI);J.board(1.63,20,Q,3,1.3,'#26282a','#8fc0a0');
+        J.table(7,20,0,6,1.6,0);for(const u of[4.6,6.2,7.8,9.4])for(const s of[-1,1])J.office(u,20+s*1.25,s<0?0:Math.PI);J.board(1.63,20,Q,3,1.3,'#26282a','#8fc0a0');
         J.sofa(16,22.8,Math.PI,2.4);J.sofa(20,22.8,Math.PI,2.4);J.low(18,21,0,1.4);J.rug(18,21.4,6,4);J.bar(20.5,12,Q,4);cab(23.9,12.4,-Q,'cupboard',1.2,.55,1.9,'#5a3d28');fridge(23.85,10.6,-Q);J.desk2(16.5,10.5,0,3.4);J.plant(13.4,23.7);J.litter(2,24,9,24,26);J.blood(8,12,1)});spot(9.6,6.6,'mil');spot(4,17.4);spot(18,19.2);spot(22,8.4,'med')});crew(T,Y[13],[9,11.5],[18,15],[7,6.8]);
     level(Y[14],()=>{for(const[u,v]of[[5,6],[5,9.5],[9.5,6],[20,20]])k.aircon(u,v,F);for(const[u,v,s]of[[22.3,5,3],[8,20,2.6]])put(u,v,0,s,s,1.6,b=>{b.box(0,.7,0,s,1.4,s,'#8b918c');for(let i=0;i<5;i++)b.box(0,.3+i*.22,s/2+.01,s-.3,.06,.02,'#5a6064')});rect(11,15,14,18,F,F+.012,'#d9d2c0');words(13,24.69,F+.6,Math.PI,'ALIVE UP HERE',3,.5,'#8fa0a6','#a8281e');J.litter(3,23,8,23,16);spot(13,13,'mil');spot(21.6,22.6);cab(13.4,3.4,-Q,'locker',1.42,.5,1.9,'#5c6862',true)});crew(T,Y[14],[17,12])}))}
 
