@@ -14,11 +14,23 @@ for(let i=0;i<boxes.length;i++){const B=boxes[i],f=B.fr;
     for(let k=0;k<n;k++){const hinge=k?1:-1,m=doorMesh(w,f.h,f.col,hinge,f.vents);m.position.set(hinge*f.w/2,0,f.d/2+.018);g.add(m);D.push([m,hinge])}
     scene.add(g);openers.push({id:i,x:B.x,z:B.z,g,a:0,set(a){for(const[m,h]of D)m.rotation.y=h*a*1.6}})}
   else if((B.k==='crate'||B.k==='woodbox')&&B.hw>.4&&!B.nolid){const s=Math.min(1,B.hw*2-.02),g=new THREE.Group();g.position.set(B.x,height(B.x,B.z)+(B.top??s),B.z);g.rotation.y=B.ry??.3;const o=lidOn(g,0,s,s,B.k==='woodbox'?'#8d7150':'#66703f');scene.add(g);openers.push(Object.assign(o,{id:i,x:B.x,z:B.z,g}))}}
+// wrecked cars: the boot lid, or the tailgate of a truck. What lies behind it is your own loot
+const WRECK=new THREE.Matrix4();
+for(let i=0;i<boxes.length;i++){const B=boxes[i],T=B.boot;if(!T)continue;
+  const g=new THREE.Group(),hinge=new THREE.Group(),load=new THREE.Group(),b=new Build(),c=T.col,dk=shade(c,.5);
+  if(T.truck){b.box(0,.21,0,2.07,.42,.06,'#555d3f');for(const s of[-1,1]){b.box(s*.88,.21,-.04,.09,.44,.02,'#454c32');b.box(s*.95,.38,-.045,.05,.06,.03,'#8d9092')}hinge.position.set(0,1.02,-2.92)}
+  else{b.box(0,0,-.23,1.5,.03,.47,c);b.box(0,-.04,-.52,1.5,.11,.04,c,0,.6);b.box(0,.022,-.45,.2,.02,.03,'#7c8081');b.box(0,-.012,-.23,1.3,.012,.36,dk);hinge.position.set(0,.945,-1.6)}
+  const m=new THREE.Mesh(b.geo(),MAT);m.castShadow=m.receiveShadow=true;hinge.add(m);g.add(hinge,load);T.M.decompose(g.position,g.quaternion,g.scale);scene.add(g);
+  openers.push({id:i,x:B.x,z:B.z,g,a:0,set(a){hinge.rotation.x=a*(T.truck?-2.5:1.15)},
+    show(){if(!B.items&&this.a>0)boxOpen(B);const key=(B.items||[]).map(it=>it.k).join();if(key===this.key)return;this.key=key;load.clear();
+      (B.items||[]).slice(0,12).forEach((it,n)=>{const m=itemModel(it.k),w=ITEMS[it.k]?.w,col=n%4,row=n/4|0;m.scale.setScalar(w?.55:.7);m.position.set((col-1.5)*(T.truck?.3:.28),T.truck?1.12:.72,T.truck?-2.7+row*.28:-1.98+row*.24);
+        if(w)m.rotation.set(0,Math.PI/2,Math.PI/2);else m.rotation.y=(n*1.7)%.8-.4;load.add(m)})}})}
+
 // which container somebody has open: a box number, or c and the number of a supply drop
 const boxId=b=>!b?-1:b.cid!==undefined?'c'+b.cid:boxes.indexOf(b);
 const openNow=new Set();
 function simOpen(dt){
   openNow.clear();openNow.add(me.st?-1:me.ob);for(const m of mates.values())if(!m.st)openNow.add(m.ob);
   const move=(o,id)=>{const to=openNow.has(id)?1:0;if(o.a===to)return;o.a=clamp(o.a+(to?dt*3.2:-dt*2.6),0,1);o.set(smooth(o.a))};
-  for(const o of openers){o.g.visible=Math.hypot(o.x-cam.position.x,o.z-cam.position.z)<OPEN_FAR;move(o,o.id)}
+  for(const o of openers){o.g.visible=Math.hypot(o.x-cam.position.x,o.z-cam.position.z)<OPEN_FAR;move(o,o.id);o.show?.()}
   for(const c of crates.values())if(c.down){c.lid??=lidOn(c.m,.9,1.2,.9,'#5b6639');move(c.lid,'c'+c.id)}}
