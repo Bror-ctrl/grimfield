@@ -44,14 +44,14 @@ function showCrate(id,x,z,age){const m=supplyModel(),y=height(x,z);m.position.se
 function dropCrate(id){const c=crates.get(id);if(!c)return;scene.remove(c.m);if(c.sol)c.sol.off=true;crates.delete(id)}
 const landed=()=>[...crates.values()].filter(c=>c.down);
 function callDrop(){let x=0,z=0;const from=hm.h||me;for(let i=0;i<300;i++){x=rand(-115,115);z=rand(-115,115);const d=Math.hypot(x-from.x,z-from.z);if(d>45&&d<130&&inFree(x,z)&&FREE(x,z)&&FREE(x+1,z)&&FREE(x-1,z)&&FREE(x,z+1)&&FREE(x,z-1)&&!plants.trees.some(t=>Math.hypot(t.x-x,t.z-z)<3))break}showCrate(oid++,r1(x),r1(z),0);objT=0;return crates.get(oid-1)}
-let smokeT=0;const cSmoke=C('#a8281c').convertSRGBToLinear();
+let smokeT=0;const cFlare=C('#a8281c').convertSRGBToLinear();
 function simCrates(dt,now){planeM.visible=false;beaconM.lamp.visible=now%900<450;
   for(const c of crates.values()){c.age+=dt;if(c.age>CRATE_T){if(net.host){dropCrate(c.id);objT=0}continue}
     const q=clamp((c.age-7)/(FALL-7),0,1),h=(1-q)*62;c.m.visible=c.age>6.6;c.m.position.y=c.y+h;c.m.rotation.z=Math.sin(now/700)*.07*Math.min(1,h/8);c.m.chute.visible=q<1;
     if(c.age<14){const d=(c.age-6.8)*34,s=Math.sin(c.a),k=Math.cos(c.a);planeM.visible=true;planeM.position.set(c.x+s*d,c.y+72,c.z+k*d);planeM.rotation.set(0,c.a,0);if(Math.random()<dt*9)tone(62,58,.3,.35/(1+Math.hypot(planeM.position.x-me.x,72,planeM.position.z-me.z)*.008),'sawtooth',260)}
     if(q>=1&&!c.down){c.down=true;c.sol={x0:c.x-.62,x1:c.x+.62,z0:c.z-.5,z1:c.z+.5,y0:c.y-1,y1:c.y+.95};solid(c.sol);burst(120,.5,.9*far(c.x,c.z));puff(c.x,c.y+.3,c.z,16);if(net.host){const pl=everyone();for(const z of zeds.values())if(z.st===0&&Math.hypot(z.x-c.x,z.z-c.z)<75)z.inv={x:c.x+rand(-3,3),z:c.z+rand(-3,3),t:60}}}
     if(c.down&&net.host&&!c.gd&&everyone().some(p=>Math.hypot(p.x-c.x,p.z-c.z)<50)){c.gd=1;const pl=everyone();for(let i=0;i<6;i++)zedAt(c.x,c.z,3,14,pl)}
-    const cd=Math.hypot(c.x-cam.position.x,c.z-cam.position.z);if(c.down&&cd>7&&cd<130&&(smokeT-=dt)<0){smokeT=.09;bit(c.x+rand(-.2,.2),c.y+1,c.z+rand(-.2,.2),rand(-.2,.5),rand(3.5,5.5),rand(-.2,.3),rand(.1,.22),rand(1.2,2),cSmoke)}}}
+    const cd=Math.hypot(c.x-cam.position.x,c.z-cam.position.z);if(c.down&&cd>7&&cd<130&&(smokeT-=dt)<0){smokeT=.09;bit(c.x+rand(-.2,.2),c.y+1,c.z+rand(-.2,.2),rand(-.2,.5),rand(3.5,5.5),rand(-.2,.3),rand(.1,.22),rand(1.2,2),cFlare)}}}
 
 // ---------- what the players see ----------
 function jobTags(){const j=hm.job,L=[];if(j){const[a,b]=jobText(j),box=$('jobl'),key=a+b;if(box.k!==key){box.k=key;box.replaceChildren(el('b','',a),el('span','',b))}const d=Math.round(Math.hypot(j.x-me.x,j.z-me.z));if(j.k!=='reach'&&!(j.k==='find'&&j.got)&&d>5)tag('job',j.k==='clear'?JOBP[j.p].x:j.x,j.k==='hold'?2.8:4,j.k==='clear'?JOBP[j.p].z:j.z,'Job '+d+' m','#ffe08a')}else if($('jobl').k){$('jobl').k='';$('jobl').replaceChildren()}
