@@ -105,21 +105,20 @@ function route(z,p){                          // next step towards player p, aro
   for(let k=0;k<3;k++){let bx=cx,bz=cz;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){if(!a&&!b)continue;if(a&&b&&(at(cx+a,cz)===65535||at(cx,cz+b)===65535))continue;const v=at(cx+a,cz+b);if(v<best){best=v;bx=cx+a;bz=cz+b}}if(bx===cx&&bz===cz)break;cx=bx;cz=bz}
   if(best===65535)return straight;const ax=f.x0+cx+.5-z.x,az=f.z0+cz+.5-z.z,m=Math.hypot(ax,az);return m<.05?straight:[ax/m,az/m];
 }
-const everyone=()=>[{id:net.id,x:me.x,y:me.y,z:me.z,st:me.st,sh:me.sh,w:me.w,safe:me.safe,bed:me.bed,cr:me.cr,nz:me.nz,car:me.car},...mates.values()];
+const everyone=()=>[{id:net.id,x:me.x,y:me.y,z:me.z,st:me.st,sh:me.sh,w:me.w,safe:me.safe,bed:me.bed,cr:me.cr,nz:me.nz,car:me.car,v:me.v},...mates.values()];
 function addZed(x,z,t){const T=TYPES[t];zeds.set(zid,{id:zid,t,x,z,y:height(x,z),yaw:rand(0,6.28),hp:T.hp,st:0,k:0,tg:null,at:0,kx:0,kz:0,stg:0,wa:rand(0,6),wt:0,v:0});zid++}
 function spawnZeds(n,min,max,pl){for(let i=0;i<n;i++)for(let j=0;j<20;j++){
   const p=spawnNear(pl),a=rand(0,6.28),d=rand(min,max),x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d;
   if(Math.abs(x)>LIM-12||Math.abs(z)>LIM-12||!inFree(x,z)||inHome(x,z,1)||inPost(x,z,16)||pl.some(q=>Math.hypot(q.x-x,q.z-z)<min))continue;
   addZed(x,z,pickType());break}}
 function hitZed(i,d,kx,kz,by,hd){
-  const z=zeds.get(i);if(!z||z.st===3)return;z.hp-=z.t===5?d*(hd?.6:.5):d;z.hit=1;z.kx+=kx;z.kz+=kz;z.stg=z.t===2?.08:.28;z.tg=by;z.al=8;
+  const z=zeds.get(i);if(!z||z.st===3)return;z.hp-=z.t===5?d*(hd?.6:.5):d;z.hit=1;z.kx+=kx;z.kz+=kz;z.stg=z.t===2?.08:.28;if(by!=='zed'&&by!=='bandit'){z.tg=by;z.al=Math.max(8,z.al||0);z.pal=0;z.shot=1}
   if(z.hp<=0){z.st=3;z.dt=0;z.dx=clamp(kx,-14,14);z.dz=clamp(kz,-14,14);z.hd=hd?1:0;g.k[by]=(g.k[by]||0)+1}
 }
-const heardShots=new Map();
 function simZeds(dt){
   const pl=everyone(),up=pl.filter(p=>p.st===0&&!p.safe&&!inPost(p.x,p.z));
   flowT-=dt;if(flowT<0){flowT=.35;gateCosts();for(const p of up)flow(p);for(const id of flows.keys())if(!up.some(p=>p.id===id))flows.delete(id)}
-  for(const p of pl){const o=heardShots.get(p.id);if(o!==undefined&&o!==p.sh)for(const z of zeds.values())if(z.st===0&&Math.hypot(z.x-p.x,z.z-p.z)<(p.nz||38)){z.tg=p.id;z.al=10}heardShots.set(p.id,p.sh)}
+  hearing(dt,pl);const gunmen=bandits();
   simHorde(dt,up);simSleep(dt,pl);simPower(dt);
   spawnT-=dt;simOutposts(dt,pl,up);const alive=[...zeds.values()].filter(z=>z.st!==3&&!TYPES[z.t].gun).length,want=wantZeds(pl);
   if(spawnT<0&&alive<want&&!hordeOn.on){spawnT=spawnWait(pl);spawnZeds(1,32,58,pl)}
@@ -129,24 +128,23 @@ function simZeds(dt){
     let near=null,nd=1e9;for(const p of up){const d=Math.hypot(p.x-z.x,p.z-z.z);if(d<nd){nd=d;near=p}}
     if(!pl.some(p=>Math.hypot(p.x-z.x,p.z-z.z)<95)){zeds.delete(z.id);continue}
     if(T.gun){simBandit(z,T,dt,up);continue}
-    let p=up.find(q=>q.id===z.tg);z.al=Math.max(0,(z.al||0)-dt);
-    z.lk=(z.lk||rand(0,.5))-dt;
-    if(near&&z.lk<0){z.lk=.4;const fwd=Math.cos(Math.atan2(near.x-z.x,near.z-z.z)-z.yaw),see=nd<(inHome(near.x,near.z)&&!inHome(z.x,z.z)?6:fwd>.2?26:9)*(near.cr?.5:1);   // quiet people indoors are hard to notice
-     
-      if(see&&(nd<5||ray(z.x,z.y+1.5,z.z,(near.x-z.x)/nd,(near.y-z.y)/nd,(near.z-z.z)/nd,nd,false)>=nd-(near.car>=0?3.2:.1))){if(!p||nd<Math.hypot(p.x-z.x,p.z-z.z)-3)z.tg=near.id;p=up.find(q=>q.id===z.tg);z.al=9}}
-    if(!p||(!z.al&&Math.hypot(p.x-z.x,p.z-z.z)>14)){p=null;z.tg=null}
-    if(z.h){p=near;z.tg=near?.id??null}
-    if(z.t===3){z.scr=(z.scr??rand(0,2))-dt;if(z.sc){z.sc-=dt;z.v=0;if(z.sc<=0){z.sc=0;z.st=1}else continue}else if(p&&nd<20&&z.scr<0){z.scr=14;z.sc=1.7;z.st=5;z.v=0;z.cl=null;for(const o of zeds.values())if(o.st===0&&Math.hypot(o.x-z.x,o.z-z.z)<45){o.tg=p.id;o.al=14}if(zeds.size<44)spawnZeds(2,32,46,pl);continue}}
+    let p=zedThink(z,T,dt,up,near,nd,gunmen);
+    if(!p||!(z.sees||z.grace||Math.hypot(p.x-z.x,p.z-z.z)<2.5))p=null;             // out of sight: it only has the last place
+    if(z.t===3){z.scr=(z.scr??rand(0,2))-dt;if(z.sc){z.sc-=dt;z.v=0;if(z.sc<=0){z.sc=0;z.st=1}else continue}else if(p&&nd<20&&z.scr<0){z.scr=14;z.sc=1.7;z.st=5;z.v=0;z.cl=null;for(const o of zeds.values())if(o.st===0&&!TYPES[o.t].gun&&Math.hypot(o.x-z.x,o.z-z.z)<45){o.tg=p.id;o.al=14;o.pal=0}if(zeds.size<44)spawnZeds(2,32,46,pl);continue}}
     let mx=0,mz=0,v=0;z.stg=Math.max(0,z.stg-dt);z.at=Math.max(0,z.at-dt);
     if(z.cl){const c=z.cl;c.t+=dt/((z.t===1?.5:.8)+Math.hypot(c.X-c.x,c.Z-c.z)*.35);const q=Math.min(1,c.t);z.st=4;z.x=lerp(c.x,c.X,q);z.z=lerp(c.z,c.Z,q);z.yaw=turn(z.yaw,Math.atan2(c.X-c.x,c.Z-c.z),dt*8);z.v=0;if(q>=1){z.cl=null;z.st=1}continue}   // climbing through a window
-    if(p){const d=Math.hypot(p.x-z.x,p.z-z.z),reach=1.35*T.s+(p.car>=0?.75:.1);
-      if(z.st===2){if(z.at<=.65&&!z.done){z.done=1;if(z.op){if(shut(z.op)&&z.op.h===hm.h)opHit(z.op,[5,4,18,3,3,7][z.t])}else z.k++}if(z.at<=0){z.st=1;z.op=null}}
-      if(z.st!==2){z.st=1;if(d<reach&&Math.abs(p.y-z.y)<1.6&&!z.stg&&ray(z.x,z.y+1.3,z.z,(p.x-z.x)/(d||1),0,(p.z-z.z)/(d||1),d,false)>=d-(p.car>=0?2.6:.05)){z.st=2;z.at=1.15;z.done=0;z.op=null}
-        else if(d>.9){[mx,mz]=route(z,p);v=T.v*(nightK>.5?1.15:1);z.inv=null;const o=hm.h&&!z.stg?barrier(z,mx,mz):null;
-          if(o&&shut(o)){z.st=2;z.at=1.15;z.done=0;z.op=o;v=0;z.yaw=turn(z.yaw,Math.atan2(-o.nx*Math.sign((z.x-o.x)*o.nx+(z.z-o.z)*o.nz),-o.nz*Math.sign((z.x-o.x)*o.nx+(z.z-o.z)*o.nz)),.6)}
-          else if(o){const s=Math.sign((z.x-o.x)*o.nx+(z.z-o.z)*o.nz),al=clamp((z.x-o.x)*o.ax+(z.z-o.z)*o.az,-o.w/2+.4,o.w/2-.4);if(![...zeds.values()].some(q=>q.cl&&q.cl.o===o)){const[X,Z]=s>0?landing(o,al):[o.x+o.ax*al+o.nx*.6,o.z+o.az*al+o.nz*.6];z.cl={o,t:0,x:z.x,z:z.z,X,Z}}v=0}}}
+    const seek=p?null:(z.bt?zedBite(z,T,dt):null)||zedSeek(z,T,dt);
+    const atDoor=(o)=>{const sd=Math.sign((z.x-o.x)*o.nx+(z.z-o.z)*o.nz);
+      if(shut(o)){z.st=2;z.at=1.15;z.done=0;z.op=o;v=0;z.yaw=turn(z.yaw,Math.atan2(-o.nx*sd,-o.nz*sd),.6)}
+      else{const al=clamp((z.x-o.x)*o.ax+(z.z-o.z)*o.az,-o.w/2+.4,o.w/2-.4);if(![...zeds.values()].some(q=>q.cl&&q.cl.o===o)){const[X,Z]=sd>0?landing(o,al):[o.x+o.ax*al+o.nx*.6,o.z+o.az*al+o.nz*.6];z.cl={o,t:0,x:z.x,z:z.z,X,Z}}v=0}};
+    if(z.st===2){if(z.at<=.65&&!z.done){z.done=1;if(z.op){if(shut(z.op)&&z.op.h===hm.h)opHit(z.op,[5,4,18,3,3,7][z.t])}else z.k++}if(z.at<=0){z.st=1;z.op=null}}
+    else if(p){const d=Math.hypot(p.x-z.x,p.z-z.z),reach=1.35*T.s+(p.car>=0?.75:.1);
+      z.st=1;if(d<reach&&Math.abs(p.y-z.y)<1.6&&!z.stg&&ray(z.x,z.y+1.3,z.z,(p.x-z.x)/(d||1),0,(p.z-z.z)/(d||1),d,false)>=d-(p.car>=0?2.6:.05)){z.st=2;z.at=1.15;z.done=0;z.op=null}
+      else if(d>.9){[mx,mz]=flank(z,p)||route(z,p);v=T.v*(nightK>.5?1.15:1);z.inv=null;const o=hm.h&&!z.stg?barrier(z,mx,mz):null;if(o)atDoor(o)}
       if(!v&&!z.op&&!z.cl)z.yaw=turn(z.yaw,Math.atan2(p.x-z.x,p.z-z.z),dt*6);
-    }else if(z.inv){z.st=0;const dx=z.inv.x-z.x,dz=z.inv.z-z.z,d=Math.hypot(dx,dz);z.inv.t-=dt;if(d<3||z.inv.t<0)z.inv=null;else{mx=dx/d;mz=dz/d;v=T.v*.55}}else{z.st=0;z.wt-=dt;if(z.wt<0){z.wt=rand(2,6);z.wa=Math.random()<.35?null:rand(0,6.28)}if(z.wa!==null){mx=Math.sin(z.wa);mz=Math.cos(z.wa);v=T.idle}}
+    }else if(seek){z.st=z.bt||z.grace?1:0;z.inv=null;if(seek.v){[mx,mz]=steer(z,seek.x,seek.z,dt);v=seek.v;const o=hm.h&&!z.stg?barrier(z,mx,mz):null;if(o)atDoor(o)}}
+    else if(z.inv){z.st=0;const d=Math.hypot(z.inv.x-z.x,z.inv.z-z.z);z.inv.t-=dt;if(d<3||z.inv.t<0)z.inv=null;else{[mx,mz]=steer(z,z.inv.x,z.inv.z,dt);v=T.v*.55}}
+    else{z.st=0;z.wt-=dt;if(z.wt<0){z.wt=rand(2,6);z.wa=Math.random()<.35?null:rand(0,6.28)}if(z.wa!==null){mx=Math.sin(z.wa);mz=Math.cos(z.wa);v=T.idle}}
     if(z.stg)v*=.15;if(traps.size){v*=onSpikes(z,dt);if(z.st===3)continue}
     if(v)z.yaw=turn(z.yaw,Math.atan2(mx,mz),dt*5);
     for(const o of zeds.values())if(o!==z&&o.st!==3){const dx=z.x-o.x,dz=z.z-o.z,d=dx*dx+dz*dz;if(d<.7&&d>0){const l=Math.sqrt(d);z.x+=dx/l*dt*1.3;z.z+=dz/l*dt*1.3}}
@@ -302,6 +300,7 @@ addEventListener('pagehide',store);document.addEventListener('visibilitychange',
 //#include wrecks.js
 //#include trader.js
 //#include bandits.js
+//#include brains.js
 
 // ---------- input ----------
 const keys=new Set();let fire=false,fired=false,sens=+(save('sens')||1);
