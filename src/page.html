@@ -38,8 +38,8 @@ input[type=range]{width:100%;accent-color:#cf4327}
 #log{position:absolute;right:18px;top:48px;text-align:right;font-size:17px}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,#0000 58%,#0a0d0b66 100%)}#hurt{position:absolute;inset:0;box-shadow:inset 0 0 140px 30px #a01208;opacity:0}
 .tag{position:absolute;transform:translate(-50%,-100%);font-weight:700;font-size:16px;text-align:center;white-space:nowrap}
-#need{display:flex;gap:8px;margin-top:6px}#need div{flex:1;font-size:15px;font-weight:600;line-height:1.1}#need .bar{height:7px;margin-top:3px}#fo{background:#b9853a}#wa{background:#5b93ad}
-#bag{left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:calc(100% - 32px);display:flex;gap:28px;padding:22px 24px}
+#need{display:flex;gap:8px;margin-top:6px}#need div{flex:1;white-space:nowrap;font-size:14px;font-weight:600;line-height:1.1}#need .bar{height:7px;margin-top:3px}#fo{background:#b9853a}#wa{background:#5b93ad}
+#bag{max-height:calc(100vh - 20px);overflow-y:auto;box-sizing:border-box;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:calc(100% - 32px);display:flex;gap:28px;padding:22px 24px}
 #bag section{flex:0 1 480px;width:480px}#bag #lootc{flex:0 1 290px;width:290px}#bag h2{font-size:26px;display:flex;justify-content:space-between;align-items:baseline;gap:12px}#bag h2 small{font-size:17px;font-weight:600;color:#b9c2ba}
 .grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}#lootc .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 .sl{position:relative;aspect-ratio:1;min-height:0;padding:0;background:#121714;border-radius:4px;border:2px solid #2f3933;overflow:hidden}button.sl:hover{background:#26302a;border-color:#66736a}.sl.on{border-color:#e3c65b;background:#26302a}.sl img{position:absolute;inset:6%;width:88%;height:88%;object-fit:contain;pointer-events:none}.sl b{position:absolute;right:5px;bottom:1px;font-size:17px;text-shadow:0 1px 2px #000,0 0 3px #000}
@@ -54,8 +54,13 @@ input[type=range]{width:100%;accent-color:#cf4327}
 #recs{display:grid;gap:8px}.rec{display:flex;align-items:center;gap:10px;background:#121714;border-radius:4px;padding:6px 8px;font-size:15px;line-height:1.2}.rec img{width:40px;height:40px;object-fit:contain;flex:none}.rec div{flex:1}.rec b{display:block;font-size:17px}.rec span{color:#cdd4cc}.rec button{min-height:36px;padding:0 12px;font-size:16px}
 select{font:inherit;color:inherit;height:46px;width:100%;border:2px solid #66736a;border-radius:4px;background:#151a17;padding:0 8px;font-size:17px}select:focus-visible{outline:3px solid #f3f0e6;outline-offset:2px}
 .small button{min-height:36px;font-size:15px;padding:0 8px;font-weight:600}
+#skills{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px;font-size:15px}#skills u{display:block;height:5px;background:#000a;margin-top:2px;border-radius:2px;overflow:hidden}#skills i{display:block;height:100%;background:#8fae6a}
+#guns button.mod{min-height:28px;padding:0 8px;font-size:14px;font-weight:600;margin-left:-4px}#guns div.fix .mod{display:none}
+#scope{position:fixed;inset:0;pointer-events:none;background:linear-gradient(#000,#000) 50% 50%/1px 82vh no-repeat,linear-gradient(#000,#000) 50% 50%/82vh 1px no-repeat,radial-gradient(circle at center,#0000 40vh,#000 41vh)}
+#jobl{position:absolute;left:18px;top:50%;transform:translateY(-50%);width:230px;font-size:16px;line-height:1.25}#jobl b{display:block;font-size:18px;color:#ffe08a}
+.rec p{margin:0!important;font-size:15px!important}
 </style></head><body>
-<canvas id="c"></canvas><div id="vig"></div>
+<canvas id="c"></canvas><div id="scope" hidden></div><div id="vig"></div>
 <div id="hud" hidden>
  <div id="hurt"></div><div id="tags"></div>
  <div id="cross"><i></i><i></i><i></i><i></i></div><div id="mark">×</div>
@@ -63,10 +68,10 @@ select{font:inherit;color:inherit;height:46px;width:100%;border:2px solid #66736
  <div id="team"></div><div id="room"></div><div id="log"></div>
  <div id="vit"><b id="hpn"></b><div class="bar"><i id="hp"></i></div><div class="bar s"><i id="st"></i></div><div id="need"><div><span id="fon"></span><div class="bar"><i id="fo"></i></div></div><div><span id="wan"></span><div class="bar"><i id="wa"></i></div></div></div></div>
  <div id="gun"><div id="ammo"></div><div id="slots"></div></div>
- <div id="big"></div><div id="tip"></div>
+ <div id="jobl"></div><div id="big"></div><div id="tip"></div>
 </div>
 <div id="bag" class="card" hidden>
- <section><h2><span id="bagn">Backpack</span><small id="bagc"></small></h2><div class="grid" id="bagg"></div><div id="info"></div><div id="guns"></div><div id="craft"></div></section>
+ <section><h2><span id="bagn">Backpack</span><small id="bagc"></small></h2><div class="grid" id="bagg"></div><div id="info"></div><div id="guns"></div><div id="craft"></div><div id="skills"></div></section>
  <section id="lootc" hidden><h2><span id="lootn"></span></h2><div class="grid" id="lootg"></div><div id="recs" hidden></div><button class="hot" id="lall">Take all (E)</button></section>
 </div>
 <section id="menu" class="card">
@@ -84,7 +89,7 @@ select{font:inherit;color:inherit;height:46px;width:100%;border:2px solid #66736
  <div id="invite"><p>Room code <b id="pcode"></b>. Friends open the same game page, type the code and press Join friends.</p><div class="row"><button id="copy">Copy invite</button></div></div>
  <div class="row"><button id="resume" class="hot">Play</button><button id="leave">Leave game</button></div>
  <p id="pmsg" role="status"></p>
- <div class="keys"><b>W A S D</b><span>Move</span><b>Mouse</b><span>Look</span><b>Shift</b><span>Sprint</span><b>Left click</b><span>Attack</span><b>Space</b><span>Jump</span><b>Right click</b><span>Aim</span><b>1 2 3 4</b><span>Weapons</span><b>R</b><span>Reload</span><b>E</b><span>Use, search, revive</span><b>Tab</b><span>Backpack</span><b>H</b><span>Bandage</span><b>Z</b><span>Eat</span><b>X</b><span>Drink</span><b>F</b><span>Flashlight</span><b>B</b><span>Board up, repair</span><b>Esc</b><span>This menu</span></div>
+ <div class="keys"><b>W A S D</b><span>Move</span><b>Mouse</b><span>Look</span><b>Shift</b><span>Sprint</span><b>Left click</b><span>Attack</span><b>Space</b><span>Jump</span><b>Right click</b><span>Aim</span><b>1 to 9</b><span>Weapons</span><b>R</b><span>Reload</span><b>E</b><span>Use, search, revive</span><b>Tab</b><span>Backpack</span><b>H</b><span>Bandage</span><b>Z</b><span>Eat</span><b>X</b><span>Drink</span><b>F</b><span>Flashlight</span><b>B</b><span>Board up, repair</span><b>C</b><span>Crouch</span><b>Esc</b><span>This menu</span></div>
  <label for="sens">Mouse speed<input type="range" id="sens" min="0.3" max="2.5" step="0.1" value="1"></label>
  <label for="vol">Sound<input type="range" id="vol" min="0" max="1" step="0.05" value="0.6"></label>
  <label for="low"><input type="checkbox" id="low"> Faster graphics (no shadows, less grass)</label>
