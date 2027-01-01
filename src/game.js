@@ -292,6 +292,7 @@ addEventListener('pagehide',store);document.addEventListener('visibilitychange',
 //#include home.js
 //#include body.js
 //#include cars.js
+//#include caranim.js
 
 //#include explore.js
 //#include anim.js
