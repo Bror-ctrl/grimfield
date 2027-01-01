@@ -3,7 +3,7 @@
 // How loot is kept and shared is in shared.js. This file only asks it (lootReady, lootList, takeFrom, putInto) and never changes a list itself.
 const IV_ITEM=2.6,IV_BOX=1.9,IV_BODY=2.4;       // how far the arms reach, in metres
 const ivSeen=new Set();                        // bodies and boxes I looked into
-let ivJob=null,ivHand=null,ivT=0,ivNear=[],ivKey='',ivDrag=null,ivDolled='';
+let ivJob=null,ivHand=null,ivT=0,ivNear=[],ivKey='',ivDrag=null,ivDown=false,ivDolled='';
 const ivThing=()=>ivJob?.b||(ivHand&&performance.now()-ivHand.at<2200?ivHand.b:null);   // what my hands are in, for the pose in anim.js
 const ivXZ=b=>b.rag?b.rag.p[0]:b;
 const ivFree=(x,z)=>!walled(me.x,me.z,x,z);
@@ -68,7 +68,7 @@ function drawYou(){txt($('youn'),name);ivDoll();
   $('worn').replaceChildren(...[['h','Head'],['b','Body'],['v','Vest']].map(([s,n])=>{const k=me.wear[s],d=el('div'),off=()=>{unwear(s);drawBag()};d.append(k?ivGrab(slot({k,n:1},off),{off,img:k}):slot(null),n);if(k)d.firstChild.dataset.tip='Take off the '+ITEMS[k].n;return d}));
   const L=ui.loot,own=WEP.map((_,i)=>i).filter(i=>i&&me.have[i]);
   $('guns').replaceChildren(...[...own,0].map(i=>{const w=WEP[i],e=el('div','wp'+(me.w===i?' on':'')),b=el('button','nr'),t=el('div'),m=el('img');b.type='button';m.alt='';if(i)m.src=icons[WPK[i]];else m.style.visibility='hidden';
-    t.append(w.n,el('span','',me.mods[i]&NOMAG?'No magazine':w.mag?me.mag[i]+' of '+capOf(i,me.mods[i])+' rounds, '+me.ammo[i]+' more':me.w===i?'In your hands':'Click to hold it'));b.append(m,t);b.onclick=()=>{swap(i);drawBag()};e.append(b);if(!i)return e;
+    t.append(w.n,el('span','',me.mods[i]&NOMAG?'No magazine':w.mag?me.mag[i]+' of '+capOf(i,me.mods[i])+' rounds, '+me.ammo[i]+' more':i?me.w===i?'In your hands':'Click to hold it':me.w?'Click to empty your hands':'Nothing in your hands'));b.append(m,t);b.onclick=()=>{swap(i);drawBag()};e.append(b);if(!i)return e;
     ivGrab(b,{gun:i,img:WPK[i]});e.append(L?.trade?sellGun(i):btn(L?.chest?'Store':'Drop',()=>ivGun(i,L?.chest?'chest':'')));
     const M=el('div','mods');for(const k of[0,1,2,4,5,6,7])if(me.mods[i]>>k&1){const q=btn((ITEMS[MODN[k]].s||MODN[k])+' ×',()=>{if(give(MODN[k],1))return log('Backpack is full');me.mods[i]&=~(1<<k);bagDirty=true;gesture('mod');sfx('wrench');drawBag()});q.dataset.tip='Take it off the gun';M.append(q)}if(me.mods[i]&8)M.append(el('span','',ITEMS['mag'+i+'x'].s));if(M.firstChild)e.append(M);return e}));
   drawBody();
@@ -98,19 +98,19 @@ function drawPack(){const f=nearFire(),W=count('wood'),box=$('bagg');$('bagc').t
   $('craft').replaceChildren(f?btn('Add wood to the fire',()=>{fuel(nearFire());drawBag()},!W):btn('Build a campfire',()=>{buildFire();drawBag()},W<3),el('span','',f?'The fire burns '+(f.t>90?Math.round(f.t/60)+' more minutes':'a little longer')+'. You have '+W+' wood.':'Needs 3 wood. You have '+W+'.'))}
 
 let drawnKey='';
-function drawBag(){if(!ui||ui.book||ivDrag)return;const key=[!!nearFire(),!!stove(),!!me.use,!!me.heal,count('wood'),me.w,name].join();if(!bagDirty&&key===drawnKey)return;bagDirty=false;drawnKey=key;if(sel&&!me.items.includes(sel))sel=me.items.find(i=>i.k===sel.k)||null;
+function drawBag(){if(!ui||ui.book||ivDrag||ivDown)return;const key=[!!nearFire(),!!stove(),!!me.use,!!me.heal,count('wood'),me.w,name].join();if(!bagDirty&&key===drawnKey)return;bagDirty=false;drawnKey=key;if(sel&&!me.items.includes(sel))sel=me.items.find(i=>i.k===sel.k)||null;
   ivTipOff();const L=ui.loot;$('lootn').textContent=ivPlain(L)||!L?'Near you':L.n;$('lootg').hidden=$('recs').hidden=true;
   if(L&&!ivPlain(L)){$('lall').hidden=true;$('lootg').className='grid';drawBench(L)}else{$('lootg').hidden=false;ivNear=ivScan();drawNear()}
   drawYou();drawPack()}
 
 // ---- the mouse: drag and drop, and a name next to the pointer
 {const B=$('bag');let g=null,ghost=null,over=null,ate=0;
-  const un=()=>{over?.classList.remove('over');over=null},end=()=>{un();ghost?.remove();ghost=g=null;if(ivDrag){ivDrag=null;bagDirty=true}};window.ivEnd=end;
+  const un=()=>{over?.classList.remove('over');over=null},end=()=>{un();ghost?.remove();ghost=g=null;if(ivDrag){ivDrag=null;bagDirty=true}};
   const src=e=>{for(let t=e.target;t&&t!==B;t=t.parentElement)if(t.ivd)return t.ivd;return null};
-  B.addEventListener('pointerdown',e=>{const o=e.button===0&&src(e);if(o)g={o,x:e.clientX,y:e.clientY}});
-  addEventListener('pointermove',e=>{if(!g)return;if(!ui||!(e.buttons&1))return end();if(!ivDrag){if(Math.hypot(e.clientX-g.x,e.clientY-g.y)<7)return;ivDrag=g.o;ivTipOff();ghost=el('img');ghost.id='ghost';ghost.src=icons[g.o.img];document.body.append(ghost)}
+  B.addEventListener('pointerdown',e=>{ivDown=true;const o=e.button===0&&src(e);if(o)g={o,x:e.clientX,y:e.clientY}});
+  addEventListener('pointermove',e=>{if(!g)return;if(!ui||!(e.buttons&1)){ivDown=false;return end()};if(!ivDrag){if(Math.hypot(e.clientX-g.x,e.clientY-g.y)<7)return;ivDrag=g.o;ivTipOff();ghost=el('img');ghost.id='ghost';ghost.src=icons[g.o.img];document.body.append(ghost)}
     ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';const t=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('#bag [data-drop]');if(t!==over){un();if(t)(over=t).classList.add('over')}});
-  addEventListener('pointerup',()=>{const o=ivDrag,t=over;end();if(!o||!ui)return;ate=performance.now();if(t)ivLand(o,t);bagDirty=true});
+  addEventListener('pointerup',()=>{ivDown=false;const o=ivDrag,t=over;end();if(!o||!ui)return;ate=performance.now();if(t)ivLand(o,t);bagDirty=true});
   B.addEventListener('click',e=>{if(performance.now()-ate<80){e.stopPropagation();e.preventDefault()}},true);B.addEventListener('contextmenu',e=>e.preventDefault());
   B.addEventListener('dragstart',e=>e.preventDefault())}
 function ivLand(o,t){const k=t.dataset.drop,L=ui.loot,mine=k==='pack'||k==='slot'||k==='you';
@@ -124,8 +124,8 @@ $('bag').addEventListener('pointerleave',ivTipOff);
 
 // ---- hints under the crosshair: keys look like keys, and a percentage is a bar
 function setTip(s){const t=$('tip');if(t.k===s)return;t.k=s;const m=/ (\d+)%$/.exec(s),p=m?s.slice(0,m.index):s,out=[];let at=0;
-  for(const q of p.matchAll(/(^|[.,] )([A-Z0-9])(?=: )|((?:[Hh]old|[Pp]ress) )([A-Z0-9])\b/g)){out.push(p.slice(at,q.index)+(q[1]||q[3]||''),el('kbd','',q[2]||q[4]));at=q.index+q[0].length+(q[2]?1:0)}
-  out.push(p.slice(at));if(m){const b=el('div','bar'),i=el('i');i.style.width=m[1]+'%';b.append(i);out.push(b)}t.replaceChildren(...out)}
+  for(const q of p.matchAll(/(^|[.,] )([A-Z0-9])(?=: )|((?:[Hh]old|[Pp]ress) )([A-Z0-9])\b/g)){out.push(p.slice(at,q.index)+(q[1]||q[3]||''),el('kbd','',q[2]||q[4]));at=q.index+q[0].length+(q[2]?2:0)}
+  {const r=p.slice(at);out.push(out.length===2&&!out[0]?cap1(r||' '):r)}if(m){const b=el('div','bar'),i=el('i');i.style.width=m[1]+'%';b.append(i);out.push(b)}t.replaceChildren(...out)}
 // the weapons you carry, as pictures with their key
 function drawSlots(){$('slots').replaceChildren(...WEP.map((w,i)=>{const e=el('span');if(i<10)e.append(el('b','',String((i+1)%10)));if(i){const m=el('img');m.alt=w.n;m.src=icons[WPK[i]];e.append(m)}else e.append(w.n);return e}))}
 // the Esc menu: controls or settings
