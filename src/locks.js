@@ -29,7 +29,7 @@ const SDRV=WPK.indexOf('screwdriver');
 let pryT=0;
 function prying(b,dt){if((pryT-=dt)>0)return;pryT=.8;sfx('pry',b.x,b.y+.5,b.z);net.host?noise(b.x,b.z,28,net.id):net.event({k:'din',x:r1(b.x),z:r1(b.z)})}
 // the lock giving way
-function burst(b){const L=me.lock;sfx('pry',b.x,b.y+.5,b.z);if(L)for(let i=0;i<14;i++)bit(L[0],L[1],L[2],rand(-1.6,1.6),rand(.6,3),rand(-1.6,1.6),rand(.015,.045),rand(.3,.6),lin(i%3?'#9a9ea0':'#c9a23c'))}
+function lockGives(b){const L=me.lock;sfx('pry',b.x,b.y+.5,b.z);if(L)for(let i=0;i<14;i++)bit(L[0],L[1],L[2],rand(-1.6,1.6),rand(.6,3),rand(-1.6,1.6),rand(.015,.045),rand(.3,.6),lin(i%3?'#9a9ea0':'#c9a23c'))}
 let pickT=0;
 function picking(b,dt){if((pickT-=dt)>0)return;pickT=.9;sfx('pick',b.x,b.y+.5,b.z)}
 function lockEvent(e,from){if(e.k==='din'&&net.host)noise(clamp(F(e.x),-LIM,LIM),clamp(F(e.z),-LIM,LIM),28,from)}
