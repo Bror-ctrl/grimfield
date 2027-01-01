@@ -49,11 +49,11 @@ function hand(m,S,t,w,q){reach(m,S,t,...(S==='R'?PR:PL));if(!w)return;_hq.copy(w
 function track(p,K){let i=0;while(i<K.length-2&&p>K[i+1][0])i++;return K[i][1].clone().lerp(K[i+1][1],ease(K[i][0],K[i+1][0],p))}
 
 // ---------- guns: holding, recoil, pumping and reloading ----------
-const KICK=[0,.8,1.7,.55,0,0,.3,.4,1.9],WELL={1:[0,-.1,-.01],3:[0,-.11,.11],7:[0,-.18,.095]};
+const KICK=[0,.8,1.7,.55,0,0,.3,.4,1.9,2.4],WELL={1:[0,-.1,-.01],3:[0,-.11,.11],7:[0,-.18,.095]};
 const setPart=(w,n,ax,v,vis=true)=>{const p=w.parts?.[n];if(p){p.position[ax]=v;p.visible=vis}};
 function gunPose(m,s,dt,v){
   const a=m.a,q=m.hold,p=s.pitch||0,i=s.w,w=m.wm[i],pis=i===1,run=clamp((v-4.6)/1.6,0,1);
-  const T=WEP[i].re*(s===me?1-level(0)*.03:1),rl=s.re?Math.min(1,(a.rt+=dt)/T):(a.rt=0),up=s.re?pulse(0,.12,.86,1,rl):0,kick=Math.exp(-a.shot*13)*KICK[i],draw=a.draw;
+  const T=WEP[i].re*(s.reK||1)*(s===me?1-level(0)*.03:1),rl=s.re?Math.min(1,(a.rt+=dt)/T):(a.rt=0),up=s.re?pulse(0,.12,.86,1,rl):0,kick=Math.exp(-a.shot*13)*KICK[i],draw=a.draw;
   m.up.rotation.x=lerp(m.up.rotation.x,(s.cr?.2:.05)-p*.7,q)-kick*.07;m.up.rotation.y=lerp(m.up.rotation.y+.12,pis?0:.42,q);m.head.rotation.y=lerp(-.1,pis?0:-.38,q)*(1-up);m.head.rotation.x=lerp(m.head.rotation.x,-p*.25,q)+up*.22;
   const yaw=pis?lerp(.25,0,q):lerp(.95+run*.2,-.42,q),pt=pis?lerp(.95,-p*.25,q):lerp(.36-run*.6,-p*.28,q);
   w.position.set(pis?lerp(-.07,-.03,q):lerp(-.1,-.09,q),(pis?lerp(.2,.43,q):lerp(.27+run*.04,.4,q))-draw*.16,(pis?lerp(.3,.46,q):lerp(.17,.2,q))-kick*.05);
@@ -66,7 +66,7 @@ function gunPose(m,s,dt,v){
   if(i===2&&!s.re){const pp=pulse(.16,.3,.34,.5,a.shot)*.1;gl=[G[1][0],G[1][1],G[1][2]-pp];setPart(w,'pump','z',-pp)}else if(i===2)setPart(w,'pump','z',0);
   if(i===1)setPart(w,'slide','z',a.shot<.09||(s.re&&rl>.86&&rl<.94)?-.04:0);
   let tr=onGun(w,gr,HOLD.R),tl=onGun(w,gl,ql);
-  if(i===8){const B=[-.04,.08,-.05],BB=[-.04,.08,-.13];
+  if(i===8||i===9){const B=[-.04,.08,-.05],BB=[-.04,.08,-.13];
     if(s.re){const belt=V(-.17,-.02,.12),breech=onGun(w,[0,.09,-.02],HOLD.R);tr=track(rl,[[0,tr],[.12,onGun(w,B,HOLD.R)],[.22,onGun(w,BB,HOLD.R)],[.36,belt],[.5,breech],[.61,belt],[.73,breech],[.83,onGun(w,BB,HOLD.R)],[.9,onGun(w,B,HOLD.R)],[1,tr]]);setPart(w,'bolt','z',-.08*(ease(.14,.22,rl)-ease(.83,.9,rl)))}
     else{const on=pulse(.22,.36,.72,.86,a.shot),back=pulse(.36,.48,.56,.68,a.shot);if(on)tr.lerp(onGun(w,[-.04,.08,-.05-back*.08],HOLD.R),on);setPart(w,'bolt','z',-back*.08)}}
   if(s.re&&WELL[i]){const W=WELL[i],low=[W[0],W[1]-.15,W[2]],belt=V(.17,-.03,.13),top=[0,.09,W[2]],topB=[0,.09,W[2]-.09];
