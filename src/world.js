@@ -160,11 +160,12 @@ function updatePlants(scene,x,z,dt){
   if(treeT<0){treeT=.3;const nn=[0,0,0],nf=[0,0,0];for(const t of plants.trees){const v=t.v,dx=t.x-x,dz=t.z-z,d=dx*dx+dz*dz;if(d<plants.nearD*plants.nearD){if(nn[v]<NEARN)plants.near[v].setMatrixAt(nn[v]++,t.m)}else if(d<VIEW*VIEW&&nf[v]<FARN)plants.far[v].setMatrixAt(nf[v]++,t.m)}
     for(let v=0;v<3;v++)for(const[q,n]of[[plants.near[v],nn[v]],[plants.far[v],nf[v]]]){q.count=n;q.instanceMatrix.updateRange.count=n*16;q.instanceMatrix.needsUpdate=true}
     for(const m of plants.far2)m.visible=Math.hypot(m.cx-x,m.cz-z)<m.cr+VIEW;
-    for(const m of plants.rooms)m.visible=Math.hypot(m.cx-x,m.cz-z)<ROOMVIEW}
+    for(const m of plants.rooms)m.visible=Math.hypot(m.cx-x,m.cz-z)<ROOMVIEW*(.5+plants.detail*.5);
+    for(const m of plants.clutter)m.visible=Math.hypot(m.cx-x,m.cz-z)<CLUTTERVIEW*plants.detail+42}
 }
-const NEARN=260,FARN=1500,VIEW=262;plants.far2=[];plants.rooms=[];     // rooms: the insides of houses, only drawn from near by      // VIEW: nothing is drawn beyond the fog. far2: pieces of the world that are hidden when far away
+const NEARN=260,FARN=1500,VIEW=262;plants.far2=[];plants.rooms=[];plants.clutter=[];plants.detail=1;     // rooms: the insides of houses, only drawn from near by      // VIEW: nothing is drawn beyond the fog. far2: pieces of the world that are hidden when far away
 plants.nearD=46;
-const ROOMVIEW=60;
+const ROOMVIEW=60,CLUTTERVIEW=80;
 
 // ---- the map ----
 const crates0=[],stacked=[];
@@ -353,6 +354,8 @@ function buildWorld(scene,mat){
   for(const q of boxes)if(stacked.some(([x,z])=>Math.abs(q.x-x)<.9&&Math.abs(q.z-z)<.9))q.nolid=true;
   buildLived({scene,mat,at,tint,splat});          // furniture, washing lines and other things people left behind
   for(const q of loot)push(q,.3,height(q.x,q.z));      // floor finds never lie inside furniture
+  buildAround({scene,mat,at,tint});                // roadsides, woods, meadows and the lake shore
+  buildHospital({scene,mat,tint});                  // last: it adds search boxes, and saves remember those by number
   bakeBlock();
   for(const[k,b]of chunks){if(!b.p.length)continue;const m=new THREE.Mesh(b.geo(),mat);m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;const[i,j]=k.split(',');m.cx=(+i+.5)*CH-HALF;m.cz=(+j+.5)*CH-HALF;m.cr=CH*.72;plants.far2.push(m);scene.add(m)}
   for(let v=0;v<3;v++){for(const[k,f]of[['near',true],['far',false]]){const m=new THREE.InstancedMesh(pineGeo(41+v*13,f),plants.mats.pine,f?NEARN:FARN);m.count=0;m.frustumCulled=false;m.castShadow=f;m.receiveShadow=true;plants[k].push(m);scene.add(m)}}
