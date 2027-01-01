@@ -16,9 +16,11 @@ function buildGrounds({scene,mat,at,tint}){
     const i=Math.floor(x/TILE),j=Math.floor(z/TILE),k=i+','+j;let t=tiles.get(k);if(!t)tiles.set(k,t={x:(i+.5)*TILE,z:(j+.5)*TILE,n:new Notes()});t.n.M=null;return t.n};
   const roadGap=(x,z)=>{const q=roadAt(x,z);return Math.min(q?q.d-q.hw:99,roadD(x,z)-6)};
   const blocked=(x,z,r,skip)=>{for(let i=gi(x-r-2);i<=gi(x+r+2);i++)for(let j=gi(z-r-2);j<=gi(z+r+2);j++)for(const c of grid[j*GN+i])if(!(skip&&c.fence)&&(c.r?Math.hypot(c.x-x,c.z-z)<c.r+r:x>c.x0-r&&x<c.x1+r&&z>c.z0-r&&z<c.z1+r))return true;return false};
+  // the homes' own ground (yards.js): nothing of ours stands in a yard or a driveway
+  const inYard=(x,z,r)=>yards.some(Y=>[Y.rect,...Y.pave].some(q=>x>q[0]-r&&x<q[1]+r&&z>q[2]-r&&z<q[3]+r));
   const taken=(L,x,z,m)=>L.some(q=>Math.abs(q.x-x)<m&&Math.abs(q.z-z)<m);
   // room for something r wide: no wall, tree, road, water, or anything to search or pick up
-  const free=(x,z,r,o={})=>Math.max(Math.abs(x),Math.abs(z))<HALF-14&&!deepWater(x,z)&&lakeD(x,z)>r+1&&roadGap(x,z)>r+(o.verge??.6)&&!laneAt(x,z,r+.3)&&!blocked(x,z,r+(o.gap??.3))&&
+  const free=(x,z,r,o={})=>!inYard(x,z,r)&&Math.max(Math.abs(x),Math.abs(z))<HALF-14&&!deepWater(x,z)&&lakeD(x,z)>r+1&&roadGap(x,z)>r+(o.verge??.6)&&!laneAt(x,z,r+.3)&&!blocked(x,z,r+(o.gap??.3))&&
     !taken(boxes,x,z,r+1.3)&&!taken(loot,x,z,r+.8)&&!taken(pumps,x,z,r+1.5)&&!taken(carSpots,x,z,r+3)&&!taken(lamps,x,z,r+.3)&&!DECKS.some(d=>x>d.x0-r-1&&x<d.x1+r+1&&z>d.z0-r-1&&z<d.z1+r+1);
   const block=(x,z,r,h)=>{solid({x,z,r,y0:height(x,z)-.5,y1:height(x,z)+h});grounds.solid++};
   const boxSolid=(x,z,w,d,h)=>{solidBox(x,z,w,d,height(x,z)-.5,height(x,z)+h);grounds.solid++};
@@ -36,7 +38,7 @@ function buildGrounds({scene,mat,at,tint}){
 
   // ---------- fences: posts and rails, left open wherever something is in the way ----------
   // room for one panel of fence: it may run close past a parked car or a lamp, so that it stays one fence and not a row of stumps
-  const clear=(x,z)=>!deepWater(x,z)&&roadGap(x,z)>.6&&!laneAt(x,z,.4)&&!blocked(x,z,.3,true)&&!taken(boxes,x,z,1.2)&&!taken(loot,x,z,.7)&&!taken(pumps,x,z,1.5)&&!taken(carSpots,x,z,2.2);
+  const clear=(x,z)=>!inYard(x,z,.2)&&!deepWater(x,z)&&roadGap(x,z)>.6&&!laneAt(x,z,.4)&&!blocked(x,z,.3,true)&&!taken(boxes,x,z,1.2)&&!taken(loot,x,z,.7)&&!taken(pumps,x,z,1.5)&&!taken(carSpots,x,z,2.2);
   function fence(x0,z0,x1,z1,kind='rail',gaps=[]){const L=Math.hypot(x1-x0,z1-z0),step=kind==='board'?1.2:2.4,n=Math.max(1,Math.round(L/step)),l=L/n,ry=Math.atan2(x1-x0,z1-z0),wire=kind==='chain'||kind==='razor',H={chain:2.1,razor:3.5,picket:.95,board:1.55,rail:1.1}[kind];
     for(let i=0;i<n;i++){const t=(i+.5)/n,x=lerp(x0,x1,t),z=lerp(z0,z1,t);if(gaps.some(([gx,gz,r])=>Math.hypot(x-gx,z-gz)<r+l/2))continue;
       if(![-.4,0,.4].every(e=>clear(x+Math.sin(ry)*l*e,z+Math.cos(ry)*l*e)))continue;
@@ -193,6 +195,6 @@ function buildGrounds({scene,mat,at,tint}){
   {const x=672,z=-296;if(free(x,z,.3)){draw(x,z,.6,b=>{b.cyl(0,2.6,0,.05,.09,5.2,'#d6d3c8',8);for(let i=0;i<5;i++)b.cyl(.25+i*.36,5.05-i*.07,0,.26-i*.035,.3-i*.035,.36,i%2?'#e6e4da':'#d4682a',10,1,0,Q-.18)});block(x,z,.2,5)}}
   board(496,16,-Q,['HARROW AIRPORT','DEPARTURES \u00b7 ARRIVALS'],'#3f6a88','#f0f2ee',3.6,1.3);
 
-  buildScatter({B,free,block,boxSolid,draw,put,path,fence,board,blocked,roadGap,taken,tint,mat,scene});          // details.js
+  buildScatter({inYard,free,block,boxSolid,draw,put,path,fence,board,blocked,roadGap,taken,tint,mat,scene});          // details.js
   for(const t of tiles.values())pieces.push({x:t.x,z:t.z,r:TILE*.72,g:null,rooms:null,fn:()=>t.n.play(part)});
 }

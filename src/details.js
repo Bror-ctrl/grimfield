@@ -3,7 +3,7 @@
 // from near by (plants.clutter this side of MID, the inner mesh of a piece beyond it), so most of them cost nothing at a distance.
 const scatter={small:0,big:0,rails:0,signs:0,scenes:0,at:{}};
 
-function buildScatter({free,block,blocked,roadGap,taken,tint}){
+function buildScatter({inYard,free,block,blocked,roadGap,taken,tint}){
   // Everything here is only written down when the game starts: what it is and where. The shapes are made when somebody comes near (pieces in
   // outland.js) and thrown away again, so the whole countryside costs very little memory.
   const Q=Math.PI/2,TILE=56,tiles=new Map();
@@ -13,7 +13,7 @@ function buildScatter({free,block,blocked,roadGap,taken,tint}){
   const big=(x,z,ry,fn)=>{note('big',x,z,ry,fn);scatter.big++};
   const dry=(x,z)=>!deepWater(x,z)&&lakeD(x,z)>1.5&&Math.max(Math.abs(x),Math.abs(z))<HALF-16;
   // clear ground for something small that nobody bumps into
-  const bare=(x,z,r)=>dry(x,z)&&roadGap(x,z)>r+.4&&!blocked(x,z,r)&&!taken(loot,x,z,r+.4)&&!taken(boxes,x,z,r+.8)&&floorAt(x,z)<height(x,z)+.05;
+  const bare=(x,z,r)=>!inYard(x,z,r)&&dry(x,z)&&roadGap(x,z)>r+.4&&!blocked(x,z,r)&&!taken(loot,x,z,r+.4)&&!taken(boxes,x,z,r+.8)&&floorAt(x,z)<height(x,z)+.05;
   const pick=(k,a)=>a[(k*a.length)|0];
 
   // ================= the forest floor =================
