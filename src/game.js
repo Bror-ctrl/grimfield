@@ -64,7 +64,7 @@ function light(hour,x,z){
 let mode='menu',playing=false,nolock=false,hadLock=false,name=save('name')||'Survivor';
 let g={t:0,k:{}};const zeds=new Map(),mates=new Map();   // mates: the other players
 const SPAWN=[[-3,14],[3,-14],[-66,3],[66,-3],[3,76],[-70,-7]];
-const me={x:0,y:0,z:0,vy:0,v:0,face:0,yaw:0,pitch:-.05,hp:100,stam:100,st:0,bleed:0,w:0,have:[1,1,0,0,0,0,0,0,0,0,0,0,0],mag:[0,12,0,0,0,0,0,0,0,0,0,0,0],mods:none(),xp:[0,0,0,0],cr:0,nz:0,items:[],cap:BAG0,food:80,water:80,starve:0,use:null,bags:[],cd:0,re:0,heal:0,sh:0,ml:0,swing:0,fl:0,rv:null,rvT:0,rev:0,recoil:0,aim:false,hurt:0};
+const me={x:0,y:0,z:0,vy:0,v:0,face:0,yaw:0,pitch:-.05,hp:100,stam:100,st:0,bleed:0,w:0,have:[1,1,0,0,0,0,0,0,0,0,0,0,0,0],mag:[0,12,0,0,0,0,0,0,0,0,0,0,0,0],mods:none(),xp:[0,0,0,0],cr:0,nz:0,items:[],cap:BAG0,food:80,water:80,starve:0,use:null,bags:[],cd:0,re:0,heal:0,sh:0,ml:0,swing:0,fl:0,rv:null,rvT:0,rev:0,recoil:0,aim:false,hurt:0};
 // ammo and bandages live in the backpack; me.ammo[2] and me.band read and change what is in there
 const count=k=>me.items.reduce((s,i)=>s+(i.k===k?i.n:0),0);
 function give(k,n){const d=ITEMS[k],mx=d.max||1;for(const i of me.items)if(i.k===k&&i.n<mx&&n>0){const a=Math.min(n,mx-i.n);i.n+=a;n-=a}while(n>0&&me.items.length<room()){const a=Math.min(n,mx);me.items.push({k,n:a});n-=a}bagDirty=true;return n}
@@ -80,7 +80,7 @@ function outfit(c,w,lk){const m=playerModel(c,w,lk);
   m.wm=WEP.map((W,i)=>{const w=weaponModel(i);w.visible=false;if(W.fit)addParts(w,i);m.up.add(w);return w});
   m.back=[0,2,3,6,7,8,9,5,10,11,12].map(i=>{const w=weaponModel(i);w.visible=false;m.up.add(w);if(i===0||i===11||i===12){w.position.set(.225,.22,-.25);w.rotation.set(.08,Math.PI,-.16)}else if(i===5||i===10){w.position.set(-.235,.2,-.24);w.rotation.set(.1,0,.2)}else{const f=i===3||i===6||i===7;w.position.set(f?-.17:-.04,f?.22:.2,f?-.33:-.385);w.rotation.set(-Math.PI/2,Math.PI/2,f?.12:-.42,'ZYX');w.sp=f?1:2}if(WEP[i].melee)w.sp=i===5||i===10?4:3;w.i=i;return w});scene.add(m.g);return m}
 function fresh(near){
-  Object.assign(me,{hp:100,stam:100,st:0,bleed:0,w:1,have:[1,1,0,0,0,0,0,0,0,0,0,0,0],mag:[0,12,0,0,0,0,0,0,0,0,0,0,0],mods:none(),cr:0,items:[{k:'am9',n:24},{k:'band',n:2},{k:'beans',n:1},{k:'water',n:1}],cap:BAG0,food:80,water:80,starve:0,use:null,cd:0,re:0,heal:0,vy:0,rv:null,swing:0});freshBody();bgKit();bagDirty=true;place(near)}
+  Object.assign(me,{hp:100,stam:100,st:0,bleed:0,w:1,have:[1,1,0,0,0,0,0,0,0,0,0,0,0,0],mag:[0,12,0,0,0,0,0,0,0,0,0,0,0,0],mods:none(),cr:0,items:[{k:'am9',n:24},{k:'band',n:2},{k:'beans',n:1},{k:'water',n:1}],cap:BAG0,food:80,water:80,starve:0,use:null,cd:0,re:0,heal:0,vy:0,rv:null,swing:0});freshBody();bgKit();bagDirty=true;place(near)}
 function place(near){
   if(hm.h&&(!near||![...mates.values()].some(m=>m.st===0)||[...mates.values()].some(m=>m.st===0&&inHome(m.x,m.z,25)))){const q=homeSpot();me.x=q[0];me.z=q[1];me.y=height(me.x,me.z);me.yaw=me.face=Math.atan2(hm.h.x-me.x,hm.h.z-me.z);me.pitch=-.05;return}
   let p=SPAWN[Math.random()*SPAWN.length|0];const pal=[...mates.values()].find(m=>m.st===0);
@@ -347,7 +347,7 @@ function deal(z,d,dx,dz,head){z.hit=1;const e={k:'hit',i:z.id,d:Math.round(d),x:
 let markT=0,markH=false;
 function attack(){
   const W=WEP[me.w];me.fill=null;if(me.re&&me.reN&&me.mag[me.w])me.re=me.reN=0;if(me.cd||me.re||me.heal||me.st)return;
-  if(W.melee){const cost=(W.stam||8)*(1-level(1)*.04);if(me.stam<cost)return;me.cd=W.rate;me.ml++;me.swing=1;me.stam-=cost;sfx('swing',undefined,0,0,{e:me.w===4?1.5:me.w===5?.75:me.w===11?.55:me.w===10?1.25:1});
+  if(W.melee){const cost=(W.stam||8)*(1-level(1)*.04);if(me.stam<cost)return;me.cd=W.rate;me.ml++;me.swing=1;me.stam-=cost;sfx('swing',undefined,0,0,{e:me.w===4?1.5:me.w===5?.75:me.w===11?.55:me.w===10?1.25:me.w===13?1.7:1});
     const wide=W.heavy&&!(me.ml&1),many=W.heavy?(wide?3:1):W.many||2,hard=W.heavy&&!wide?1.35:1;   // a sledgehammer takes turns: down on one, then across
     setTimeout(()=>{if(me.st||me.w!==WEP.indexOf(W))return;swingBreak();let n=0;const s=Math.sin(me.yaw),c=Math.cos(me.yaw);
       for(const z of[...zeds.values()].filter(z=>z.st!==3).sort((a,b)=>Math.hypot(a.x-me.x,a.z-me.z)-Math.hypot(b.x-me.x,b.z-me.z))){const dx=z.x-me.x,dz=z.z-me.z,d=Math.hypot(dx,dz)||.1;if(d>W.range+TYPES[z.t].r-.4||(dx*s+dz*c)/d<(W.cone||.5)||Math.abs(z.y-me.y)>2||n>=many)continue;n++;const back=me.w===4&&(Math.sin(z.yaw)*dx+Math.cos(z.yaw)*dz)/d>.35,sly=me.w===4&&(back||z.st===0);if(sly)log(back?'Silent kill':'Silent hit');deal(z,back?200:W.d*hard*(n>1?.6:1)*(1+level(1)*.05)*(sly?4:1),s*(W.kb||4),c*(W.kb||4),false);blood(z.x-dx/d*.3,z.y+1.2,z.z-dz/d*.3,9)}if(!animalSwing(W,s,c)&&!n&&!me.w)chop()},440/(W.sw||2.6));return}
@@ -413,7 +413,7 @@ function simMe(dt){
     if(near.item&&near.use&&near.use.d<.7&&Math.hypot(near.item.x-me.x,near.item.z-me.z)>1)near.item=null;   // the closest thing wins
     traderNear();bodyNear(dt,on);if(near.item)near.body=near.box=near.use=null;if(near.body)near.box=near.use=null;if(near.box&&near.use){if(near.use.d<bd)near.box=null;else near.use=null}const tg=near.body||near.box;if(tg||near.use)near.pump=near.fire=null;if(tg||near.use?.k==='gen')near.op=null;near.car=null;if(!tg&&!near.use&&!near.item&&!near.mate)nearCar();
     const lk=near.box?lockOf(near.box):null;if(lk&&!lk.t&&on('KeyE')){keys.delete('KeyE');log(lk.say);sfx('dry')}
-    if(tg&&on('KeyE')){if(searching!==tg){searching=tg;searchT=0;sfx('search');if(tg===near.box&&!lk)setOpen(boxId(tg),true)}searchNeed=lk?lk.t:near.body?.9:1.1;searchT+=dt;if(lk?.pry)prying(tg,dt);if(searchT>searchNeed){keys.delete('KeyE');searching=null;if(lk){if(lk.use)lose(lk.use,1);tg.un=Date.now();setOpen(boxId(tg),true)}const bx=near.box,L=bx?boxOpen(bx):tg.loot;if(bx?.cid)ask({k:'opened',id:bx.cid});if(!L.length){if(!bx)tg.done=true;log(bx?'The '+BOXN[bx.k]+' is empty':'Nothing on this body')}else openBag({box:bx,n:bx?cap1(BOXN[bx.k]):'Body',items:L,done:()=>{if(!bx&&!L.length)tg.done=true}})}}else searching=null;}
+    if(tg&&on('KeyE')){if(searching!==tg){searching=tg;searchT=0;sfx('search');if(tg===near.box&&!lk)setOpen(boxId(tg),true)}searchNeed=lk?lk.t:near.body?.9:1.1;searchT+=dt;if(lk?.pry)prying(tg,dt);if(lk?.pick)picking(tg,dt);if(searchT>searchNeed){keys.delete('KeyE');searching=null;if(lk){if(lk.use)lose(lk.use,1);tg.un=Date.now();setOpen(boxId(tg),true)}const bx=near.box,L=bx?boxOpen(bx):tg.loot;if(bx?.cid)ask({k:'opened',id:bx.cid});if(!L.length){if(!bx)tg.done=true;log(bx?'The '+BOXN[bx.k]+' is empty':'Nothing on this body')}else openBag({box:bx,n:bx?cap1(BOXN[bx.k]):'Body',items:L,done:()=>{if(!bx&&!L.length)tg.done=true}})}}else searching=null;}
     wildNear(dt,on);if(ui?.loot&&me.hurt>.9)closeBag();
   }
   for(const q of spots)if(!q.it&&(q.t-=dt)<0){if(Math.hypot(q.x-me.x,q.z-me.z)>18)stock(q,roll(q.k));else q.t=15}
