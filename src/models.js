@@ -139,7 +139,7 @@ function weaponGeo(w){const b=new Build(),M='#33373a',M2='#23262a',ML='#6d7376',
   return b.geo()}
 function weaponModel(w){const m=new THREE.Mesh(wgeo[w]??=weaponGeo(w),CMAT);m.castShadow=true;return m}
 function itemModel(k){
-  const d=ITEMS[k]||{};if(d.w)return weaponModel(d.w);const b=new Build(),can=(x,y,z,c,c2)=>{b.cyl(x,y,z,.055,.055,.16,c,10);b.cyl(x,y,z,.0565,.0565,.075,c2,10);for(const s of[-1,1])b.cyl(x,y+s*.08,z,.058,.058,.012,'#a9adab',10)},
+  const d=ITEMS[k]||{};if(d.w)return weaponModel(d.w);if(CARITEM[k])return mesh(CARITEM[k]());const b=new Build(),can=(x,y,z,c,c2)=>{b.cyl(x,y,z,.055,.055,.16,c,10);b.cyl(x,y,z,.0565,.0565,.075,c2,10);for(const s of[-1,1])b.cyl(x,y+s*.08,z,.058,.058,.012,'#a9adab',10)},
     bottle=(c,w)=>{b.loft([[-.13,.05,.05,0],[-.115,.062,.062,0],[.05,.062,.062,0],[.105,.03,.03,0],[.13,.026,.026,0]],c,9);if(w)b.cyl(0,-.02,0,.064,.064,.08,w,9);b.cyl(0,.142,0,.03,.03,.035,'#34607c',8)};
   if(k==='band')b.box(0,0,0,.34,.2,.24,'#d8d2c2').box(0,.03,0,.35,.012,.25,'#b9b3a2').box(0,.105,0,.17,.02,.05,'#b8281f').box(0,.105,0,.05,.02,.17,'#b8281f').box(0,.02,.13,.07,.05,.02,'#8d9092').box(0,.14,0,.12,.03,.03,'#4a4a46');
   else if(k==='pack'||d.cap){const c=k==='bag3'?'#4c5836':k==='bag2'?'#7a4a2c':'#5c6b34',z=k==='bag3'?1.15:1;b.loft([[-.2*z,.16,.1,0],[-.16*z,.19,.13,0],[.1*z,.18,.13,0],[.2*z,.12,.08,0]],c,10,ID,.6);b.loft([[.1*z,.185,.135,.005],[.19*z,.15,.11,.005],[.22*z,.07,.05,0]],shade(c,.75),10,ID,.6);b.bev(0,-.06,.14,.22,.17,.07,shade(c,1.15));for(const s of[-1,1]){b.bev(s*.19,-.07,0,.07,.17,.13,shade(c,.85));b.box(s*.07,.04,.142,.025,.3,.012,'#2f2b20')}b.cyl(0,.27*z,0,.06,.06,.4,'#8b7a4e',9,1,0,Math.PI/2)}
