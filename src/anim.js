@@ -209,6 +209,11 @@ function fillPose(m,s,dt){
   gripHand(m,'R',palm.clone().add(V(-.03,0,0)),V(0,0,1),[-1,-.45,-.1]);
   if(p>.3&&p<.8){const r=prop(m,'rnd',F.w===2?'shell':'round',1.7);r.rotation.set(Math.PI/2,0,0);r.position.copy(palm)}}
 
+// binoculars up to the eyes, elbows out
+function binoPose(m,s){hideArms(m);const y=.6,z=.17,p=s.pitch||0;m.up.rotation.x-=p*.4;m.head.rotation.set(-p*.4,0,0);
+  const o=prop(m,'binoc','binoc',.7);o.position.set(0,y,z);o.rotation.set(0,0,0);
+  grab(m,'R',-.085,y-.01,z,V(0,0,1));grab(m,'L',.085,y-.01,z,V(0,0,1))}
+
 // how long it takes, and what is done first: a can is opened, a bottle unscrewed, a packet torn
 const CAN=['beans','beansh','soup','souph','peach'],DRINK=['water','dirty','soda'];
 const useTime=k=>CAN.includes(k)?2.8:DRINK.includes(k)?2.2:ITEMS[k]?.food?1.9:1.1;
@@ -288,6 +293,7 @@ function dress(m,s,dt){                       // pose for all survivors
   if(a.land){const k=Math.sin(a.land*Math.PI)*.8;m.hips.position.y-=.16*k;m.LR.rotation.x-=.45*k;m.LL.rotation.x-=.45*k;m.LRk.rotation.x+=.9*k;m.LLk.rotation.x+=.9*k;m.up.rotation.x+=.2*k}
   if(a.flinch){const k=Math.sin(a.flinch*Math.PI);m.up.rotation.x-=.25*k;m.up.rotation.z+=.12*k;m.head.rotation.x-=.2*k}
   if(!car&&a.g&&!s.rv){gesturePose(m,a.g,a.gt/GEST[a.g],t,v);return blend(m,'g'+a.gn,dt)}
+  if(!car&&(s===me?me.bino:s.bino)&&!s.rv&&!s.se&&!job){binoPose(m,s);return blend(m,'bino',dt)}
   if(!car&&s.fill&&!s.rv&&!s.se){fillPose(m,s,dt);return blend(m,'fill',dt)}
   if(!car&&(s.rv||job===4||(s.se&&!job))){kneel(m,s,t);if(s.se&&a.jt<.45){const f=ease(.2,.45,a.jt);hand(m,'R',V(lerp(-.08,-.28,f),lerp(.1,.22,f),lerp(.5,.3,f)))}return blend(m,'kneel',dt)}
   if(job&&job!==4){handJob(m,job,t,a.jt);return blend(m,car+'job'+job,dt)}
