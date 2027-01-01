@@ -298,6 +298,7 @@ addEventListener('pagehide',store);document.addEventListener('visibilitychange',
 //#include shelves.js
 //#include anim.js
 //#include opening.js
+//#include wrecks.js
 
 // ---------- input ----------
 const keys=new Set();let fire=false,fired=false,sens=+(save('sens')||1);
