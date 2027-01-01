@@ -23,13 +23,15 @@ const ITEMS={
   knife:{n:'knife',w:4},bat:{n:'baseball bat',w:5},bow:{n:'bow',w:6},smg:{n:'submachine gun',w:7},hunt:{n:'hunting rifle',w:8},
   silencer:{n:'silencer',mod:1,t:'Shots from a gun with a silencer are only heard nearby.'},scope:{n:'scope',mod:2,t:'Aim far away with the right mouse button.'},light:{n:'gun light',mod:4,t:'A stronger flashlight while you hold the gun.'},
   case:{n:'marked case',p:'marked cases',t:'Bring it to the radio at home.'}};
-const AMK=['','am9','shell','am5','','','arrow','am9','am7'],WPK=['','pistol','shotgun','rifle','knife','bat','bow','smg','hunt'],BAG0=12,NW=9;
-const MODN=['silencer','scope','light'],none=()=>Array(NW).fill(0),fits=(w,m)=>!!((WEP[w].fit||0)&m);          // what can be fitted to a gun, as bits 1, 2 and 4
+const AMK=['','am9','shell','am5','','','arrow','am9','am7','am7'],WPK=['','pistol','shotgun','rifle','knife','bat','bow','smg','hunt','lrr'],BAG0=12,NW=10;
+const MODN=['silencer','scope','light','','reddot','grip','laser','comp'],none=()=>Array(NW).fill(0),fits=(w,m)=>!!((WEP[w].fit||0)&m);          // what can be fitted to a gun, as bits. Bit 8 is a bigger magazine
+// how many rounds gun w holds with m fitted to it, and the items that m stands for
+const capOf=(w,m)=>(m&8&&ITEMS['mag'+w+'x']?ITEMS['mag'+w+'x'].mcap:WEP[w].mag)||0,partsOf=(w,m)=>MODN.map((k,b)=>m>>b&1?(b===3?'mag'+w+'x':k):null).filter(Boolean);
 const itemName=(k,n=1)=>n>1?n+' '+(ITEMS[k].p||ITEMS[k].n+'s'):ITEMS[k].n;
 const cap1=s=>s[0].toUpperCase()+s.slice(1);
 const own=k=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(ITEMS,k);
 // anything from a save file or from another player goes through here
-function okItem(i){if(!i||!own(i.k))return null;const d=ITEMS[i.k],n=Math.min(d.max||1,Math.floor(+i.n)||0);if(n<1)return null;const o={k:i.k,n};if(d.w){o.mag=Math.max(0,Math.min(WEP[d.w].mag||0,Math.floor(+i.mag)||0));const m=(+i.m&7)&(WEP[d.w].fit||0);if(m)o.m=m}return o}
+function okItem(i){if(!i||!own(i.k))return null;const d=ITEMS[i.k],n=Math.min(d.max||1,Math.floor(+i.n)||0);if(n<1)return null;const o={k:i.k,n};if(d.w){const m=(+i.m&255)&(WEP[d.w].fit||0);o.mag=Math.max(0,Math.min(capOf(d.w,m),Math.floor(+i.mag)||0));if(m)o.m=m}if(d.mg)o.r=Math.max(0,Math.min(d.mcap,Math.floor(+i.r)||0));return o}
 const okItems=(a,max)=>(Array.isArray(a)?a:[]).slice(0,max).map(okItem).filter(Boolean);
 // [item, how many, how likely]
 const FIND={
@@ -49,5 +51,5 @@ const FIND={
 const RECIPES=[{k:'spikes',n:1,need:{wood:3,scrap:1}},{k:'band',n:1,need:{cloth:2}},{k:'am9',n:12,need:{scrap:2}},{k:'shell',n:4,need:{scrap:2}},{k:'am5',n:12,need:{scrap:3}},{k:'am7',n:6,need:{scrap:3}},{k:'arrow',n:4,need:{wood:1,scrap:1}},{k:'bow',n:1,need:{wood:4,cloth:2}},{k:'bag2',n:1,need:{cloth:5,scrap:1}},{big:1,t:'Bigger storage, 48 spaces',need:{wood:6,scrap:3}}];
 const BOXN={fridge:'fridge',cupboard:'kitchen cupboard',wardrobe:'cabinet',trunk:'car trunk',shelf:'shop shelf',medbox:'medicine cabinet',locker:'locker',crate:'supply crate',supply:'supply drop'};
 function rollItem(kind,cap=0){const t=FIND[kind].filter(e=>!(ITEMS[e[0]].cap<=cap));let q=Math.random()*t.reduce((s,e)=>s+e[2],0),r=t[0];for(const e of t)if((q-=e[2])<0){r=e;break}
-  const d=ITEMS[r[0]],o={k:r[0],n:Math.min(d.max||1,d.am?Math.max(2,Math.round(r[1]*(.6+Math.random()*.7))):r[1])};if(d.w)o.mag=WEP[d.w].mag||0;return o}
+  const d=ITEMS[r[0]],o={k:r[0],n:Math.min(d.max||1,d.am?Math.max(2,Math.round(r[1]*(.6+Math.random()*.7))):r[1])};if(d.w)o.mag=WEP[d.w].mag||0;if(d.mg)o.r=Math.round(d.mcap*(.3+Math.random()*.7));return o}
 function rollBox(kind,cap){if(kind!=='supply'&&Math.random()<(kind==='shelf'?.1:.18))return[];const n=kind==='supply'?5:kind==='shelf'?3+(Math.random()*4|0):1+(Math.random()*(kind==='crate'?3:2.4)|0),L=[];for(let i=0;i<n;i++){const it=rollItem(kind,cap),s=L.find(o=>o.k===it.k&&(ITEMS[o.k].max||1)>=o.n+it.n);if(s)s.n+=it.n;else if(!L.some(o=>o.k===it.k&&ITEMS[o.k].cap))L.push(it)}return L}

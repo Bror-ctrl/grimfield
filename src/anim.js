@@ -49,11 +49,14 @@ function hand(m,S,t,w,q){reach(m,S,t,...(S==='R'?PR:PL));if(!w)return;_hq.copy(w
 function track(p,K){let i=0;while(i<K.length-2&&p>K[i+1][0])i++;return K[i][1].clone().lerp(K[i+1][1],ease(K[i][0],K[i+1][0],p))}
 
 // ---------- guns: holding, recoil, pumping and reloading ----------
-const KICK=[0,.8,1.7,.55,0,0,.3,.4,1.9],WELL={1:[0,-.1,-.01],3:[0,-.11,.11],7:[0,-.18,.095]};
+const KICK=[0,.8,1.7,.55,0,0,.3,.4,1.9,2.4],WELL={1:[0,-.1,-.01],3:[0,-.11,.11],7:[0,-.18,.095]};
 const setPart=(w,n,ax,v,vis=true)=>{const p=w.parts?.[n];if(p){p.position[ax]=v;p.visible=vis}};
+function magMid(p){p.geometry.boundingBox||p.geometry.computeBoundingBox();const b=p.geometry.boundingBox;return[(b.min.x+b.max.x)/2,(b.min.y+b.max.y)/2,(b.min.z+b.max.z)/2]}
 function gunPose(m,s,dt,v){
   const a=m.a,q=m.hold,p=s.pitch||0,i=s.w,w=m.wm[i],pis=i===1,run=clamp((v-4.6)/1.6,0,1);
-  const T=WEP[i].re*(s===me?1-level(0)*.03:1),rl=s.re?Math.min(1,(a.rt+=dt)/T):(a.rt=0),up=s.re?pulse(0,.12,.86,1,rl):0,kick=Math.exp(-a.shot*13)*KICK[i],draw=a.draw;
+  if(s.reN!==a.rn){a.rn=s.reN;a.rt=0}
+  const T=WEP[i].re*(s.reK||1)*(s===me?1-level(0)*.03:1),rl=s.re?Math.min(1,(a.rt+=dt)/T):(a.rt=0),one=s.re&&s.reN>0;a.up=(a.up||0)+((one?1:0)-(a.up||0))*(1-Math.exp(-dt*12));
+  const up=one?a.up:Math.max(a.up,s.re?pulse(0,.12,.86,1,rl):0),kick=Math.exp(-a.shot*13)*KICK[i],draw=a.draw;
   m.up.rotation.x=lerp(m.up.rotation.x,(s.cr?.2:.05)-p*.7,q)-kick*.07;m.up.rotation.y=lerp(m.up.rotation.y+.12,pis?0:.42,q);m.head.rotation.y=lerp(-.1,pis?0:-.38,q)*(1-up);m.head.rotation.x=lerp(m.head.rotation.x,-p*.25,q)+up*.22;
   const yaw=pis?lerp(.25,0,q):lerp(.95+run*.2,-.42,q),pt=pis?lerp(.95,-p*.25,q):lerp(.36-run*.6,-p*.28,q);
   w.position.set(pis?lerp(-.07,-.03,q):lerp(-.1,-.09,q),(pis?lerp(.2,.43,q):lerp(.27+run*.04,.4,q))-draw*.16,(pis?lerp(.3,.46,q):lerp(.17,.2,q))-kick*.05);
@@ -66,15 +69,29 @@ function gunPose(m,s,dt,v){
   if(i===2&&!s.re){const pp=pulse(.16,.3,.34,.5,a.shot)*.1;gl=[G[1][0],G[1][1],G[1][2]-pp];setPart(w,'pump','z',-pp)}else if(i===2)setPart(w,'pump','z',0);
   if(i===1)setPart(w,'slide','z',a.shot<.09||(s.re&&rl>.86&&rl<.94)?-.04:0);
   let tr=onGun(w,gr,HOLD.R),tl=onGun(w,gl,ql);
-  if(i===8){const B=[-.04,.08,-.05],BB=[-.04,.08,-.13];
-    if(s.re){const belt=V(-.17,-.02,.12),breech=onGun(w,[0,.09,-.02],HOLD.R);tr=track(rl,[[0,tr],[.12,onGun(w,B,HOLD.R)],[.22,onGun(w,BB,HOLD.R)],[.36,belt],[.5,breech],[.61,belt],[.73,breech],[.83,onGun(w,BB,HOLD.R)],[.9,onGun(w,B,HOLD.R)],[1,tr]]);setPart(w,'bolt','z',-.08*(ease(.14,.22,rl)-ease(.83,.9,rl)))}
-    else{const on=pulse(.22,.36,.72,.86,a.shot),back=pulse(.36,.48,.56,.68,a.shot);if(on)tr.lerp(onGun(w,[-.04,.08,-.05-back*.08],HOLD.R),on);setPart(w,'bolt','z',-back*.08)}}
-  if(s.re&&WELL[i]){const W=WELL[i],low=[W[0],W[1]-.15,W[2]],belt=V(.17,-.03,.13),top=[0,.09,W[2]],topB=[0,.09,W[2]-.09];
-    tl=track(rl,[[0,tl],[.14,onGun(w,W,ql)],[.34,onGun(w,low,ql)],[.5,belt],[.54,belt],[.68,onGun(w,low,ql)],[.79,onGun(w,W,ql)],[.86,onGun(w,top,ql)],[.92,onGun(w,topB,ql)],[1,tl]]);
-    setPart(w,'mag','y',-.2*(ease(.15,.38,rl)-ease(.66,.8,rl)),!(rl>.42&&rl<.62));if(i!==1)setPart(w,'bolt','z',-.06*pulse(.85,.9,.92,.98,rl))}
-  else if(WELL[i])setPart(w,'mag','y',0);
-  if(s.re&&i===2){const belt=V(.17,-.03,.13),port=onGun(w,[0,-.05,.08],ql);if(rl<.82){const c=clamp((rl-.08)/.74,0,.999)*4%1;tl=rl<.08?tl.lerp(belt,ease(0,.08,rl)):belt.lerp(port,pulse(0,.55,.72,1,c))}
-    else{const pp=pulse(.84,.9,.92,.98,rl)*.1;tl=port.lerp(onGun(w,[G[1][0],G[1][1],G[1][2]-pp],ql),ease(.82,.86,rl));setPart(w,'pump','z',-pp)}}
+  const mag=w.parts?.mag,bolt=i===8||i===9;
+  // working the bolt after a shot
+  if(bolt){const on=pulse(.22,.36,.72,.86,a.shot),back=pulse(.36,.48,.56,.68,a.shot);if(on&&!s.re)tr.lerp(onGun(w,[-.04,.08,-.05-back*.08],HOLD.R),on);setPart(w,'bolt','z',-back*.08)}
+  if(mag){mag.visible=true;mag.position.y=0}
+  if(s.re&&!one&&mag){                        // a magazine out, to the pouch, a fresh one in
+    const W=V(...(WELL[i]||magMid(mag))),well=W.clone().applyMatrix4(w.matrix),low=V(W.x,W.y-.17,W.z).applyMatrix4(w.matrix),off=PALM.clone().applyQuaternion(_hq.copy(w.quaternion).multiply(ql)),top=[0,.09,W.z],topB=[0,.09,W.z-.09];
+    const palm=track(rl,[[0,tl.clone().add(off)],[.13,well],[.26,low],[.4,V(.36,.04,.2)],[.5,V(.18,-.08,.1)],[.6,V(.34,.06,.22)],[.73,low],[.8,well],[1,well]]);
+    tl=rl<.8?palm.clone().sub(off):track(rl,[[.8,well.clone().sub(off)],[.86,onGun(w,top,ql)],[.93,onGun(w,topB,ql)],[1,tl]]);
+    const loose=rl>.13&&rl<.8;mag.visible=!loose;
+    if(loose&&(rl<.47||rl>.53)){const o=prop(m,'mag'+i,'mag'+i,1,mag);o.quaternion.copy(w.quaternion);o.position.copy(palm).sub(W.applyQuaternion(w.quaternion))}
+    if(i!==1)setPart(w,'bolt','z',-.07*pulse(.85,.9,.93,.98,rl))}
+  else if(one){                               // one round at a time: to the pocket, to the gun, pushed home
+    const sh=i===2,S=sh?'L':'R',port=V(...(sh?[0,-.05,.09]:[0,.085,-.01])).applyMatrix4(w.matrix),pocket=V(sh?.22:-.24,-.06,.13),out=V(sh?.3:-.36,.14,.24),q=sh?ql:HOLD.R,off=PALM.clone().applyQuaternion(_hq.copy(w.quaternion).multiply(q));
+    const over=port.clone().add(V(0,.07,0)),home=(sh?tl:tr).clone().add(off),palm=track(rl,[[0,port],[.25,pocket],[.4,pocket],[.6,out],[.76,over],[.86,port],[1,port]]);
+    const hp=palm.clone().sub(off);if(sh)tl=hp;else tr=hp;
+    if(rl>.34&&rl<.86){const o=prop(m,'rnd',sh?'shell':'round',1.7);o.quaternion.copy(w.quaternion).multiply(_rq.setFromAxisAngle(_ax.set(1,0,0),Math.PI/2));o.position.copy(palm).add(_wq.set(0,.02,.03))}
+    m.head.rotation.x+=.1*up;
+    if(bolt){const first=a.rn0===undefined;if(first)a.rn0=s.reN;const opening=s.reN===a.rn0&&rl<.22,closing=s.reN===1&&rl>.86;
+      const b=opening?ease(.04,.18,rl):closing?1-ease(.88,.98,rl):1;setPart(w,'bolt','z',-.09*b);if(opening||closing)tr=onGun(w,[-.04,.08,-.05-b*.09],HOLD.R)}
+    if(i===2)setPart(w,'pump','z',s.reN===1?-.1*pulse(.86,.92,.94,1,rl):0)}
+  if(!one)a.rn0=undefined;
+  // half side on while reloading, so the hands show from behind
+  const side=up*(1-G0.k)*(one&&bolt?-1.2:1);m.hips.rotation.y+=.45*side;m.up.rotation.y+=.2*side;
   if(i===6){if(s.re){tr=track(rl,[[0,tr],[.38,V(-.15,.56,-.08)],[.52,V(-.15,.58,-.09)],[1,tr]]);setPart(w,'arrow','z',0,rl>.5)}else setPart(w,'arrow','z',q*(a.shot<.3?0:1)*-.1,a.shot>.3)}
   hand(m,'R',tr,w,HOLD.R);hand(m,'L',tl,w,ql)}
 
@@ -155,11 +172,14 @@ function handJob(m,k,t,jt=9){hideArms(m);
 // ---------- bandaging, eating and drinking: big enough to read from behind ----------
 // things I hold that are not in one hand: a bandage roll and its loose end, cans, bottles, a spoon. They live in chest space
 const PROPS={
+  shell:()=>new Build().cyl(0,.008,0,.014,.014,.056,'#c2362a',8).cyl(0,-.028,0,.0155,.0155,.016,'#d0a044',8),
+  round:()=>new Build().cyl(0,-.006,0,.011,.011,.06,'#d0a044',8).cyl(0,.036,0,.002,.01,.028,'#a8653a',8),
+  box:()=>new Build().box(0,0,0,.035,.12,.07,'#33352d'),
   roll:()=>new Build().cyl(0,0,0,.045,.045,.07,'#e4dfd0',12).cyl(0,0,0,.016,.016,.074,'#a89f8a',8),
   tail:()=>new Build().box(0,0,0,.006,1,.055,'#e4dfd0'),
   lid:()=>new Build().cyl(0,0,0,.052,.052,.006,'#c3c7c4',12),
   spoon:()=>new Build().box(0,0,0,.012,.13,.006,'#c9ccc8').box(0,.075,0,.032,.04,.008,'#c9ccc8')};
-function prop(m,key,name,sc=1){m.cp??={};let o=m.cp[key];if(!o){o=m.cp[key]=PROPS[name]?new THREE.Mesh(PROPS[name]().geo(),MAT):itemModel(name);o.castShadow=true;m.up.add(o)}o.scale.setScalar(sc);o.visible=true;return o}
+function prop(m,key,name,sc=1,like){m.cp??={};let o=m.cp[key];if(!o){o=m.cp[key]=like?new THREE.Mesh(like.geometry,like.material):PROPS[name]?new THREE.Mesh(PROPS[name]().geo(),MAT):itemModel(name);o.castShadow=true;m.up.add(o)}o.scale.setScalar(sc);o.visible=true;return o}
 const noProps=m=>{for(const n in m.cp)m.cp[n].visible=false};
 // the bandage on the left forearm: rings that appear one after another as it is wound
 function wrap_(m,n){
@@ -178,6 +198,17 @@ function bandage(m,t,jt){
   const tl=prop(m,'tail','tail'),mid=at.clone().addScaledVector(_y.copy(hp).sub(at).normalize(),.05),len=mid.distanceTo(hp);
   tl.position.copy(mid).lerp(hp,.5);tl.scale.set(1,len,1);tl.quaternion.setFromUnitVectors(V(0,1,0),_y.copy(hp).sub(mid).normalize());
   wrap_(m,Math.ceil(done*6))}
+// pressing rounds into a magazine: one every .35 s, from the pocket to the lips and thumbed down
+function fillPose(m,s,dt){
+  const a=m.a,F=s.fill;if(a.fn!==F.n){a.fn=F.n;a.ft=0}const p=Math.min(1,(a.ft+=dt)/.35);
+  hideArms(m);const turned=-.55*(1-m.gait.k);m.hips.rotation.y+=turned;m.up.rotation.y+=turned*.3;m.up.rotation.x+=.1;m.head.rotation.set(.38,.1,0);
+  const part=m.wm[F.w]?.parts?.mag,at=V(.03,.2,.32),press=pulse(.55,.75,.82,1,p);
+  const o=prop(m,'fill'+F.w,part?'fill'+F.w:'box',1.35,part);o.rotation.set(0,0,0);o.position.copy(at);if(part)o.position.sub(_wq.fromArray(magMid(part)).multiplyScalar(1.35));
+  grab(m,'L',at.x+.035,at.y-.03,at.z);
+  const over=V(-.02,.31-press*.035,.31),palm=track(p,[[0,V(-.02,.3,.31)],[.3,V(-.27,-.02,.16)],[.55,over],[1,over]]);
+  gripHand(m,'R',palm.clone().add(V(-.03,0,0)),V(0,0,1),[-1,-.45,-.1]);
+  if(p>.3&&p<.8){const r=prop(m,'rnd',F.w===2?'shell':'round',1.7);r.rotation.set(Math.PI/2,0,0);r.position.copy(palm)}}
+
 // how long it takes, and what is done first: a can is opened, a bottle unscrewed, a packet torn
 const CAN=['beans','beansh','soup','souph','peach'],DRINK=['water','dirty','soda'];
 const useTime=k=>CAN.includes(k)?2.8:DRINK.includes(k)?2.2:ITEMS[k]?.food?1.9:1.1;
@@ -257,6 +288,7 @@ function dress(m,s,dt){                       // pose for all survivors
   if(a.land){const k=Math.sin(a.land*Math.PI)*.8;m.hips.position.y-=.16*k;m.LR.rotation.x-=.45*k;m.LL.rotation.x-=.45*k;m.LRk.rotation.x+=.9*k;m.LLk.rotation.x+=.9*k;m.up.rotation.x+=.2*k}
   if(a.flinch){const k=Math.sin(a.flinch*Math.PI);m.up.rotation.x-=.25*k;m.up.rotation.z+=.12*k;m.head.rotation.x-=.2*k}
   if(!car&&a.g&&!s.rv){gesturePose(m,a.g,a.gt/GEST[a.g],t,v);return blend(m,'g'+a.gn,dt)}
+  if(!car&&s.fill&&!s.rv&&!s.se){fillPose(m,s,dt);return blend(m,'fill',dt)}
   if(!car&&(s.rv||job===4||(s.se&&!job))){kneel(m,s,t);if(s.se&&a.jt<.45){const f=ease(.2,.45,a.jt);hand(m,'R',V(lerp(-.08,-.28,f),lerp(.1,.22,f),lerp(.5,.3,f)))}return blend(m,'kneel',dt)}
   if(job&&job!==4){handJob(m,job,t,a.jt);return blend(m,car+'job'+job,dt)}
   m.hold+=((s.act||s.re?1:0)-m.hold)*(1-Math.exp(-dt*13));
