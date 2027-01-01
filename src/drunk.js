@@ -22,7 +22,7 @@ function viceActs(A,k){const d=ITEMS[k];if(d.act)A.append(btn(d.act,()=>startUse
 const stamCost=()=>me.amp>0?.3:me.come>0?1.25:1,stamGain=()=>me.amp>0?2:me.come>0?.5:1;
 const aimWobble=()=>(me.calm>0?.7:1)*(1+drk*1.3)*(me.come>0?1.25:1),swayK=()=>(me.calm>0?.45:1)*(1+drk*5)*(me.come>0?1.5:1);
 // walking and driving where I did not quite mean to
-const weave=()=>{const t=performance.now()/1000;return drk*drk*(Math.sin(t*1.1)*.5+Math.sin(t*.47+1)*.4)},wheelWeave=()=>{const t=performance.now()/1000;return drk<.2?0:drk*(Math.sin(t*.9)*.55+Math.sin(t*2.1+2)*.25)},drunkPace=()=>1-.2*drk*drk;
+const weave=()=>{const t=performance.now()/1000;return drk*drk*(Math.sin(t*1.1)*.5+Math.sin(t*.47+1)*.4)},wheelWeave=()=>{const t=performance.now()/1000;return drk<.2?0:drk*drk*(Math.sin(t*1.5)*.15+Math.sin(t*2.7+2)*.08)},drunkPace=()=>1-.2*drk*drk;
 let swY=0,swP=0,pukeT=20,viceCough=6,viceBeat=0;
 function viceLive(dt){const t=performance.now()/1000;drk+=(DRK[drunkLv()]-drk)*(1-Math.exp(-dt*.8));if(drk<.01)drk=0;
   if(me.bac>0){const was=drunkLv();me.bac=Math.max(0,me.bac-dt*.2);me.water=Math.max(0,me.water-dt*.03);if(was&&!drunkLv())log('You are sober again')}
