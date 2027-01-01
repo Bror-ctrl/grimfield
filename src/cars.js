@@ -96,7 +96,7 @@ function seatAt(c,n){const s=c.K.seats[n];return c.g.localToWorld(_sv.set(s[0],s
 function simCars(dt){if(mode==='menu'||(mode==='solo'&&!playing)||!(dt>0))return;
   for(const c of cars){c.g.visible=Math.hypot(c.x-cam.position.x,c.z-cam.position.z)<190;c.on=!!c.seats[0]&&!!ready(c);
     const mineC=drives(c);
-    if(mineC||(net.host&&!c.seats[0]&&c.mv)){const I=mineC&&!carGetting(net.id)?{th:(keyOn('KeyW')||keyOn('ArrowUp')?1:0)-(keyOn('KeyS')||keyOn('ArrowDown')?1:0),st:(keyOn('KeyA')||keyOn('ArrowLeft')?1:0)-(keyOn('KeyD')||keyOn('ArrowRight')?1:0),hb:keyOn('Space')}:{th:0,st:0,hb:false};
+    if(mineC||(net.host&&!c.seats[0]&&c.mv)){const I=mineC&&!carGetting(net.id)?{th:(keyOn('KeyW')||keyOn('ArrowUp')?1:0)-(keyOn('KeyS')||keyOn('ArrowDown')?1:0),st:(keyOn('KeyA')||keyOn('ArrowLeft')?1:0)-(keyOn('KeyD')||keyOn('ArrowRight')?1:0)+wheelWeave(),hb:keyOn('Space')}:{th:0,st:0,hb:false};
       let r=dt;const y0=c.yaw;while(r>1e-5){const h=Math.min(r,.017);r-=h;const v=driveStep(c,h,I);if(mineC)crash(c,v)}c.ex=c.ez=c.ea=0;c.src='';if(mineC){ram(c);if(c.on){const v=Math.hypot(c.vx,c.vz);c.fuel=Math.max(0,c.fuel-dt*(.008+v*.009*(c.K.half>2.5?1.5:1)));if(!c.fuel)log('Out of fuel')}}
       else if(Math.hypot(c.vx,c.vz)<.06){c.mv=0;c.vx=c.vz=c.w=0;carsT=0}}
     else if(!net.host||c.seats[0]){const y0=c.yaw;follow(c,dt)}

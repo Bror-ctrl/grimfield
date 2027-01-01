@@ -4,7 +4,7 @@ const VAL={am9:1,shell:3,am5:2,am7:4,arrow:2,band:12,beans:6,beansh:8,soup:6,sou
   pistol:40,shotgun:90,rifle:150,knife:15,screwdriver:8,bat:12,bow:35,smg:110,hunt:130,silencer:60,scope:55,light:30,jacket:30,rainc:28,parka:60,hat:12,pills:35,splint:14,fuel:25,gen:90};
 const worth=k=>ITEMS[k].val??VAL[k]??(ITEMS[k].w?60:15);                      // one of them, when buying
 const payFor=(k,n)=>worth(k)?Math.max(n>1||worth(k)>1?1:0,Math.floor(worth(k)*n*.4)):0;   // what the trader pays
-const SHELF=[['band',1],['splint',1],['pills',1],['water',1],['beans',1],['am9',12],['shell',4],['am5',10],['am7',5],['arrow',4],['cereal',1],['meat',1],['medkit',1],['mag1',1],['mag3',1]];
+const SHELF=[['band',1],['splint',1],['pills',1],['water',1],['beans',1],['am9',12],['shell',4],['am5',10],['am7',5],['arrow',4],['cereal',1],['meat',1],['medkit',1],['mag1',1],['mag3',1],['mag7',1]];
 // a few rarer things, different every day. Anything new in ITEMS turns up here by itself
 function dayStock(){const R=rng(dayOf(g.t)*7919+wseed()),always=new Set([...SHELF.map(s=>s[0]),'meath']),pool=Object.keys(ITEMS).filter(k=>!always.has(k)&&worth(k)>=12&&k!=='case'&&!ITEMS[k].gem);
   const out=[];while(out.length<5&&pool.length)out.push([pool.splice(R()*pool.length|0,1)[0],1]);return out}
@@ -12,15 +12,15 @@ SFX.coins=[{ref:2,max:20,len:.5},(q,t)=>{for(let i=0;i<5;i++){const a=t+i*.045+M
 const pay=n=>{lose('coin',n)};
 function deal_(){sfx('coins');traderDeal();net.event({k:'deal'});bagDirty=true;drawBag()}
 function buy(k,n){const price=worth(k)*n,d=ITEMS[k];if(count('coin')<price)return;
-  if(d.w){if(me.have[d.w])return;pay(price);receive({k,n:1,mag:WEP[d.w].mag||0},true);log('Bought a '+d.n)}
+  if(d.w){if(me.have[d.w])return;pay(price);receive(foundGun(k),true);log('Bought a '+d.n)}
   else if(d.cap){if(d.cap<=me.cap)return;pay(price);receive({k,n:1},true)}
   else{pay(price);const left=give(k,n);if(left){give('coin',worth(k)*left);if(left===n){log('Backpack is full');return drawBag()}}log('Bought '+itemName(k,n-left))}
   gesture('give');deal_()}
 function sell(it,n){const price=payFor(it.k,n);if(!price||!me.items.includes(it))return;it.n-=n;if(!it.n)me.items.splice(me.items.indexOf(it),1);const left=give('coin',price);if(left)putDown({k:'coin',n:left},true);log('Sold for '+itemName('coin',price));gesture('give');deal_()}
 function sellActs(A,it){if(it.k==='coin')return;const one=payFor(it.k,1),all=payFor(it.k,it.n);if(!all){A.append(el('span','','The trader will not buy this'));return}
-  if(one&&it.n>1)A.append(btn('Sell one, '+one,()=>sell(it,1)));A.append(btn((it.n>1?'Sell all '+it.n+', ':'Sell, ')+all,()=>sell(it,it.n)))}
-function sellGun(w){const k=WPK[w],price=payFor(k,1),b=btn('Sell, '+price,()=>{if(!me.have[w])return;for(const q of partsOf(w,me.mods[w]))stash({k:q,n:1})&&putDown({k:q,n:1},true);
-    if(me.mag[w]&&AMK[w]){const l=give(AMK[w],me.mag[w]);if(l)putDown({k:AMK[w],n:l},true)}me.have[w]=0;me.mods[w]=0;me.mag[w]=0;if(me.w===w){me.w=0;me.re=0}const l=give('coin',price);if(l)putDown({k:'coin',n:l},true);log('Sold the '+WEP[w].n.toLowerCase()+' for '+itemName('coin',price));deal_()});return b}
+  if(one&&it.n>1&&!ITEMS[it.k].sip)A.append(btn('Sell one, '+one,()=>sell(it,1)));A.append(btn((it.n>1?'Sell all '+it.n+', ':'Sell, ')+all,()=>sell(it,it.n)))}
+function sellGun(w){const k=WPK[w],price=payFor(k,1),b=btn('Sell, '+price,()=>{if(!me.have[w])return;for(const q of strip(w,me.mods[w],me.mag[w]))if(stash(q))putDown(q,true);
+    me.have[w]=0;me.mods[w]=0;me.mag[w]=0;if(me.w===w){me.w=0;me.re=0}const l=give('coin',price);if(l)putDown({k:'coin',n:l},true);log('Sold the '+WEP[w].n.toLowerCase()+' for '+itemName('coin',price));deal_()});return b}
 function openTrade(){openBag({trade:1,n:'Trader',items:[]})}
 function drawTrade(){const box=$('recs');box.hidden=false;$('lootg').hidden=true;$('lall').hidden=true;$('lootc').classList.remove('big');$('lootn').textContent='Trader';const coins=count('coin');
   const row=([k,n])=>{const d=ITEMS[k],price=worth(k)*n,have=d.w&&me.have[d.w]||d.cap&&d.cap<=me.cap,e=el('div','rec'),m=el('img');m.src=icons[k];m.alt='';const t=el('div');

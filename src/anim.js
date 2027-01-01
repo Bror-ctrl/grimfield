@@ -83,13 +83,13 @@ function gunPose(m,s,dt,v){
   const mag=w.parts?.mag,bolt=i===8||i===9;
   // working the bolt after a shot
   if(bolt){const on=pulse(.22,.36,.72,.86,a.shot),back=pulse(.36,.48,.56,.68,a.shot);if(on&&!s.re)tr.lerp(onGun(w,[-.04,.08,-.05-back*.08],HOLD.R),on);setPart(w,'bolt','z',-back*.08)}
-  if(mag){mag.visible=true;mag.position.y=0}
+  const bare=(s.md??me.mods[i])&NOMAG;if(mag){mag.visible=!bare;mag.position.y=0}
   if(s.re&&!one&&mag){                        // a magazine out, to the pouch, a fresh one in
     const W=V(...(WELL[i]||magMid(mag))),well=W.clone().applyMatrix4(w.matrix),low=V(W.x,W.y-.17,W.z).applyMatrix4(w.matrix),off=PALM.clone().applyQuaternion(_hq.copy(w.quaternion).multiply(ql)),top=[0,.09,W.z],topB=[0,.09,W.z-.09];
     const palm=track(rl,[[0,tl.clone().add(off)],[.13,well],[.26,low],[.4,V(.36,.04,.2)],[.5,V(.18,-.08,.1)],[.6,V(.34,.06,.22)],[.73,low],[.8,well],[1,well]]);
     tl=rl<.8?palm.clone().sub(off):track(rl,[[.8,well.clone().sub(off)],[.86,onGun(w,top,ql)],[.93,onGun(w,topB,ql)],[1,tl]]);
-    const loose=rl>.13&&rl<.8;mag.visible=!loose;
-    if(loose&&(rl<.47||rl>.53)){const o=prop(m,'mag'+i,'mag'+i,1,mag);o.quaternion.copy(w.quaternion);o.position.copy(palm).sub(W.applyQuaternion(w.quaternion))}
+    const loose=rl>.13&&rl<.8;mag.visible=!loose&&!(bare&&rl<.8);
+    if(loose&&(rl<.47&&!bare||rl>.53)){const o=prop(m,'mag'+i,'mag'+i,1,mag);o.quaternion.copy(w.quaternion);o.position.copy(palm).sub(W.applyQuaternion(w.quaternion))}
     if(i!==1)setPart(w,'bolt','z',-.07*pulse(.85,.9,.93,.98,rl))}
   else if(one){                               // one round at a time: to the pocket, to the gun, pushed home
     const sh=i===2,S=sh?'L':'R',port=V(...(sh?[0,-.05,.09]:[0,.085,-.01])).applyMatrix4(w.matrix),pocket=V(sh?.22:-.24,-.06,.13),out=V(sh?.3:-.36,.14,.24),q=sh?ql:HOLD.R,off=PALM.clone().applyQuaternion(_hq.copy(w.quaternion).multiply(q));
@@ -111,7 +111,7 @@ function gunPose(m,s,dt,v){
 // A pose is [right hand, which way the handle points from it, which way the edge faces]; a swing adds [chest lean, chest twist].
 // gy: where each hand sits on the handle, measured along the model. two: both hands on it when ready to fight
 const CARRY={
-  0:{gy:[-.12,-.31],two:1,rest:[[-.28,-.09,.09],[-.16,-.5,.85],[0,-.87,-.5]],guard:[[-.1,.2,.3],[-.5,.82,.28],[.2,-.2,.96]]},
+  14:{gy:[-.12,-.31],two:1,rest:[[-.28,-.09,.09],[-.16,-.5,.85],[0,-.87,-.5]],guard:[[-.1,.2,.3],[-.5,.82,.28],[.2,-.2,.96]]},
   4:{gy:[-.012],rest:[[-.25,-.1,.07],[0,-.2,.98],[0,-.98,-.2]],guard:[[-.15,.17,.3],[.1,.42,.9],[0,-.9,.42]]},
   5:{gy:[-.24,-.33],two:1,rest:[[-.2,.2,.23],[-.06,.74,-.67],[0,.67,.74]],guard:[[-.14,.19,.3],[-.45,.86,.24],[.2,-.2,.96]]}};
 const SLASH=[                                 // wound up, struck, followed through
@@ -119,7 +119,7 @@ const SLASH=[                                 // wound up, struck, followed thro
 const DIAG=[
   [[-.3,.43,.02],[-.35,.62,-.7],[-.3,.65,.7],-.14,-.6],[[-.03,.13,.47],[.35,-.18,.92],[.55,-.8,-.36],.34,.28],[[.11,0,.35],[.75,-.48,.45],[0,-.7,-.72],.42,.52]];
 const SWING={
-  0:[[[[-.1,.6,.08],[-.1,.55,-.83],[0,.83,.55],-.24,-.18],[[-.05,.15,.46],[0,-.22,.975],[0,-.975,-.22],.46,.06],[[-.03,0,.4],[0,-.62,.78],[0,-.78,-.62],.54,.08]],DIAG],
+  14:[[[[-.1,.6,.08],[-.1,.55,-.83],[0,.83,.55],-.24,-.18],[[-.05,.15,.46],[0,-.22,.975],[0,-.975,-.22],.46,.06],[[-.03,0,.4],[0,-.62,.78],[0,-.78,-.62],.54,.08]],DIAG],
   4:[[[[-.27,.12,.03],[.05,.05,1],[0,-1,0],0,-.4],[[-.06,.22,.53],[0,0,1],[0,-1,0],.14,.38],[[-.06,.21,.51],[0,0,1],[0,-1,0],.14,.36]],
      [[[-.36,.36,.16],[-.5,.4,.77],[.6,-.6,.52],-.05,-.45],[[0,.19,.47],[.55,-.1,.83],[.6,-.6,-.52],.14,.22],[[.17,.08,.33],[.92,-.2,.34],[.2,-.8,-.56],.18,.5]]],
   5:[SLASH,DIAG]};
@@ -257,11 +257,11 @@ function binoPose(m,s){hideArms(m);const y=.6,z=.17,p=s.pitch||0;m.up.rotation.x
 
 // how long it takes, and what is done first: a can is opened, a bottle unscrewed, a packet torn
 const TINS=['beans','beansh','soup','souph','peach'],DRINK=['water','dirty','soda'];
-const useTime=k=>TINS.includes(k)?2.8:DRINK.includes(k)?2.2:ITEMS[k]?.food?1.9:1.1;
+const useTime=k=>TAKE_T[k]??(TINS.includes(k)?2.8:DRINK.includes(k)?2.2:ITEMS[k]?.food?1.9:1.1);
 const MOUTH=V(0,.57,.13),UP=V(0,1,0);
 const setAt=(o,x,y,z,d=UP)=>{o.position.set(x,y,z);o.quaternion.setFromUnitVectors(UP,d)};
 const grab=(m,S,x,y,z,d=UP)=>gripHand(m,S,V(x,y,z),d,S==='R'?[-1,-.45,-.1]:[1,-.45,-.1]);
-function consumeAnim(m,k,t,jt){
+function consumeAnim(m,k,t,jt){if(viceAnim(m,k,t,jt))return;
   const w=ease(0,.25,jt),turned=(DRINK.includes(k)?-1:1)*w;m.hips.rotation.y+=.5*turned;m.up.rotation.y+=.4*turned;   // half side on, so it shows from behind
   if(TINS.includes(k)){const T=useTime(k),open=jt<1.15,can=prop(m,'can',k,.85),cx=.1,cy=.19,cz=.32;setAt(can,cx,cy,cz);grab(m,'L',cx+.05,cy,cz-.01);
     if(open){const a=jt*11,up=ease(.85,1.1,jt);m.head.rotation.set(.35*w,.1,0);m.up.rotation.x+=.08*w;
@@ -368,6 +368,7 @@ function gesturePose(m,k,p,t,v){
   if(k==='build'){squat(m,still*.6,.3);m.head.rotation.x=.25;hammerAt(m,t,V(.02,.12,.5));return}
   if(k==='unbuild'){squat(m,still*.6,.4);m.head.rotation.x=.25;const a=Math.sin(t*8);h('R',-.1,.14+a*.07,.48-a*.06);h('L',.1,.14-a*.07,.48+a*.04);return}
   if(k==='give'){const f=pulse(0,.35,.6,1,p);m.head.rotation.x=.08*f;h('R',-.1,.22,.3+.24*f);setAt(prop(m,'coins','coins'),-.08,lerp(.1,.27,w),lerp(.15,.36+.24*f,w));return}
+  if(k==='puke'){pukePose(m,p,t);return}
   if(k==='pick'){squat(m,e*still,.55);m.head.rotation.x=.25*e;h('R',-.12,lerp(.1,-.14,e),lerp(.2,.44,e))}
   if(k==='drop'){const f=ease(.15,.55,p);m.up.rotation.y+=lerp(.25,-.15,f);h('R',-.16,lerp(.24,.2,f),lerp(.1,.52,f))}
   if(k==='throw'){           // overarm: wind up behind the ear with the other arm pointing ahead, let go at p=.4 from head height, follow through across the body
@@ -392,14 +393,26 @@ function gesturePose(m,k,p,t,v){
   if(k==='pour'){squat(m,still*.5,.45);m.head.rotation.x=.25;h('R',-.09,.14+Math.sin(t*12)*.006,.4);h('L',.05,.08,.42);holdProp(m,'fuel',.6)}}
 
 // ---------- survivors ----------
+// bare hands: fists up in front of the chin, and a straight punch from one side, then the other
+function fistPose(m,s){
+  const a=m.a,right=a.n%2===0,q=s.swing?1-s.swing:0,wind=s.swing?pulse(0,.16,.18,.34,q):0,k=s.swing?pulse(.18,.36,.44,.8,q):0,up=Math.max(m.hold,s.swing?ease(0,.12,q)*(1-ease(.85,1,q)):0);if(up<.01)return;
+  const N=['R','Re','Rh','L','Le','Lh'],q0=N.map(n=>m[n].quaternion.clone()),b=Math.sin(performance.now()/190)*.008*(1-k);
+  const t=(right?1:-1)*(k*.5-wind*.3);                    // the shoulder follows the fist
+  const at=(x,hit)=>{const p=V(x*.13,.3+b,.27);if(hit){p.z-=.13*wind;p.x+=x*.07*wind;p.lerp(V(-.58*Math.sin(t)+x*.03,.45,.58*Math.cos(t)),k)}return p};
+  hand(m,'R',at(-1,right));hand(m,'L',at(1,!right));m.Rh.rotation.set(0,-1.3,0);m.Lh.rotation.set(0,1.3,0);
+  N.forEach((n,i)=>m[n].quaternion.copy(_q1.copy(q0[i]).slerp(m[n].quaternion,up)));
+  m.up.rotation.y+=t;m.head.rotation.y-=t;m.up.rotation.x+=.1*up+.12*k;m.hips.position.z+=.08*k;
+  m.LL.rotation.x-=.3*k;m.LLk.rotation.x+=.3*k;m.LR.rotation.x+=.2*k}
+
 function dress(m,s,dt){                       // pose for all survivors
   const a=m.a??={x:s.x,z:s.z,rel:0,air:0,land:0,shot:9,sh:s.sh,ml:s.ml,n:0,rt:0,flinch:0,hp:s.hp,draw:0,w:s.w,idle:0,cr:s.cr?1:0,y:s.y,vy:0},v=s.st?0:s.v,t=performance.now()/1000,job=s===me?me.job:s.job|0;
-  if(s.sh!==a.sh){if(s.sh>a.sh)a.shot=0;a.sh=s.sh}if(s.ml!==a.ml){a.ml=s.ml;a.n++;const fx=Math.sin(s.face),fz=Math.cos(s.face);a.chop=s.w===0&&plants.trees.some(t=>{const dx=t.x-s.x,dz=t.z-s.z,d=Math.hypot(dx,dz);return d<2.3&&(dx*fx+dz*fz)/d>.6})}if(s.w!==a.w){a.w=s.w;a.draw=1;a.rt=0}if(s.hp<a.hp-3)a.flinch=1;a.hp=s.hp;
+  if(s.sh!==a.sh){if(s.sh>a.sh)a.shot=0;a.sh=s.sh}if(s.ml!==a.ml){a.ml=s.ml;a.n++;const fx=Math.sin(s.face),fz=Math.cos(s.face);a.chop=s.w===AXE&&plants.trees.some(t=>{const dx=t.x-s.x,dz=t.z-s.z,d=Math.hypot(dx,dz);return d<2.3&&(dx*fx+dz*fz)/d>.6})}if(s.w!==a.w){a.w=s.w;a.draw=1;a.rt=0}if(s.hp<a.hp-3)a.flinch=1;a.hp=s.hp;
   a.shot+=dt;a.draw=Math.max(0,a.draw-dt*5);a.flinch=Math.max(0,a.flinch-dt*4);a.land=Math.max(0,a.land-dt*4.5);
   const dx=s.x-a.x,dz=s.z-a.z,d=Math.hypot(dx,dz);if(d>1e-4&&d<2)a.rel=wrap(a.rel+wrap(Math.atan2(dx,dz)-s.face-a.rel)*Math.min(1,dt*14));a.x=s.x;a.z=s.z;
   a.cr+=((s.cr?1:0)-a.cr)*(1-Math.exp(-dt*11));if(dt>0){const vy=Math.abs(s.y-a.y)<1?(s.y-a.y)/dt:0;a.vy+=(clamp(vy,-7,7)-a.vy)*(1-Math.exp(-dt*12))}a.y=s.y;
   const stand=!s.st&&!s.bed&&!(s.car>=0),high=stand&&s.y-height(s.x,s.z)>.14;if(!high&&a.air>.5)a.land=1;a.air=high?Math.min(1,a.air+dt*8):Math.max(0,a.air-dt*9);
   if(!m.rag||!s.st){m.g.position.set(s.x,stand?Math.max(s.y,floorAt(s.x,s.z)):s.y,s.z);m.g.rotation.set(0,s.face,0,'YXZ');walk(m,v*(1-a.air),dt,s.limp||0,a.rel,a.cr)}
+  cigTick(m,s,dt);
   if(typeof carAct==='function'&&carAct(m,s,dt))return blend(m,'caract',dt);
   if(a.cr>.01&&!s.st){const k=a.cr;m.hips.position.y-=.33*k;m.LR.rotation.x-=.95*k;m.LL.rotation.x-=.95*k;m.LRk.rotation.x+=1.45*k;m.LLk.rotation.x+=1.45*k;m.up.rotation.x+=.3*k}
   m.wm.forEach((w,i)=>{w.visible=i===s.w&&!s.st;if(w.visible&&w.at)w.at.forEach((q,k)=>{if(q)q.visible=!!((s.md??me.mods[me.w])>>k&1)});if(w.visible&&w.parts.irons)w.parts.irons.visible=!((s.md??me.mods[me.w])&18)});{const used={};for(const w of m.back){w.visible=w.i!==s.w&&!!(s.hv>>w.i&1)&&!used[w.sp];if(w.visible&&w.sp)used[w.sp]=1}}
@@ -415,6 +428,7 @@ function dress(m,s,dt){                       // pose for all survivors
   if(a.gn!==s.gn){a.gn=s.gn;a.g=s.gk;a.gt=0}if(a.g&&(a.gt+=dt)>(GEST[a.g]||0))a.g='';
   // breathing, looking around when standing still, jumping, landing and being hit
   const br=Math.sin(t*1.1+(s.c|0))*.012;m.up.rotation.x+=br;a.idle=v<.1&&!s.act?a.idle+dt:0;if(a.idle>3){const k=ease(3,4,a.idle);m.head.rotation.y+=Math.sin(t*.55+(s.c|0)*2)*.55*k;m.up.rotation.y+=Math.sin(t*.55+(s.c|0)*2-.5)*.08*k}
+  vicePose(m,s,a,t,v,dt);
   if(a.air){const k=a.air,up=clamp(a.vy/4,-1,1),set=(o,x)=>o.rotation.x=lerp(o.rotation.x,x,k);   // knees up going up, legs reaching for the ground coming down
     set(m.LR,-.6-.45*up);set(m.LRk,.85+.6*up);set(m.LL,-.22+.2*up);set(m.LLk,.6+.3*up);
     m.R.rotation.z-=(.35-.2*up)*k;m.L.rotation.z+=(.35-.2*up)*k;m.R.rotation.x-=.3*up*k;m.L.rotation.x-=.3*up*k;m.up.rotation.x+=(.14-.06*up)*k}
@@ -431,7 +445,8 @@ function dress(m,s,dt){                       // pose for all survivors
   if(!car&&(s.rv||job===4||(s.se&&!job))){kneel(m,s,t);if(s.se&&a.jt<.45){const f=ease(.2,.45,a.jt);hand(m,'R',V(lerp(-.08,-.28,f),lerp(.1,.22,f),lerp(.5,.3,f)))}return blend(m,'kneel',dt)}
   if(job&&job!==4){handJob(m,job,t,a.jt);return blend(m,car+'job'+job,dt)}
   m.hold+=((s.act||s.re?1:0)-m.hold)*(1-Math.exp(-dt*13));
-  if(!WEP[s.w].melee){gunPose(m,s,dt,v);if(car)sitTurn(m,s)}else meleePose(m,s);
+  if(!WEP[s.w].melee){gunPose(m,s,dt,v);if(car)sitTurn(m,s)}else if(s.w)meleePose(m,s);else fistPose(m,s);
+  if(!car)dragPose(m,s,a);
   blend(m,car+'w'+s.w,dt)}
 // what my hands are busy with, so friends can see it too: 1 bandage, 2 eat, 3 drink, 4 crouch at a fire, 5 hammer, 6 search a cupboard,
 // 7 treat a friend, 8 backpack, 9 workbench, 11 splint, 12 storage chest, 13 radio

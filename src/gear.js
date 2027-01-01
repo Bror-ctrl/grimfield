@@ -25,9 +25,9 @@ const spreadK=(m,aim)=>(aim?m&2?.25:m&16?.3:.45:m&64?.55:1)*(m&32?.88:1),kickK=m
 const armor=()=>Math.min(.45,(ITEMS[me.wear?.h]?.arm||0)+(ITEMS[me.wear?.v]?.arm||0));
 // ---------- magazines ----------
 // the spare to swap to when you press R: the fullest one, unless filling the magazine in the gun is clearly better
-function spareMag(w){let b=null;for(const i of me.items){const d=ITEMS[i.k];if(d.mg===w&&(i.r||0)>me.mag[w]&&(!b||i.r>b.r))b=i}return b&&(!me.ammo[w]||b.r*2>=ITEMS[b.k].mcap)?b:null}
+function spareMag(w){let b=null;for(const i of me.items){const d=ITEMS[i.k];if(d.mg===w&&((i.r||0)>me.mag[w]||me.mods[w]&NOMAG)&&(!b||(i.r||0)>(b.r||0)))b=i}return b&&(me.mods[w]&NOMAG||!me.ammo[w]||b.r*2>=ITEMS[b.k].mcap)?b:null}
 // the new one goes into the gun, and the one that was there goes into the backpack with what is left in it
-function swapMag(it){const d=ITEMS[it.k],w=d.mg,i=me.items.indexOf(it);if(i<0)return;me.items[i]={k:'mag'+w+(me.mods[w]&8?'x':''),n:1,r:me.mag[w]};me.mag[w]=it.r||0;me.mods[w]=d.big?me.mods[w]|8:me.mods[w]&~8;bagDirty=true}
+function swapMag(it){const d=ITEMS[it.k],w=d.mg,i=me.items.indexOf(it);if(i<0)return;if(me.mods[w]&NOMAG)me.items.splice(i,1);else me.items[i]={k:'mag'+w+(me.mods[w]&8?'x':''),n:1,r:me.mag[w]};me.mag[w]=it.r||0;me.mods[w]=(d.big?me.mods[w]|8:me.mods[w]&~8)&~NOMAG;bagDirty=true}
 // ---------- rounds go in one at a time ----------
 // the shotgun and the bolt-action rifles have no quick way: unless a spare magazine is swapped in, each round takes this long
 const ONEBY={2:.6,8:.75,9:.75},FILL=.35;
@@ -78,7 +78,11 @@ for(const[k,L]of Object.entries({
   trunk:[['mag1',1,.4],['mag8',1,.25],['bikeh',1,.4],['binoc',1,.35],['laser',1,.15]],wardrobe:[['mag1',1,.3],['bikeh',1,.35],['binoc',1,.3],['stabv',1,.12]],
   cupboard:[['mag1',1,.2],['binoc',1,.1]],woodbox:[['mag8',1,.25],['binoc',1,.15],['mag1',1,.25]]}))if(FIND[k])FIND[k].push(...L);
 // ---------- what they look like lying about ----------
-const magBox=(w,h,d,c,curve=0)=>b=>{b.box(0,0,0,w,h,d,c,0,curve);b.box(0,-h/2-.008,-curve*h*.4,w*1.25,.018,d*1.18,'#212427',0,curve);b.box(0,h/2+.012,curve*h*.4,w*.5,.02,d*.7,'#c79a3f',0,curve);b.box(w/2+.002,0,0,.003,h*.6,d*.35,'#7b8185',0,curve);return b},
+// a magazine in five short lengths, so a curved one really curves; ribs on the sides, a base plate, the feed lips and the top round
+const magBox=(w,h,d,c,curve=0)=>b=>{const N=5,seg=h/N,zAt=t=>curve*h*(.5*(t*t)-.08),a=t=>Math.atan(curve*t),dk=shade(c,.62),hi=shade(c,1.25);
+    for(let i=0;i<N;i++){const t=(i+.5)/N*2-1,y=t*h/2,z=zAt(t),A=a(t);b.box(0,y,z,w,seg*1.08,d,c,0,A);for(const s of[-1,1]){b.box(s*(w/2+.002),y,z-d*.22,.004,seg*.9,d*.12,hi,0,A);b.box(s*(w/2+.002),y,z+d*.2,.004,seg*.9,d*.12,dk,0,A)}b.box(0,y,z+d/2+.002,w*.35,seg*.9,.004,dk,0,A)}
+    b.bev(0,-h/2-.012,zAt(-1),w*1.35,.024,d*1.2,'#1f2224',0,a(-1));b.box(0,-h/2-.027,zAt(-1),w*.7,.006,d*.6,'#34383b',0,a(-1));
+    const T=a(1),zt=zAt(1),y=h/2;for(const s of[-1,1])b.box(s*w*.32,y+.01,zt,w*.24,.022,d*.86,dk,0,T);b.cyl(0,y+.019,zt-d*.06,w*.22,w*.22,d*.52,'#c79a3f',8,1,Math.PI/2+T).cyl(0,y+.019,zt+d*.3,w*.06,w*.21,d*.22,'#a8653a',8,1,Math.PI/2+T);return b},
   drum=r=>b=>{b.cyl(0,0,0,r,r,.07,'#2b2f31',16,1,0,Math.PI/2);for(const s of[-1,1]){b.cyl(s*.037,0,0,r*.78,r*.78,.006,'#4b5054',16,1,0,Math.PI/2);b.cyl(s*.041,0,0,r*.25,r*.25,.006,'#a9adab',10,1,0,Math.PI/2)}b.box(0,r+.03,0,.032,.08,.05,'#34383b');b.box(0,r+.08,0,.018,.022,.034,'#c79a3f');return b},
   helm=(c,d)=>b=>{b.loft([[-.05,.15,.17,0],[-.02,.152,.172,0],[.05,.14,.155,0],[.105,.1,.11,0],[.135,.04,.045,0]],c,12,ID,.9);b.loft([[-.065,.158,.18,0],[-.045,.156,.178,0]],d,12,ID,.9,false);return b},
   vestM=(c,d)=>b=>{b.bev(0,-.03,0,.3,.26,.11,c);for(const s of[-1,1]){b.box(s*.09,.13,0,.07,.11,.09,c);b.box(s*.09,.186,0,.075,.012,.095,d)}for(let i=0;i<3;i++)b.bev((i-1)*.085,-.08,.068,.07,.09,.035,d);b.box(0,.03,.06,.18,.08,.012,d);return b};

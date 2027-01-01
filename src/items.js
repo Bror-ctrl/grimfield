@@ -14,7 +14,7 @@ const ITEMS={
   water:{n:'bottle of water',p:'bottles of water',max:2,water:45,left:'empty'},
   dirty:{n:'bottle of dirty water',p:'bottles of dirty water',max:2,water:35,ill:12,left:'empty',cook:'water',t:'Costs you health if you drink it. Boil it over a campfire first.'},
   empty:{n:'empty bottle',max:4,t:'Fill it at a water pump.'},
-  wood:{n:'piece of wood',p:'pieces of wood',max:6,t:'For campfires, boards and the workbench. Chop trees with the axe for more.'},
+  wood:{n:'piece of wood',p:'pieces of wood',max:6,t:'For campfires, boards and the workbench. Chop trees with an axe for more.'},
   scrap:{n:'piece of scrap metal',p:'pieces of scrap metal',max:10,t:'Used at the workbench in your home.'},
   cloth:{n:'piece of cloth',p:'pieces of cloth',max:10,t:'Used at the workbench in your home.'},
   spikes:{n:'spike barrier',max:2,t:'Zombies that walk into it are slowed and hurt. It wears out.'},
@@ -24,17 +24,24 @@ const ITEMS={
   silencer:{n:'silencer',mod:1,t:'Shots from a gun with a silencer are only heard nearby.'},scope:{n:'scope',mod:2,t:'Click the right mouse button to look through it.'},light:{n:'gun light',mod:4,t:'A stronger flashlight while you hold the gun.'},
   machete:{n:'machete',w:10,val:35,t:'Quick, wide cuts. Easy on the breath.'},sledge:{n:'sledgehammer',w:11,val:50,t:'Slow and heavy. One swing comes down on one zombie, the next sweeps across several.'},
   screwdriver:{n:'screwdriver',w:13,val:8,t:'Picks the locks a crowbar forces, slowly and without a sound, and takes parts out of wrecked cars. A poor weapon.'},
+  axe:{n:'axe',w:14,val:25,t:'Hits hard, and chops wood from trees.'},
   spear:{n:'spear',w:12,val:30,t:'Reaches further than anything else you swing. Aim it straight.'},
   case:{n:'marked case',p:'marked cases',t:'Bring it to the radio at home.'}};
-const AMK=['','am9','shell','am5','','','arrow','am9','am7','am7','','','',''],WPK=['','pistol','shotgun','rifle','knife','bat','bow','smg','hunt','lrr','machete','sledge','spear','screwdriver'],BAG0=12,NW=14;
+const AMK=['','am9','shell','am5','','','arrow','am9','am7','am7','','','','',''],WPK=['','pistol','shotgun','rifle','knife','bat','bow','smg','hunt','lrr','machete','sledge','spear','screwdriver','axe'],BAG0=12,NW=15,AXE=14;
 const MODN=['silencer','scope','light','','reddot','grip','laser','comp'],none=()=>Array(NW).fill(0),fits=(w,m)=>!!((WEP[w].fit||0)&m);          // what can be fitted to a gun, as bits. Bit 8 is a bigger magazine
 // how many rounds gun w holds with m fitted to it, and the items that m stands for
-const capOf=(w,m)=>(m&8&&ITEMS['mag'+w+'x']?ITEMS['mag'+w+'x'].mcap:WEP[w].mag)||0,partsOf=(w,m)=>MODN.map((k,b)=>m>>b&1?(b===3?'mag'+w+'x':k):null).filter(Boolean);
+// A pistol, submachine gun or rifle is found without its magazine, which is a thing to find too. NOMAG is the bit that says so.
+// Shotguns, bows and bolt-actions are loaded round by round and need none
+const NOMAG=256,MAGW=[1,3,7],okMods=(w,m)=>(+m&255)&(WEP[w].fit||0)|(MAGW.includes(w)?+m&NOMAG:0);
+const foundGun=k=>{const w=ITEMS[k].w,o={k,n:1,mag:0};if(MAGW.includes(w))o.m=NOMAG;return o};
+// what comes off gun w when it is taken apart: its parts, its magazine with n rounds in it, or the n loose rounds
+const strip=(w,m,n)=>{const L=partsOf(w,MAGW.includes(w)?m&~8:m).map(k=>({k,n:1}));if(MAGW.includes(w)){if(!(m&NOMAG))L.push({k:'mag'+w+(m&8?'x':''),n:1,r:n||0})}else if(n&&AMK[w])L.push({k:AMK[w],n});return L};
+const capOf=(w,m)=>m&NOMAG?0:(m&8&&ITEMS['mag'+w+'x']?ITEMS['mag'+w+'x'].mcap:WEP[w].mag)||0,partsOf=(w,m)=>MODN.map((k,b)=>m>>b&1?(b===3?'mag'+w+'x':k):null).filter(Boolean);
 const itemName=(k,n=1)=>n>1?n+' '+(ITEMS[k].p||ITEMS[k].n+'s'):ITEMS[k].n;
 const cap1=s=>s[0].toUpperCase()+s.slice(1);
 const own=k=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(ITEMS,k);
 // anything from a save file or from another player goes through here
-function okItem(i){if(!i||!own(i.k))return null;const d=ITEMS[i.k],n=Math.min(d.max||1,Math.floor(+i.n)||0);if(n<1)return null;const o={k:i.k,n};if(d.w){const m=(+i.m&255)&(WEP[d.w].fit||0);o.mag=Math.max(0,Math.min(capOf(d.w,m),Math.floor(+i.mag)||0));if(m)o.m=m}if(d.mg)o.r=Math.max(0,Math.min(d.mcap,Math.floor(+i.r)||0));return o}
+function okItem(i){if(!i||!own(i.k))return null;const d=ITEMS[i.k],n=Math.min(d.max||1,Math.floor(+i.n)||0);if(n<1)return null;const o={k:i.k,n};if(d.w){const m=okMods(d.w,i.m);o.mag=Math.max(0,Math.min(capOf(d.w,m),Math.floor(+i.mag)||0));if(m)o.m=m}if(d.mg)o.r=Math.max(0,Math.min(d.mcap,Math.floor(+i.r)||0));return o}
 const okItems=(a,max)=>(Array.isArray(a)?a:[]).slice(0,max).map(okItem).filter(Boolean);
 // [item, how many, how likely]
 const FIND={
@@ -54,5 +61,5 @@ const FIND={
 const RECIPES=[{k:'spikes',n:1,need:{wood:3,scrap:1}},{k:'band',n:1,need:{cloth:2}},{k:'am9',n:12,need:{scrap:2}},{k:'shell',n:4,need:{scrap:2}},{k:'am5',n:12,need:{scrap:3}},{k:'am7',n:6,need:{scrap:3}},{k:'arrow',n:4,need:{wood:1,scrap:1}},{k:'screwdriver',n:1,need:{scrap:2,wood:1}},{k:'bow',n:1,need:{wood:4,cloth:2}},{k:'bag2',n:1,need:{cloth:5,scrap:1}},{k:'spear',n:1,need:{wood:3,scrap:1}},{k:'machete',n:1,need:{scrap:4,wood:1}},{big:1,t:'Bigger storage, 48 spaces',need:{wood:6,scrap:3}}];
 const BOXN={fridge:'fridge',cupboard:'kitchen cupboard',wardrobe:'cabinet',trunk:'car trunk',shelf:'shop shelf',medbox:'medicine cabinet',locker:'locker',crate:'supply crate',supply:'supply drop'};
 function rollItem(kind,cap=0){const t=FIND[kind].filter(e=>!(ITEMS[e[0]].cap<=cap));let q=Math.random()*t.reduce((s,e)=>s+e[2],0),r=t[0];for(const e of t)if((q-=e[2])<0){r=e;break}
-  const d=ITEMS[r[0]],o={k:r[0],n:Math.min(d.max||1,d.am?Math.max(2,Math.round(r[1]*(.6+Math.random()*.7))):r[1])};if(d.w)o.mag=WEP[d.w].mag||0;if(d.mg)o.r=Math.round(d.mcap*(.3+Math.random()*.7));return o}
+  const d=ITEMS[r[0]],o={k:r[0],n:Math.min(d.max||1,d.am?Math.max(2,Math.round(r[1]*(.6+Math.random()*.7))):r[1])};if(d.w)Object.assign(o,foundGun(r[0]));if(d.mg)o.r=Math.round(d.mcap*Math.random()*.7);return o}
 function rollBox(kind,cap){const rich=kind==='safe'||kind==='strong'||kind==='hidden';if(kind!=='supply'&&!rich&&Math.random()<(kind==='shelf'?.1:.18))return[];const n=kind==='supply'?5:rich?3:kind==='shelf'?3+(Math.random()*4|0):1+(Math.random()*(kind==='crate'?3:2.4)|0),L=[];for(let i=0;i<n;i++){const it=rollItem(kind,cap),s=L.find(o=>o.k===it.k&&(ITEMS[o.k].max||1)>=o.n+it.n);if(s)s.n+=it.n;else if(!L.some(o=>o.k===it.k&&ITEMS[o.k].cap))L.push(it)}return L}

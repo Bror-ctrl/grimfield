@@ -131,7 +131,7 @@ const playerModel=(c,w,lk)=>lk?human(lookBody(lk,w)):human({...PLOOK[c],...wearL
 
 const WEP=[
   // ns: how far zombies hear it, fit: which parts go on it (1 silencer, 2 scope, 4 light), muz and top: where they sit
-  {n:'Axe',melee:1,d:38,rate:.6,range:2.3},
+  {n:'Fists',melee:1,d:13,rate:.5,range:1.75,stam:5,kb:3,many:1,sw:3.4},
   {n:'Pistol',d:27,rate:.17,mag:12,re:1.3,am:'9 mm',sp:.012,kick:.012,snd:[900,.13,.5],ns:38,fit:5,muz:[.036,.19],top:[.012,.14]},
   {n:'Shotgun',d:15,pel:8,rate:.8,mag:6,re:2.2,am:'shells',sp:.055,kick:.045,snd:[500,.3,.9],ns:55,fit:4,muz:[.035,.73],top:[-.01,.52]},
   {n:'Rifle',d:33,rate:.1,auto:1,mag:30,re:2,am:'5.56 mm',sp:.018,kick:.012,snd:[1300,.16,.65],ns:52,fit:7,muz:[.028,.71],top:[.105,.04]},
@@ -145,7 +145,8 @@ const WEP=[
   {n:'Machete',melee:1,d:34,rate:.42,range:2.15,stam:6,sw:2.9},
   {n:'Sledgehammer',melee:1,d:80,rate:1.35,range:2.5,stam:18,kb:14,many:3,sw:1.1,heavy:1},
   {n:'Spear',melee:1,d:44,rate:.8,range:3.4,stam:9,kb:7,many:1,sw:2.2,cone:.85},
-  {n:'Screwdriver',melee:1,d:16,rate:.34,range:1.7,stam:3,sw:3}];
+  {n:'Screwdriver',melee:1,d:16,rate:.34,range:1.7,stam:3,sw:3},
+  {n:'Axe',melee:1,d:38,rate:.6,range:2.3}];
 // grip points (right hand, left hand) in the weapon's own space
 const GRIP=[null,[[0,-.045,-.012],[.012,-.065,-.005]],[[0,-.03,-.075],[0,-.0,.32]],[[0,-.055,-.05],[0,.02,.3]],null,null,[[0,0,.07],[0,-.01,.4]],[[0,-.06,-.04],[0,-.01,.2]],[[0,-.035,-.09],[0,0,.34]],[[0,-.05,-.075],[0,-.02,.3]]];
 function partModel(k){const b=new Build();if(k===0)b.cyl(0,0,.08,.02,.02,.17,'#1d2022',9,1,Math.PI/2).cyl(0,0,.005,.022,.022,.02,'#2c3033',9,1,Math.PI/2);
