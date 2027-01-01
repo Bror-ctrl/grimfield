@@ -148,6 +148,9 @@ function itemModel(k){
   else if(k==='soda'){b.cyl(0,0,0,.045,.045,.17,'#2f5f7a',10);b.cyl(0,0,0,.0465,.0465,.05,'#d8d0ba',10);b.cyl(0,.09,0,.036,.044,.016,'#b9bdbb',10)}
   else if(k==='crack')b.box(0,0,0,.2,.26,.09,'#a8552c').box(0,.03,.047,.15,.1,.006,'#e0d2a4').box(0,-.07,.047,.15,.03,.006,'#5c2c18');
   else if(k==='bar')b.box(0,0,0,.24,.035,.09,'#5a3220').box(0,0,0,.14,.04,.094,'#b9982f');
+  else if(k==='scrap'){b.box(0,0,0,.3,.03,.2,'#7d8486',.3,.1,0).box(.04,.05,-.02,.24,.025,.12,'#8a5a3a',-.5,0,.2).cyl(-.06,.07,.03,.03,.03,.28,'#5d6467',8,1,Math.PI/2,0,.9).cyl(.1,.08,.06,.055,.055,.03,'#9aa0a0',6)}
+  else if(k==='cloth'){for(let i=0;i<3;i++)b.bev(0,-.03+i*.055,0,.3-i*.02,.055,.22,['#8a8f86','#a3967a','#6f7f8a'][i],i*.12);b.box(0,.02,0,.04,.19,.24,'#b9b3a2')}
+  else if(k==='spikes'){const m=spikeModel();m.scale.setScalar(.45);return m}
   else if(k==='wood')for(const[x,y,q]of[[-.07,0,.05],[.07,.0,-.06],[0,.11,.03]]){b.cyl(x,y,0,.055,.062,.55,'#6a4c33',8,1,Math.PI/2,0,q);b.cyl(x,y,0,.045,.045,.556,'#b58d5c',8,1,Math.PI/2,0,q)}
   else bottle(k==='dirty'?'#7d7446':k==='empty'?'#b7c4c4':'#6fa3b8',k==='empty'?null:'#d9dcd2');
   if(k==='beansh'||k==='souph')for(let i=0;i<3;i++)b.box((i-1)*.035,.15+i%2*.03,0,.012,.09,.012,'#e8e2d4',0,0,.3*(i-1));
@@ -217,3 +220,9 @@ class Ragdoll{
     for(const[A,B,a,k,c,par,h]of[['R','Re',3,4,5,QU,x],['L','Le',9,10,11,QU,x],['LR','LRk',6,7,8,QH,hx],['LL','LLk',12,13,14,QH,hx]]){const q1=new THREE.Quaternion(),q2=new THREE.Quaternion();this.frame(q1,V(k,a,y),h);inv(m[A],q1,par);this.frame(q2,V(c,k,y),h);inv(m[B],q2,q1)}
     m.skin.geometry.boundingSphere;m.skin.frustumCulled=false}
 }
+
+// what makes a house a home: storage chest, tools on the table, a lamp, and spikes for outside
+function spikeModel(){const b=new Build();for(const s of[-1,1])b.cyl(0,.14,s*.3,.05,.05,1.7,'#5d4630',7,1,0,Math.PI/2);for(let i=0;i<7;i++)for(const s of[-1,1]){const x=(i-3)*.25,l=.62+hash(i,s+9)*.16,t=s*(.62+hash(i,s)*.12);b.cyl(x+s*.05,.16+Math.cos(t)*l*.42,Math.sin(t)*l*.42-s*.02,.0,.045,l,i%2?'#8c6c48':'#75593b',6,1,t,0,0)}b.box(0,.04,0,1.5,.05,.12,'#4d3a28');return mesh(b)}
+function chestModel(){const b=new Build(),W='#6f5234',D='#3d4347';b.box(0,.3,0,1.05,.52,.6,W);for(const y of[.14,.31,.48])b.box(0,y,.305,1.03,.012,.01,'#4a3522');b.bev(0,.62,0,1.1,.16,.64,'#7d5e3d');for(const s of[-1,1]){b.box(s*.36,.33,0,.07,.6,.63,D);b.box(s*.36,.66,0,.075,.1,.66,D);b.box(s*.54,.36,0,.03,.05,.2,'#8f8a78')}b.box(0,.53,.325,.12,.15,.03,'#a3925a');b.box(0,.02,0,1,.05,.5,'#4a3522');return mesh(b)}
+function toolModel(){const b=new Build(),M='#6d7478';b.box(-.38,.07,-.3,.14,.13,.2,'#44606e').box(-.38,.16,-.3,.22,.07,.24,'#44606e').cyl(-.38,.14,-.08,.015,.015,.26,M,6,1,Math.PI/2);b.cyl(.1,.03,.12,.018,.022,.36,'#8a5b36',7,1,Math.PI/2,0,.9).box(.24,.035,.02,.06,.05,.16,'#4b5155',-.67);b.box(-.05,.02,-.12,.42,.012,.09,M,.3).box(.2,.03,-.2,.13,.05,.045,'#8a5b36',.3);b.box(.36,.06,.32,.2,.12,.16,'#8f3527').box(.36,.13,.32,.12,.02,.03,'#2a2b27');b.box(-.2,.015,.34,.5,.02,.14,'#a57b4c',.1);return mesh(b)}
+function lampModel(){const b=new Build(),g=new THREE.Group();b.cyl(0,.3,0,.008,.008,.5,'#26282a',5).cyl(0,.05,0,.07,.13,.06,'#3c4a42',9).cyl(0,-.19,0,.11,.11,.04,'#3c4a42',9);for(let i=0;i<4;i++)b.cyl(Math.sin(i*1.57)*.1,-.07,Math.cos(i*1.57)*.1,.007,.007,.22,'#3c4a42',4);g.add(mesh(b,false));g.glow=new THREE.Mesh(new THREE.CylinderGeometry(.065,.08,.19,9),new THREE.MeshBasicMaterial({color:new THREE.Color('#ffd58a').convertSRGBToLinear()}));g.glow.position.y=-.08;g.add(g.glow);return g}
