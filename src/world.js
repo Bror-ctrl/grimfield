@@ -244,7 +244,7 @@ function buildWorld(scene,mat){
   house(-85,-66,14,10,'s','#9c3f30','#5b5f63',{h:4,rh:3,door:4,doorh:3.2,nowin:1,empty:1,nochim:1,trim:'#e8e2d2'});loot.push({x:-89,z:-68,k:'mil'},{x:-81,z:-67,k:'town'});
   {const b=at(-74,-76);b.cyl(-73,4,-78,2,2,8,'#b8bcb8',10);b.cyl(-73,8.7,-78,.2,2.1,1.4,'#8d9490',10);solid({x:-73,z:-78,r:2,y0:0,y1:9});
    for(const[x,z]of[[-90,-68],[-88.6,-68.2],[-80,-69]]){b.cyl(x,.6,z,.6,.6,1.2,'#c9a64c',8,1,Math.PI/2);solid({x,z,r:.6,y0:0,y1:1.2})}
-   for(let x=-119;x<-100;x+=2)for(let z=-97;z<-71;z+=1.6)if(R()<.7)at(x,z).cyl(x,.5,z,0,.28,1,R()<.5?'#b99b45':'#8f9a3f',4)}
+   for(let x=-119;x<-100;x+=2)for(let z=-97;z<-71;z+=1.6)if(R()<.7)sheaf(at(x,z),x,z,R()<.5?'#b99b45':'#8f9a3f')}
   // army camp
   {const b=at(95,-90),post=(x,z)=>{b.box(x,1.2,z,.14,2.4,.14,'#6d7468')};
    const fence=(a,c,e,f)=>{const n=Math.round(Math.hypot(e-a,f-c)/3),hz=c===f;for(let i=0;i<=n;i++)post(lerp(a,e,i/n),lerp(c,f,i/n));for(const y of[.5,1.2,1.9])b.box((a+e)/2,y,(c+f)/2,hz?Math.abs(e-a):.05,.07,hz?.05:Math.abs(f-c),'#8b9285');solidBox((a+e)/2,(c+f)/2,hz?Math.abs(e-a):.1,hz?.1:Math.abs(f-c),0,1.5)};
