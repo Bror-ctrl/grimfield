@@ -18,18 +18,20 @@ function carSpot(c,k,j){const K=c.K,w=c.m.wheels[clamp(j,0,c.m.wheels.length-1)]
   const[lx,lz,ax,az]=caBumper(c,k)?[.3,K.half+.8,.3,K.half-.4]:k==='tyre'||k==='xtyre'?[w.s*(K.wx+.76),w.z,w.s*K.wx,w.z]:k==='fuel'||k==='pump'?[F[0]-.62,F[2],F[0],F[2]]:k==='bat'||k==='xbat'||k==='hp'?[K.W/2+(k==='hp'?.22:.4),(k==='hp'?c.m.engine:c.m.batt.position).z,0,(k==='hp'?c.m.engine:c.m.batt.position).z]:/trunk|rummage/.test(k)?[0,-K.half-(K.half>2.5?.62:.42),0,-K.half]:[0,K.half+(K.half>2.5?.8:.42),0,K.half-.4];
   const s=Math.sin(c.yaw),q=Math.cos(c.yaw),at=(x,z)=>[c.x+q*x+s*z,c.z-s*x+q*z],[x,z]=at(lx,lz),[tx,tz]=at(ax,az);return{x,z,face:Math.atan2(tx-x,tz-z)}}
 function carWork(k,c,o={}){const a=act(net.id,k,c.i,o),p=carSpot(c,k,a.j|0),t={x:p.x,z:p.z};push(t,.34,floorAt(p.x,p.z));const free=Math.hypot(t.x-p.x,t.z-p.z)<.25;
-  Object.assign(a,{x0:me.x,z0:me.z,x1:free?t.x:me.x,z1:free?t.z:me.z,face:free?p.face:Math.atan2(p.x-me.x,p.z-me.z),hp0:me.hp});me.vx=me.vz=0;caSound(a);return a}
+  Object.assign(a,{way:free?gasPath([me.x,me.z],[t.x,t.z],[{x:c.x,z:c.z,a:c.yaw,w:c.K.W/2,d:c.K.half}],.34):[[me.x,me.z]],face:free?p.face:Math.atan2(p.x-me.x,p.z-me.z),hp0:me.hp});me.vx=me.vz=0;caSound(a);return a}
 const caBench=c=>openBag({bench:1,cid:c.i,n:cap1(c.K.n),items:[]}),caChest=c=>openBag({chest:1,cid:c.i,n:'Trunk',items:[]});
 // a boot stays open until somebody closes it, once opening.js keeps that for everyone
 const caKeeps=()=>typeof setOpen==='function';
 const carOpen=(c,part)=>{if(carBusy())return;const boot=part!=='hood'&&caKeeps(),id='car'+c.i;
   if(boot&&isOpen(id)){caChest(c);caUI={i:c.i,part};act(net.id,'rummage',c.i);return}if(boot)setOpen(id,true);carWork(part==='hood'?'openhood':'opentrunk',c,{done:()=>{(part==='hood'?caBench:caChest)(c);caUI={i:c.i,part};act(net.id,part==='hood'?'lean':'rummage',c.i)}})};
 // a repair from the bonnet panel: close the panel, do it with your hands, then go back under the bonnet
-function carDo(c,p,pay){if(carBusy())return;if(p==='pump'){caUI=null;closeBag();gasBegin(c);return}const K=c.K,j=p==='bat'?+caDead(c):p==='tyre'?Math.min(c.ty,K.tyres-1):p==='xtyre'?Math.max(0,c.ty-1):0;caUI=null;closeBag();
-  carWork(p,c,{j,done:()=>{if(c.seats[0])return log('The driver has to get out first');if(pay&&!pay())return;askCar({k:'carfix',c:c.i,p});bagDirty=true;if(p==='bat'||p==='xbat')c.pulled=1;carOpen(c,'hood')}})}
+function carDo(c,p,pay,w){if(carBusy())return;if(p==='pump'){caUI=null;closeBag();gasBegin(c);return}const K=c.K,j=p==='bat'?+caDead(c):p==='tyre'||p==='xtyre'?w:0;caUI=null;closeBag();
+  carWork(p,c,{j,done:()=>{if(c.seats[0])return log('The driver has to get out first');if(pay&&!pay())return;askCar({k:'carfix',c:c.i,p,w});bagDirty=true;if(p==='bat'||p==='xbat')c.pulled=1;if(!/tyre|fuel/.test(p))carOpen(c,'hood')}})}
 
 // a car that was found without a battery still holds its dead one, until somebody has had it out
 const caDead=c=>!c.bat&&!c.pulled&&!carStart(c.i)[0];
+// u of the way along a line of points: where my feet are, going round the car and not through it
+function caAlong(P,u){let L=0;for(let i=1;i<P.length;i++)L+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);let d=u*L;for(let i=1;i<P.length;i++){const l=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);if(d<=l||i===P.length-1){const k=l?Math.min(1,d/l):1;me.x=lerp(P[i-1][0],P[i][0],k);me.z=lerp(P[i-1][1],P[i][1],k);return}d-=l}}
 // ---------- every step ----------
 let caQuiet=2;
 function caStep(dt){
@@ -49,7 +51,7 @@ function caStep(dt){
     if(id===net.id&&a.k in CAW){
       const moved=['KeyW','KeyA','KeyS','KeyD','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].some(keyOn);
       if(me.st||me.car>=0||moved||fire&&!ui||me.hp<a.hp0-3||c.seats[0]&&!/trunk|rummage|shut|pcan/.test(a.k)){if(ui?.loot?.cid===c.i)closeBag();caUI=null;actEnd(id,a);continue}
-      if(gasAct(a)){me.vx=me.vz=0}else if(a.x0!==undefined){const u=smooth(clamp(a.t/.35,0,1));me.x=lerp(a.x0,a.x1,u);me.z=lerp(a.z0,a.z1,u);me.y=height(me.x,me.z);me.face=turn(me.face,a.face,dt*14)}me.vx=me.vz=0}
+      if(gasAct(a)){me.vx=me.vz=0}else if(a.way){caAlong(a.way,smooth(clamp(a.t/.35,0,1)));me.y=height(me.x,me.z);me.face=turn(me.face,a.face,dt*14)}me.vx=me.vz=0}
     if(gasAct(a)){gasStep(id,a,c,dt);continue}
     if(a.t>=a.dur){actEnd(id,a);if(id===net.id&&a.done)a.done()}}
   // nobody drives off with the boot open
@@ -64,6 +66,8 @@ function caCar(c,dt){const want={},K=c.K,truck=K.half>2.5,set=(k,v)=>{want[k]=Ma
     else if(a.k==='openhood')set('hood',+(a.t>.45));else if(a.k==='shuthood')set('hood',+(a.t<.35));else if(a.k==='fuel')set('flap',+(u<.92));else if(a.k==='pump')set('flap',+(a.j===3||a.j===4&&a.pt<.3));else if(a.k==='lean'||a.k==='bat'||a.k==='xbat'||a.k==='hp')set('hood',1)}
   const A=c.ang??={},move=k=>{const t=want[k]||0,v=A[k]||0;const r=k[0]==='d'?4.2:k==='hood'?1.8:3;return A[k]=v+clamp(t-v,-dt*r,dt*r)};
   c.m.doors.forEach((d,n)=>d.g.rotation.y=-d.s*smooth(move('d'+n))*1.15);c.m.hood.rotation.x=-smooth(move('hood'))*(truck?1.8:1.45);c.m.lid.g.rotation.x=Math.max(smooth(move('lid')),c.trunkA||0)*c.m.lid.ax;
+  // the wheel comes off the car as it comes into the hands, and is on it once it has been pushed home
+  for(const[,a]of acts)if(a.c===c.i&&(a.k==='tyre'||a.k==='xtyre')){const w=c.m.wheels[a.j],u=a.t/a.dur;if(w){const on=a.k==='tyre'?u>=.6:u<=.4;w.full.visible=on;w.bare.visible=!on}}
   c.m.flap.rotation.y=smooth(move('flap'))*2.1;
   // while someone has their hands on the battery, the one in their hands is the one to see
   let inb=!!c.bat,old=caDead(c);for(const[,a]of acts)if(a.c===c.i){const u=a.t/a.dur;if(a.k==='xbat')inb=u<.34&&!!c.bat;if(a.k==='bat'){inb=u>=(a.j?.82:.72);old=!!a.j&&u<.2;if(a.j&&u>.2)c.pulled=1}}
@@ -168,7 +172,7 @@ function carAct(m,s,dt){                      // called from dress(). True while
   if(k==='horn'||k==='lights'||k==='start'){if(!seated)return false;sit(m,s,dt);const e=Math.sin(u*Math.PI),W=c.K.wheel,p=c.K.seats[s.seat],base=W[1]-p[1]-.05,fz=W[2]-p[2];
     const T=k==='horn'?V(0,base-e*.02,fz-.1+e*.07):k==='lights'?V(-.13,base+.03,fz+.02*e):V(-.17,base-.08,fz+.02*e);const q=m.R.quaternion.clone(),r=m.Re.quaternion.clone();reach(m,'R',T,-.75,-.85,-.2);const q1=m.R.quaternion.clone(),r1_=m.Re.quaternion.clone(),w=pulse(0,.25,.75,1,u);m.R.quaternion.copy(q).slerp(q1,w);m.Re.quaternion.copy(r).slerp(r1_,w);if(k==='start')m.Rh.rotation.z=ease(.3,.6,u)*1.1;return done()}
   if(s.car>=0)return false;for(const w of[...m.wm,...m.back||[]])w.visible=false;const w0=ease(0,.25,t);
-  if(t<.3&&s===me&&!gasAct(a)){const mv=Math.hypot(a.x1-a.x0,a.z1-a.z0);if(mv>.3){walk(m,3,dt);m.hips.position.y=.93;return done()}}
+  if(t<.3&&s===me&&!gasAct(a)&&a.way){const q=a.way[a.way.length-1],mv=Math.hypot(q[0]-a.way[0][0],q[1]-a.way[0][1]);if(mv>.3){walk(m,3,dt);m.hips.position.y=.93;return done()}}
   if(k==='openhood'||k==='shuthood'){const h=c.m.hood,L=c.K.half>2.5?.62:1.2,A=c.ang?.hood||0,grab=k==='openhood'?pulse(.2,.42,.95,1.15,t):pulse(0,.15,.75,.9,t);
     m.up.rotation.x=c.K.half>2.5?.08:.12+(1-smooth(A))*.35;m.head.rotation.x=.2-A*.5;h.updateWorldMatrix(true,false);
     for(const[S,x]of[['R',-.22],['L',.22]]){const T=caChestAt(m,h.localToWorld(_ca.set(x,-.02,L)));hand(m,S,V(x,-.2,.3).lerp(T,grab))}}

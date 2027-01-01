@@ -13,8 +13,10 @@ const CARK={
 const CARSTART=[[0,3,0,70],[1,2,4,45],[0,4,9,55],[1,3,0,80]],TRUCKSTART=[0,5,6,60];
 const carStart=i=>{const q=carSpots[i];return q.truck?TRUCKSTART:CARSTART[i%CARSTART.length]};
 // a car from a save file. What comes out has the same shape as what goes in, because saves are read and written again
+// which wheels are on, one bit each. A save or message without it, or one that disagrees with the count, gets the first ty wheels
+function tyreMask(m,ty,n){m=Number.isInteger(m)&&m>=0&&m<1<<n?m:-1;let k=0;for(let j=0;j<n;j++)if(m>>j&1)k++;return m>=0&&k===ty?m:(1<<ty)-1}
 function okCar(o,i){const q=carSpots[i];if(!q||!o||typeof o!=='object')return null;const K=CARK[q.truck?'truck':'sedan'],n=(v,a,b,d)=>Number.isFinite(v)?clamp(v,a,b):d,s=carStart(i);
-  return{x:n(o.x,-HALF,HALF,q.x),z:n(o.z,-HALF,HALF,q.z),a:n(o.a,-1e4,1e4,q.ry),b:o.b?1:0,y:n(o.y,0,K.tyres,s[1])|0,f:n(o.f,0,K.tank,s[2]),h:n(o.h,0,100,s[3]),it:okItems(o.it,K.cap)}}
+  return{x:n(o.x,-HALF,HALF,q.x),z:n(o.z,-HALF,HALF,q.z),a:n(o.a,-1e4,1e4,q.ry),b:o.b?1:0,y:n(o.y,0,K.tyres,s[1])|0,f:n(o.f,0,K.tank,s[2]),h:n(o.h,0,100,s[3]),it:okItems(o.it,K.cap),m:tyreMask(o.m,n(o.y,0,K.tyres,s[1])|0,K.tyres)}}
 const okCars=a=>Array.isArray(a)?a.slice(0,60).map(okCar):[];
 
 const carMats={};
