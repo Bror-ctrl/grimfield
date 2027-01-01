@@ -120,7 +120,7 @@ const PLOOK=[
   {skin:'#b98461',shirt:'#a8a18c',jacket:'#41596a',rig:'#5a5238',beanie:'#2a363c',beard:'#4a3021',hair:'#4a3021',scarf:'#6e3a2c',pack:'#756539',pants:'#51493a',glove:'#3a352c'},
   {skin:'#8a5a3c',shirt:'#86673a',hood:1,vest:'#474c38',cap:'#54452d',hair:'#1f1814',goggles:.2,pack:'#64442f',pants:'#3f493b',glove:'#2f2b26',knee:'#34342b',longs:1},
   {skin:'#c08e6b',shirt:'#4a5940',rig:'#4e4632',hair:'#2f2438',beard:'#2b2030',plain:1,pack:'#4d5755',pants:'#3a404b',watch:1}];
-const playerModel=c=>human({...PLOOK[c],seed:c+11,gear:'#5a5138',strap:'#3a3527',boot:'#4a3625'});
+const playerModel=(c,w)=>human({...PLOOK[c],...wearLook(w),seed:c+11,gear:'#5a5138',strap:'#3a3527',boot:'#4a3625'});
 
 const WEP=[
   {n:'Axe',melee:1,d:38,rate:.6,range:2.3},
@@ -138,7 +138,9 @@ function weaponGeo(w){const b=new Build(),M='#33373a',M2='#23262a',ML='#6d7376',
     .extr([[-.075,-.01],[-.02,-.01],[-.045,-.12],[-.09,-.115]],.03,WD).extr([[.075,-.01],[.135,-.01],[.15,-.09],[.185,-.19],[.13,-.215],[.09,-.1]],.026,'#c2622c').box(0,-.03,.02,.008,.007,.07,M2).extr([[-.08,.045],[-.08,-.01],[-.32,-.085],[-.34,-.08],[-.34,.03]],.034,W).box(0,-.03,-.345,.036,.12,.014,M2).box(.024,.035,.1,.02,.008,.014,ML)}
   return b.geo()}
 function weaponModel(w){const m=new THREE.Mesh(wgeo[w]??=weaponGeo(w),CMAT);m.castShadow=true;return m}
+const MORE_MODELS={};                       // item key: function that fills a Build
 function itemModel(k){
+  if(MORE_MODELS[k])return mesh(MORE_MODELS[k](new Build()));
   const d=ITEMS[k]||{};if(d.w)return weaponModel(d.w);const b=new Build(),can=(x,y,z,c,c2)=>{b.cyl(x,y,z,.055,.055,.16,c,10);b.cyl(x,y,z,.0565,.0565,.075,c2,10);for(const s of[-1,1])b.cyl(x,y+s*.08,z,.058,.058,.012,'#a9adab',10)},
     bottle=(c,w)=>{b.loft([[-.13,.05,.05,0],[-.115,.062,.062,0],[.05,.062,.062,0],[.105,.03,.03,0],[.13,.026,.026,0]],c,9);if(w)b.cyl(0,-.02,0,.064,.064,.08,w,9);b.cyl(0,.142,0,.03,.03,.035,'#34607c',8)};
   if(k==='band')b.box(0,0,0,.34,.2,.24,'#d8d2c2').box(0,.03,0,.35,.012,.25,'#b9b3a2').box(0,.105,0,.17,.02,.05,'#b8281f').box(0,.105,0,.05,.02,.17,'#b8281f').box(0,.02,.13,.07,.05,.02,'#8d9092').box(0,.14,0,.12,.03,.03,'#4a4a46');
