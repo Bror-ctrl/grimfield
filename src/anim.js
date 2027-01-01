@@ -87,7 +87,9 @@ function meleePose(m,s){const q=1-s.swing;m.Rh.rotation.set(0,1.35,0,'YXZ');m.R.
   const P=SWING[s.w][m.a.n%SWING[s.w].length],w=pulse(0,.3,.3,.48,q),k=ease(.3,.48,q)*(1-ease(.62,1,q));
   const cur=[m.R.rotation.x,m.R.rotation.z,m.Re.rotation.x,m.L.rotation.x,m.L.rotation.z,m.Le.rotation.x,m.up.rotation.x,m.up.rotation.y],r=cur.map((c,i)=>c+(P[0][i]-c)*w+(P[1][i]-c)*k);
   m.R.rotation.x=r[0];m.R.rotation.z=r[1];m.Re.rotation.x=r[2];m.L.rotation.x=r[3];m.L.rotation.z=r[4];m.Le.rotation.x=r[5];m.up.rotation.x=r[6];m.up.rotation.y=r[7];m.head.rotation.y-=(r[7]-cur[7])*.7;
-  m.hips.position.y-=k*.07;m.LL.rotation.x-=k*.4;m.LLk.rotation.x+=k*.4;m.LR.rotation.x+=k*.15}
+  // weight back to wind up, then a step into the blow with the hips leading
+  const tw=(r[7]-cur[7])*.35;m.hips.rotation.y+=tw;m.up.rotation.y-=tw*.5;m.hips.position.z+=k*.11-w*.05;m.hips.position.y-=k*.08+w*.02;
+  m.LL.rotation.x-=k*.55;m.LLk.rotation.x+=k*.55;m.LR.rotation.x+=k*.28-w*.12;m.LRk.rotation.x+=w*.28+k*.1}
 
 // ---------- kneeling and small jobs with the hands ----------
 const hideArms=m=>{for(const w of m.wm)w.visible=false};
@@ -96,6 +98,7 @@ function kneel(m,s,t){m.hips.position.y=.56;m.up.rotation.set(.55,0,0);m.LR.rota
   else if(s.se){m.head.rotation.set(.22,Math.sin(t*2.1)*.2,0);m.up.rotation.y=Math.sin(t*2.6)*.1;hand(m,'R',V(-.13+Math.sin(t*7)*.08,.02+Math.sin(t*5.3)*.06,.38+Math.cos(t*7)*.09));hand(m,'L',V(.13+Math.sin(t*6.1+2)*.08,.04+Math.sin(t*4.4+1)*.06,.36+Math.cos(t*6.1+2)*.09))}
   else{hand(m,'R',V(-.08+Math.cos(t*3)*.05,.08,.42+Math.sin(t*3)*.05));hand(m,'L',V(.16,.02,.3))}m.Rh.rotation.set(.3,1.2,0);m.Lh.rotation.set(.3,-1.2,0)}
 function handJob(m,k,t,jt=9){hideArms(m);
+  if(k!==7&&k!==11){const sh=Math.sin(t*.9);m.hips.position.x+=sh*.018;m.hips.rotation.z-=sh*.02;m.up.rotation.z+=sh*.025;m.up.rotation.x+=Math.sin(t*1.7)*.014}
   if(k===7||k===11){kneel(m,{},t);const c=t*6,x=k===11?.1:0,y=k===11?-.08:.08,z=k===11?.3:.45;hand(m,'R',V(x-.08+Math.cos(c)*.06,y+Math.sin(c)*.06,z));hand(m,'L',V(x+.09,y+.02,z));return}   // treating a friend, or splinting my own leg
   if(k===1){m.head.rotation.set(.35,.3,0);hand(m,'L',V(.03,.2,.28));const c=t*7;hand(m,'R',V(-.01+Math.cos(c)*.07,.23+Math.sin(c)*.07,.3))}                              // bandage round the left arm
   if(k===2){const b=Math.pow(Math.abs(Math.sin(t*4.5)),3);m.head.rotation.x=.06+b*.08;hand(m,'R',V(-.05,.47+b*.05,.2));m.Rh.rotation.set(-.4,1,0)}
@@ -117,10 +120,11 @@ function gesture(k){me.gk=k;me.gn=(me.gn||0)+1}
 function holdProp(m,k,sc=.5){for(const n in m.pr)m.pr[n].visible=n===k;if(!k)return;m.pr??={};let o=m.pr[k];if(!o){o=m.pr[k]=itemModel(k);o.scale.setScalar(sc);o.position.set(0,-.085,.045);m.Rh.add(o)}o.visible=true}
 function squat(m,k,lean){m.hips.position.y-=.38*k;m.LR.rotation.x-=1.05*k;m.LRk.rotation.x+=1.6*k;m.LL.rotation.x-=.6*k;m.LLk.rotation.x+=1.4*k;m.up.rotation.x+=lean*k}
 function gesturePose(m,k,p,t,v){
-  hideArms(m);const still=v<.6?1:0,e=pulse(0,.3,.65,1,p),h=(S,x,y,z)=>hand(m,S,V(x,y,z));
+  hideArms(m);const still=v<.6?1:0,e=pulse(0,.3,.65,1,p),w=pulse(0,.3,.72,1,p),h=(S,x,y,z)=>{const o=S==='R'?-.23:.23;hand(m,S,V(lerp(o,x,w),lerp(-.06,y,w)+Math.sin(w*Math.PI)*.04,lerp(.05,z,w)))};
+  m.up.rotation.x+=.06*w;m.head.rotation.x+=.08*w;m.hips.position.x+=Math.sin(w*Math.PI/2)*.012;
   if(k==='pick'){squat(m,e*still,.55);m.head.rotation.x=.25*e;h('R',-.12,lerp(.1,-.14,e),lerp(.2,.44,e))}
   if(k==='drop'){const f=ease(.15,.55,p);m.up.rotation.y+=lerp(.25,-.15,f);h('R',-.16,lerp(.24,.2,f),lerp(.1,.52,f))}
-  if(k==='door'){m.up.rotation.x+=.1*e;m.up.rotation.y-=.14*e;h('R',-.12,.3,.22+.3*e)}
+  if(k==='door'){const f=pulse(.25,.5,.6,.85,p);m.up.rotation.x+=.1*e+.06*f;m.up.rotation.y+=.1*e-.24*f;m.LL.rotation.x-=.18*e*still;m.LLk.rotation.x+=.18*e*still;h('R',-.12,.3,.38+.14*f)}
   if(k==='torch'){m.head.rotation.x=.2*e;h('L',.07,.34,.2+.04*pulse(.3,.45,.5,.65,p))}
   if(k==='wear'){m.head.rotation.x=.14;const y=lerp(.66,.4,ease(.35,.8,p));h('R',-.14,y,.1);h('L',.14,y,.1);m.Rh.rotation.set(-1,1,0);m.Lh.rotation.set(-1,-1,0)}
   if(k==='mod'){m.head.rotation.x=.38;h('R',-.09,.18,.34);h('L',.08+Math.sin(t*13)*.015,.2+Math.cos(t*11)*.02,.36)}
@@ -136,14 +140,15 @@ function gesturePose(m,k,p,t,v){
 
 // ---------- survivors ----------
 function dress(m,s,dt){                       // pose for all survivors
-  const a=m.a??={x:s.x,z:s.z,rel:0,air:0,land:0,shot:9,sh:s.sh,ml:s.ml,n:0,rt:0,flinch:0,hp:s.hp,draw:0,w:s.w,idle:0},v=s.st?0:s.v,t=performance.now()/1000,job=s===me?me.job:s.job|0;
+  const a=m.a??={x:s.x,z:s.z,rel:0,air:0,land:0,shot:9,sh:s.sh,ml:s.ml,n:0,rt:0,flinch:0,hp:s.hp,draw:0,w:s.w,idle:0,cr:s.cr?1:0,y:s.y,vy:0},v=s.st?0:s.v,t=performance.now()/1000,job=s===me?me.job:s.job|0;
   if(s.sh!==a.sh){if(s.sh>a.sh)a.shot=0;a.sh=s.sh}if(s.ml!==a.ml){a.ml=s.ml;a.n++}if(s.w!==a.w){a.w=s.w;a.draw=1;a.rt=0}if(s.hp<a.hp-3)a.flinch=1;a.hp=s.hp;
   a.shot+=dt;a.draw=Math.max(0,a.draw-dt*5);a.flinch=Math.max(0,a.flinch-dt*4);a.land=Math.max(0,a.land-dt*4.5);
   const dx=s.x-a.x,dz=s.z-a.z,d=Math.hypot(dx,dz);if(d>1e-4&&d<2)a.rel=wrap(a.rel+wrap(Math.atan2(dx,dz)-s.face-a.rel)*Math.min(1,dt*14));a.x=s.x;a.z=s.z;
+  a.cr+=((s.cr?1:0)-a.cr)*(1-Math.exp(-dt*11));if(dt>0){const vy=Math.abs(s.y-a.y)<1?(s.y-a.y)/dt:0;a.vy+=(clamp(vy,-7,7)-a.vy)*(1-Math.exp(-dt*12))}a.y=s.y;
   const stand=!s.st&&!s.bed&&!(s.car>=0),high=stand&&s.y-height(s.x,s.z)>.14;if(!high&&a.air>.5)a.land=1;a.air=high?Math.min(1,a.air+dt*8):Math.max(0,a.air-dt*9);
-  if(!m.rag||!s.st){m.g.position.set(s.x,stand?Math.max(s.y,floorAt(s.x,s.z)):s.y,s.z);m.g.rotation.set(0,s.face,0,'YXZ');walk(m,v*(1-a.air),dt,s.limp||0,a.rel,s.cr)}
+  if(!m.rag||!s.st){m.g.position.set(s.x,stand?Math.max(s.y,floorAt(s.x,s.z)):s.y,s.z);m.g.rotation.set(0,s.face,0,'YXZ');walk(m,v*(1-a.air),dt,s.limp||0,a.rel,a.cr)}
   if(typeof carAct==='function'&&carAct(m,s,dt))return blend(m,'caract',dt);
-  if(s.cr&&!s.st){m.hips.position.y-=.33;m.LR.rotation.x-=.95;m.LL.rotation.x-=.95;m.LRk.rotation.x+=1.45;m.LLk.rotation.x+=1.45;m.up.rotation.x+=.3}
+  if(a.cr>.01&&!s.st){const k=a.cr;m.hips.position.y-=.33*k;m.LR.rotation.x-=.95*k;m.LL.rotation.x-=.95*k;m.LRk.rotation.x+=1.45*k;m.LLk.rotation.x+=1.45*k;m.up.rotation.x+=.3*k}
   m.wm.forEach((w,i)=>{w.visible=i===s.w&&!s.st;if(w.visible&&w.at)w.at.forEach((q,k)=>{if(q)q.visible=!!((s.md??me.mods[me.w])>>k&1)})});{const used={};for(const w of m.back){w.visible=w.i!==s.w&&!!(s.hv>>w.i&1)&&!used[w.sp];if(w.visible&&w.sp)used[w.sp]=1}}
   if(m.rag){if(s.st){for(const w of m.wm)w.visible=false;const h=m.rag.p[0],dx=s.x-h.x,dz=s.z-h.z,d=Math.hypot(dx,dz);if(d>.8){const k=(d>4?1:Math.min(1,dt*3))*(d-.75)/d;for(const p of m.rag.p){p.x+=dx*k;p.z+=dz*k;p.o.x+=dx*k;p.o.z+=dz*k}m.rag.sleep=false;m.rag.still=0}m.rag.update(dt);return}m.rag=null;m.hips.position.set(0,.95,0);m.hips.rotation.set(0,0,0);a.key=undefined;a.dur=0}
   if(s.bed&&hm.h){m.g.visible=true;walk(m,0,dt);m.g.position.set(hm.h.bed.x+.82,.86,hm.h.bed.z+((s.c??net.slot)-1.5)*.16);m.g.rotation.set(-Math.PI/2,Math.PI/2,0,'YXZ');for(const w of[...m.wm,...m.back])w.visible=false;m.up.rotation.x+=Math.sin(t*1.6)*.02;return blend(m,'bed',dt)}
@@ -154,7 +159,9 @@ function dress(m,s,dt){                       // pose for all survivors
   holdProp(m,'');if(a.gn!==s.gn){a.gn=s.gn;a.g=s.gk;a.gt=0}if(a.g&&(a.gt+=dt)>(GEST[a.g]||0))a.g='';
   // breathing, looking around when standing still, jumping, landing and being hit
   const br=Math.sin(t*1.1+(s.c|0))*.012;m.up.rotation.x+=br;a.idle=v<.1&&!s.act?a.idle+dt:0;if(a.idle>3){const k=ease(3,4,a.idle);m.head.rotation.y+=Math.sin(t*.55+(s.c|0)*2)*.55*k;m.up.rotation.y+=Math.sin(t*.55+(s.c|0)*2-.5)*.08*k}
-  if(a.air){const k=a.air;m.LR.rotation.x=lerp(m.LR.rotation.x,-.85,k);m.LRk.rotation.x=lerp(m.LRk.rotation.x,1.35,k);m.LL.rotation.x=lerp(m.LL.rotation.x,-.2,k);m.LLk.rotation.x=lerp(m.LLk.rotation.x,.75,k);m.R.rotation.z-=.35*k;m.L.rotation.z+=.35*k;m.up.rotation.x+=.12*k}
+  if(a.air){const k=a.air,up=clamp(a.vy/4,-1,1),set=(o,x)=>o.rotation.x=lerp(o.rotation.x,x,k);   // knees up going up, legs reaching for the ground coming down
+    set(m.LR,-.6-.45*up);set(m.LRk,.85+.6*up);set(m.LL,-.22+.2*up);set(m.LLk,.6+.3*up);
+    m.R.rotation.z-=(.35-.2*up)*k;m.L.rotation.z+=(.35-.2*up)*k;m.R.rotation.x-=.3*up*k;m.L.rotation.x-=.3*up*k;m.up.rotation.x+=(.14-.06*up)*k}
   if(a.land){const k=Math.sin(a.land*Math.PI)*.8;m.hips.position.y-=.16*k;m.LR.rotation.x-=.45*k;m.LL.rotation.x-=.45*k;m.LRk.rotation.x+=.9*k;m.LLk.rotation.x+=.9*k;m.up.rotation.x+=.2*k}
   if(a.flinch){const k=Math.sin(a.flinch*Math.PI);m.up.rotation.x-=.25*k;m.up.rotation.z+=.12*k;m.head.rotation.x-=.2*k}
   if(!car&&a.g&&!s.rv){gesturePose(m,a.g,a.gt/GEST[a.g],t,v);return blend(m,'g'+a.gn,dt)}
