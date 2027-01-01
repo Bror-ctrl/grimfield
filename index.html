@@ -32,7 +32,7 @@ input[type=range]{width:100%;accent-color:#cf4327}
 #top{position:absolute;top:14px;left:50%;transform:translateX(-50%);text-align:center;font-size:22px;font-weight:700}
 #comp{width:min(420px,50vw);height:26px;overflow:hidden;position:relative;font-size:16px;margin-top:2px}#comp span{position:absolute;transform:translateX(-50%);white-space:nowrap}
 #team{position:absolute;left:18px;top:14px;width:180px}#team div{margin-bottom:8px;font-weight:700;font-size:17px}#team u{display:block;height:5px;background:#0009;margin-top:2px}#team u i{display:block;height:100%;background:var(--c)}
-#room{position:absolute;right:18px;top:14px;text-align:right;font-weight:700;font-size:18px}
+#fps{position:absolute;right:18px;top:0;font-size:13px;color:#cdd4cc}#room{position:absolute;right:18px;top:14px;text-align:right;font-weight:700;font-size:18px}
 #vit{position:absolute;left:18px;bottom:18px;width:250px}.bar{height:16px;background:#000a;margin-top:6px;border-radius:2px;overflow:hidden}.bar i{display:block;height:100%}#hp{background:#cf4327}#st{background:#e3c65b}.bar.s{height:7px}
 #vit b{font-size:22px}
 #gun{position:absolute;right:18px;bottom:18px;text-align:right}#ammo{font-size:44px;font-weight:800;line-height:1}#ammo small{font-size:24px}#slots{display:flex;gap:6px;justify-content:flex-end;margin-top:6px}#slots span{background:#0008;padding:3px 9px;border-radius:3px;font-size:15px}#slots .on{background:#f3f0e6;color:#1d2420;text-shadow:none;font-weight:700}#slots .no{opacity:.4}
@@ -75,7 +75,7 @@ select{font:inherit;color:inherit;height:46px;width:100%;border:2px solid #66736
  <div id="hurt"></div><div id="tags"></div>
  <div id="cross"><i></i><i></i><i></i><i></i></div><div id="mark">×</div>
  <div id="top"><div id="clock"></div><div id="horde"></div><div id="comp"></div></div>
- <div id="team"></div><div id="room"></div><div id="log"></div>
+ <div id="team"></div><div id="room"></div><div id="fps" hidden></div><div id="log"></div>
  <div id="vit"><b id="hpn"></b><div class="bar"><i id="hp"></i></div><div class="bar s"><i id="st"></i></div><div id="need"><div><span id="fon"></span><div class="bar"><i id="fo"></i></div></div><div><span id="wan"></span><div class="bar"><i id="wa"></i></div></div></div></div>
  <div id="gun"><div id="ammo"></div><div id="slots"></div></div>
  <div id="jobl"></div><div id="big"></div><div id="tip"></div>
@@ -95,6 +95,7 @@ select{font:inherit;color:inherit;height:46px;width:100%;border:2px solid #66736
  <div class="row"><input type="text" id="code" maxlength="5" placeholder="Room code" aria-label="Room code" autocomplete="off" spellcheck="false"><button id="join" class="fit" disabled>Join friends</button></div>
  <div class="row small" id="app" hidden><button type="button">Install as an app</button></div>
  <div class="row" id="newer" hidden><button id="renew" type="button" class="hot">Update Grimfield</button></div>
+ <p id="gpu" role="alert" hidden><b>Grimfield will lag here.</b> Your browser is not using the graphics card. Open the browser's settings, search for "graphics acceleration", turn it on and restart the browser.</p>
  <p id="msg" role="status">Loading the world…</p>
 </section>
 <section id="creator" class="card" hidden>
@@ -114,7 +115,9 @@ select{font:inherit;color:inherit;height:46px;width:100%;border:2px solid #66736
  <label for="sens">Mouse speed<input type="range" id="sens" min="0.3" max="2.5" step="0.1" value="1"></label>
  <label for="vol">Sound<input type="range" id="vol" min="0" max="1" step="0.05" value="0.6"></label>
  <label for="full"><input type="checkbox" id="full"> Full screen</label>
- <label for="low"><input type="checkbox" id="low"> Faster graphics (no shadows, less grass and small details)</label>
+ <label for="fpsb"><input type="checkbox" id="fpsb"> Show frame rate</label>
+ <label for="gfx">Graphics<select id="gfx"><option value="auto">Automatic (fits your PC)</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low (no shadows, less grass)</option><option value="lowest">Lowest (also a coarser picture)</option></select></label>
+ <p class="hint" id="card"></p>
 </section>
 <script>
 /**
@@ -154,15 +157,22 @@ function wildGround(x,z){
 }
 const ID=new THREE.Matrix4(),tri=v=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));return g};
 // ---- geometry builder: everything is flat-shaded, vertex-coloured triangles ----
+// the corners of a shape, three for every triangle. Remembered for shapes that are used again
+const _t=new Float64Array(9),flatPts=g=>{if(!g.index)return g.attributes.position.array;if(g.flat)return g.flat;const p=g.attributes.position.array,I=g.index.array,o=new Float32Array(I.length*3);for(let i=0;i<I.length;i++){const a=I[i]*3;o[i*3]=p[a];o[i*3+1]=p[a+1];o[i*3+2]=p[a+2]}return g.flat=o};
+// round shapes of the same size are made once
+const shapeOf=new Map(),shape=(C,...a)=>{const k=C.name+a.join();let g=shapeOf.get(k);if(!g){if(shapeOf.size>3000)shapeOf.clear();shapeOf.set(k,g=new C(...a))}return g};
 class Build{
   constructor(){this.p=[];this.n=[];this.c=[];this.M=null;this.sk=null;this.bi=0}
   add(geo,m,col,jit=0){
-    const g=geo.index?geo.toNonIndexed():geo.clone();g.applyMatrix4(m);if(this.M)g.applyMatrix4(this.M);const a=g.attributes.position.array,c=col.isColor?col:lin(col);
-    for(let i=0;i<a.length;i+=9){
-      const ux=a[i+3]-a[i],uy=a[i+4]-a[i+1],uz=a[i+5]-a[i+2],vx=a[i+6]-a[i],vy=a[i+7]-a[i+1],vz=a[i+8]-a[i+2];
+    // every shape in the world goes through here, also while somebody is driving past, so it works on plain numbers and makes no copies
+    const S=flatPts(geo),c=col.isColor?col:lin(col),e=m.elements,E=this.M&&this.M.elements,f=Math.fround,P=this.p,N=this.n,K=this.c,sk=this.sk;
+    for(let i=0;i<S.length;i+=9){
+      for(let j=0;j<9;j+=3){const X=S[i+j],Y=S[i+j+1],Z=S[i+j+2];let w=1/(e[3]*X+e[7]*Y+e[11]*Z+e[15]),x=f((e[0]*X+e[4]*Y+e[8]*Z+e[12])*w),y=f((e[1]*X+e[5]*Y+e[9]*Z+e[13])*w),z=f((e[2]*X+e[6]*Y+e[10]*Z+e[14])*w);
+        if(E){w=1/(E[3]*x+E[7]*y+E[11]*z+E[15]);const u=f((E[0]*x+E[4]*y+E[8]*z+E[12])*w),v=f((E[1]*x+E[5]*y+E[9]*z+E[13])*w);z=f((E[2]*x+E[6]*y+E[10]*z+E[14])*w);x=u;y=v}_t[j]=x;_t[j+1]=y;_t[j+2]=z}
+      const ux=_t[3]-_t[0],uy=_t[4]-_t[1],uz=_t[5]-_t[2],vx=_t[6]-_t[0],vy=_t[7]-_t[1],vz=_t[8]-_t[2];
       let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
-      const k=1+(jit?(Math.sin(i*12.9+a[i]*7.1+a[i+2]*3.3)*jit):0);
-      for(let j=0;j<9;j+=3){this.p.push(a[i+j],a[i+j+1],a[i+j+2]);this.n.push(nx,ny,nz);this.c.push(c.r*k,c.g*k,c.b*k);if(this.sk)this.sk.push(this.bi,0,0,0)}
+      const k=1+(jit?(Math.sin(i*12.9+_t[0]*7.1+_t[2]*3.3)*jit):0),r=c.r*k,g=c.g*k,b=c.b*k;
+      P.push(_t[0],_t[1],_t[2],_t[3],_t[4],_t[5],_t[6],_t[7],_t[8]);N.push(nx,ny,nz,nx,ny,nz,nx,ny,nz);K.push(r,g,b,r,g,b,r,g,b);if(sk)for(let j=0;j<3;j++)sk.push(this.bi,0,0,0);
     }return this}
   // loft: stacked rings [y, half width, half depth, z shift]; col can be a function(ring, side) and return null to leave a gap. Side 0 faces +z.
   loft(rings,col,n=10,m=ID,e=.8,cap=true){
@@ -179,8 +189,8 @@ class Build{
   bev(x,y,z,w,h,d,col,ry=0,rx=0,rz=0){          // box with soft, faceted edges
     return this.loft([[-h/2,w*.41,d*.38,0],[-h*.34,w/2,d/2,0],[h*.34,w/2,d/2,0],[h/2,w*.41,d*.38,0]],col,8,mat4(x,y,z,1,1,1,ry,rx,rz),.42)}
   box(x,y,z,w,h,d,col,ry=0,rx=0,rz=0){return this.add(BOX,mat4(x,y,z,w,h,d,ry,rx,rz),col)}       // x,y,z = centre
-  cyl(x,y,z,r1,r2,h,col,n=8,sz=1,rx=0,rz=0,ry=0){return this.add(new THREE.CylinderGeometry(r1,r2,h,n),mat4(x,y,z,1,1,sz,ry,rx,rz),col)}
-  ball(x,y,z,r,col,sy=1,sz=1,d=1,ry=0,j=.06){return this.add(new THREE.IcosahedronGeometry(r,d),mat4(x,y,z,1,sy,sz,ry),col,j)}
+  cyl(x,y,z,r1,r2,h,col,n=8,sz=1,rx=0,rz=0,ry=0){return this.add(shape(THREE.CylinderGeometry,r1,r2,h,n),mat4(x,y,z,1,1,sz,ry,rx,rz),col)}
+  ball(x,y,z,r,col,sy=1,sz=1,d=1,ry=0,j=.06){return this.add(shape(THREE.IcosahedronGeometry,r,d),mat4(x,y,z,1,sy,sz,ry),col,j)}
   roof(x,y,z,w,h,d,col,ry=0){return this.add(PRISM,mat4(x,y,z,w,h,d,ry),col)}                      // ridge along x
   geo(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(this.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(this.n,3));g.setAttribute('color',new THREE.Float32BufferAttribute(this.c,3));if(this.sk){g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(this.sk,4));const w=new Float32Array(this.sk.length);for(let i=0;i<w.length;i+=4)w[i]=1;g.setAttribute('skinWeight',new THREE.BufferAttribute(w,4))}return g}
 }
@@ -319,7 +329,7 @@ const grassPush=Array.from({length:12},()=>new THREE.Vector4());   // x, z, how 
 const NOISE='float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}';
 function grainy(o={}){const m=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,...o});m.shadowSide=THREE.DoubleSide;
   m.onBeforeCompile=s=>{s.uniforms.uEye=eye;s.vertexShader='varying vec3 vWp;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.)).xyz;');
-    s.fragmentShader='varying vec3 vWp;uniform vec3 uEye;\n'+NOISE+'\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat gA=n3(vWp*.8),gB=n3(vWp*vec3(5.,9.,5.)),gC=h3(floor(vWp*34.));float gF=1.-smoothstep(10.,45.,length(vWp-uEye));diffuseColor.rgb*=.8+.24*gA+(.16*gB+.1*gC)*gF;')};return m}
+    s.fragmentShader='varying vec3 vWp;uniform vec3 uEye;\n'+NOISE+'\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat gA=n3(vWp*.8),gB=0.,gC=0.,gF=1.-smoothstep(10.,45.,length(vWp-uEye));if(gF>0.){gB=n3(vWp*vec3(5.,9.,5.));gC=h3(floor(vWp*34.));}diffuseColor.rgb*=.8+.24*gA+(.16*gB+.1*gC)*gF;')};return m}
 function foliage(kind){const m=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});m.shadowSide=THREE.DoubleSide;
   m.onBeforeCompile=s=>{s.uniforms.uT=wind;s.uniforms.uEye=eye;s.uniforms.uP={value:grassPush};s.vertexShader='uniform float uT;uniform vec3 uEye;uniform vec4 uP[12];varying float vD;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
     vec4 wo=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.);`+(kind==='grass'?`float dd=distance(wo.xz,uEye.xz);transformed*=1.-smoothstep(40.,58.,dd);
@@ -334,12 +344,12 @@ class Leaf{constructor(){this.p=[];this.n=[];this.c=[]}
   t(a,b,c,ca,cb,cc,n){this.p.push(...a,...b,...c);for(let i=0;i<3;i++)this.n.push(...n);for(const k of[ca,cb,cc])this.c.push(k.r,k.g,k.b)}
   geo(){return Build.prototype.geo.call(this)}}
 const mul=(c,k)=>lin(c).multiplyScalar(k);
-function pineGeo(seed,fine){
-  const R=rng(seed),L=new Leaf(),H=12+R()*4,B=new Build();B.loft([[-.4,.34,.34,0],[.5,.24,.24,0],[H*.5,.14,.14,0],[H*.97,.02,.02,0]],'#4a372a',fine?7:4,ID,1,false);
+function pineGeo(seed,fine,rough){             // rough: for the trees furthest away
+  const R=rng(seed),L=new Leaf(),H=12+R()*4,B=new Build();B.loft([[-.4,.34,.34,0],[.5,.24,.24,0],[H*.5,.14,.14,0],[H*.97,.02,.02,0]],'#4a372a',fine?7:rough?3:4,ID,1,false);
   if(fine)for(let i=0;i<7;i++){const a=R()*6.3,y=1+R()*2.2;B.box(Math.sin(a)*.4,y,Math.cos(a)*.4,.03,.03,.7,'#4a3a2c',a,.25)}
-  const rows=fine?30:17,dark=lin('#18210f'),mid=lin('#33411f'),tip=lin('#69723a');
-  for(let k=0;k<rows;k++){const t=k/(rows-1),y=lerp(1.5,H-.25,t**.92),rad=(3.15*(1-t)**.82+.2)*(.8+R()*.35),n=Math.max(4,Math.round((fine?9:7)-t*4)),off=R()*6;
-    for(let i=0;i<n;i++){const a=off+i/n*6.283+(R()-.5)*.4,l=rad*(.72+R()*.4),sx=Math.sin(a),sz=Math.cos(a),drop=.3+.22*(1-t),wd=l*(fine?.27:.46),nn=[sx*.6,.72,sz*.6],q=.8+R()*.4,C=(c)=>c.clone().multiplyScalar(q),cd=C(dark),cm=C(mid),ct=C(tip);
+  const rows=fine?30:rough?9:17,dark=lin('#18210f'),mid=lin('#33411f'),tip=lin('#69723a');
+  for(let k=0;k<rows;k++){const t=k/(rows-1),y=lerp(1.5,H-.25,t**.92),rad=(3.15*(1-t)**.82+.2)*(.8+R()*.35),n=Math.max(rough?3:4,Math.round((fine?9:rough?6:7)-t*(rough?3:4))),off=R()*6;
+    for(let i=0;i<n;i++){const a=off+i/n*6.283+(R()-.5)*.4,l=rad*(.72+R()*.4),sx=Math.sin(a),sz=Math.cos(a),drop=(.3+.22*(1-t))*(rough?1.25:1),wd=l*(fine?.27:rough?.66:.46)*(rough?1.15:1),nn=[sx*.6,.72,sz*.6],q=.8+R()*.4,C=(c)=>c.clone().multiplyScalar(q),cd=C(dark),cm=C(mid),ct=C(tip);
       const S=u=>{const d=u*l;return[sx*d,y+.18*u*l*.35-u*u*l*drop,sz*d]},seg=fine?5:1;
       for(let g=0;g<seg;g++){const u=g/seg,v=(g+1)/seg,p=S(u),r=S(v),o=S(Math.min(1,v*.92+.04)),w=wd*(1-u*.7)*(g?.8+R()*.4:.7);for(const s of[-1,1]){const e=[o[0]+sz*w*s,o[1]-w*.38,o[2]-sx*w*s];L.t(p,r,e,u<.3?cd:cm,cm,ct,nn)}}
       if(fine){const p=S(.75),e=S(1.12);L.t([p[0]+sz*.1,p[1],p[2]-sx*.1],[p[0]-sz*.1,p[1],p[2]+sx*.1],e,cm,cm,ct,nn)}}}
@@ -347,26 +357,48 @@ function pineGeo(seed,fine){
 function tuft(R,n,hgt,w,spread,lean,c0,c1){const L=new Leaf();for(let i=0;i<n;i++){const a=R()*6.283,d=Math.sqrt(R())*spread,x=Math.sin(a)*d,z=Math.cos(a)*d,h=hgt*(.55+R()*.6),b=a+(R()-.5)*1.4,l=h*lean*(.4+R()),dx=Math.sin(b),dz=Math.cos(b),f=R()*3.1,px=Math.cos(f)*w,pz=Math.sin(f)*w,k=.72+R()*.5,A=mul(c0,k*.8),M=mul(c0,k).lerp(mul(c1,k),.55),T=mul(c1,k*1.08),n0=[dx*.25,.94,dz*.25],m=[x+dx*l*.35,h*.55,z+dz*l*.35];
     L.t([x-px,-.05,z-pz],[x+px,-.05,z+pz],[m[0]+px*.8,m[1],m[2]+pz*.8],A,A,M,n0);L.t([x-px,-.05,z-pz],[m[0]+px*.8,m[1],m[2]+pz*.8],[m[0]-px*.8,m[1],m[2]-pz*.8],A,M,M,n0);L.t([m[0]-px*.8,m[1],m[2]-pz*.8],[m[0]+px*.8,m[1],m[2]+pz*.8],[x+dx*l,h,z+dz*l],M,M,T,n0)}return L.geo()}
 function flowerGeo(R){const L=new Leaf(),st=lin('#5f7434'),w=lin('#ffffff'),y=lin('#ffd75a');for(let i=0;i<6;i++){const x=(R()-.5)*.5,z=(R()-.5)*.5,h=.3+R()*.3,up=[0,1,0];L.t([x-.012,0,z],[x+.012,0,z],[x,h,z],st,st,st,up);L.t([x,.05,z],[x+.1,h*.5,z+.03],[x+.02,.12,z],st,st,st,up);const r=.055+R()*.03;for(let k=0;k<6;k++){const a=k/6*6.283,b=a+.9;L.t([x,h,z],[x+Math.sin(a)*r,h+.025,z+Math.cos(a)*r],[x+Math.sin(b)*r,h+.025,z+Math.cos(b)*r],w,w,w,up)}}return L.geo()}
-const plants={mats:{},near:[],far:[],trees:[],chunks:[],dens:1};
+const plants={mats:{},near:[],far:[],dist:[],trees:[],chunks:[],dens:1};
 const GC=20;
-function grassChunk(ix,iz,R){                   // one 20 m square of grass, flowers
+function*grassChunk(ix,iz,R){                  // one 20 m square of grass, flowers. Made a little at a time: it stops at every yield
   const x0=-HALF+ix*GC,z0=-HALF+iz*GC,pts=[],fl=[],c=new THREE.Color();
-  for(let i=0;i<1250;i++){const x=x0+R()*GC,z=z0+R()*GC,m=Math.max(Math.abs(x),Math.abs(z));if(m>HALF-11||x>503&&x<733&&Math.abs(z)<332||(x<-220&&lakeD(x,z)<1))continue;const d=dirtAt(x,z),w=woodAt(x,z),town=rectD(x,z,-76,76,-28,28)===0||rectD(x,z,-26,26,-80,80)===0,cl=smooth((fbm(x*.16+5,z*.16)-.33)*4);
+  for(let i=0;i<1250;i++){if(i%25===24)yield;const x=x0+R()*GC,z=z0+R()*GC,m=Math.max(Math.abs(x),Math.abs(z));if(m>HALF-11||x>503&&x<733&&Math.abs(z)<332||(x<-220&&lakeD(x,z)<1))continue;const d=dirtAt(x,z),w=woodAt(x,z),town=rectD(x,z,-76,76,-28,28)===0||rectD(x,z,-26,26,-80,80)===0,cl=smooth((fbm(x*.16+5,z*.16)-.33)*4);
     if(R()>(1-d*1.35)*(town?.5:.35+cl*.8)*(1-w*.45)||!FREE(x,z)||bareAt(x,z)||onLot(x,z)||floorAt(x,z)-height(x,z)>.06)continue;(cl>.45&&!town&&R()<.02?fl:pts).push([x,z,(town?.4:.5+cl*.42)*(.75+R()*.5)])}
-  const mk=(a,geo,mat,col)=>{if(!a.length)return null;const m=new THREE.InstancedMesh(geo,mat,a.length),t=new THREE.Matrix4();a.forEach(([x,z,s],i)=>{t.compose(new THREE.Vector3(x,height(x,z),z),_q.setFromEuler(_e.set(0,R()*6.3,0)),new THREE.Vector3(s*1.1,s,s*1.1));m.setMatrixAt(i,t);m.setColorAt(i,col(x,z))});m.frustumCulled=true;m.receiveShadow=true;m.full=a.length;
+  const mk=function*(a,geo,mat,col){if(!a.length)return null;const m=new THREE.InstancedMesh(geo,mat,a.length),t=new THREE.Matrix4();for(let i=0;i<a.length;i++){if(i%40===39)yield;const[x,z,s]=a[i];t.compose(new THREE.Vector3(x,height(x,z),z),_q.setFromEuler(_e.set(0,R()*6.3,0)),new THREE.Vector3(s*1.1,s,s*1.1));m.setMatrixAt(i,t);m.setColorAt(i,col(x,z))}m.frustumCulled=true;m.receiveShadow=true;m.full=a.length;
     geo.boundingSphere=null;const g=geo.clone();g.boundingSphere=new THREE.Sphere(new THREE.Vector3(x0+GC/2,height(x0+GC/2,z0+GC/2),z0+GC/2),GC*.8);m.geometry=g;return m};
   const F=['#7f8be0','#e58ab8','#f0c53c','#d8472f','#efe9dd'],ff=F[hash(ix,iz)*5|0];
-  return[mk(pts,plants.grass,plants.mats.grass,(x,z)=>{const n=fbm(x*.09+3,z*.09);return c.set('#8f9560').lerp(PAL.g3,smooth((n-.35)*3)).lerp(new THREE.Color('#5d7436'),woodAt(x,z)*.7).convertSRGBToLinear().multiplyScalar(1.5)}),mk(fl,plants.flower,plants.mats.grass,()=>c.set(R()<.7?ff:F[R()*5|0]).convertSRGBToLinear())].filter(Boolean)}
-let grassT=0,treeT=0;
+  return[yield*mk(pts,plants.grass,plants.mats.grass,(x,z)=>{const n=fbm(x*.09+3,z*.09);return c.set('#8f9560').lerp(PAL.g3,smooth((n-.35)*3)).lerp(new THREE.Color('#5d7436'),woodAt(x,z)*.7).convertSRGBToLinear().multiplyScalar(1.5)}),yield*mk(fl,plants.flower,plants.mats.grass,()=>c.set(R()<.7?ff:F[R()*5|0]).convertSRGBToLinear())].filter(Boolean)}
+let grassT=0,treeT=0,grassJob=null,grassWant=[];const grassLive=new Set();    // the squares that exist now
+const showGrass=(c,d)=>{for(const m of c){m.visible=true;m.count=Math.ceil(m.full*plants.dens*(d<26?1:d<42?.55:.3))}};
+// new grass, the nearest first, for at most ms milliseconds of this frame
+function growGrass(scene,ms){const t0=performance.now();for(;;){if(!grassJob){const w=grassWant.shift();if(!w)return false;if(plants.chunks[w[3]])continue;grassJob={w,g:grassChunk(w[1],w[2],rng(w[3]*77+5))}}
+  for(;;){const r=grassJob.g.next();if(r.done){const[d,,,k]=grassJob.w;grassJob=null;plants.chunks[k]=r.value;grassLive.add(k);showGrass(r.value,d);for(const m of r.value)scene.add(m);break}if(performance.now()-t0>ms)return true}
+  if(performance.now()-t0>ms)return true}}
+// ---- trees: only those in front of the camera are drawn, and the far ones with fewer triangles ----
+const treeList=[],_fr=new THREE.Frustum(),_pm=new THREE.Matrix4(),_sp=new THREE.Sphere(),cullAt={q:new THREE.Quaternion(),p:new THREE.Vector3(),fov:0,far:0};let treesNew=false;
+function cullTrees(cam,fog){const C=cullAt;
+  // the margin below is wide enough that small moves need no new list
+  if(!treesNew&&Math.abs(C.q.dot(cam.quaternion))>.9994&&C.p.distanceToSquared(cam.position)<2&&Math.abs(C.fov-cam.fov)<2&&Math.abs(C.far-fog)<5)return;
+  treesNew=false;C.q.copy(cam.quaternion);C.p.copy(cam.position);C.fov=cam.fov;C.far=fog;
+  cam.updateWorldMatrix(true,false);_pm.copy(cam.matrixWorld).invert();_fr.setFromProjectionMatrix(_pm.premultiply(cam.projectionMatrix));
+  const nn=[0,0,0],nf=[0,0,0],nl=[0,0,0],behind=[],x=cam.position.x,z=cam.position.z,N2=plants.nearD**2,L2=Math.min(125,fog*.65)**2;
+  for(const t of treeList){const v=t.v,dx=t.x-x,dz=t.z-z,d=dx*dx+dz*dz,near=d<N2;_sp.center.set(t.x,t.m.elements[13]+7,t.z);_sp.radius=9.5+Math.sqrt(d)*.1;
+    if(!_fr.intersectsSphere(_sp)){if(near)behind.push(t);continue}
+    if(near){if(nn[v]<NEARN)plants.near[v].setMatrixAt(nn[v]++,t.m)}else if(d<L2){if(nf[v]<FARN)plants.far[v].setMatrixAt(nf[v]++,t.m)}else if(nl[v]<FARN)plants.dist[v].setMatrixAt(nl[v]++,t.m)}
+  // near trees behind the camera still throw shadows into the picture, so they come last and only the shadows use them
+  for(let v=0;v<3;v++)plants.near[v].seen=nn[v];for(const t of behind)if(nn[t.v]<NEARN)plants.near[t.v].setMatrixAt(nn[t.v]++,t.m);
+  for(let v=0;v<3;v++)for(const[q,n]of[[plants.near[v],nn[v]],[plants.far[v],nf[v]],[plants.dist[v],nl[v]]]){q.count=q.all=n;q.instanceMatrix.updateRange.count=n*16;q.instanceMatrix.needsUpdate=true}
+}
 function updatePlants(scene,x,z,dt){
   wind.value+=dt;grassT-=dt;treeT-=dt;
   if(grassT<0){grassT=.1;const todo=[];const N=HALF*2/GC;const gx=Math.floor((x+HALF)/GC),gz=Math.floor((z+HALF)/GC);for(let i=Math.max(0,gx-6);i<=Math.min(N-1,gx+6);i++)for(let j=Math.max(0,gz-6);j<=Math.min(N-1,gz+6);j++){const k=j*N+i,cx=-HALF+(i+.5)*GC,cz=-HALF+(j+.5)*GC,d=Math.hypot(cx-x,cz-z);let c=plants.chunks[k];
-    if(d>72||!plants.dens){if(c){for(const m of c){m.visible=false;if(d>104){scene.remove(m);m.geometry.dispose();m.dispose()}}if(d>104)plants.chunks[k]=null}continue}if(!c){todo.push([d,i,j,k]);continue}
-    for(const m of c){m.visible=true;m.count=Math.ceil(m.full*plants.dens*(d<26?1:d<42?.55:.3))}}
-    todo.sort((a,b)=>a[0]-b[0]);for(const[,i,j,k]of todo.slice(0,plants.warm?1:60)){plants.chunks[k]=grassChunk(i,j,rng(k*77+5));for(const m of plants.chunks[k])scene.add(m)}plants.warm=true}
-  refineGround(x,z);
-  if(treeT<0){treeT=.3;const nn=[0,0,0],nf=[0,0,0];for(const t of plants.trees){const v=t.v,dx=t.x-x,dz=t.z-z,d=dx*dx+dz*dz;if(d<plants.nearD*plants.nearD){if(nn[v]<NEARN)plants.near[v].setMatrixAt(nn[v]++,t.m)}else if(d<VIEW*VIEW&&nf[v]<FARN)plants.far[v].setMatrixAt(nf[v]++,t.m)}
-    for(let v=0;v<3;v++)for(const[q,n]of[[plants.near[v],nn[v]],[plants.far[v],nf[v]]]){q.count=n;q.instanceMatrix.updateRange.count=n*16;q.instanceMatrix.needsUpdate=true}
+    if(d>72||!plants.dens){continue}if(!c){todo.push([d,i,j,k]);continue}
+    showGrass(c,d)}
+    // squares left behind, also after a jump to somewhere else
+    for(const k of grassLive){const d=Math.hypot(-HALF+(k%N+.5)*GC-x,-HALF+(Math.floor(k/N)+.5)*GC-z);if(d>72||!plants.dens){const far=d>104;for(const m of plants.chunks[k]){m.visible=false;if(far){scene.remove(m);m.geometry.dispose();m.dispose()}}if(far){plants.chunks[k]=null;grassLive.delete(k)}}}
+    grassWant=todo.filter(t=>t[3]!==grassJob?.w[3]).sort((a,b)=>a[0]-b[0]);if(!plants.warm){growGrass(scene,1e9);plants.warm=true}}
+  // one kind of work per frame, so that it never adds up to a visible stop
+  if(!growGrass(scene,grassWant.length>12?4:2))refineGround(x,z,2);
+  if(treeT<0){treeT=.3;treeList.length=0;for(const t of plants.trees){const dx=t.x-x,dz=t.z-z,d=dx*dx+dz*dz;if(d<VIEW*VIEW)treeList.push(t)}treesNew=true;
     nearGround(x,z);nearParts(x,z);
     for(const m of plants.far2)m.visible=Math.hypot(m.cx-x,m.cz-z)<m.cr+VIEW;
     for(const m of plants.rooms)m.visible=Math.hypot(m.cx-x,m.cz-z)<ROOMVIEW*(.5+plants.detail*.5);
@@ -647,7 +679,7 @@ function buildWorld(scene,mat){
   bakeBlock();
   for(const[k,b]of chunks){if(!b.p.length)continue;const m=new THREE.Mesh(b.geo(),mat);m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;const[i,j]=k.split(',');m.cx=(+i+.5)*CH-HALF;m.cz=(+j+.5)*CH-HALF;m.cr=CH*.72;plants.far2.push(m);scene.add(m)}
   chunks.clear();      // outland.js keeps at(), and with it everything in here
-  for(let v=0;v<3;v++){for(const[k,f]of[['near',true],['far',false]]){const m=new THREE.InstancedMesh(pineGeo(41+v*13,f),plants.mats.pine,f?NEARN:FARN);m.count=0;m.frustumCulled=false;m.castShadow=f;m.receiveShadow=true;plants[k].push(m);scene.add(m)}}
+  for(let v=0;v<3;v++){for(const[k,f]of[['near',true],['far',false],['dist',false]]){const m=new THREE.InstancedMesh(pineGeo(41+v*13,f,k==='dist'),plants.mats.pine,f?NEARN:FARN);if(f){m.onBeforeRender=()=>{m.count=m.seen??m.count};m.onAfterRender=()=>{m.count=m.all??m.count}}m.count=0;m.frustumCulled=false;m.castShadow=f;m.receiveShadow=true;plants[k].push(m);scene.add(m)}}
 }
 const FREE=(x,z)=>{for(let i=gi(x-.5);i<=gi(x+.5);i++)for(let j=gi(z-.5);j<=gi(z+.5);j++)for(const o of grid[j*GN+i])if(o.r?Math.hypot(o.x-x,o.z-z)<o.r+.5:x>o.x0-.5&&x<o.x1+.5&&z>o.z0-.5&&z<o.z1+.5)return false;return true};
 
@@ -950,6 +982,8 @@ function buildGarages({at,tint,car}){
 // far things melt into the haze at the foot of the mountains instead of turning into dark shapes
 // the decimals of fogFar say how bright the sky is next to the fog colour (half the factor), because rain and fog change that; weatherLook sets them
 THREE.ShaderChunk.fog_fragment=THREE.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );','gl_FragColor.rgb=mix(mix(gl_FragColor.rgb,fogColor,fogFactor),pow(fogColor*fract(fogFar)*2.,vec3(.4545)),smoothstep(.66,1.,(vFogDepth-fogNear)/(fogFar-fogNear)));');
+// lamps and flashes that are off at the moment cost nothing: every point of the picture used to work them all out
+THREE.ShaderChunk.lights_fragment_begin=THREE.ShaderChunk.lights_fragment_begin.replace(/(get(?:Point|Spot)LightInfo\( (\w+), geometry, directLight \);)([\s\S]*?)(RE_Direct\( directLight, geometry, material, reflectedLight \);)/g,'if($2.color!=vec3(0.)){$1$3if(directLight.visible)$4}');
 const OLD=160,MID=480,LIM=HALF-12;                     // OLD: edge of the first map, which stays as it was
 const LAKE={x:-322,z:-96,r:64,y:-.55,deep:1.25};
 const lakeR=a=>LAKE.r*(1+.13*Math.sin(a*2+.6)+.07*Math.sin(a*3+2)+.035*Math.sin(a*5));
@@ -3571,7 +3605,12 @@ const STICK=[[0,1],[0,3],[0,9],[1,3],[1,9],[3,9],[0,6],[0,12],[6,12],[3,6],[9,12
 const LIMIT=[[2,3,.21],[2,9,.21],[2,0,.62],[3,5,.24],[9,11,.24],[6,8,.42],[12,14,.42],[7,13,.13],[8,14,.14],[4,0,.2],[10,0,.2],[5,0,.17],[11,0,.17]];
 const _m=new THREE.Matrix4(),_x=new THREE.Vector3(),_y=new THREE.Vector3(),_z=new THREE.Vector3(),_w=new THREE.Vector3();
 const QH=new THREE.Quaternion(),QU=new THREE.Quaternion(),QT=new THREE.Quaternion(),QL=new THREE.Quaternion();
-const floorAt=(x,z)=>{const g=height(x,z),s=laneAt(x,z);if(s)return g+laneY(s,x,z);for(const[a,b,c,d,h=.13]of decks)if(x>a&&x<b&&z>c&&z<d)return g+h;for(const o of grid[gi(z)*GN+gi(x)])if(!o.r&&o.y0>=3&&x>o.x0&&x<o.x1&&z>o.z0&&z<o.z1)return g+.13;return g+(roadD(x,z)<4.1||(Math.max(Math.abs(x),Math.abs(z))>OLD-15&&onRoad(x,z)===2)?.05:Math.abs(z)<6.1&&Math.abs(x)>6&&Math.abs(x)<74?.14:0)};
+// decks by 8 m square. There are thousands, and going through them all for every step and every tuft of grass made the game freeze
+const DC=8,DN=HALF*2/DC,deckGrid=[];let decksIn=0;
+const di=v=>clamp(Math.floor((v+HALF)/DC),0,DN-1);
+function deckOn(x,z){while(decksIn<decks.length){const d=decks[decksIn++];for(let i=di(d[0]);i<=di(d[1]);i++)for(let j=di(d[2]);j<=di(d[3]);j++)(deckGrid[j*DN+i]??=[]).push(d)}
+  const L=deckGrid[di(z)*DN+di(x)];if(L)for(const d of L)if(x>d[0]&&x<d[1]&&z>d[2]&&z<d[3])return d;return null}
+const floorAt=(x,z)=>{const g=height(x,z),s=laneAt(x,z);if(s)return g+laneY(s,x,z);const dk=deckOn(x,z);if(dk)return g+(dk[4]??.13);for(const o of grid[gi(z)*GN+gi(x)])if(!o.r&&o.y0>=3&&x>o.x0&&x<o.x1&&z>o.z0&&z<o.z1)return g+.13;return g+(roadD(x,z)<4.1||(Math.max(Math.abs(x),Math.abs(z))>OLD-15&&onRoad(x,z)===2)?.05:Math.abs(z)<6.1&&Math.abs(x)>6&&Math.abs(x)<74?.14:0)};
 class Ragdoll{
   constructor(m,vx,vz,head,hit=1){
     this.m=m;m.g.updateMatrixWorld(true);this.s=m.g.scale.x;this.t=0;this.acc=0;this.still=0;this.sleep=false;
@@ -3618,7 +3657,7 @@ function planeModel(){const b=new Build();b.loft([[-7,.25,.3,.5],[-4,.7,.8,.2],[
 </script>
 <script>
 // Network: the host's browser runs the world; friends connect straight to it with a room code (WebRTC through PeerJS).
-const PROTO=28,PFX='grimfield-'+PROTO+'-';
+const PROTO=29,PFX='grimfield-'+PROTO+'-';
 const net={peer:null,host:true,code:'',id:'host',slot:0,conns:new Map(),up:null,last:0,on:{},
   opts(){return{debug:0,...(window.GF_PEER||{})}},
   makeCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ';return Array.from(crypto.getRandomValues(new Uint8Array(5)),v=>a[v%a.length]).join('')},
@@ -3628,7 +3667,11 @@ const net={peer:null,host:true,code:'',id:'host',slot:0,conns:new Map(),up:null,
       p.on('connection',c=>net.accept(c));
       p.on('disconnected',()=>{if(net.peer===p&&!p.destroyed)setTimeout(()=>{try{p.disconnected&&!p.destroyed&&p.reconnect()}catch{}},2000)});
       p.on('error',e=>{if(e.type==='unavailable-id'&&tries++<4){clearTimeout(t);p.destroy();go()}else if(!net.code){clearTimeout(t);no(new Error('Could not open a room ('+e.type+').'))}})};go()})},
+  // where everybody is goes over a second channel that never waits for a lost packet: the next one is newer anyway. What must arrive (hits, loot) stays on the first
+  fast(c,got){try{const d=c.peerConnection.createDataChannel('fast',{negotiated:true,id:77,ordered:false,maxRetransmits:0});c.fast=d;c.seq=0;let seen=-1;d.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(!m||typeof m!=='object')return;if(m.q!==undefined){if(!(m.q>seen))return;seen=m.q}got(m)}}catch{}},
+  quick(c,m){const d=c.fast;if(d&&d.readyState==='open'){if(d.bufferedAmount<30000)try{d.send(JSON.stringify({...m,q:c.seq++}))}catch{}}else if(net.room(c))c.send(m)},
   accept(c){
+    c.on('open',()=>net.fast(c,m=>{const q=net.conns.get(c.peer);if(!q||q.c!==c)return;q.at=performance.now();if(m.t==='s')net.on.state?.(c.peer,m.s);else if(m.t==='p'&&c.fast.readyState==='open')c.fast.send(JSON.stringify({t:'p',n:m.n}))}));
     c.on('data',m=>{if(!m||typeof m!=='object')return;let q=net.conns.get(c.peer);
       if(m.t==='hi'){if(q&&q.c===c)return;if(m.v!==PROTO){c.send({t:'no',why:'Your game version is different from the host. Reload the page.'});return}
         const used=[0,...[...net.conns.values()].map(x=>x.slot)],slot=[1,2,3].find(i=>!used.includes(i));if(!slot){c.send({t:'no',why:'That game is full (4 players).'});return}
@@ -3641,17 +3684,17 @@ const net={peer:null,host:true,code:'',id:'host',slot:0,conns:new Map(),up:null,
       const fail=s=>{if(done)return;done=true;clearTimeout(t);try{p.destroy()}catch{}net.peer=null;no(new Error(s))},t=setTimeout(()=>fail('Could not connect to the host. One of your networks may block direct connections.'),20000);
       p.on('error',e=>fail(e.type==='peer-unavailable'?'No game found with the code '+code+'.':'Could not connect ('+e.type+').'));
       p.on('open',()=>{const c=p.connect(PFX+code,{serialization:'json',reliable:true});
-        c.on('open',()=>c.send({t:'hi',v:PROTO,n:name}));
+        c.on('open',()=>{net.fast(c,m=>{if(net.up!==c)return;net.last=performance.now();if(m.t==='w')net.on.world?.(m);else if(m.t==='p')net.ping=net.ping?net.ping*.7+(net.last-m.n)*.3:net.last-m.n});c.send({t:'hi',v:PROTO,n:name})});
         c.on('data',m=>{net.last=performance.now();if(m.t==='ok'){done=true;clearTimeout(t);net.host=false;net.up=c;net.id=m.id;net.slot=m.slot;net.code=code;ok()}
           else if(m.t==='no')fail(m.why);else if(m.t==='w')net.on.world?.(m);else if(m.t==='e')net.on.event?.(m.from,m.e)});
         c.on('close',()=>{if(done&&net.up===c)net.on.lost?.()})})})},
   room(c){return c.open&&(c.dataChannel?.bufferedAmount||0)<30000},
-  world(m){for(const q of net.conns.values())if(net.room(q.c))q.c.send(m)},
-  state(s){if(net.up&&net.room(net.up))net.up.send({t:'s',s})},
+  world(m){for(const q of net.conns.values())net.quick(q.c,m)},
+  pingAt:0,ping:0,state(s){const c=net.up;if(!c)return;net.quick(c,{t:'s',s});const n=performance.now();if(n-net.pingAt>1000&&c.fast?.readyState==='open'){net.pingAt=n;c.fast.send(JSON.stringify({t:'p',n}))}},
   event(e,to){if(net.host){for(const[id,q]of net.conns)if(!to||to===id)if(q.c.open)q.c.send({t:'e',from:net.id,e})}else if(net.up?.open)net.up.send({t:'e',e})},
   relay(from,e){for(const[id,q]of net.conns)if(id!==from&&q.c.open)q.c.send({t:'e',from,e})},
   check(){const n=performance.now();if(net.host){for(const[id,q]of net.conns)if(n-q.at>12000)net.drop(id)}else if(net.up&&n-net.last>12000)net.on.lost?.()},
-  close(){try{net.up?.send({t:'bye'})}catch{}const p=net.peer;net.peer=null;net.up=null;net.conns.clear();net.host=true;net.code='';net.id='host';net.slot=0;if(p)setTimeout(()=>p.destroy(),150)}
+  close(){try{net.up?.send({t:'bye'})}catch{}const p=net.peer;net.peer=null;net.up=null;net.conns.clear();net.host=true;net.code='';net.id='host';net.slot=0;net.ping=0;if(p)setTimeout(()=>p.destroy(),150)}
 };
 const clean=s=>String(s||'').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g,'').trim().slice(0,14)||'Survivor';
 
@@ -4115,7 +4158,7 @@ setTimeout(()=>{
 const $=i=>document.getElementById(i),txt=(e,t)=>{if(e.textContent!==t)e.textContent=t},rand=(a,b)=>a+Math.random()*(b-a),F=v=>Number.isFinite(v)?v:0,r1=v=>Math.round(v*100)/100;
 const save=(k,v)=>{try{if(v===undefined)return localStorage.getItem('gf-'+k);localStorage.setItem('gf-'+k,v)}catch{return null}};
 // ---------- renderer ----------
-const ren=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'});
+const ren=new THREE.WebGLRenderer({canvas:$('c'),antialias:!(save('gfx')==='lowest'||save('gfx')!=='high'&&+save('gfauto')>3),powerPreference:'high-performance'});
 ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.02;ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(62,1,.14,1100);cam.rotation.order='YXZ';scene.add(cam);
 scene.fog=new THREE.Fog(0xffffff,40,190);
@@ -4145,10 +4188,53 @@ const peaks=(()=>{const p=[],N=[],C=[],put=(...t)=>{const[a,b,c]=t,u=[b[0]-a[0],
 scene.add(peaks);
 sky.frustumCulled=false;scene.add(sky);
 buildWorld(scene,MAT);buildDetails(scene,MAT);
-let low=save('low')==='1';
-function size(){ren.setPixelRatio((low?Math.min(1,devicePixelRatio):Math.min(1.5,devicePixelRatio||1))*(auto<.7?.8:1));ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
-let auto=1;                                // drops a little detail by itself on slow PCs
-function quality(){sun.castShadow=!low;plants.dens=(low?.35:1)*auto;plants.nearD=low?22:46;plants.detail=(low?.35:1)*auto;size()}addEventListener('resize',size);quality();
+// ---------- keeping it fast: graphics levels that follow the PC, shadows every other picture, hidden things left alone, frame rate and delay ----------
+// LEVELS, best first. px: part of the full picture size, dens: grass, near: metres of detailed trees, det: small details and rooms, sh: shadows
+const LEVELS=[{px:1,dens:1,near:46,det:1,sh:1},{px:.85,dens:1,near:46,det:1,sh:1},{px:.8,dens:.6,near:34,det:.75,sh:1},{px:1,dens:.35,near:22,det:.35,sh:0},{px:.75,dens:.3,near:20,det:.35,sh:0},{px:.55,dens:.2,near:16,det:.35,sh:0}];
+const PICK={high:0,medium:2,low:3,lowest:5};
+// what this player chose. Before there were levels there was one box to tick, kept as "low"
+let gfx=save('gfx')||(save('low')==='1'?'low':'auto');if(gfx!=='auto'&&!(gfx in PICK))gfx='auto';
+// automatic starts where it ended last time
+let lv=gfx==='auto'?clamp(+save('gfauto')||0,0,LEVELS.length-1):PICK[gfx],low=lv>2,pinned=false;
+function size(){const d=devicePixelRatio||1;ren.setPixelRatio((low?Math.min(1,d):Math.min(1.5,d))*LEVELS[lv].px);ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+function quality(){const L=LEVELS[lv];low=lv>2;sun.castShadow=!!L.sh;plants.dens=L.dens;plants.nearD=L.near;plants.detail=L.det;size()}
+addEventListener('resize',size);
+
+// ---- automatic: a level down when it stutters for a few seconds, and one careful try back up when all is smooth ----
+let slow=0,tuned=0,smoothT=0,ceil=0,triedAt=-1e9;
+function setLevel(n){lv=clamp(n,0,LEVELS.length-1);slow=0;tuned=0;smoothT=0;save('gfauto',lv);quality()}
+function tune(dt){
+  if(pinned||gfx!=='auto'||mode==='menu'||document.hidden||dt>.5){tuned=Math.min(tuned,1);return}
+  tuned+=dt;if(tuned<2.5)return;                       // after a change everything needs a moment
+  slow+=((dt>1/45?1:0)-slow)*Math.min(1,dt*.8);smoothT=slow<.05?smoothT+dt:0;
+  if(slow>.6&&lv<LEVELS.length-1){if(performance.now()-triedAt<40000)ceil=lv+1;setLevel(lv+1)}
+  else if(smoothT>60&&lv>ceil&&lv!==3){triedAt=performance.now();setLevel(lv-1)}}     // shadows never come back by themselves: that takes a second to prepare
+
+// ---- things that are not drawn don't need to know where they are ----
+// the same as three.js does, but it steps over whatever is hidden. What it skipped is marked, so it is right again in the picture where it appears
+const plainM=THREE.Object3D.prototype.updateMatrixWorld;
+function placeAll(o,force){if(o.matrixAutoUpdate)o.updateMatrix();
+  if(o.matrixWorldNeedsUpdate||force){if(o.parent)o.matrixWorld.multiplyMatrices(o.parent.matrixWorld,o.matrix);else o.matrixWorld.copy(o.matrix);o.matrixWorldNeedsUpdate=false;force=true}
+  const C=o.children;for(let i=0;i<C.length;i++){const c=C[i];if(!c.visible){if(force)c.matrixWorldNeedsUpdate=true}else if(c.updateMatrixWorld===plainM)placeAll(c,force);else c.updateMatrixWorld(force)}}
+scene.updateMatrixWorld=function(force){placeAll(this,force)};
+
+// ---- shadows are drawn for every other picture ----
+ren.shadowMap.autoUpdate=false;let shTurn=0;
+function shadowTurn(){if(shTurn++%2===0)ren.shadowMap.needsUpdate=true}
+
+// ---- is the graphics card used at all? ----
+const gpuName=(()=>{try{const gl=ren.getContext(),x=gl.getExtension('WEBGL_debug_renderer_info'),s=String(gl.getParameter(x?x.UNMASKED_RENDERER_WEBGL:gl.RENDERER));return(/^ANGLE \([^,]*, ?([^,]*)/.exec(s)?.[1]||s).replace(/ Direct3D.*| \(0x.*|\/PCIe.*/,'').trim()}catch{return''}})();
+const noGpu=/swiftshader|llvmpipe|softpipe|basic render|software/i.test(gpuName);
+$('gpu').hidden=!noGpu;$('card').textContent=gpuName&&!noGpu?'Graphics card in use: '+gpuName+(/intel|uhd|iris|radeon\(tm\) graphics|vega \d+ graphics/i.test(gpuName)?'. If this PC also has a stronger one, pick it for your browser in Windows under Settings, Display, Graphics.':''):'';
+
+// ---- frame rate and delay to the host ----
+let fpsOn=save('fps')==='1',fpsN=0,fpsT=0;$('fpsb').checked=fpsOn;$('fps').hidden=!fpsOn;
+$('fpsb').onchange=e=>{fpsOn=e.target.checked;save('fps',fpsOn?'1':'0');$('fps').hidden=!fpsOn};
+function fpsTick(now){if(!fpsOn)return;fpsN++;if(now-fpsT<500)return;$('fps').textContent=Math.round(fpsN*1000/(now-fpsT))+' frames/s'+(mode==='join'&&net.ping?', '+Math.round(net.ping)+' ms to host':'');fpsN=0;fpsT=now}
+$('gfx').value=gfx;
+$('gfx').onchange=e=>{gfx=e.target.value;save('gfx',gfx);save('low',gfx==='low'||gfx==='lowest'?'1':'0');ceil=0;if(gfx==='auto')setLevel(0);else{lv=PICK[gfx];quality()}};
+quality();
+
 
 // ---------- day and night: 1 game hour is 20 seconds ----------
 const C=h=>new THREE.Color(h),K={dt:C('#6a95ba'),db:C('#ccd4d1'),st:C('#5f76a6'),sb:C('#efb27a'),nt:C('#070d18'),nb:C('#16212e')};
@@ -8015,14 +8101,14 @@ $('comp').innerHTML=['N','NE','E','SE','S','SW','W','NW'].map(s=>`<span>${s}</sp
 $('slots').innerHTML=WEP.map((w,i)=>`<span>${i<10?(i+1)%10+' ':''}${w.n}</span>`).join('');
 const tags=new Map();
 function tag(id,x,y,z,t,c){let e=tags.get(id);if(!e){e=document.createElement('div');e.className='tag';$('tags').append(e);tags.set(id,e)}e.live=true;const p=v3(x,y,z).project(cam);e.hidden=p.z>1;e.style.left=(p.x*.5+.5)*innerWidth+'px';e.style.top=(-p.y*.5+.5)*innerHeight+'px';e.style.color=c;txt(e,t)}
-let teamKey='';
+let teamKey='',compW=0,ammoWas='';addEventListener('resize',()=>compW=0);
 function hud(dt,now){
   if(mode==='menu')return;bodyHud();const h=hourOf(g.t),W=WEP[me.w];
   txt($('clock'),`Day ${dayOf(g.t)}, ${String(Math.floor(h)).padStart(2,'0')}:${String(Math.floor(h%1*6)*10).padStart(2,'0')}`);
   hordeNews();{const d=dayOf(g.t),n=hm.next-d;txt($('horde'),hm.left>0?'Horde: '+hm.left+' left':n===0?h<22?'Horde tonight at 22:00':'':n>0?'Horde in '+n+(n===1?' day':' days'):'');$('horde').className=hm.left>0||n===0?'hot':''}
-  const cw=$('comp').clientWidth;[...$('comp').children].forEach((e,i)=>{let a=(Math.PI-i*Math.PI/4-me.yaw)%(Math.PI*2);if(a>Math.PI)a-=Math.PI*2;if(a<-Math.PI)a+=Math.PI*2;e.style.left=cw/2-a*cw/2.6+'px';e.style.opacity=Math.abs(a)<1.25?1:0});
+  const cw=compW||=$('comp').clientWidth;[...$('comp').children].forEach((e,i)=>{let a=(Math.PI-i*Math.PI/4-me.yaw)%(Math.PI*2);if(a>Math.PI)a-=Math.PI*2;if(a<-Math.PI)a+=Math.PI*2;const on=Math.abs(a)<1.25;if(on)e.style.left=Math.round(cw/2-a*cw/2.6)+'px';e.style.opacity=on?1:0});
   $('hp').style.width=me.hp+'%';$('st').style.width=me.stam+'%';$('fo').style.width=me.food+'%';$('wa').style.width=me.water+'%';for(const[i,w,n]of[['fon','food','Food'],['wan','water','Water']]){txt($(i),n+' '+Math.ceil(me[w]));$(i).style.color=me[w]<20?'#ff8b6e':''}if(ui){if(me.use)bagDirty=true;drawBag()}txt($('hpn'),Math.ceil(me.hp)+' health, '+me.band+(me.band===1?' bandage':' bandages'));
-  $('ammo').innerHTML=W.melee?W.n:me.mods[me.w]&NOMAG?`<small>no magazine / ${me.ammo[me.w]}${magNote(me.w)}</small>`:`${me.mag[me.w]} <small>/ ${me.ammo[me.w]}${magNote(me.w)}</small>`;
+  const am=W.melee?W.n:me.mods[me.w]&NOMAG?`<small>no magazine / ${me.ammo[me.w]}${magNote(me.w)}</small>`:`${me.mag[me.w]} <small>/ ${me.ammo[me.w]}${magNote(me.w)}</small>`;if(am!==ammoWas)$('ammo').innerHTML=ammoWas=am;
   [...$('slots').children].forEach((e,i)=>{e.className=i===me.w?'on':'';e.hidden=!me.have[i]});
   $('hurt').style.opacity=Math.min(1,me.hurt*.8+(me.hp<30&&!me.st?.35+.15*Math.sin(now/250):0));
   markT-=dt;$('mark').style.opacity=markT>0?1:0;$('mark').style.color=markH?'#ff6a4a':'#fff';$('cross').style.opacity=me.st||W.melee?.35:1;
@@ -8044,8 +8130,8 @@ function hud(dt,now){
 }
 
 // ---------- menus ----------
-$('name').value=save('name')||'';$('sens').value=sens;$('vol').value=vol;$('low').checked=low;
-$('sens').oninput=e=>save('sens',sens=+e.target.value);$('vol').oninput=e=>{save('vol',vol=+e.target.value);if(master)master.gain.value=vol};$('low').onchange=e=>{low=e.target.checked;save('low',low?'1':'0');quality()};
+$('name').value=save('name')||'';$('sens').value=sens;$('vol').value=vol;
+$('sens').oninput=e=>save('sens',sens=+e.target.value);$('vol').oninput=e=>{save('vol',vol=+e.target.value);if(master)master.gain.value=vol};
 function begin(m){
   mode=m;name=clean($('name').value);save('name',name);g={t:0,k:{}};zeds.clear();mates.clear();heardShots.clear();for(const c of[...corpses.values()])bury(c);clearObjs();wildReset();if(m==='join'){clearHome();wd={id:'',n:''}}else loadWorld($('world').value);if(mine.m)scene.remove(mine.m.g);closeCreator(false);mine.m=outfit(net.slot,undefined,me.lk);wakeUp();arrive=m==='join';me.safe=true;saveT=8;restock();   // nobody is attacked until they press Play
  
@@ -8070,16 +8156,14 @@ addEventListener('beforeunload',()=>{store();net.close()});showSaved();
 // ---------- loop. A worker keeps the host's world running while its tab is in the background ----------
 let last=performance.now();
 function sim(dt){if(playing)me.safe=false;if(mode==='menu'||(mode==='solo'&&!playing))return;g.t+=dt;if(net.host){simZeds(dt);simAnimals(dt)}simMe(dt);simThrows(dt);thrHud();simBuilds(dt)}
-let slow=0,tuned=0;
-function tune(dt){if(document.hidden||dt>.2)return;tuned+=dt;if(tuned<6||auto<.4)return;slow+=((dt>1/38?1:0)-slow)*dt*.5;if(slow>.75){auto*=.6;slow=0;tuned=2;quality()}}
 function step(now){const dt=Math.min(.25,Math.max(0,(now-last)/1000));last=now;for(let r=dt;r>0;r-=.034)sim(Math.min(r,.034));simCars(dt);netTick(now);return dt}
-function frame(now){requestAnimationFrame(frame);try{const dt=step(now);light(creator?10.5:mode==='menu'?18.6:hourOf(g.t),creator?creator.x:mode==='menu'?0:me.x,creator?creator.z:mode==='menu'?0:me.z);weatherLook(dt,now);view(dt,now);viceView();smokeTick(dt);sndTick(dt,now);simBodies(dt);if(mode!=='menu'&&(mode!=='solo'||playing)){simFires(dt,now);dropsT(dt);simDoors(dt);simCrates(dt,now)}explore(dt,now);simStory(dt,now);showShelves();outLook(dt,now);fly(now/1000);skyU.t.value=now/1000;eye.value.copy(cam.position);peaks.position.set(cam.position.x*.92,0,cam.position.z*.92);sky.position.copy(cam.position);updatePlants(scene,cam.position.x,cam.position.z,dt);tune(dt);fx(dt);ren.render(scene,cam);sightDraw();hud(dt,now)}catch(e){console.error(e)}}
+function frame(now){requestAnimationFrame(frame);try{const dt=step(now);light(creator?10.5:mode==='menu'?18.6:hourOf(g.t),creator?creator.x:mode==='menu'?0:me.x,creator?creator.z:mode==='menu'?0:me.z);weatherLook(dt,now);view(dt,now);viceView();smokeTick(dt);sndTick(dt,now);simBodies(dt);if(mode!=='menu'&&(mode!=='solo'||playing)){simFires(dt,now);dropsT(dt);simDoors(dt);simCrates(dt,now)}explore(dt,now);simStory(dt,now);showShelves();outLook(dt,now);fly(now/1000);skyU.t.value=now/1000;eye.value.copy(cam.position);peaks.position.set(cam.position.x*.92,0,cam.position.z*.92);sky.position.copy(cam.position);updatePlants(scene,cam.position.x,cam.position.z,dt);cullTrees(cam,scene.fog.far);tune(dt);fx(dt);shadowTurn();ren.render(scene,cam);sightDraw();hud(dt,now);fpsTick(now)}catch(e){console.error(e)}}
 try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),66)'])));w.onmessage=()=>{if(document.hidden)step(performance.now())}}catch{}
 // The saved worlds are read here, last, because reading them needs the cars, jobs and body code above
 // worlds from before homes existed only had a day count in the survivor's save
 if(save('worlds')===null){const o=readSave();if(o&&o.t>20)putWorlds([{v:1,id:newId(),n:name,t:o.t,at:Date.now(),nx:0,h:null,it:[],cap:24,tr:[],dr:[]}])}
 showWorlds();
-window.GF={SV,wreckGlass,opened,openers,wild:{animals,burrows,crows,flocks,atHome,SLOT,plants:plantsWild,picked,spawnDeer,newAnimal,hitAnimal,spook,castSpot,strike,wildKey,everyone},hitZed,broken,glassList,streetLamps,smash,breakAlong,impact,paneIn,noise,lose,crates,callDrop,level,learn,room,job:()=>hm.job,offers:()=>hm.offers,body,sim,cars,askCar,leaveCar,simCars,carSave,inHome,hourOf,dayOf,hm,homes,traps,worlds,ask,hostHome,hordeOn,storeWorld,get wd(){return wd},near,placeSpikes,drops,fires,boxes,pumps,count,give,openBag,closeBag,takeAll,putDown,buildFire,store,readSave,trees:plants.trees,ITEMS,icons,get ui(){return ui},corpses,fell,three:ren,cam,light,tune:v=>{auto=v;tuned=-1e9;quality()},me,zeds,mates,net,spots,get g(){return g},set play(v){playing=v},keys,info:ren.info,hurt,addZed,swap,view:()=>[mode,playing]};
+window.GF={SV,wreckGlass,opened,openers,wild:{animals,burrows,crows,flocks,atHome,SLOT,plants:plantsWild,picked,spawnDeer,newAnimal,hitAnimal,spook,castSpot,strike,wildKey,everyone},hitZed,broken,glassList,streetLamps,smash,breakAlong,impact,paneIn,noise,lose,crates,callDrop,level,learn,room,job:()=>hm.job,offers:()=>hm.offers,body,sim,cars,askCar,leaveCar,simCars,carSave,inHome,hourOf,dayOf,hm,homes,traps,worlds,ask,hostHome,hordeOn,storeWorld,get wd(){return wd},near,placeSpikes,drops,fires,boxes,pumps,count,give,openBag,closeBag,takeAll,putDown,buildFire,store,readSave,trees:plants.trees,ITEMS,icons,get ui(){return ui},corpses,fell,three:ren,cam,light,tune:v=>{pinned=true;lv=low?3:v<.5?2:v<.9?1:0;quality()},level2:n=>{pinned=true;lv=n;quality()},get gfx(){return[gfx,lv]},me,zeds,mates,net,spots,get g(){return g},set play(v){playing=v},keys,info:ren.info,hurt,addZed,swap,view:()=>[mode,playing]};
 // ---------- playing together: pings, emotes and voice chat ----------
 // Included at the end of game.js (//#include). It changes no other code: it wraps net.on.event and gesturePose, and adds its own screen parts.
 const TG={pings:new Map(),links:new Map(),muted:new Set(),mic:null,on:false,held:false,asking:false,wheel:0,silent:null,bus:null,own:null,cur:{x:0,y:0},
@@ -8308,7 +8392,7 @@ window.launchQueue?.setConsumer(l=>{const c=(l.targetURL?new URL(l.targetURL).ha
 
 makeIcons();
 // draw one of everything once, so nothing has to be prepared in the middle of a fight
-{const tmp=new THREE.Group(),show=[bits,fm,...lines,...bodyShow],on=show.map(o=>o.visible);show.forEach(o=>o.visible=true);scene.add(tmp);view(0,0);eye.value.copy(cam.position);updatePlants(scene,cam.position.x,cam.position.z,0);light(18.6,0,0);
+{const tmp=new THREE.Group(),show=[bits,fm,...lines,...bodyShow],on=show.map(o=>o.visible);show.forEach(o=>o.visible=true);scene.add(tmp);view(0,0);eye.value.copy(cam.position);updatePlants(scene,cam.position.x,cam.position.z,0);cullTrees(cam,240);light(18.6,0,0);shadowTurn();
  const f=new THREE.Vector3();cam.getWorldDirection(f);const put=(o,i)=>{o.position.set(cam.position.x+f.x*9+(i%6-3)*.8,cam.position.y-1,cam.position.z+f.z*9+(i/6|0)*.8);tmp.add(o)};let i=0;
  for(let c=0;c<4;c++)put(playerModel(c).g,i++);for(let k=0;k<8;k++)put(zombieModel(0,k).g,i++);for(let k=0;k<4;k++){put(zombieModel(1,k).g,i++);put(zombieModel(2,k).g,i++)}
  for(const k in ITEMS)put(itemModel(k),i++);put(deerModel(true),i++);put(rabbitModel(),i++);put(rodMesh(),i++);put(fireModel(),i++);put(spikeModel(),i++);put(chestModel(),i++);put(toolModel(),i++);put(lampModel(),i++);for(const q of[carSpots[0]].filter(Boolean)){const m=carModel(q,0);m.lamps.visible=true;put(m.g,i++)}put(radioModel(),i++);put(beaconModel(),i++);put(supplyModel(),i++);put(planeModel(),i++);for(let k=0;k<3;k++)put(partModel(k),i++);for(let t=3;t<6;t++)for(let k=0;k<4;k++)put(zombieModel(t,k).g,i++);put(weaponModel(AXE),i++);for(let t=6;t<TYPES.length;t++)put(banditModel(t,1).g,i++);put(traderModel().g,i++);{const p=new THREE.Mesh(poolGeo,poolMat);p.receiveShadow=true;put(p,i++)}
