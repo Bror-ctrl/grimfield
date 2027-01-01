@@ -30,6 +30,7 @@ function spareMag(w){let b=null;for(const i of me.items){const d=ITEMS[i.k];if(d
 function swapMag(it){const d=ITEMS[it.k],w=d.mg,i=me.items.indexOf(it);if(i<0)return;me.items[i]={k:'mag'+w+(me.mods[w]&8?'x':''),n:1,r:me.mag[w]};me.mag[w]=it.r||0;me.mods[w]=d.big?me.mods[w]|8:me.mods[w]&~8;bagDirty=true}
 function loadMag(it){const d=ITEMS[it.k],n=Math.min(d.mcap-(it.r||0),me.ammo[d.mg]);if(n<=0)return;it.r=(it.r||0)+n;me.ammo[d.mg]-=n;bagDirty=true;gesture('mod');sfx('pickup')}
 function gearActs(A,k,it){const d=ITEMS[k];if(d.mg){A.append(btn('Load',()=>{loadMag(it);drawBag()},(it.r||0)>=d.mcap||!me.ammo[d.mg]));if(me.have[d.mg])A.append(btn('Put in the gun',()=>{me.re=0;swapMag(it);gesture('mod');sfx('wrench');drawBag()}))}
+  if(d.thr)A.append(btn('Ready to throw',()=>{thk=k;closeBag();log(cap1(itemName(k))+' ready. Press G to throw')}));
   if(k==='binoc')A.append(btn('Look',()=>{closeBag();lookFar(true)}))}
 function magNote(w){const n=me.items.filter(i=>ITEMS[i.k].mg===w&&i.r).length;return n?' · '+n+(n>1?' mags':' mag'):''}
 // fit a part that was just taken from the backpack. What it clashes with comes off first
