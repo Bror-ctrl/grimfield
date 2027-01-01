@@ -66,7 +66,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:17px;margin-bottom:8px
 #cond{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;width:330px}#cond span{background:#9a321dee;border-radius:2px;padding:1px 9px;font-size:17px;font-weight:600;text-shadow:none}#cond span.m{background:#3f5a66ee}
 #gun{position:absolute;right:20px;bottom:18px;text-align:right}#ammo{font-size:44px;font-weight:700;line-height:1}#ammo small{font-size:23px;font-weight:600}
 #slots{display:flex;gap:4px;justify-content:flex-end;margin-top:8px}#slots span{position:relative;width:62px;height:42px;background:#0009;border-radius:3px;font-size:14px;line-height:42px;text-align:center}#slots img{position:absolute;inset:2px 4px 2px 10px;width:48px;height:38px;object-fit:contain}#slots b{position:absolute;left:5px;top:2px;font-size:14px;line-height:1;z-index:1}#slots .on{background:#f1eee4e6;color:#171a18;text-shadow:none}
-#tip{position:absolute;left:50%;top:62%;transform:translateX(-50%);font-size:21px;font-weight:600;text-align:center;width:90%}#tip .bar{width:200px;height:6px;margin:6px auto 0}#tip .bar i{background:var(--ink)}#tip kbd{margin:0 3px}
+#tip{position:absolute;left:50%;top:62%;transform:translateX(-50%);font-size:21px;font-weight:600;text-align:center;width:90%}#tip .bar{width:200px;height:6px;margin:6px auto 0}#tip .bar i{background:var(--ink)}#tip kbd{margin:0 3px}#tip.many{top:56%;font-size:18px;line-height:1.35;color:#f1eee4b8}#tip .on{width:fit-content;max-width:100%;margin:2px auto;padding:3px 14px;background:#0d0f0ed9;border-radius:3px;font-size:21px;color:var(--ink)}#tip .on>kbd:first-child{margin:0 9px 0 0}#tip .more{line-height:.6}#tip .how{font-size:15px;margin-top:4px}.tag.act{width:10px;height:10px;background:#f1eee4;border:2px solid #171a18;transform:translate(-50%,-50%) rotate(45deg)}
 #big{position:absolute;left:0;right:0;top:24%;text-align:center;font-size:50px;font-weight:700;line-height:1.05}#big small{display:block;font-size:23px;font-weight:600}
 #log{position:absolute;right:20px;top:48px;display:grid;justify-items:end;gap:3px;font-size:18px;z-index:3}#log div{background:#0d0f0ea6;border-radius:2px;padding:1px 10px}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,#0000 58%,#0a0d0b66 100%)}#hurt{position:absolute;inset:0;box-shadow:inset 0 0 140px 30px #a01208;opacity:0}
@@ -164,7 +164,7 @@ body.bagon :is(#styl,#vit,#gun,#jobl,#team,#cross,#tip,#top,#tags,#fps,#room,#ma
  <div class="row play"><button id="resume" class="hot">Play</button><button id="leave">Leave game</button></div>
  <p id="pmsg" role="status"></p>
  <div class="tabs" role="tablist"><button type="button" role="tab" id="ptk" aria-selected="true">Controls</button><button type="button" role="tab" id="pts" aria-selected="false">Settings</button></div>
- <div class="keys" id="pkeys"><h4>Moving</h4><b><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></b><span>Move</span><b><kbd>Shift</kbd></b><span>Sprint</span><b><kbd>Space</kbd></b><span>Jump</span><b><kbd>C</kbd></b><span>Crouch</span><h4>Fighting</h4><b>Left click</b><span>Attack</span><b>Right click</b><span>Aim</span><b><kbd>1</kbd> to <kbd>0</kbd></b><span>Pick a weapon. Scroll works too, and 1 again takes the next hand weapon</span><b><kbd>R</kbd></b><span>Reload</span><b><kbd>G</kbd></b><span>Throw</span><b><kbd>T</kbd></b><span>Next throwable</span><b><kbd>V</kbd></b><span>Binoculars</span><h4>Things and people</h4><b><kbd>Tab</kbd></b><span>Backpack, and everything near you. There, S stacks and sorts</span><b><kbd>E</kbd></b><span>Use, search, revive</span><b><kbd>Q</kbd></b><span>Close what you searched</span><b><kbd>B</kbd></b><span>Board up, repair</span><b><kbd>F</kbd></b><span>Flashlight</span><h4>Staying alive</h4><b><kbd>H</kbd></b><span>Bandage</span><b><kbd>Z</kbd></b><span>Eat</span><b><kbd>X</kbd></b><span>Drink</span><h4>Finding your way, and friends</h4><b><kbd>M</kbd></b><span>Map</span><b><kbd>O</kbd></b><span>Notebook</span><b><kbd>P</kbd> or middle click</b><span>Ping (click the map too)</span><b><kbd>Y</kbd> then <kbd>1</kbd> to <kbd>7</kbd></b><span>Emotes</span><b><kbd>N</kbd></b><span>Microphone</span><b><kbd>Esc</kbd></b><span>Open or close this menu</span></div>
+ <div class="keys" id="pkeys"><h4>Moving</h4><b><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></b><span>Move</span><b><kbd>Shift</kbd></b><span>Sprint</span><b><kbd>Space</kbd></b><span>Jump</span><b><kbd>C</kbd></b><span>Crouch</span><h4>Fighting</h4><b>Left click</b><span>Attack</span><b>Right click</b><span>Aim</span><b><kbd>1</kbd> to <kbd>0</kbd></b><span>Pick a weapon. Scroll works too, and 1 again takes the next hand weapon</span><b>Scroll</b><span>Choose what E does when several things are near. While you aim or fight it switches weapons</span><b><kbd>R</kbd></b><span>Reload</span><b><kbd>G</kbd></b><span>Throw</span><b><kbd>T</kbd></b><span>Next throwable</span><b><kbd>V</kbd></b><span>Binoculars</span><h4>Things and people</h4><b><kbd>Tab</kbd></b><span>Backpack, and everything near you. There, S stacks and sorts</span><b><kbd>E</kbd></b><span>Use, search, revive</span><b><kbd>Q</kbd></b><span>Close what you searched</span><b><kbd>B</kbd></b><span>Board up, repair</span><b><kbd>F</kbd></b><span>Flashlight</span><h4>Staying alive</h4><b><kbd>H</kbd></b><span>Bandage</span><b><kbd>Z</kbd></b><span>Eat</span><b><kbd>X</kbd></b><span>Drink</span><h4>Finding your way, and friends</h4><b><kbd>M</kbd></b><span>Map</span><b><kbd>O</kbd></b><span>Notebook</span><b><kbd>P</kbd> or middle click</b><span>Ping (click the map too)</span><b><kbd>Y</kbd> then <kbd>1</kbd> to <kbd>7</kbd></b><span>Emotes</span><b><kbd>N</kbd></b><span>Microphone</span><b><kbd>Esc</kbd></b><span>Open or close this menu</span></div>
  <div id="psets" hidden>
  <label for="sens">Mouse speed<input type="range" id="sens" min="0.3" max="2.5" step="0.1" value="1"></label>
  <label for="vol">Sound<input type="range" id="vol" min="0" max="1" step="0.05" value="0.6"></label>
@@ -632,7 +632,7 @@ function buildWorld(scene,mat){
   sign(-26,-11.7,'#d3ab3c');sign(20,-11.7,'#2f5d8f');{const b=at(20,11.7);b.box(20,3.75,11.7,1.6,1.6,.12,'#f0eee6');b.box(20,3.75,11.62,1.1,.3,.1,'#c5332a');b.box(20,3.75,11.62,.3,1.1,.1,'#c5332a')}
   // gas station
   {decks.push([32,48,9,21,.08]);const b=at(40,17);b.box(40,4.3,14,12,.5,7,'#e6e1d3');b.box(40,4.3,14,12.1,.22,7.1,'#cf4327');solidBox(40,14,12,7,4,4.6);
-   for(const x of[35.5,44.5]){b.box(x,2.1,14,.35,4,.35,'#cfcabc');solidBox(x,14,.35,.35,0,4)}for(const x of[38,42]){b.box(x,.85,14,.7,1.6,.5,'#cf4327');b.box(x,1.25,13.72,.5,.4,.06,'#20262a');solidBox(x,14,.7,.5,0,1.7)}loot.push({x:40,z:18,k:'town'})}
+   for(const x of[35.5,44.5]){b.box(x,2.1,14,.35,4,.35,'#cfcabc');solidBox(x,14,.35,.35,0,4)}for(const x of[38,42]){solidBox(x,14,.7,.5,0,1.7)}loot.push({x:40,z:18,k:'town'})}
   // farm
   house(-85,-66,14,10,'s','#9c3f30','#5b5f63',{h:4,rh:3,door:4,doorh:3.2,nowin:1,empty:1,nochim:1,trim:'#e8e2d2'});loot.push({x:-89,z:-68,k:'mil'},{x:-81,z:-67,k:'town'});
   {const b=at(-74,-76);b.cyl(-73,4,-78,2,2,8,'#b8bcb8',10);b.cyl(-73,8.7,-78,.2,2.1,1.4,'#8d9490',10);solid({x:-73,z:-78,r:2,y0:0,y1:9});
@@ -1216,14 +1216,16 @@ const SPOTS=[];                                // kept free of trees around the 
 // walk: depth of the pavement it cuts through. way: the line a car drives, in at one end and out at the other. pumps: where the hoses are
 const STATIONS=[
   {n:'Grimfield',o:[0,4],d:'z',u0:31,u1:49,V:17,r:1.7,isle:[36.5,43.5,4.7],walk:2.1,pi:[[35,45,9.35,10.65]],step:[33.6,46.4,15.3,16.9],price:['VALLEY FUEL','#b8402a'],grass:'#5d7036',
-    pts:[[33.7,1.6],[33.8,5.8],[35.6,9.6],[38.4,11.2],[41.6,11.2],[44.4,9.6],[46.2,5.8],[46.3,1.6]],pumps:[[38,14],[42,14]]},
+    pts:[[33.7,1.6],[33.8,5.8],[35.6,9.6],[38.4,11.2],[41.6,11.2],[44.4,9.6],[46.2,5.8],[46.3,1.6]],look:{w:.7,top:.5,H:1.65,c:'#cf4327',ry:0},pumps:[[38,14],[42,14]]},
   {n:'Route 9',o:[0,15],d:'z',u0:297.4,u1:318.1,V:21,r:2.6,isle:[302.8,312.2,5],pi:[[302,314,13.3,14.7]],bays:[300.4,315.2,4],price:['ROUTE 9 FUEL','#3e7a8c'],grass:'#77743c',
-    pts:[[300,10.8],[300.1,17],[302,22.4],[305,25.6],[310.4,25.6],[313.4,22.6],[315.1,17.4],[315.3,11.4]],pumps:[[305.5,29],[310.5,29]]},
+    pts:[[300,10.8],[300.1,17],[302,22.4],[305,25.6],[310.4,25.6],[313.4,22.6],[315.1,17.4],[315.3,11.4]],look:{w:.8,top:.55,H:1.7,c:'#3e7a8c',ry:0},pumps:[[305.5,29],[310.5,29]]},
   {n:'Harrow',o:[-530,0],d:'-x',u0:658.8,u1:685,V:24,r:1.7,isle:[665.8,680.3,3.1],walk:3,pi:[[669.3,676.7,9.8,11.2],[669.3,676.7,13.8,15.2]],kw:.2,kh:.14,wy:.12,price:['HARROW FUEL','#55753f'],grass:'#66703c',far:1,
-    pts:[[-527,662.2],[-531.4,662.3],[-535.4,666.4],[-536.9,670.5],[-536.9,675.5],[-535.6,679.4],[-531.4,682.6],[-527,682.7]],pumps:[[-544.5,670.5],[-544.5,675.5],[-540.5,670.5],[-540.5,675.5]]},
+    pts:[[-527,662.2],[-531.4,662.3],[-535.4,666.4],[-536.9,670.5],[-536.9,675.5],[-535.6,679.4],[-531.4,682.6],[-527,682.7]],look:{w:.8,top:.55,H:1.7,c:'#55753f',ry:Math.PI/2},pumps:[[-544.5,670.5],[-544.5,675.5],[-540.5,670.5],[-540.5,675.5]]},
   // a road of its own from the airport's east side, and a yard to turn in
-  {n:'Harrow Airport',o:[0,126],d:'z',u0:536,u1:597.2,V:14.5,r:0,lane:[557,4.2,11.2],pi:[[546.6,549.4,11.35,12.65]],far:1,
-    pts:[[599,133.6],[580,133.7],[566,133.7],[553,133.8],[541,133.8]],pumps:[[548,138]]}];
+  {n:'Harrow Airport',o:[0,126],d:'z',u0:536,u1:597.2,V:14.5,r:0,lane:[557,4.2,11.2],pi:[[546.2,549.8,11.35,12.65]],far:1,
+    pts:[[599,133.6],[580,133.7],[566,133.7],[553,133.8],[541,133.8]],look:{w:.8,top:.55,H:1.7,c:'#a8382a',ry:0},pumps:[[548,138]]}];
+// every pump where a car can fill up. look: width, depth and height of the pump, its colour and which way it is turned
+const GASP=STATIONS.flatMap(s=>s.pumps.map(([x,z])=>({x,z,...s.look}))).map((p,i)=>({i,...p}));
 for(const s of STATIONS){const P=s.pts,q=[];      // rounded: every half metre along a smooth curve through the points
   for(let i=0;i<P.length-1;i++){const a=P[Math.max(0,i-1)],b=P[i],c=P[i+1],d=P[Math.min(P.length-1,i+2)],n=Math.ceil(Math.hypot(c[0]-b[0],c[1]-b[1])*2);for(let k=0;k<n;k++){const t=k/n;q.push([0,1].map(j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t*t*t)))}}q.push(P[P.length-1]);s.way=q;
   s.uv=s.d==='z'?(x,z)=>[x-s.o[0],z-s.o[1]]:(x,z)=>[z-s.o[1],s.o[0]-x];s.xz=s.d==='z'?(u,v)=>[s.o[0]+u,s.o[1]+v]:(u,v)=>[s.o[0]-v,s.o[1]+u]}
@@ -1468,7 +1470,7 @@ function buildPlaces(K){const{scene,at,house,car,tint,sign,post,barrel,tyres,cra
   // ---------- Route 9 Diner ----------
   house(308,-9,16,10,'s','#c9c6ba','#a24434',{flat:1,shop:1,diner:1,n:3,floor:'#b9bfbd'});house(352,31,10,8,'n','#8a9a92',slate);
   {const b=at(308,30);b.box(308,6.3,-4.4,7,1.5,.3,'#a24434');b.box(308,6.3,-4.22,6.4,1.1,.06,'#e6e1d3');for(let i=0;i<5;i++)b.box(305.6+i*1.2,6.3,-4.16,.7,.6,.05,'#a24434');for(const s of[-3,3])b.box(308+s,5.2,-4.5,.16,2,.16,'#565d5c');
-   b.box(308,4.5,29,14,.5,8,'#e6e1d3');b.box(308,4.5,29,14.1,.22,8.1,'#3e7a8c');solidBox(308,29,14,8,4.2,4.8);for(const x of[302.5,313.5])S(x,29,.4,4.3,.4,'#cfcabc');for(const x of[305.5,310.5]){S(x,29,.8,1.7,.55,'#3e7a8c');b.box(x,1.3,28.7,.55,.42,.06,'#20262a');b.cyl(x+.46,.9,29,.03,.03,.9,'#202224',6);b.box(x,.12,29,1.6,.18,1.2,'#a9a69a')}
+   b.box(308,4.5,29,14,.5,8,'#e6e1d3');b.box(308,4.5,29,14.1,.22,8.1,'#3e7a8c');solidBox(308,29,14,8,4.2,4.8);for(const x of[302.5,313.5])S(x,29,.4,4.3,.4,'#cfcabc');for(const x of[305.5,310.5]){solidBox(x,29,.8,.55,0,1.7);b.box(x,.12,29,1.6,.18,1.2,'#a9a69a')}
    {const q=at(293,-12);for(let i=0;i<4;i++)q.box(292+i*3,.055,-1.6,.12,.012,4.6,'#cfcdc3')}}
   spot(308,33,'town');spot(300,-1,'town');spot(345,24,'town');car(296,-3,0,'#8c4436',0,1);car(319.2,28.6,.05,'#6f7a72');car(321,15.2,1.3,'#a58846');car(358,4,2,'#b5b0a0',1);barrel(317,-7,'#8a3a2c');tyres(346,37,4);tyres(345,35.9,2);S(319.5,-11,1.5,1.2,.95,'#3d5744');splat(305,1,1);splat(312,24,.7);rail(276,15.3,290,15.3);pump(340,-8,2);
   // ---------- crash site, convoy, radio mast ----------
@@ -2099,7 +2101,7 @@ function buildCity(K,k,piece){
    yard(2,3,(x,z)=>{slab(x,x+27,z+15,z+47,.13,'#4f5154');for(let i=0;i<4;i++)slab(x+2+i*6,x+3.5+i*6,z+20,z+40,.25,'#a9a69a');bus(x+6,z+28,.03,'#3f6a88');bus(x+18,z+31,Math.PI-.05,'#a8382a');spot(x+12,z+27);spot(x+24,z+42);splat(x+12,z+34,1);
      // pumps under a roof
      frame(0,0,1,1,'s',()=>{rect(x+31,x+46,z+12,z+24,4.4,4.95,'#e6e1d3');rect(x+30.95,x+46.05,z+11.95,z+24.05,4.55,4.78,'#55753f');hit(x+31,x+46,z+12,z+24,4.4,5);for(const u of[36.5,40.5])rect(x+u-.18,x+u+.18,z+17.8,z+18.2,.1,4.4,'#cfcabc',true)});
-     for(const[u,v]of[[36.5,15.5],[36.5,20.5],[40.5,15.5],[40.5,20.5]]){const X=x+u,Zz=z+v,b=at(X,Zz);b.box(X,.17,Zz,.9,.16,1.3,'#a9a69a');b.box(X,.95,Zz,.55,1.5,.8,'#55753f');b.box(X,1.78,Zz,.6,.2,.84,'#e6e1d3');for(const s of[-1,1]){b.box(X+s*.28,1.3,Zz,.02,.4,.56,'#1c2a22');b.box(X+s*.3,.95,Zz+.25,.08,.26,.1,'#26282a')}solidBox(X,Zz,.6,.85,0,1.9);box(X,Zz,.6,.85,'gas')}
+     for(const[u,v]of[[36.5,15.5],[36.5,20.5],[40.5,15.5],[40.5,20.5]]){const X=x+u,Zz=z+v,b=at(X,Zz);gasPumpModel(b,GASP.find(p=>Math.hypot(p.x-X,p.z-Zz)<.5),0);solidBox(X,Zz,.6,.85,0,1.9);box(X,Zz,.6,.85,'gas')}
      car(x+33.4,z+27.4,1.5,'#b9b4a4');car(x+32.4,z+9.5,1.6,'#5d4a63',0,1)});shop(x+31,z+34,17,14,'s','food','PETROL & PROVISIONS','#55753f','#f0ead8',{fl:0,col:'#c9c6ba'})}
 
   // ---------- what blows about and piles up on the pavements. Worked out once, when nothing else is missing ----------
@@ -2258,7 +2260,7 @@ function buildAirport(K,k,piece){
   // ---------- freight hall, fire crew, fuel ----------
   bld(530,84,26,40,'e',{col:'#9aa09a',H:5.6,floor:'#8f908b',trim:'#5a6064',ops:{f:[[3,8,'o',4],[12,17,'o',4],[21,26,'o',4],[31,33,'d']],b:[[5,7,'d'],[30,34,'o',3.4]],l:[[12,15,'w']],r:[[12,15,'w']]}},(w,d,H)=>{sign(20,d+.06,4.85,0,'AIR FREIGHT',7,.8,'#3a3f40','#dcd6c6');wall(false,28.5,.5,d-.5,H,iw,[[16,18,'d']],io);indoors(()=>{for(const u of[7,20,34])for(const v of[7,19])lamp(u,v,H-.05);for(let i=0;i<3;i++)J.shelf(5+i*8,6,0,6,'trunk');for(let i=0;i<8;i++){const u=3+(i%4)*6.4,v=12+(i>>2)*5;if(i%3===2)continue;put(u,v,0,1.5,1.3,1.2,b=>{b.box(0,.08,0,1.5,.14,1.3,'#8d7150');b.box(0,.65,0,1.35,1,1.15,tn('#a8895c',.8+hash(i,3)*.3));for(const s of[-.4,.4])b.box(s,.65,0,.05,1.02,1.17,'#c9a13a')})}for(let i=0;i<4;i++)locker(30.4+i*1.7,1,0);J.bunk(38,6,0);J.bunk(36,6,0);J.table(33,11,0,2,.9,4);fridge(39,10,-Q);counter(39,11.5,-Q);J.sofa(31,22,Q);J.litter(1,39,1,25,30)});for(const[u,v,q]of[[9,9],[17,15,'mil'],[25,20],[36,14],[32,18,'mil'],[4,20]])spot(u,v,q)});
   piece(535,146,22,()=>{for(let i=0;i<3;i++){const x=522+i*11,z=148,b=at(x,z);b.cyl(x,3.2,z,4.2,4.2,6.4,'#c9ccc4',20);b.cyl(x,6.5,z,.3,4.3,.7,'#b3b6b0',20);for(const y of[2.1,4.3])b.cyl(x,y,z,4.24,4.24,.1,'#a8382a',20);b.box(x,3.3,z-4.3,.5,6.6,.1,'#6a6f70');solid({x,z,r:4.2,y0:0,y1:7})}slab(515,551,142,154.5,.1,'#7f7f78');barrel(516.5,141,'#8a3a2c');barrel(517.3,141.3,'#8a3a2c');barrel(528,140.8,'#c9a13a');});
-  piece(546,140,12,()=>{const x=548,z=138,b=at(x,z);b.box(x,.95,z,.9,1.7,.7,'#a8382a');b.box(x,1.9,z,1,.2,.8,'#e6e1d3');b.box(x,1.3,z+.36,.5,.4,.03,'#20262a');solidBox(x,z,.9,.7,0,2);box(x,z,.9,.7,'gas');spot(545,139)});
+  piece(546,140,12,()=>{const x=548,z=138,b=at(x,z);gasPumpModel(b,GASP.find(p=>p.x===x&&p.z===z),0);solidBox(x,z,.9,.7,0,2);box(x,z,.9,.7,'gas');spot(545,139)});
   // a last flight: a helicopter and soldiers' tents would be too much; what is left is a line of people's things on the runway side
   piece(652,70,16,()=>{for(let i=0;i<18;i++){const x=646+hash(i,1)*16,z=62+hash(i,2)*18,b=at(x,z),c=['#6b3f2f','#3f5266','#4d5438','#7a2f2a','#26282a'][i%5];b.M=mat4(x,.05,z,1,1,1,hash(i,3)*6);if(i%3)b.bev(0,.17,0,.72,.34,.5,c);else{b.box(0,.03,0,.72,.06,.5,c);b.box(0,.03,-.52,.72,.06,.5,c);for(let j=0;j<6;j++)b.box((hash(j,i)-.5)*1.5,.012+j*.002,(hash(i,j)-.5)*1.5,.3,.014,.24,['#8a4a42','#4f6478','#c2bca8','#57705a'][j%4],j)}b.M=null}splat(652,70,1.4);splat(656,66,1);spot(650,74,'med')});
   // ---------- the people who hold the far end now ----------
@@ -3740,7 +3742,7 @@ function planeModel(){const b=new Build();b.loft([[-7,.25,.3,.5],[-4,.7,.8,.2],[
 </script>
 <script>
 // Network: the host's browser runs the world; friends connect straight to it with a room code (WebRTC through PeerJS).
-const PROTO=32,PFX='grimfield-'+PROTO+'-';
+const PROTO=33,PFX='grimfield-'+PROTO+'-';
 const net={peer:null,host:true,code:'',id:'host',slot:0,conns:new Map(),up:null,last:0,on:{},
   opts(){return{debug:0,...(window.GF_PEER||{})}},
   makeCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ';return Array.from(crypto.getRandomValues(new Uint8Array(5)),v=>a[v%a.length]).join('')},
@@ -3860,12 +3862,14 @@ Object.assign(ITEMS,{
   hat:{n:'wool hat',wear:'h',warm:3,dry:.05,t:'Wear it against the cold.'},
   pills:{n:'pack of antibiotics',p:'packs of antibiotics',max:3,v:'Taking antibiotics…',t:'Cures sickness and infected wounds.'},
   splint:{n:'splint',max:2,v:'Putting on a splint…',t:'For a broken leg. Made from wood and cloth.'},
-  fuel:{n:'fuel can',max:2,t:'For the generator. Gas pumps, car trunks and crates have some.'},
+  fuel:{n:'fuel can',max:2,t:'15 litres, for a car or the generator. Fill empty cans at a gas station.'},
+  ecan:{n:'empty fuel can',max:2,t:'Fill it at a gas station pump.'},
   gen:{n:'generator',t:'Set it up at your home. It gives light, heat and a working stove after the power cut, but zombies hear it.'}});
 ITEMS.beansh.hot=30;ITEMS.souph.hot=30;
 for(const[k,L]of Object.entries({town:[['hat',1,.4],['jacket',1,.3],['fuel',1,.3]],mil:[['parka',1,.5],['fuel',1,.4]],med:[['pills',1,2],['splint',1,1.2]],wardrobe:[['jacket',1,1.2],['rainc',1,1],['hat',1,1.2]],trunk:[['fuel',1,1.8],['rainc',1,.6],['splint',1,.3]],
   shelf:[['hat',1,.4],['rainc',1,.4]],medbox:[['pills',1,2.2],['splint',1,1.4]],locker:[['parka',1,.6],['pills',1,.4],['hat',1,.4]],supply:[['pills',1,1],['parka',1,.6]],crate:[['fuel',1,1.2],['parka',1,.4],['pills',1,.5]]}))FIND[k].push(...L);
-FIND.gas=[['fuel',1,1]];BOXN.gas='gas pump';
+FIND.gas=[['fuel',1,1]];BOXN.gas='gas pump';      // no longer searched: E pumps gas there. The boxes stay, because saved worlds count them
+for(const[k,w]of[['trunk',.9],['crate',.5],['town',.3]])FIND[k].push(['ecan',1,w]);
 RECIPES.push({k:'splint',n:1,need:{wood:2,cloth:1}},{k:'hat',n:1,need:{cloth:3}},{k:'jacket',n:1,need:{cloth:8}},{k:'gen',n:1,need:{scrap:10,wood:2}});
 // how worn clothes change the survivor
 const WLOOK={jacket:{jacket:'#6b4430'},rainc:{jacket:'#b3932c',shirt:'#b3932c',hood:1},parka:{jacket:'#4d573b',shirt:'#4d573b',hood:1,scarf:'#6d6a52'},hat:{beanie:'#7c3129'}};
@@ -4027,7 +4031,9 @@ function quadGeo(Q){const g=tri(Q.flatMap(([a,b,c,d])=>[...a,...b,...c,...a,...c
 const CARITEM={
   battery(){const b=new Build();b.bev(0,0,0,.34,.22,.2,'#23282b').box(0,.12,0,.345,.03,.205,'#3b4347').box(0,.0,.103,.2,.1,.008,'#b0532c');for(const s of[-1,1])b.cyl(s*.11,.155,.04,.022,.026,.05,s>0?'#a8322a':'#8d9294',8);b.box(0,.17,-.03,.26,.012,.03,'#14181a');return b},
   tyre(){const b=new Build(),n=16;for(let i=0;i<n;i++){const a=i/n*6.2832;b.box(Math.sin(a)*.215,Math.cos(a)*.215,0,.115,.1,.17,i%2?'#242627':'#2b2d2e',0,0,-a);b.box(Math.sin(a)*.27,Math.cos(a)*.27,0,.05,.02,.18,'#17191a',0,0,-a)}return b},
-  fuel(){const b=new Build();b.bev(0,0,0,.3,.36,.16,'#8f2f22');b.box(0,0,.083,.2,.03,.012,'#6e2219',0,0,.9).box(0,0,.084,.2,.03,.012,'#6e2219',0,0,-.9);for(const x of[-.05,.05])b.box(x,.215,0,.02,.06,.03,'#6e2219');b.box(0,.245,0,.14,.02,.035,'#6e2219').cyl(.11,.2,0,.03,.03,.07,'#c9a64c',8,1,0,-.5);return b}};
+  fuel(){const b=new Build();b.bev(0,0,0,.3,.36,.16,'#8f2f22');b.box(0,0,.083,.2,.03,.012,'#6e2219',0,0,.9).box(0,0,.084,.2,.03,.012,'#6e2219',0,0,-.9);for(const x of[-.05,.05])b.box(x,.215,0,.02,.06,.03,'#6e2219');b.box(0,.245,0,.14,.02,.035,'#6e2219').cyl(.11,.2,0,.03,.03,.07,'#c9a64c',8,1,0,-.5);return b},
+  // the same can, faded and with its cap off
+  ecan(){const b=new Build();b.bev(0,0,0,.3,.36,.16,'#8a5a4a');b.box(0,0,.083,.2,.03,.012,'#6b4438',0,0,.9).box(0,0,.084,.2,.03,.012,'#6b4438',0,0,-.9);for(const x of[-.05,.05])b.box(x,.215,0,.02,.06,.03,'#6b4438');b.box(0,.245,0,.14,.02,.035,'#6b4438').cyl(.11,.195,0,.028,.03,.05,'#3a3c3c',8).cyl(.11,.221,0,.021,.021,.004,'#0c0d0d',8).cyl(.155,.17,.02,.028,.028,.02,'#c9a64c',8,1,0,1.3);return b}};
 
 </script>
 <script>
@@ -4117,18 +4123,17 @@ Object.assign(MORE_MODELS,{
 function signText(text,w,h,bg,fg){const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);const q=c.getContext('2d');q.fillStyle=bg;q.fillRect(0,0,c.width,c.height);q.strokeStyle=fg;q.lineWidth=5;q.strokeRect(9,9,c.width-18,c.height-18);q.fillStyle=fg;q.textAlign='center';q.textBaseline='middle';q.font='700 '+Math.round(c.height*.66)+'px "Barlow Condensed","Bahnschrift","Arial Narrow",Arial,sans-serif';q.fillText(text,c.width/2,c.height*.54,c.width-44);
   for(let i=0;i<260;i++){q.fillStyle='rgba(50,36,24,'+(.05+hash(i,3)*.16)+')';q.fillRect(hash(i,1)*c.width,hash(i,2)*c.height,1+hash(i,4)*7,1+hash(i,5)*3)}
   const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshLambertMaterial({map:t}))}
+// a gas pump: plinth, lit top, price window and a holder on both sides. The nozzles and hoses are in gas.js, because they can be taken
+function gasPumpModel(b,{x,z,w,top,H,c,ry},y){b.M=mat4(x,y,z,1,1,1,ry);
+  b.box(0,.1,0,w+.22,.16,top+.22,'#9a978c');b.bev(0,H+.2,0,w+.06,.3,top+.04,'#e6e1d3');b.box(0,H+.04,0,w+.08,.05,top+.06,shade(c,.7));b.bev(0,.18+(H-.16)/2,0,w,H-.16,top,c);
+  for(const s of[-1,1]){const f=s*(top/2+.035);b.box(0,H+.2,f-s*.008,w*.7,.17,.012,c);b.box(0,1.28,f-s*.012,w*.74,.42,.045,'#c9c6ba');b.box(0,1.38,f+s*.012,w*.56,.14,.008,'#1c2a22');for(let i=0;i<4;i++)b.box(-.12+i*.08,1.38,f+s*.018,.035,.07,.004,'#9fd68a');for(let i=0;i<3;i++)b.box(-.16+i*.16,1.15,f+s*.014,.09,.07,.01,['#c9a64c','#55753f','#3a3c3c'][i]);b.box(0,.62,f-s*.026,w*.74,.62,.03,shade(c,.75))
+    const X=s*(w/2+.045);b.box(X,1.14,.05,.09,.1,.16,'#26292b');b.box(X-s*.025,1.3,.02,.04,.34,.2,'#26292b');b.cyl(s*(w/2+.005),.72,-.13,.04,.04,.03,'#26292b',8,1,0,Math.PI/2)}b.M=null}
 function buildDetails(scene,mat){
   const put=(b,x,z,r,shadow=true)=>{if(!b.p.length)return;const m=new THREE.Mesh(b.geo(),mat);m.castShadow=shadow;m.receiveShadow=true;late(scene,m,x,z,r)};
   // [x, y, z, faces +z (1) or -z (-1), text, width, height, board, letters]
   for(const[x,y,z,s,t,w,h,bg,fg]of[[-26,3.75,-11.63,1,'GREEN’S GROCERY',4.34,.74,'#d3ab3c','#3b2a18'],[20,3.75,-11.63,1,'POLICE',4.34,.74,'#2f5d8f','#eef0ea'],[142,3.75,292.37,1,'SOUTHGATE SUPPLY',4.34,.74,'#3e7a8c','#eef0ea'],[40,3.75,326.63,-1,'POLICE',4.34,.74,'#2f5d8f','#eef0ea'],[276,3.75,316.63,-1,'MILLBROOK MARKET',4.34,.74,'#d3ab3c','#3b2a18'],[308,6.3,-4.12,1,'ROUTE 9 DINER',6.3,1.05,'#e6e1d3','#a24434'],[40,4.3,10.4,-1,'VALLEY FUEL',5.2,.44,'#e6e1d3','#a83422'],[308,4.5,24.9,-1,'ROUTE 9 FUEL',6,.44,'#e6e1d3','#2c5f70']]){
     const m=signText(t,w,h,bg,fg);m.position.set(x,y,z);if(s<0)m.rotation.y=Math.PI;late(scene,m,x,z,4)}
-  // fuel pumps: plinth, lit top, price window, hose and nozzle
-  for(const[x,z,w,top,H,c]of[[38,14,.7,.5,1.65,'#cf4327'],[42,14,.7,.5,1.65,'#cf4327'],[305.5,29,.8,.55,1.7,'#3e7a8c'],[310.5,29,.8,.55,1.7,'#3e7a8c']]){const b=new Build(),y=height(x,z);
-    b.box(x,y+.1,z,w+.22,.16,top+.22,'#9a978c');b.bev(x,y+H+.2,z,w+.06,.3,top+.04,'#e6e1d3');b.box(x,y+H+.04,z,w+.08,.05,top+.06,shade(c,.7));
-    for(const s of[-1,1]){const f=z+s*(top/2+.035);b.box(x,y+H+.2,f-s*.008,w*.7,.17,.012,c);b.box(x,y+1.28,f,w*.74,.42,.02,'#c9c6ba');b.box(x,y+1.38,f+s*.012,w*.56,.14,.008,'#1c2a22');for(let i=0;i<4;i++)b.box(x-.12+i*.08,y+1.38,f+s*.018,.035,.07,.004,'#9fd68a');for(let i=0;i<3;i++)b.box(x-.16+i*.16,y+1.15,f+s*.014,.09,.07,.01,['#c9a64c','#55753f','#3a3c3c'][i]);b.box(x,y+.62,f-s*.012,w*.74,.62,.01,shade(c,.75))}
-    for(const s of[-1,1]){const X=x+s*(w/2+.05);b.box(X,y+1.18,z,.09,.22,.18,'#26292b');b.box(X+s*.035,y+1.28,z+.02,.05,.07,.2,'#3a3f42',0,.35);beamCar(b,[X+s*.03,y+1.3,z-.08],[X+s*.07,y+1.44,z+.14],.025,.025,'#c2c4ba');
-      let p=[X,y+1.1,z];for(const q of[[X+s*.14,y+.75,z+.03],[X+s*.17,y+.42,z],[X+s*.11,y+.3,z-.04],[X-s*.01,y+.46,z-.1],[x+s*w*.5,y+.72,z-.13]]){beamCar(b,p,q,.035,.035,'#191a1b');p=q}}
-    put(b,x,z,3)}
+  for(const p of GASP)if(Math.max(Math.abs(p.x),Math.abs(p.z))<MID){const b=new Build();gasPumpModel(b,p,height(p.x,p.z));put(b,p.x,p.z,3)}
 }
 // a clump of ripe wheat instead of a cone. Used by the fields. Each stalk is only three triangles
 function sheaf(b,x,z,col){const c=lin(col);c.r*=1.25;c.g*=1.08;for(let i=0;i<11;i++){const h=q=>hash(x*3+i*q,z*5+q),a=i*.57+h(1)*3,r=.05+h(2)*.5,H=.62+h(3)*.3,sx=Math.sin(a),sz=Math.cos(a),X=x+sx*r,Z=z+sz*r,l=.04+h(4)*.14,tx=X+sx*l,tz=Z+sz*l,f=h(7)*3.14,px=Math.cos(f),pz=Math.sin(f),k=.8+h(5)*.4;
@@ -4464,6 +4469,8 @@ const SFX={
   crash:[{ref:10,max:130,echo:.5,len:1},(q,t,k=1)=>{os(q,t,.8*k,.3,95,{to:35});nz(q,t,.7*k,.22,800,{type:'lowpass',to:150});for(const f of[430,917,1370,2210])os(q,t,.07*k,rand(.2,.5),f*rand(.9,1.1),{type:'square',lp:4000});if(k>.45)crackle(q,t+.03,.35,26,4500,.5)}],
   bump:[{ref:6,max:60,len:.4},(q,t)=>{os(q,t,.7,.22,90,{to:40});nz(q,t,.45,.13,600,{type:'lowpass'});os(q,t,.07,.16,320,{type:'square',lp:900})}],
   pour:[{ref:3,max:25,len:1.2},(q,t)=>{nz(q,t,.18,1,600,{to:1500,q:3,a:.15});for(let i=0;i<8;i++)os(q,t+i*.12,.08,.09,rand(180,300),{to:rand(380,500),a:.03})}],
+  gaspump:[{ref:3,max:22,len:1.1},(q,t)=>{os(q,t,.05,1,58,{type:'sawtooth',lp:240,a:.12});for(let i=0;i<9;i++)click(q,t+i*.11,.03,1500)}],
+  gasclick:[{ref:3,max:25,len:.3},(q,t)=>{click(q,t,.4,1300);os(q,t,.15,.05,240,{to:120})}],
   wrench:[{ref:4,max:40,len:.6},(q,t)=>{for(let i=0;i<4;i++)click(q,t+i*.09,.18,2400);os(q,t+.4,.08,.2,2100);click(q,t+.4,.3,1500)}],
   // around the world
   crackle:[{ref:3,max:26,len:.1},(q,t)=>nz(q,t,rand(.08,.28),rand(.01,.04),rand(900,3800),{q:1.5})],
@@ -4828,10 +4835,12 @@ function loadBuilds(a){for(const q of a||[])addBuild(bid++,...q)}
 // ---------- each frame: alarms ring, and what I can do with the one I stand at ----------
 function simBuilds(dt){for(const b of builds.values()){if(b.k!=='a')continue;b.ring-=dt;if(![...zeds.values()].some(z=>z.st!==3&&Math.abs(z.x-b.x)<5&&Math.abs(z.z-b.z)<5)){if(b.ring<-3)marks.delete('alarm'+b.id);continue}
     if(b.ring>0)continue;b.ring=1.6;sfx('alarm',b.x,b.y+1,b.z);marks.set('alarm'+b.id,{x:b.x,z:b.z,n:'Alarm',c:'#ffd24a'});if(me.bed){me.bed=false;log('The alarm woke you')}else if(g.t-alarmSaid>20||g.t<alarmSaid){alarmSaid=g.t;log('An alarm is ringing')}}
-  nearB=null;if(me.st||me.car>=0||me.bed||ui){bHold=0;return}let bd=1.1;for(const b of builds.values()){const s=b.sol||foot(b.k,b.x,b.z,b.r),d=Math.hypot(Math.max(s.x0-me.x,0,me.x-s.x1),Math.max(s.z0-me.z,0,me.z-s.z1));if(d<bd){bd=d;nearB=b}}
-  if(near.item||near.use||near.box||near.body||near.car||near.mate||near.trader||near.pump||near.fire||near.op)nearB=null;
+  nearB=null;if(me.st||me.car>=0||me.bed||ui){bHold=0;return}nearB=near.bld&&builds.has(near.bld.id)?near.bld:null;
   const B=nearB&&BUILD[nearB.k],key=!nearB?'':keys.has('KeyE')?'E':keys.has('KeyB')&&nearB.hp<B.hp&&count(B.mat)?'B':'';if(!key||key!==bKey){bKey=key;bHold=0;return}
   if((bHold+=dt)<(key==='E'?1.5:.8))return;bHold=0;if(key==='E'){keys.delete('KeyE');gesture('unbuild');askBuild({k:'btake',id:nearB.id})}else{lose(B.mat,1);gesture('build');askBuild({k:'bfix',id:nearB.id})}}
+// E and B are for this one when nothing else is near, or when it was chosen
+function buildNear(){near.bld=null;let bd=1.1,b0=null;for(const b of builds.values()){const s=b.sol||foot(b.k,b.x,b.z,b.r),d=Math.hypot(Math.max(s.x0-me.x,0,me.x-s.x1),Math.max(s.z0-me.z,0,me.z-s.z1));if(d<1.1)act1('bld',b.id,d,{bld:b},b.x,b.y+.9,b.z);if(d<bd){bd=d;b0=b}}
+  if(!ACTK.some(k=>near[k]))near.bld=b0}
 function buildTip(){const b=nearB,B=BUILD[b.k];if(bHold)return(bKey==='E'?'Taking it down ':'Repairing ')+Math.round(bHold/(bKey==='E'?1.5:.8)*100)+'%';
   return'Hold E to take the '+B.n+' down'+(b.hp<B.hp*.99?'. '+(count(B.mat)?'Hold B to repair it':'It is damaged')+' ('+Math.round(b.hp/B.hp*100)+'%)':'')}
 
@@ -5463,15 +5472,15 @@ function morning(){if(!me.bed)return;me.bed=false;me.food=Math.max(5,me.food-12)
 let claimT=0,fixT=0;
 const distTo=b=>Math.hypot(Math.max(0,Math.abs(me.x-b.x)-b.hw),Math.max(0,Math.abs(me.z-b.z)-b.hd));
 function nearHome(){near.use=null;near.op=null;let bd=1.05;const H=hm.h;
-  for(const h of homes)if(Math.abs(me.x-h.x)<8&&Math.abs(me.z-h.z)<8){const at=(k,b,lim=1)=>{const d=distTo(b);if(d<bd&&d<lim&&!walled(me.x,me.z,clamp(me.x,b.x-b.hw,b.x+b.hw),clamp(me.z,b.z-b.hd,b.z+b.hd))){bd=d;near.use={k,h,d}}};
+  for(const h of homes)if(Math.abs(me.x-h.x)<8&&Math.abs(me.z-h.z)<8){const at=(k,b,lim=1)=>{const d=distTo(b);if(d<bd&&d<lim&&!walled(me.x,me.z,clamp(me.x,b.x-b.hw,b.x+b.hw),clamp(me.z,b.z-b.hd,b.z+b.hd))){bd=d;near.use={k,h,d}}if(d<Math.min(1.05,lim)&&!walled(me.x,me.z,clamp(me.x,b.x-b.hw,b.x+b.hw),clamp(me.z,b.z-b.hd,b.z+b.hd))){act1('use',k+homes.indexOf(h),d,{use:{k,h,d}},b.x,me.y+1,b.z);if(k==='radio')actL[actL.length-1].same='radio'}};
     at('bed',h.bed,.8);if(h!==H)continue;at('bench',h.table,.8);if(h.chest)at('chest',h.chest,.9);if(h.radio)at('radio',h.radio,.95);if(hm.gen&&h.gen)at('gen',h.gen,1);
-    let od=1.5;h.ops.forEach((o,i)=>{const n=Math.abs((me.x-o.x)*o.nx+(me.z-o.z)*o.nz),a=Math.max(0,Math.abs((me.x-o.x)*o.ax+(me.z-o.z)*o.az)-o.w/2),d=Math.hypot(n,a);if(d<od){od=d;near.op=o;near.oi=i}});
+    let od=1.5;h.ops.forEach((o,i)=>{const n=Math.abs((me.x-o.x)*o.nx+(me.z-o.z)*o.nz),a=Math.max(0,Math.abs((me.x-o.x)*o.ax+(me.z-o.z)*o.az)-o.w/2),d=Math.hypot(n,a);if(d<od){od=d;near.op=o;near.oi=i}const door=o.k==='d'&&o.hp>0;if(d<(door?1.4:1.5)&&(door||o.hp<=OPMAX(o)-5))act1(door?'use':'op','o'+i,d,door?{use:{k:'door',h,d},op:o,oi:i}:{op:o,oi:i},o.x,me.y+1.3,o.z)});
     if(near.op?.k==='d'&&near.op.hp>0&&od<bd+.35){near.use={k:'door',h,d:od};bd=od}}
   nearGarage(bd)}
 function useHome(){const u=near.use;if(!u)return;if(u.k==='gdoor')useGarage(u.g);else if(u.k==='gen'){gesture('cord');ask({k:'gsw'})}else if(u.k==='door'){gesture('door');ask({k:'door',i:near.oi})}else if(u.k==='bed'){if(u.h===hm.h)goBed()}else if(u.k==='bench')openBag({bench:1,n:'Workbench',items:[]});else if(u.k==='radio'&&!knows('hi')){gesture('radio');ask({k:'sty',id:'hi'})}else if(u.k==='radio'){ask({k:'job',i:-1});openBag({radio:1,n:'Radio',items:[]})}else if(u.k==='chest')openBag({chest:1,n:'Storage',items:[]})}
-function simHomeMe(dt,on){if(me.bed){if(on('KeyW')||on('KeyA')||on('KeyS')||on('KeyD')||on('Space')||me.hurt>.5||!hm.h)me.bed=false;else return}
+function simHomeMe(dt,on,op0,oi0){if(me.bed){if(on('KeyW')||on('KeyA')||on('KeyS')||on('KeyD')||on('Space')||me.hurt>.5||!hm.h)me.bed=false;else return}
   const u=near.use;if(u?.k==='bed'&&u.h!==hm.h&&on('KeyE')&&!near.item){claimT+=dt;if(claimT>(hm.h?3:1.5)){claimT=0;keys.delete('KeyE');if(hm.left)log('Not during a horde');else ask({k:'claim',i:homes.indexOf(u.h)})}}else claimT=0;
-  const o=near.op;if(o&&on('KeyB')&&o.hp<=OPMAX(o)-5&&count('wood')&&!me.use&&!me.heal){fixT+=dt;if(fixT>.8){fixT=0;lose('wood',1);ask({k:'fix',i:near.oi})}}else fixT=0}
+  const own=near.op,o=own||(near.use?.k==='gen'||near.bld?null:op0);if(o&&on('KeyB')&&o.hp<=OPMAX(o)-5&&count('wood')&&!me.use&&!me.heal){fixT+=dt;if(fixT>.8){fixT=0;lose('wood',1);ask({k:'fix',i:own?near.oi:oi0})}}else fixT=0}
 function homeTip(){const o=near.op,u=near.use,W=count('wood'),b=o?boardsOf(o):0,fix=!o?'':fixT?'Hammering '+Math.round(fixT/.8*100)+'%':o.hp>OPMAX(o)-5?(o.k==='d'?'This door is as strong as it gets':'Fully boarded up'):(W?'Hold B to ':'Find wood to ')+(o.k==='d'&&o.hp<=0?'rebuild the door':o.hp<(o.k==='d'?DOORHP:0)||o.hp%BOARD?'repair it':'nail up a board')+', '+b+' of 3 boards';
   if(claimT)return(hm.h?'Moving home ':'Settling in ')+Math.round(claimT/(hm.h?3:1.5)*100)+'%';
   if(u)return u.k==='gdoor'?garageTip(u.g):u.k==='gen'?genTip():u.k==='door'?'E: '+(o.open?'close':'open')+' the door. '+fix:u.k==='bed'?(u.h===hm.h?'E: sleep until morning':hm.h?'Hold E to move your home here':'Hold E to make this house your home'):u.k==='radio'?(!knows('hi')?'E: listen to the voice on the radio':count('case')?'E: hand over the case':'E: use the radio'):u.k==='bench'?'E: use the workbench':'E: open the storage chest';
@@ -5539,7 +5548,7 @@ function syncGen(){const h=hm.gen&&hm.h||null;if(h===genH)return;if(genH?.gen)ge
 function hostBody(e,by){const back=k=>{const it=okItem({k,n:1});by===net.id?receive(it,true):net.event({k:'got',it},by)},G=hm.gen;
   if(e.k==='gen'){if(!hm.h||G||!genSpot(hm.h)){back('gen');tell(!hm.h?'You need a home first':G?'Your home already has a generator':'No room for a generator here',by)}else{hm.gen={on:0,f:CAN/2};tell('The generator is set up outside your home')}}
   else if(e.k==='gsw'){if(!G)return true;if(!G.on&&G.f<=0){tell('The generator is out of fuel',by);return true}G.on^=1}
-  else if(e.k==='gfu'){if(!G||G.f>TANK-CAN/4){back('fuel');tell('The tank is full',by);return true}G.f=Math.min(TANK,G.f+CAN)}
+  else if(e.k==='gfu'){if(!G||G.f>TANK-CAN/4){back('fuel');tell('The tank is full',by);return true}G.f=Math.min(TANK,G.f+CAN);back('ecan')}
   else return false;homeT=0;return true}
 let powT=0,powAt=0,powW='',gridWas=null,heliWas=false,callT=0;
 function simPower(dt){                        // only the host: fuel, and zombies that follow the noise
@@ -5595,8 +5604,10 @@ function bodyLive(dt){viceLive(dt);const W=warmK(),rain=rainAt(g.t),dry=Math.min
 // ---------- treating a friend ----------
 const needs=m=>m.cd&1&&me.band?'band':m.cd&2&&count('splint')?'splint':m.cd&4&&count('pills')?'pills':m.hp<70&&me.band?'band':'';
 let patT=0;
-function bodyNear(dt,on){const old=near.pat?.id,s=Math.sin(me.face),c=Math.cos(me.face);near.pat=null;
-  if(!near.mate)for(const m of mates.values())if(m.st===0&&!m.safe){const dx=m.x-me.x,dz=m.z-me.z,d=Math.hypot(dx,dz);if(d<1.7&&(patT>0||(dx*s+dz*c)/(d||1)>.5)&&needs(m)){near.pat=m;near.item=near.body=near.box=near.use=near.op=near.pump=near.fire=null;break}}
+let patOld;
+function patNear(){const s=Math.sin(me.face),c=Math.cos(me.face);near.pat=null;
+  for(const m of mates.values())if(m.st===0&&!m.safe){const dx=m.x-me.x,dz=m.z-me.z,d=Math.hypot(dx,dz);if(d>=1.7||!needs(m))continue;act1('pat',m.id,d,{pat:m},m.x,m.y+1.3,m.z);if(!near.mate&&!near.pat&&(patT>0||(dx*s+dz*c)/(d||1)>.5)){near.pat=m;near.item=near.body=near.box=near.use=near.op=near.pump=near.fire=null}}}
+function patHold(dt,on){const old=patOld;patOld=near.pat?.id;
   if(near.pat&&near.pat.id===(old??near.pat.id)&&on('KeyE')){if((patT+=dt)>1.8){const w=needs(near.pat),e={k:'cure',to:near.pat.id,w};lose(w,1);net.event(e,net.host?e.to:undefined);log('You treated '+near.pat.n);learn(3,15);near.pat.cd&=w==='band'?~1:w==='splint'?~2:~4;patT=0;keys.delete('KeyE')}}else patT=0}
 function bodyEvent(e,from){if(e.k!=='cure'||!['band','splint','pills'].includes(e.w))return;if(e.to===net.id){if(me.st===0){cure(e.w);log((mates.get(from)?.n||'A friend')+' treated you')}}else if(net.host)net.event(e,e.to)}
 const bodyPack=()=>({cd:(me.cut?1:0)|(me.leg&&!me.spl?2:0)|(me.sick?4:0)|(lame()?8:0)|viceBits(),wr:[me.wear.b,me.wear.h,me.wear.v]});
@@ -5747,7 +5758,7 @@ function hostCar(e,by){const c=cars[e.c];if(!c)return;const P=by===net.id?me:mat
   else if(e.k==='carhorn'){if(c.seats[0]!==by||!c.bat)return;for(const z of zeds.values())if(z.st<2&&Math.hypot(z.x-c.x,z.z-c.z)<46){z.tg=by;z.al=10}horn(c);net.event({k:'carhorn',c:c.i})}
   else if(e.k==='carfix'){const p=e.p,K=c.K,give1={bat:['battery',1],tyre:['tyre',1],fuel:['fuel',1],hp:['scrap',2]}[p],far1=Math.hypot(P.x-c.x,P.z-c.z)>K.half+5;
     const ok=!c.seats[0]&&!far1&&({bat:!c.bat,tyre:c.ty<K.tyres,fuel:c.fuel<K.tank-3,hp:c.hp<100,xbat:!!c.bat,xtyre:c.ty>0,pump:atPump(c)}[p]);if(!ok){if(give1)back(...give1);if(c.seats[0])tell('The driver has to get out first',by);return}
-    if(p==='bat')c.bat=1;if(p==='tyre')c.ty++;if(p==='fuel')c.fuel=Math.min(K.tank,c.fuel+CAN_L);if(p==='hp')c.hp=Math.min(100,c.hp+20);if(p==='xbat'){c.bat=0;back('battery',1)}if(p==='xtyre'){c.ty--;back('tyre',1)}if(p==='pump')c.fuel=K.tank;carsT=0;bagDirty=true}}
+    if(p==='bat')c.bat=1;if(p==='tyre')c.ty++;if(p==='fuel'){c.fuel=Math.min(K.tank,c.fuel+CAN_L);back('ecan',1)}if(p==='hp')c.hp=Math.min(100,c.hp+20);if(p==='xbat'){c.bat=0;back('battery',1)}if(p==='xtyre'){c.ty--;back('tyre',1)}if(p==='pump'){const f=c.fuel+(e.l===undefined?K.tank:clamp(F(e.l),0,6));c.fuel=f>K.tank-.2?K.tank:f}carsT=0;bagDirty=true}}
 const atPump=c=>GAS.some(p=>Math.hypot(p[0]-c.x,p[1]-c.z)<c.K.half+3.2);
 function horn(c){sfx('horn',c.x,c.y+1,c.z,{e:c.K.half>2.5})}
 
@@ -5796,7 +5807,8 @@ function simCars(dt){if(mode==='menu'||(mode==='solo'&&!playing)||!(dt>0))return
   caStep(dt);engine(dt)}
 // ---------- getting in and out ----------
 function lacks(c){const L=[];if(!c.bat)L.push('a battery');const n=c.K.tyres-c.ty;if(n>0)L.push(n>1?n+' tyres':'1 tyre');if(c.fuel<=0)L.push('fuel');if(c.hp<=5)L.push('engine repairs');return L.length>1?L.slice(0,-1).join(', ')+' and '+L[L.length-1]:L[0]||''}
-function nearCar(){near.car=null;let bd=1.15;for(const c of cars){const dx=me.x-c.x,dz=me.z-c.z;if(Math.abs(dx)+Math.abs(dz)>7||Math.abs(me.y-c.y)>1.6)continue;const s=Math.sin(c.yaw),k=Math.cos(c.yaw),lz=dx*s+dz*k,lx=dx*k-dz*s,K=c.K,ox=Math.abs(lx)-K.W/2,oz=Math.abs(lz)-K.half,d=Math.hypot(Math.max(0,ox),Math.max(0,oz));if(d<bd){bd=d;near.car=c;near.part=oz>-.15&&Math.abs(lx)<K.W/2+.15?(lz>0?'hood':'trunk'):'door'}}}
+function nearCar(){near.car=null;near.carD=9;let bd=1.15;for(const c of cars){const dx=me.x-c.x,dz=me.z-c.z;if(Math.abs(dx)+Math.abs(dz)>7||Math.abs(me.y-c.y)>1.6)continue;const s=Math.sin(c.yaw),k=Math.cos(c.yaw),lz=dx*s+dz*k,lx=dx*k-dz*s,K=c.K,ox=Math.abs(lx)-K.W/2,oz=Math.abs(lz)-K.half,d=Math.hypot(Math.max(0,ox),Math.max(0,oz));if(d<bd){bd=near.carD=d;near.car=c;near.part=oz>-.15&&Math.abs(lx)<K.W/2+.15?(lz>0?'hood':'trunk'):'door'}}}
+const carMark=()=>{const c=near.car,o=near.part==='hood'?c.K.half-.5:near.part==='trunk'?.5-c.K.half:0;return[c.x+Math.sin(c.yaw)*o,c.y+(o?1.2:1.5),c.z+Math.cos(c.yaw)*o]};
 function useCar(){const c=near.car;if(!c||carBusy())return;if(near.part==='door'){if(Math.hypot(c.vx,c.vz)>4)return;askCar({k:'carin',c:c.i})}else if(c.seats[0]&&near.part==='hood')log('The driver has to get out first');else carOpen(c,near.part)}
 function carTip(){const c=near.car,L=lacks(c);if(near.part==='hood')return'E: look under the bonnet'+(L?'. Needs '+L:'');if(near.part==='trunk')return'E: open the trunk';const n=c.seats.filter(s=>!s).length;return!n?'The car is full':(c.seats[0]?'E: get in with '+(mates.get(c.seats[0])?.n||'a friend'):'E: get in the '+c.K.n)+(L?'. Needs '+L:'')}
 function exitSpot(c,n){const K=c.K,s=Math.sin(c.yaw),k=Math.cos(c.yaw),[sx,,sz]=K.seats[n],q={};for(const[lx,lz]of[[K.half>2.5&&n>1?sx*.6:Math.sign(sx)*(K.W/2+.5),K.half>2.5&&n>1?-K.half-.6:sz+(K.half>2.5?-.08:n>1?-.48:-.36)],[-Math.sign(sx)*(K.W/2+.5),sz],[0,-K.half-.6],[0,K.half+.6],[K.W/2+.5,-K.half],[-K.W/2-.5,-K.half],[K.W/2+.5,K.half],[-K.W/2-.5,K.half]]){const x=c.x+k*lx+s*lz,z=c.z-s*lx+k*lz;q.x=x;q.z=z;push(q,.34,floorAt(x,z));if(Math.hypot(q.x-x,q.z-z)<.12)return[q.x,q.z]}return null}
@@ -5869,16 +5881,16 @@ resetCars();
 
 // ---------- cars: doors, bonnet and boot that open, and what people do with their hands ----------
 // Getting in, out and changing seat is worked out on every PC from who sits where. Work on a car (boot, bonnet, repairs) is sent as `ca`.
-const CAW={openhood:1.2,opentrunk:.65,shuthood:.9,shuttrunk:.6,bat:2.8,xbat:2.4,tyre:2.6,xtyre:2.4,fuel:3.4,pump:3.2,hp:2.6,lean:Infinity,rummage:Infinity},CAK=Object.keys(CAW);
+const CAW={openhood:1.2,opentrunk:.65,shuthood:.9,shuttrunk:.6,bat:2.8,xbat:2.4,tyre:2.6,xtyre:2.4,fuel:3.4,pump:Infinity,hp:2.6,lean:Infinity,rummage:Infinity,pcan:Infinity},CAK=Object.keys(CAW);
 const CAD={in:1.25,out:1.1,shift:.6,roll:.7,horn:.35,lights:.45,stalk:.4,start:.8};
 const acts=new Map(),caSeat=new Map();let caSeq=0,caUI=null;
 const carBusy=()=>{const a=acts.get(net.id);return!!a&&a.k in CAW&&a.k!=='lean'&&a.k!=='rummage'},carGetting=id=>{const a=acts.get(id);return!!a&&(a.k==='in'||a.k==='shift')};
 function act(id,k,c,o){const old=acts.get(id);if(old)actEnd(id,old);const a={k,c,t:0,dur:CAD[k]??CAW[k],...o};if(k==='bat'&&a.j)a.dur=4.2;acts.set(id,a);if(id===net.id&&k in CAW)a.seq=++caSeq;return a}
 const caModel=id=>id===net.id?mine.m:mates.get(id)?.m;
-function actEnd(id,a){acts.delete(id);const m=caModel(id);for(const n of['prop','prop2','tool'])if(a[n]){a[n].parent?.remove(a[n]);a[n]=null}if(a.hose){scene.remove(a.hose);a.hose=null}if(m?.a){m.a.key=undefined;m.a.dur=0}}
-const caPack=()=>{const a=acts.get(net.id);return a&&a.k in CAW?{ca:[CAK.indexOf(a.k),a.c,a.seq,a.j|0]}:{}};
-function caTake(id,s){const a=acts.get(id),e=s.ca;if(!Array.isArray(e)){if(a&&a.k in CAW)actEnd(id,a);return}const k=CAK[e[0]|0],i=e[1]|0;if(!k||!cars[i]||a?.seq===e[2]&&a.k===k)return;const n=act(id,k,i,{seq:e[2],j:clamp(e[3]|0,0,5)});caSound(n)}
-function caSound(a){const c=cars[a.c],s={openhood:'cardoor',opentrunk:'cardoor',bat:'wrench',xbat:'wrench',tyre:'wrench',xtyre:'wrench',hp:'wrench',fuel:'pour',pump:'pour'}[a.k];if(s)sfx(s,c.x,c.y+1,c.z,{v:.7})}
+function actEnd(id,a){acts.delete(id);const m=caModel(id);for(const n of['prop','prop2','tool'])if(a[n]){a[n].parent?.remove(a[n]);a[n]=null}if(gasAct(a))gasEnd(a);if(m?.a){m.a.key=undefined;m.a.dur=0}}
+const caPack=()=>{const a=acts.get(net.id);return a&&a.k in CAW?{ca:[CAK.indexOf(a.k),a.c,a.seq,a.j|0,...(gasAct(a)?[a.pi,a.sd,a.rn|0]:[])]}:{}};
+function caTake(id,s){const a=acts.get(id),e=s.ca;if(!Array.isArray(e)){if(a&&a.k in CAW)actEnd(id,a);return}const k=CAK[e[0]|0],i=e[1]|0;if(!k||!cars[i])return;if(a?.seq===e[2]&&a.k===k){if(gasAct(a))gasTake(a,e);return}const n=act(id,k,i,{seq:e[2],j:clamp(e[3]|0,0,5)});if(gasAct(n))gasTake(n,e);caSound(n)}
+function caSound(a){const c=cars[a.c],s={openhood:'cardoor',opentrunk:'cardoor',bat:'wrench',xbat:'wrench',tyre:'wrench',xtyre:'wrench',hp:'wrench',fuel:'pour'}[a.k];if(s)sfx(s,c.x,c.y+1,c.z,{v:.7})}
 
 // ---------- where to stand for a job, and doing it ----------
 // an army truck is too high to work on from the side: you step up on the front bumper
@@ -5894,7 +5906,7 @@ const caKeeps=()=>typeof setOpen==='function';
 const carOpen=(c,part)=>{if(carBusy())return;const boot=part!=='hood'&&caKeeps(),id='car'+c.i;
   if(boot&&isOpen(id)){caChest(c);caUI={i:c.i,part};act(net.id,'rummage',c.i);return}if(boot)setOpen(id,true);carWork(part==='hood'?'openhood':'opentrunk',c,{done:()=>{(part==='hood'?caBench:caChest)(c);caUI={i:c.i,part};act(net.id,part==='hood'?'lean':'rummage',c.i)}})};
 // a repair from the bonnet panel: close the panel, do it with your hands, then go back under the bonnet
-function carDo(c,p,pay){if(carBusy())return;const K=c.K,j=p==='bat'?+caDead(c):p==='tyre'?Math.min(c.ty,K.tyres-1):p==='xtyre'?Math.max(0,c.ty-1):0;caUI=null;closeBag();
+function carDo(c,p,pay){if(carBusy())return;if(p==='pump'){caUI=null;closeBag();gasBegin(c);return}const K=c.K,j=p==='bat'?+caDead(c):p==='tyre'?Math.min(c.ty,K.tyres-1):p==='xtyre'?Math.max(0,c.ty-1):0;caUI=null;closeBag();
   carWork(p,c,{j,done:()=>{if(c.seats[0])return log('The driver has to get out first');if(pay&&!pay())return;askCar({k:'carfix',c:c.i,p});bagDirty=true;if(p==='bat'||p==='xbat')c.pulled=1;carOpen(c,'hood')}})}
 
 // a car that was found without a battery still holds its dead one, until somebody has had it out
@@ -5917,19 +5929,20 @@ function caStep(dt){
   for(const[id,a]of acts){const c=cars[a.c],P=id===net.id?me:mates.get(id);if(!c||!P){actEnd(id,a);continue}a.t+=dt;
     if(id===net.id&&a.k in CAW){
       const moved=['KeyW','KeyA','KeyS','KeyD','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].some(keyOn);
-      if(me.st||me.car>=0||moved||fire&&!ui||me.hp<a.hp0-3||c.seats[0]&&!/trunk|rummage|shut/.test(a.k)){if(ui?.loot?.cid===c.i)closeBag();caUI=null;actEnd(id,a);continue}
-      if(a.x0!==undefined){const u=smooth(clamp(a.t/.35,0,1));me.x=lerp(a.x0,a.x1,u);me.z=lerp(a.z0,a.z1,u);me.y=height(me.x,me.z);me.face=turn(me.face,a.face,dt*14)}me.vx=me.vz=0}
+      if(me.st||me.car>=0||moved||fire&&!ui||me.hp<a.hp0-3||c.seats[0]&&!/trunk|rummage|shut|pcan/.test(a.k)){if(ui?.loot?.cid===c.i)closeBag();caUI=null;actEnd(id,a);continue}
+      if(gasAct(a)){me.vx=me.vz=0}else if(a.x0!==undefined){const u=smooth(clamp(a.t/.35,0,1));me.x=lerp(a.x0,a.x1,u);me.z=lerp(a.z0,a.z1,u);me.y=height(me.x,me.z);me.face=turn(me.face,a.face,dt*14)}me.vx=me.vz=0}
+    if(gasAct(a)){gasStep(id,a,c,dt);continue}
     if(a.t>=a.dur){actEnd(id,a);if(id===net.id&&a.done)a.done()}}
   // nobody drives off with the boot open
   if(caKeeps())for(const c of cars)if(c.seats[0]===net.id&&isOpen('car'+c.i))setOpen('car'+c.i,false);
-  for(const c of cars)caCar(c,dt)}
+  for(const c of cars)caCar(c,dt);gasLook()}
 // doors, lids and what lies in the boot
 function caCar(c,dt){const want={},K=c.K,truck=K.half>2.5,set=(k,v)=>{want[k]=Math.max(want[k]||0,v)};
   for(const[,a]of acts){if(a.c!==c.i)continue;const u=a.t/a.dur;
     if(a.k==='in'||a.k==='out'){const k=truck&&a.n>1?'lid':'d'+a.n;set(k,a.k==='in'?+(u<.8):+(u<.72))}
     else if(a.k==='roll')set(truck&&a.n>1?'lid':'d'+a.n,+(u<.6));
     else if(a.k==='opentrunk')set('lid',+(a.t>.15));else if(a.k==='rummage')set('lid',1);else if(a.k==='shuttrunk')set('lid',+(a.t<.25));
-    else if(a.k==='openhood')set('hood',+(a.t>.45));else if(a.k==='shuthood')set('hood',+(a.t<.35));else if(a.k==='fuel'||a.k==='pump')set('flap',+(u<.92));else if(a.k==='lean'||a.k==='bat'||a.k==='xbat'||a.k==='hp')set('hood',1)}
+    else if(a.k==='openhood')set('hood',+(a.t>.45));else if(a.k==='shuthood')set('hood',+(a.t<.35));else if(a.k==='fuel')set('flap',+(u<.92));else if(a.k==='pump')set('flap',+(a.j===3||a.j===4&&a.pt<.3));else if(a.k==='lean'||a.k==='bat'||a.k==='xbat'||a.k==='hp')set('hood',1)}
   const A=c.ang??={},move=k=>{const t=want[k]||0,v=A[k]||0;const r=k[0]==='d'?4.2:k==='hood'?1.8:3;return A[k]=v+clamp(t-v,-dt*r,dt*r)};
   c.m.doors.forEach((d,n)=>d.g.rotation.y=-d.s*smooth(move('d'+n))*1.15);c.m.hood.rotation.x=-smooth(move('hood'))*(truck?1.8:1.45);c.m.lid.g.rotation.x=Math.max(smooth(move('lid')),c.trunkA||0)*c.m.lid.ax;
   c.m.flap.rotation.y=smooth(move('flap'))*2.1;
@@ -6015,17 +6028,9 @@ function caPour(m,a,c,u){const F=c.m.filler,can=caThing(c,a,'prop',()=>itemModel
   can.position.set(lerp(F[0]-.42,F[0]-.23,up),lerp(.2,F[1]+.01,up),F[2]+(1-up)*.38);can.rotation.set(0,0,-tip*(1.1+Math.sin(a.t*6)*.05));can.updateMatrix();
   const low=clamp(.85-can.position.y,0,.7);m.hips.position.y=.95-low*.5;m.LR.rotation.x=m.LL.rotation.x=-low*.9;m.LRk.rotation.x=m.LLk.rotation.x=low*1.6;m.up.rotation.set(.12+low*.6,0,0);m.head.rotation.set(.35,0,0);
   hand(m,'R',caOnCar(m,c,V(-.02,.24,-.05).applyMatrix4(can.matrix)));hand(m,'L',caOnCar(m,c,V(-.13,-.12,.07).applyMatrix4(can.matrix)))}
-// the pump's nozzle, pushed into the filler, with its hose back to the pump
-function caPump(m,a,c,u){const F=c.m.filler,noz=caThing(c,a,'prop',()=>{const b=new Build();b.box(0,0,0,.07,.12,.09,'#b8281f').box(0,.04,.11,.035,.035,.16,'#c9ced0').box(0,-.075,.01,.03,.04,.1,'#17181a');return mesh(b,false)});
-  const inn=pulse(.05,.28,.84,.96,u);noz.position.set(lerp(F[0]-.48,F[0]-.19,inn),lerp(.98,F[1]-.04,inn),F[2]);noz.rotation.set(0,Math.PI/2,0);noz.updateMatrixWorld(true);
-  if(!a.hose){a.hose=new THREE.Mesh(carGeo.hose??=new THREE.CylinderGeometry(.022,.022,1,6),carMats.h??=new THREE.MeshLambertMaterial({color:'#141516'}));scene.add(a.hose)}
-  const p=GAS.reduce((b,q)=>Math.hypot(q[0]-c.x,q[1]-c.z)<Math.hypot(b[0]-c.x,b[1]-c.z)?q:b),A=new THREE.Vector3(p[0],height(p[0],p[1])+1.1,p[1]),B=noz.localToWorld(new THREE.Vector3(0,-.03,-.06)),D=B.clone().sub(A),L=D.length()||1;
-  a.hose.position.copy(A).add(B).multiplyScalar(.5);a.hose.scale.set(1,L,1);a.hose.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),D.divideScalar(L));
-  m.up.rotation.set(.1+inn*.2,0,0);m.head.rotation.set(.3,Math.sin(a.t*1.4)*.2*inn,0);hand(m,'R',caOnCar(m,c,V(0,-.04,-.03).applyMatrix4(noz.matrix)));hand(m,'L',V(.2,-.3,.12))}
-
 // ---------- the camera steps round to where the work can be seen ----------
 let caK=0;const caView={at:new THREE.Vector3(),from:new THREE.Vector3()},_cm=new THREE.Matrix4(),_cat=new THREE.Vector3(),_cfr=new THREE.Vector3();
-function caCam(dt){const a=acts.get(net.id),c=a&&cars[a.c],fuel=a&&(a.k==='fuel'||a.k==='pump'),bay=a&&/^(openhood|shuthood|lean|bat|xbat|hp)$/.test(a.k),on=(fuel||bay)&&!me.st;
+function caCam(dt){const a=acts.get(net.id),c=a&&cars[a.c],fuel=a&&(a.k==='fuel'||a.k==='pump'&&a.j===3),bay=a&&/^(openhood|shuthood|lean|bat|xbat|hp)$/.test(a.k),on=(fuel||bay)&&!me.st;
   if(on){const K=c.K,big=K.half>2.5,F=c.m.filler,L=v=>c.g.localToWorld(v);
     // the battery and engine are seen from the front of the other wing, so the one working does not stand in the way
     const batt=/bat|hp/.test(a.k),at=_cat.set(0,0,0),from=_cfr.set(0,0,0);
@@ -6033,7 +6038,7 @@ function caCam(dt){const a=acts.get(net.id),c=a&&cars[a.c],fuel=a&&(a.k==='fuel'
     L(at);L(from);const D=_cw.copy(from).sub(at),d=D.length();D.divideScalar(d);const free=carFree(c.i,()=>ray(at.x,at.y,at.z,D.x,D.y,D.z,d+.25));from.copy(at).addScaledVector(D,Math.max(.8,Math.min(d,free-.25)));
     const q=caK?1-Math.exp(-dt*5):1;caView.at.lerp(at,q);caView.from.lerp(from,q)}
   caK=clamp(caK+(on?dt*2.8:-dt*3.5),0,1);if(!caK)return;const k=smooth(caK);
-  cam.position.lerp(caView.from,k);_cm.lookAt(caView.from,caView.at,cam.up);cam.quaternion.slerp(_cq.setFromRotationMatrix(_cm),k);if(k>.3&&mine.m)mine.m.g.visible=true}
+  cam.position.lerp(caView.from,k);_cm.lookAt(caView.from,caView.at,cam.up);cam.quaternion.slerp(_cq.setFromRotationMatrix(_cm),k);if(k>.3&&mine.m){mine.m.g.visible=true;gasSeen(true)}}
 function carAct(m,s,dt){                      // called from dress(). True while a car action poses this survivor
   const id=s===me?net.id:s.id,a=acts.get(id);m.overCar=!!a&&!s.st&&!m.rag;if(!a||s.st||m.rag)return false;const c=cars[a.c];if(!c)return false;const k=a.k,u=clamp(a.t/a.dur,0,1),t=a.t;
   const done=()=>{if(m.a){m.a.key='caract';m.a.dur=0}return true},seated=s.car===a.c;
@@ -6044,7 +6049,7 @@ function carAct(m,s,dt){                      // called from dress(). True while
   if(k==='horn'||k==='lights'||k==='start'){if(!seated)return false;sit(m,s,dt);const e=Math.sin(u*Math.PI),W=c.K.wheel,p=c.K.seats[s.seat],base=W[1]-p[1]-.05,fz=W[2]-p[2];
     const T=k==='horn'?V(0,base-e*.02,fz-.1+e*.07):k==='lights'?V(-.13,base+.03,fz+.02*e):V(-.17,base-.08,fz+.02*e);const q=m.R.quaternion.clone(),r=m.Re.quaternion.clone();reach(m,'R',T,-.75,-.85,-.2);const q1=m.R.quaternion.clone(),r1_=m.Re.quaternion.clone(),w=pulse(0,.25,.75,1,u);m.R.quaternion.copy(q).slerp(q1,w);m.Re.quaternion.copy(r).slerp(r1_,w);if(k==='start')m.Rh.rotation.z=ease(.3,.6,u)*1.1;return done()}
   if(s.car>=0)return false;for(const w of[...m.wm,...m.back||[]])w.visible=false;const w0=ease(0,.25,t);
-  if(t<.3&&s===me){const mv=Math.hypot(a.x1-a.x0,a.z1-a.z0);if(mv>.3){walk(m,3,dt);m.hips.position.y=.93;return done()}}
+  if(t<.3&&s===me&&!gasAct(a)){const mv=Math.hypot(a.x1-a.x0,a.z1-a.z0);if(mv>.3){walk(m,3,dt);m.hips.position.y=.93;return done()}}
   if(k==='openhood'||k==='shuthood'){const h=c.m.hood,L=c.K.half>2.5?.62:1.2,A=c.ang?.hood||0,grab=k==='openhood'?pulse(.2,.42,.95,1.15,t):pulse(0,.15,.75,.9,t);
     m.up.rotation.x=c.K.half>2.5?.08:.12+(1-smooth(A))*.35;m.head.rotation.x=.2-A*.5;h.updateWorldMatrix(true,false);
     for(const[S,x]of[['R',-.22],['L',.22]]){const T=caChestAt(m,h.localToWorld(_ca.set(x,-.02,L)));hand(m,S,V(x,-.2,.3).lerp(T,grab))}}
@@ -6052,7 +6057,7 @@ function carAct(m,s,dt){                      // called from dress(). True while
     const big=c.K.half>2.5,lo=big?.34:.22;m.up.rotation.x=(big?.16:.28)-e*(big?.1:.22);hand(m,'R',V(-.24,lo+e*(.43+high-lo),.46-e*.14));hand(m,'L',V(.24,lo+e*(.43+high-lo),.46-e*.14));m.head.rotation.x=.15-e*.3}
   else if(k==='bat'||k==='xbat')caBattery(m,s,a,c,u)
   else if(k==='fuel')caPour(m,a,c,u)
-  else if(k==='pump')caPump(m,a,c,u)
+  else if(gasAct(a)){gasPose(m,s,a,c,dt);return done()}
   else if(k==='lean'){m.up.rotation.x=(c.K.half>2.5?.08:.42)+Math.sin(t*1.3)*.02;m.head.rotation.set(.25,Math.sin(t*.9)*.2,0);hand(m,'R',V(-.24,-.12,.44));hand(m,'L',V(.22,-.1+Math.sin(t*2.2)*.03,.46))}
   else if(k==='rummage'){const hi=c.K.half>2.5?.4:.12;m.up.rotation.set(hi?.28:.5,Math.sin(t*1.7)*.12,0);m.head.rotation.set(.2,Math.sin(t*1.7+.5)*.25,0);hand(m,'R',V(-.16+Math.sin(t*3.1)*.09,hi-.02+Math.sin(t*4.3)*.04,.52));hand(m,'L',V(.18+Math.sin(t*2.6+2)*.08,hi,.5+Math.cos(t*3.4)*.04))}
   else if(k==='tyre'||k==='xtyre'){m.hips.position.y=.62;m.LR.rotation.set(-1.45,0,0);m.LRk.rotation.x=1.5;m.LL.rotation.set(.05,0,0);m.LLk.rotation.x=1.55;
@@ -6061,6 +6066,135 @@ function carAct(m,s,dt){                      // called from dress(). True while
     if(spin>.5){hand(m,'R',V(-.02+Math.cos(t*9)*.12,-.14+Math.sin(t*9)*.12,.55));hand(m,'L',V(.18,-.1,.5))}else{hand(m,'R',V(-.22,y,z));hand(m,'L',V(.22,y,z))}}
   else if(k==='hp')caRepair(m,s,a,c,u)
   return done()}
+
+// ---------- gas pumps: take the nozzle, walk it to the car, squeeze until the tank is full, and hang it back. Empty cans can be filled too ----------
+// It is a car action (`acts` in caranim.js) called 'pump' for a car and 'pcan' for a can, so friends see it through the same message.
+// a.j is how far it has come: 0 walk to the pump, 1 take the nozzle, 2 walk to the car, 3 fuel runs, 4 walk back, 5 hang it up. a.pi: which pump (GASP). a.sd: 1 or -1, which of its two nozzles
+const GAS_L=4,GAS_V=2.5,GAS_IN=.5,GAS_TAKE=.65;      // litres a second, walking speed, seconds to put the nozzle in, seconds to take it
+const gasAct=a=>!!a&&(a.k==='pump'||a.k==='pcan');
+// a point at (u,v) in a pump's own measures: u out to the side where a nozzle hangs, v to the front
+const gasPt=(p,u,v)=>[p.x+Math.cos(p.ry)*u+Math.sin(p.ry)*v,p.z-Math.sin(p.ry)*u+Math.cos(p.ry)*v];
+const gasBase=p=>height(p.x,p.z);
+const gasDist=(p,x,z)=>{const dx=x-p.x,dz=z-p.z,s=Math.sin(p.ry),c=Math.cos(p.ry);return Math.hypot(Math.max(0,Math.abs(dx*c-dz*s)-p.w/2),Math.max(0,Math.abs(dx*s+dz*c)-p.top/2))};
+const gasReach=(p,c)=>Math.hypot(p.x-c.x,p.z-c.z)<c.K.half+3.2,gasFull=c=>c.fuel>c.K.tank-.5;
+
+// ---- the way round a pump and a car, for feet and for the hose ----
+const gasRects=(p,c)=>[{x:p.x,z:p.z,a:p.ry,w:p.w/2+.06,d:p.top/2+.06},...(c?[{x:c.x,z:c.z,a:c.yaw,w:c.K.W/2,d:c.K.half}]:[])];
+const gasIn=(r,q)=>{const dx=q[0]-r.x,dz=q[1]-r.z,s=Math.sin(r.a),c=Math.cos(r.a);return[dx*c-dz*s,dx*s+dz*c]},gasOut=(r,u,v)=>[r.x+Math.cos(r.a)*u+Math.sin(r.a)*v,r.z-Math.sin(r.a)*u+Math.cos(r.a)*v];
+function gasCuts(r,A,B,m){const a=gasIn(r,A),b=gasIn(r,B);let t0=0,t1=1;for(const[i,h]of[[0,r.w+m-.01],[1,r.d+m-.01]]){const d=b[i]-a[i];if(Math.abs(d)<1e-6){if(Math.abs(a[i])>=h)return false;continue}const p=(-h-a[i])/d,q=(h-a[i])/d;t0=Math.max(t0,Math.min(p,q));t1=Math.min(t1,Math.max(p,q))}return t1-t0>1e-4}
+// the shortest line from A to B that keeps m metres away from them. An end that is closer than that goes straight out first
+function gasPath(A,B,R,m){
+  const free=P=>{for(const r of R){const[u,v]=gasIn(r,P),a=r.w+m-Math.abs(u),b=r.d+m-Math.abs(v);if(a>0&&b>0)return a<b?gasOut(r,(r.w+m)*(u<0?-1:1),v):gasOut(r,u,(r.d+m)*(v<0?-1:1))}return P};
+  const a=free(A),b=free(B),N=[a,b];for(const r of R)for(const u of[-1,1])for(const v of[-1,1])N.push(gasOut(r,u*(r.w+m),v*(r.d+m)));
+  const D=N.map(()=>1e9),from=[],done=[];D[0]=0;for(;;){let i=-1;N.forEach((_,k)=>{if(!done[k]&&D[k]<1e9&&(i<0||D[k]<D[i]))i=k});if(i<0||i===1)break;done[i]=1;N.forEach((q,k)=>{const d=D[i]+Math.hypot(q[0]-N[i][0],q[1]-N[i][1]);if(d<D[k]&&!R.some(r=>gasCuts(r,N[i],q,m))){D[k]=d;from[k]=i}})}
+  const P=[];if(D[1]<1e9)for(let i=1;i!==undefined;i=from[i])P.unshift(N[i]);else P.push(a,b);if(a!==A)P.unshift(A);if(b!==B)P.push(B);return P}
+
+// ---- where to stand ----
+const gasBusy=(i,sd)=>[...acts.entries()].some(([id,a])=>id!==net.id&&gasAct(a)&&a.pi===i&&a.sd===sd);
+const gasRoom=(x,z,r,lim)=>{const t={x,z};push(t,r,floorAt(x,z));return Math.hypot(t.x-x,t.z-z)<lim};
+const gasStand=(p,sd)=>gasPt(p,sd*(p.w/2+.6),0);
+function gasSide(p){const S=[1,-1].filter(s=>!gasBusy(p.i,s)&&gasRoom(...gasStand(p,s),.34,.15));return S.sort((a,b)=>{const d=s=>{const[x,z]=gasStand(p,s);return Math.hypot(x-me.x,z-me.z)};return d(a)-d(b)})[0]}
+// where the can stands while it is filled: beside my feet, on whichever side there is room
+function gasCan(p,sd){for(const v of[.5,-.5])if(!hits(...gasPt(p,sd*(p.w/2+.5),v),.17).length)return[...gasPt(p,sd*(p.w/2+.5),v),v];return[...gasPt(p,sd*(p.w/2+.5),.5),.5]}
+function gasFill(c){const q=carSpot(c,'pump',0),t={x:q.x,z:q.z};carFree(c.i,()=>push(t,.34,floorAt(q.x,q.z)));return Math.hypot(t.x-q.x,t.z-q.z)<.45?{...q,x:t.x,z:t.z}:null}
+
+// ---- what I can do here ----
+function gasCarAt(p){let b=null,bd=1e9;for(const c of cars){if(!gasReach(p,c))continue;const d=Math.hypot(p.x-c.x,p.z-c.z)+(gasFull(c)?50:0);if(d<bd){bd=d;b=c}}return b}
+function gasNear(){near.gas=null;const shy=near.mate||near.item||near.body||near.use||near.box||near.pat;let bd=near.car?near.carD:1.3;for(const p of GASP){const d=gasDist(p,me.x,me.z);if(d<1.3)act1('gas',p.i,d,{gas:p},p.x,gasBase(p)+1.3,p.z);if(!shy&&d<bd){bd=d;near.gas=p}}if(near.gas){near.car=near.pump=near.fire=null}}
+function gasOffer(p){const c=gasCarAt(p),n=c?'the '+c.K.n:'';
+  if(c&&!gasFull(c))return c.seats[0]?'The driver has to get out before you can fill up':'E: fill up '+n+'. '+Math.floor(c.fuel)+' of '+c.K.tank+' litres';
+  if(count('ecan'))return'E: fill your empty fuel can';return c?'The tank is full. Empty fuel cans can be filled here too':'Gas pump. Park a car next to it, or bring an empty fuel can'}
+function gasBegin(c,p){if(carBusy())return;p??=GASP.filter(p=>gasReach(p,c)).sort((a,b)=>Math.hypot(a.x-c.x,a.z-c.z)-Math.hypot(b.x-c.x,b.z-c.z)).find(gasSide);
+  const sd=p&&gasSide(p);if(!sd)return log('Both hoses are in use');if(c){if(c.seats[0])return log('The driver has to get out first');if(!gasFill(c))return log('There is no room to reach the filler cap. Move the '+c.K.n+' a little')}
+  const a=act(net.id,c?'pump':'pcan',c?c.i:0,{j:0,pt:0,pi:p.i,sd,hp0:me.hp,l:0,sent:0});me.vx=me.vz=0;me.use=null;me.re=0;me.swapMag=null;me.heal=0;gasGo(a,0);return a}
+function gasUse(){const p=near.gas,c=gasCarAt(p);if(c&&!gasFull(c))gasBegin(c,p);else if(count('ecan'))gasBegin(null,p);else log(gasOffer(p))}
+// true when E was for the pump
+function gasKey(){const a=acts.get(net.id);if(!gasAct(a)){if(!near.gas)return false;gasUse();return true}
+  if(a.j<2)actEnd(net.id,a);else if(a.j<4){gasSend(a);gasGo(a,a.k==='pcan'?5:4)}return true}
+function gasTip(){const a=acts.get(net.id),c=cars[a?.c];
+  if(!gasAct(a)){const d=cars[me.car];return d&&me.seat===0&&!gasFull(d)&&Math.hypot(d.vx,d.vz)<1&&atPump(d)?'E: get out, then use the pump to fill up':''}
+  return a.j<2?'Taking the nozzle':a.j===2?'Walking to the '+c.K.n+'. E: stop':a.j>3?'Hanging the nozzle back':a.k==='pcan'?'Filling the can: '+Math.floor(a.l)+' of '+CAN_L+' litres. E: stop':'Filling up: '+Math.floor(Math.min(c.K.tank,a.f0+a.l))+' of '+c.K.tank+' litres. E: stop'}
+
+// ---- every step ----
+function gasGo(a,j){a.j=j;a.pt=0;a.way=null;if(j===3)gasFlow(a)}
+function gasFlow(a){const c=cars[a.c];a.l=0;a.sent=0;a.f0=c.fuel;a.need=a.k==='pcan'?CAN_L:Math.max(0,c.K.tank-c.fuel);a.snd=0}
+// a friend's message: same action, a new part of it
+function gasTake(a,e){a.pi=clamp(e[4]|0,0,GASP.length-1);a.sd=e[5]<0?-1:1;const j=clamp(e[3]|0,0,5),r=e[6]|0;if(a.pt===undefined||a.j!==j||a.rn!==r){a.rn=r;gasGo(a,j)}}
+function gasSend(a){const d=a.l-a.sent;if(a.k!=='pump'||d<.01)return;a.sent=a.l;askCar({k:'carfix',c:a.c,p:'pump',l:Math.round(d*100)/100})}
+// walk along a way round the car. True when I am there
+function gasWalk(a,to,dt){a.way??=gasPath([me.x,me.z],to,gasRects(GASP[a.pi],a.k==='pump'?cars[a.c]:null),.42);let left=GAS_V*legK()*dt;
+  while(a.way.length&&left>0){const q=a.way[0],dx=q[0]-me.x,dz=q[1]-me.z,d=Math.hypot(dx,dz);if(d<=left+.03){left-=d;if(!a.way[1]||d<.02||gasRoom(q[0],q[1],.34,.02)){me.x=q[0];me.z=q[1]}a.way.shift();continue}
+    me.x+=dx/d*left;me.z+=dz/d*left;me.face=turn(me.face,Math.atan2(dx,dz),dt*12);left=0}
+  push(me,.34,me.y);return!a.way.length}
+function gasStep(id,a,c,dt){
+  a.pt+=dt;const p=GASP[a.pi];
+  if(a.j===3&&a.pt>GAS_IN&&a.l<a.need){a.l=Math.min(a.need,a.l+GAS_L*dt);if((a.snd-=dt)<=0){a.snd=.95;const[x,z]=a.k==='pump'?[c.x,c.z]:[p.x,p.z];sfx('pour',x,gasBase(p)+.8,z,{v:.5});sfx('gaspump',p.x,gasBase(p)+1,p.z)}gasShow(p,a.l);if(a.l>=a.need)sfx('gasclick',p.x,gasBase(p)+1,p.z)}
+  if(id!==net.id)return;
+  if(a.k==='pump'&&!gasReach(p,c)){actEnd(id,a);return}
+  const S=gasStand(p,a.sd),fp=Math.atan2(p.x-S[0],p.z-S[1]);
+  if((a.j===0||a.j===2||a.j===4)&&a.pt>12){log('Something is in the way');actEnd(id,a);return}
+  if(a.j===0){if(gasWalk(a,S,dt)){gasGo(a,1);sfx('dry',p.x,gasBase(p)+1.2,p.z,{v:.4})}}
+  else if(a.j===1){me.face=turn(me.face,fp,dt*12);if(a.pt>GAS_TAKE)gasGo(a,a.k==='pcan'?3:2)}
+  else if(a.j===2){const q=gasFill(c);if(!q){log('There is no room to reach the filler cap');gasGo(a,4)}else if(gasWalk(a,[q.x,q.z],dt))gasGo(a,3)}
+  else if(a.j===3){let f=fp;if(a.k==='pcan'){const q=gasCan(p,a.sd);f=Math.atan2(q[0]-me.x,q[1]-me.z)}else f=carSpot(c,'pump',0).face;me.face=turn(me.face,f,dt*12);
+    if(a.k==='pump'){if(a.l-a.sent>=GAS_L*.5||a.l>=a.need)gasSend(a);if(a.l>=a.need&&a.pt>GAS_IN+a.need/GAS_L+.35){log('The tank is full');gasGo(a,4)}}
+    else if(a.l>=a.need&&a.pt>GAS_IN+a.need/GAS_L+.35){if(!count('ecan'))gasGo(a,5);else{lose('ecan',1);receive({k:'fuel',n:1},true);a.rn=(a.rn|0)+1;gasGo(a,count('ecan')?3:5)}}}
+  else if(a.j===4){if(a.pt>.3&&gasWalk(a,S,dt))gasGo(a,5)}
+  else{me.face=turn(me.face,fp,dt*12);if(a.pt>GAS_TAKE){sfx('dry',p.x,gasBase(p)+1.2,p.z,{v:.4});actEnd(id,a)}}}
+
+// ---- what you see: nozzles that hang on the pumps, the one in the hand with its hose, and the counter ----
+const gasNozzle=()=>{const b=new Build();b.box(0,0,0,.06,.1,.13,'#b8281f').box(0,.005,.085,.045,.055,.05,'#8f2018');beamCar(b,[0,0,.1],[0,.006,.2],.032,.032,'#c9ced0');beamCar(b,[0,.006,.19],[0,-.03,.29],.026,.026,'#c9ced0');beamCar(b,[0,-.03,-.05],[0,-.055,-.17],.036,.045,'#17181a');beamCar(b,[0,-.05,.055],[0,-.1,-.01],.012,.02,'#17181a');beamCar(b,[0,-.1,-.01],[0,-.085,-.15],.012,.02,'#17181a');return b};
+const gasHoseM=new THREE.MeshLambertMaterial({color:lin('#1b1c1e')}),gasUp=new THREE.Vector3(0,1,0),HN=40,HR=7;
+function gasHose(){const g=new THREE.BufferGeometry(),I=[];for(let i=0;i<HN-1;i++)for(let k=0;k<HR;k++){const a=i*HR+k,b=i*HR+(k+1)%HR;I.push(a,b,a+HR,b,b+HR,a+HR)}g.setIndex(I);for(const n of['position','normal'])g.setAttribute(n,new THREE.BufferAttribute(new Float32Array(HN*HR*3),3));const m=new THREE.Mesh(g,gasHoseM);m.frustumCulled=false;m.castShadow=true;return m}
+const _ht=new THREE.Vector3(),_hs=new THREE.Vector3(),_hu=new THREE.Vector3();
+function gasTube(m,P,r=.019){const p=m.geometry.attributes.position,n=m.geometry.attributes.normal;
+  for(let i=0;i<HN;i++){_ht.copy(P[Math.min(HN-1,i+1)]).sub(P[Math.max(0,i-1)]).normalize();_hs.crossVectors(Math.abs(_ht.y)>.97?_hu.set(1,0,0):gasUp,_ht).normalize();_hu.crossVectors(_ht,_hs);
+    for(let k=0;k<HR;k++){const a=k/HR*6.2832,c=Math.cos(a),s=Math.sin(a),x=_hs.x*c+_hu.x*s,y=_hs.y*c+_hu.y*s,z=_hs.z*c+_hu.z*s,j=i*HR+k;p.setXYZ(j,P[i].x+x*r,P[i].y+y*r,P[i].z+z*r);n.setXYZ(j,x,y,z)}}p.needsUpdate=n.needsUpdate=true}
+// even steps along a line of points
+function gasEven(P,n){const D=[0];for(let i=1;i<P.length;i++)D.push(D[i-1]+P[i].distanceTo(P[i-1]));const L=D[D.length-1]||1,out=[];for(let i=0,k=0;i<n;i++){const d=i/(n-1)*L;while(k<P.length-2&&D[k+1]<d)k++;out.push(P[k].clone().lerp(P[k+1],clamp((d-D[k])/((D[k+1]-D[k])||1),0,1)))}return out}
+// where the hose leaves the pump, in its own measures
+const gasRoot=(p,sd)=>{const[x,z]=gasPt(p,sd*(p.w/2),-.13);return new THREE.Vector3(x,gasBase(p)+.72,z)};
+// from the pump down to the ground, along it round the car, and up to the nozzle at B
+function gasHoseTo(m,p,sd,B,c){const A=gasRoot(p,sd),W=gasPath([A.x,A.z],[B.x,B.z],gasRects(p,c),.13).map(q=>new THREE.Vector3(q[0],0,q[1])),P=gasEven(W,HN);
+  for(let t=0;t<4;t++)for(let i=1;i<HN-1;i++){P[i].x=(P[i-1].x+P[i].x*2+P[i+1].x)/4;P[i].z=(P[i-1].z+P[i].z*2+P[i+1].z)/4}
+  let L=0;const D=P.map((q,i)=>L+=i?q.distanceTo(P[i-1]):0),f=Math.min(.95,L*.5),h=t=>t<1?(1-t)*(1-t):0;
+  P.forEach((q,i)=>{const y=floorAt(q.x,q.z)+.03;q.y=i===0?A.y:i===HN-1?B.y:Math.max(y,y+(A.y-y)*h(D[i]/f)+(B.y-y)*h((L-D[i])/f))});
+  gasTube(m,gasEven(P,HN))}
+// the nozzles at rest. One small mesh for each, so that it can be gone while somebody has it
+const gasHung=(p,sd)=>{const[x,z]=gasPt(p,sd*(p.w/2+.125),.015);return{at:new THREE.Vector3(x,gasBase(p)+1.3,z),q:new THREE.Quaternion().setFromEuler(new THREE.Euler(1.2,p.ry,0,'YXZ'))}},GAS_TAIL=new THREE.Vector3(0,-.058,-.175);
+const gasRest=[];
+function gasRestMake(){const geo=gasNozzle().geo();for(const p of GASP)for(const sd of[1,-1]){const g=new THREE.Group(),n=new THREE.Mesh(geo,CMAT),h=gasHose(),H=gasHung(p,sd);n.position.copy(H.at);n.quaternion.copy(H.q);n.castShadow=true;
+    const A=gasRoot(p,sd),B=GAS_TAIL.clone().applyQuaternion(H.q).add(H.at),y=gasBase(p),at=(u,Y,v)=>{const[x,z]=gasPt(p,sd*(p.w/2+u),v);return new THREE.Vector3(x,y+Y,z)};
+    const C=new THREE.CatmullRomCurve3([A,at(.06,.6,-.14),at(.11,.38,-.1),at(.17,.3,0),at(.21,.46,.03),at(.22,.85,-.02),at(.2,1.2,-.1),B]);gasTube(h,C.getSpacedPoints(HN-1));h.frustumCulled=true;h.geometry.computeBoundingSphere();
+    g.add(n,h);g.visible=false;scene.add(g);gasRest.push({p,sd,g})}gasRestMake.geo=geo}
+gasRestMake();
+const gasHeld=a=>a.j===1?a.pt>.35:a.j===5?a.pt<.3:a.j>1;
+function gasLook(){for(const r of gasRest){const near_=Math.hypot(r.p.x-cam.position.x,r.p.z-cam.position.z)<75;r.g.visible=near_&&![...acts.values()].some(a=>gasAct(a)&&GASP[a.pi]===r.p&&a.sd===r.sd&&gasHeld(a))}}
+// the counter on the front and back: litres and what it would have cost
+function gasShow(p,l){const n=Math.floor(l*10)/10;if(p.shown===n)return;p.shown=n;if(!p.face){const c=document.createElement('canvas');c.width=256;c.height=64;const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;const M=new THREE.MeshLambertMaterial({map:t,emissive:lin('#2a4a34')}),G=new THREE.PlaneGeometry(p.w*.56,.14);p.face={c,t};
+    for(const s of[1,-1]){const m=new THREE.Mesh(G,M),[x,z]=gasPt(p,0,s*(p.top/2+.064));m.position.set(x,gasBase(p)+1.38,z);m.rotation.y=p.ry+(s<0?Math.PI:0);scene.add(m)}}
+  const q=p.face.c.getContext('2d');q.fillStyle='#1c2a22';q.fillRect(0,0,256,64);q.fillStyle='#a8e092';q.textBaseline='middle';q.font='700 36px ui-monospace,Consolas,monospace';q.textAlign='left';q.fillText(n.toFixed(1)+'L',10,35,104);q.textAlign='right';q.fillText('$'+(n*1.89).toFixed(2),246,35,116);p.face.t.needsUpdate=true}
+function gasEnd(a){for(const k of['noz','line','can'])if(a[k]){scene.remove(a[k]);if(k==='line')a[k].geometry.dispose();a[k]=null}}
+// the nozzle in my own hand goes when I am hidden, because the camera is pressed up against me
+function gasSeen(v){const a=acts.get(net.id);if(a?.noz)a.noz.visible=a.line.visible=v}
+const _gp=new THREE.Vector3(),_gq=new THREE.Quaternion(),_gr=new THREE.Quaternion(),gasE=(x,y)=>new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y,0,'YXZ'));
+// the person, the nozzle in the right hand and the hose behind it
+function gasPose(m,s,a,c,dt){m.g.visible=true;const p=GASP[a.pi],t=a.pt,can=a.k==='pcan',H=gasHung(p,a.sd),held=gasHeld(a);
+  if(a.j===0||a.j===2||a.j===4&&t>.3)walk(m,s===me?GAS_V*legK():Math.max(s.v||0,.8),dt);else walk(m,0,dt);
+  const reach_=a.j===1?pulse(0,.4,2,3,t/GAS_TAKE*.8):a.j===5?1-ease(.45,.95,t/GAS_TAKE):0,inn=a.j===3?ease(.05,GAS_IN-.05,t):a.j===4?1-ease(0,.3,t):0;
+  if(can&&(a.j===3)){squat(m,ease(0,.35,t)*.8,.45);m.head.rotation.x=.3}
+  else if(inn){m.up.rotation.x+=inn*.16;m.head.rotation.set(.28*inn,Math.sin(t*1.3)*.22*inn,0)}
+  m.g.updateMatrixWorld(true);
+  // at my side when I carry it, in the car or the can while it runs, on its hook at the pump
+  const at=m.up.localToWorld(_gp.set(-.3,.02,.3)),q=_gq.copy(gasE(.12,s.face));
+  if(inn&&!can){const F=c.m.filler,to=c.m.body.localToWorld(_ca.set(F[0]-.235,F[1]+.03,F[2]));c.m.body.getWorldQuaternion(_gr).multiply(gasE(.06,Math.PI/2));at.lerp(to,inn);q.slerp(_gr,inn)}
+  else if(a.j===3){const g=gasCan(p,a.sd),y=floorAt(g[0],g[1]);if(!a.can){a.can=itemModel('ecan');a.can.castShadow=true;scene.add(a.can)}const f=p.ry+Math.PI/2*a.sd;a.can.position.set(g[0],y+.185,g[1]);a.can.rotation.y=f;_ca.set(.11,.43,0).applyAxisAngle(gasUp,f);_ca.add(a.can.position);_gr.copy(gasE(1.3,s.face));at.lerp(_ca,inn);q.slerp(_gr,inn)}
+  else if(a.can){scene.remove(a.can);a.can=null}
+  if(a.j===1||a.j===5){const k=reach_;at.lerp(H.at,k);q.slerp(H.q,k)}
+  if(held){if(!a.noz){a.noz=new THREE.Mesh(gasRestMake.geo,CMAT);a.noz.castShadow=true;a.line=gasHose();scene.add(a.noz,a.line)}a.noz.visible=a.line.visible=true;a.noz.position.copy(at);a.noz.quaternion.copy(q);a.noz.updateMatrixWorld(true);gasHoseTo(a.line,p,a.sd,a.noz.localToWorld(_ca.copy(GAS_TAIL)),can?null:c)}
+  else if(a.noz)gasEnd(a);
+  if(held||reach_){_ca.set(0,-.045,-.06).applyQuaternion(q).add(at);hand(m,'R',caChestAt(m,_ca))}
+  if(a.j===3)hand(m,'L',can?V(.17,-.16,.3):V(.2,-.3,.12));gasLook()}
 
 
 // ---------- the map you fill in as you explore, and what makes far places worth the walk ----------
@@ -6864,7 +6998,7 @@ for(let i=0;i<boxes.length;i++){const B=boxes[i],f=B.fr;
     const o=lidOn(g,0,s,s,B.k!=='crate'?'#8d7150':'#66703f',max);scene.add(g);openers.push(Object.assign(o,{id:i,box:B,name:BOXN[B.k],x:B.x,z:B.z,g,max}))}}
 const boxId=b=>!b?-1:b.cid!==undefined?'c'+b.cid:boxes.indexOf(b);
 // the open thing within reach that Q would close
-function nearOpen(){let best=null,bd=1.5;if(!opened.size)return null;
+function nearOpen(){if(near.box&&isOpen(boxId(near.box)))return{id:boxId(near.box),name:BOXN[near.box.k]};let best=null,bd=1.5;if(!opened.size)return null;
   const see=(o,d)=>{if(d<bd){bd=d;best=o}};
   for(const o of openers)if(isOpen(o.id)){const B=o.box||boxes[o.id];if(B){if(Math.abs(o.x-me.x)<5&&Math.abs(o.z-me.z)<5)see(o,boxDist(B))}else see(o,Math.hypot(o.x-me.x,o.z-me.z))}
   for(const b of landed())if(isOpen('c'+b.cid))see({id:'c'+b.cid,name:BOXN[b.k]},boxDist(b));
@@ -6909,7 +7043,7 @@ for(let i=0;i<boxes.length;i++){const B=boxes[i],T=B.bay;if(!T||T.up)continue;
 // yards.js builds them and says where they are (bays). The door opens and stays open like everything else: id 'g' and its number
 BOXN.workbench='workbench';BOXN.toolchest='tool cabinet';
 FIND.workbench=[['scrap',3,3],['scrap',2,2],['wood',3,2],['cloth',2,1],['screwdriver',1,1],['crowbar',1,.6],['knife',1,.4],['empty',2,.5]];
-FIND.toolchest=[['scrap',4,3],['fuel',1,1.6],['battery',1,.8],['tyre',1,.6],['screwdriver',1,.9],['crowbar',1,.8],['sledge',1,.25],['light',1,.3]];
+FIND.toolchest=[['scrap',4,3],['fuel',1,1.6],['ecan',1,1.2],['battery',1,.8],['tyre',1,.6],['screwdriver',1,.9],['crowbar',1,.8],['sledge',1,.25],['light',1,.3]];
 const GDOOR=2.3,GSLAT=GDOOR/5;
 for(const[n,G]of bays.entries()){const w=G.W-.3,col=['#a9aca8','#8f9a9c','#b3aa95'][n%3],g=new THREE.Group(),slats=[];g.position.set(G.x,G.y+.14,G.z);g.rotation.y=G.ry;
   for(let i=0;i<5;i++){const b=new Build();b.box(0,0,0,w,GSLAT-.012,.05,col);for(const y of[-.09,.09])b.box(0,y,.029,w-.2,.05,.012,shade(col,.82));
@@ -6925,7 +7059,7 @@ const fromDoor=(G,p)=>{const c=Math.cos(G.ry),s=Math.sin(G.ry),dx=p.x-G.x,dz=p.z
 // not onto a person, a body still walking or a car
 function mayShut(id){const G=typeof id==='string'&&bayOf(id);if(!G)return true;
   return![me,...mates.values()].some(p=>fromDoor(G,p)<.45)&&![...zeds.values()].some(z=>z.st!==3&&fromDoor(G,z)<.5)&&!cars.some(c=>fromDoor(G,c)<c.K.half+.2)}
-function nearGarage(bd){for(let i=0;i<bays.length;i++){const G=bays[i];if(Math.abs(me.x-G.x)>4||Math.abs(me.z-G.z)>4)continue;const d=fromDoor(G,me);if(d<bd){bd=d;near.use={k:'gdoor',g:i,d}}}}
+function nearGarage(bd){for(let i=0;i<bays.length;i++){const G=bays[i];if(Math.abs(me.x-G.x)>4||Math.abs(me.z-G.z)>4)continue;const d=fromDoor(G,me);if(d<1.05)act1('use','g'+i,d,{use:{k:'gdoor',g:i,d}},G.x,me.y+1.3,G.z);if(d<bd){bd=d;near.use={k:'gdoor',g:i,d}}}}
 function useGarage(i){const id='g'+i;if(isOpen(id)&&!mayShut(id)){log('Something is in the doorway');return}gesture('door');sfx('cardoor');setOpen(id,!isOpen(id))}
 const garageTip=i=>'E: '+(isOpen('g'+i)?'close':'open')+' the garage door';
 // the host: the dead that hammer on a shut door long enough throw it up
@@ -6936,7 +7070,7 @@ function simGarages(dt){if(!net.host)return;for(const o of openers){const G=bayO
 // ---------- the trading post: a trader who buys and sells, and a guard who keeps the dead out ----------
 // Trading happens on your own PC: your coins and things are your own, so nothing has to be agreed with the host.
 const VAL={am9:1,shell:3,am5:2,am7:4,arrow:2,band:12,beans:6,beansh:8,soup:6,souph:8,peach:6,crack:5,bar:4,soda:4,water:6,dirty:1,empty:1,wood:2,scrap:3,cloth:2,spikes:18,bag2:40,bag3:90,
-  pistol:40,shotgun:90,rifle:150,knife:15,screwdriver:8,bat:12,bow:35,smg:110,hunt:130,silencer:60,scope:55,light:30,jacket:30,rainc:28,parka:60,hat:12,pills:35,splint:14,fuel:25,gen:90};
+  pistol:40,shotgun:90,rifle:150,knife:15,screwdriver:8,bat:12,bow:35,smg:110,hunt:130,silencer:60,scope:55,light:30,jacket:30,rainc:28,parka:60,hat:12,pills:35,splint:14,fuel:25,ecan:6,gen:90};
 const worth=k=>ITEMS[k].val??VAL[k]??(ITEMS[k].w?60:15);                      // one of them, when buying
 const payFor=(k,n)=>worth(k)?Math.max(n>1||worth(k)>1?1:0,Math.floor(worth(k)*n*.4)):0;   // what the trader pays
 const SHELF=[['band',1],['splint',1],['pills',1],['water',1],['beans',1],['am9',12],['shell',4],['am5',10],['am7',5],['arrow',4],['cereal',1],['meat',1],['medkit',1],['mag1',1],['mag3',1],['mag7',1]];
@@ -7282,12 +7416,13 @@ const styAt=()=>{const ch=chapter(),L=[];for(const c of Object.values(CLUE))if(M
   if(ch===4){if(!knows('power'))L.push({k:'power',x:LEVER.x-.2,z:LEVER.z,r:1.3});if(!knows('door'))L.push({k:'door',x:READ.x,z:READ.z+.1,r:1.7});if(!knows('hut'))L.push({k:'hut',x:76.5,z:HUT.z0,r:1.5})}
   else if(ch){L.push({k:'door',x:READ.x,z:READ.z+.1,r:1.5},{k:'power',x:LEVER.x-.2,z:LEVER.z,r:1.1})}if(ch<4)L.push({k:'hut',x:76.5,z:HUT.z0,r:1.3});
   if(knows('hut')&&!storyEnd()&&!hm.fin)for(const t of TAPES)L.push({k:t.id,x:t.x,z:TAPEZ,r:1.2});return L};
-function storyNear(dt,on){near.sty=null;if(me.car>=0||ui)return false;let b=null,bs=9;const s=Math.sin(me.yaw),c=Math.cos(me.yaw);
-  for(const o of styAt()){const dx=o.x-me.x,dz=o.z-me.z,d=Math.hypot(dx,dz);if(d>o.r||walled(me.x,me.z,o.x,o.z))continue;const f=d<.3?1:(dx*s+dz*c)/d,q=d*.5+(1-f)*4;const on1=styT&&o.k==='power';if(f<(o.f||.25)&&d>.45&&!on1)continue;if(on1){b=o;break}if(q<bs){bs=q;b=o}}
-  near.sty=b;const hold=b&&!b.c&&(b.k==='power'||b.k.startsWith('end'))&&canDo(b.k);
+function storyNear(){near.sty=null;if(me.car>=0||ui)return false;let b=null,bs=9;const s=Math.sin(me.yaw),c=Math.cos(me.yaw);
+  for(const o of styAt()){const dx=o.x-me.x,dz=o.z-me.z,d=Math.hypot(dx,dz);if(d>o.r||walled(me.x,me.z,o.x,o.z))continue;const f=d<.3?1:(dx*s+dz*c)/d,q=d*.5+(1-f)*4;const on1=styT&&o.k==='power';if(f<(o.f||.25)&&d>.45&&!on1)continue;act1('sty',o.c?o.c.id:o.k,d,{sty:o},o.x,o.c?o.c.y+.25:me.y+1.1,o.z);if(o.k==='radio'||o.k==='hi')actL[actL.length-1].same='radio';if(on1){b=o;break}if(q<bs){bs=q;b=o}}
+  near.sty=b;return!!b}
+function storyHold(dt,on){const b=near.sty,hold=b&&!b.c&&(b.k==='power'||b.k.startsWith('end'))&&canDo(b.k);
   if(hold&&on('KeyE')){faceTo(b);if(!styT&&b.k==='power')gesture('lever');styT+=dt;if(b.k==='power'){const e=1-Math.exp(-dt*9),X=LEVER.x-.8;me.x+=(X-me.x)*e;me.z+=(LEVER.z-me.z)*e}      // one step to where the hands reach it
     if(styT>1.4){styT=0;if(b.k==='power')leverT=2;keys.delete('KeyE');if(b.k!=='power'){gesture('press');sfx('tapego',b.x,HUT.y+.8,b.z)}askStory(b.k)}}else styT=0;
-  leverT=Math.max(0,leverT-dt);leverOn=leverT?1:hold&&b.k==='power'?clamp(styT/1.4,0,1):0;return!!b}
+  leverT=Math.max(0,leverT-dt);leverOn=leverT?1:hold&&b.k==='power'?clamp(styT/1.4,0,1):0}
 const askStory=id=>ask({k:'sty',id});
 const faceTo=b=>{if(Math.hypot(b.x-me.x,b.z-me.z)>.15)me.face=Math.atan2(b.x-me.x,b.z-me.z)};      // the body turns to what the hands do
 function useStory(){const b=near.sty;if(!b)return false;faceTo(b);if(b.c){const c=b.c;if(!knows(c.id))askStory(c.id);
@@ -7783,11 +7918,11 @@ let skinT=0,skinning=null;
 function wildNear(dt,on){
   fishing(dt,on);near.wild=null;me.skin=false;
   const free=!me.fi&&!near.mate&&!near.pat&&!near.item&&!near.body&&!near.box&&!near.use&&!near.car&&!near.trader&&!near.op;
-  if(free){let bd=1.6;for(const a of animals.values())if(a.st===4&&!a.done){const d=carcassDist(a);if(d<bd){bd=d;near.wild={t:'carcass',a}}}
-    if(!near.wild){bd=PICK_R;for(let i=0;i<plantsWild.length;i++){const p=plantsWild[i];if(Math.abs(p.x-me.x)>2||Math.abs(p.z-me.z)>2||pickedNow(i))continue;const d=Math.hypot(p.x-me.x,p.z-me.z);if(d<bd){bd=d;near.wild={t:p.t,i}}}}
-    if(!near.wild&&count('rod')&&!count('empty')){const q=castSpot();if(q)near.wild={t:'fish',q}}}
-  if(near.wild)near.pump=near.fire=null;
-  const a=near.wild?.t==='carcass'?near.wild.a:null;
+  if(!me.fi){let bd=1.6;for(const a of animals.values())if(a.st===4&&!a.done){const d=carcassDist(a);if(d<1.6)act1('wild','a'+a.id,d,{wild:{t:'carcass',a}},a.x,a.y+.6,a.z);if(d<bd){bd=d;near.wild={t:'carcass',a}}}
+    {const was=near.wild;bd=PICK_R;for(let i=0;i<plantsWild.length;i++){const p=plantsWild[i];if(Math.abs(p.x-me.x)>2||Math.abs(p.z-me.z)>2||pickedNow(i))continue;const d=Math.hypot(p.x-me.x,p.z-me.z);if(d<PICK_R)act1('wild',p.t,d,{wild:{t:p.t,i}},p.x,p.y+.5,p.z);if(d<bd){bd=d;near.wild=was||{t:p.t,i}}}}
+    if(count('rod')){const q=castSpot();if(q){const w={t:'fish',q};act1('wild','fish',1.45,{wild:w},me.x+Math.sin(me.yaw)*1.5,me.y+.8,me.z+Math.cos(me.yaw)*1.5);if(!near.wild&&!count('empty'))near.wild=w}}if(!free)near.wild=null}
+  if(near.wild)near.pump=near.fire=null}
+function wildHold(dt,on){const a=near.wild?.t==='carcass'?near.wild.a:null;
   if(a&&on('KeyE')&&!ui){const T=a.k===2?1:1.7;if(skinning!==a){skinning=a;skinT=0;lootReady('a'+a.id);me.face=Math.atan2(a.x-me.x,a.z-me.z);gesture('skin');sfx('skin')}me.skin=true;me.face=Math.atan2(a.x-me.x,a.z-me.z);
     if((skinT+=dt)>T&&lootReady('a'+a.id)){keys.delete('KeyE');skinning=null;me.skin=false;const id='a'+a.id,L=lootList(id)||[];if(!L.length){a.done=true;log('Nothing left on it')}else openBag({n:a.k===2?'Rabbit':a.k===1?'Stag':'Deer',id,get items(){return lootList(id)||[]}})}}
   else{if(skinning&&me.gk==='skin')gesture('');skinning=null}}
@@ -8092,7 +8227,7 @@ const ivPlain=L=>!!L&&!L.bench&&!L.chest&&!L.radio&&!L.trade;
 function ivScan(){const L=ui?.loot,top=ivPlain(L)?L.id??null:null,R=[];if(top!==null)R.push({id:top,n:L.n,b:L.box||null,st:'open',d:-1});
   if(me.car>=0||me.st)return R;
   const G=[];for(const q of[...me.bags,...drops.values(),...spots])if(q.it){const d=Math.hypot(q.x-me.x,q.z-me.z);if(d<IV_ITEM&&ivFree(q.x,q.z))G.push([d,q])}
-  const C=[];for(const b of[...boxes,...landed()])if(Math.abs(b.x-me.x)<8&&Math.abs(b.z-me.z)<8){const d=boxDist(b);if(d>IV_BOX||!ivFree(clamp(me.x,b.x-b.hw,b.x+b.hw),clamp(me.z,b.z-b.hd,b.z+b.hd)))continue;
+  const C=[];for(const b of[...boxes,...landed()])if(b.k!=='gas'&&Math.abs(b.x-me.x)<8&&Math.abs(b.z-me.z)<8){const d=boxDist(b);if(d>IV_BOX||!ivFree(clamp(me.x,b.x-b.hw,b.x+b.hw),clamp(me.z,b.z-b.hd,b.z+b.hd)))continue;
       const id=lootId(b);if(id===top)continue;const lk=lockOf(b),open=!lk&&(isOpen(boxId(b))||b.rack&&!b.fr||ivSeen.has(id));if(!open&&!lk&&boxDone(b))continue;C.push({id,b,n:cap1(BOXN[b.k]),st:lk?'locked':open?'open':'shut',say:lk?.say,d})}
   for(const c of corpses.values())if(!c.done&&c.t>.8&&c.t<BODY_T){const d=ivBodyD(c),id=lootId(c);if(id!==top&&d<IV_BODY&&ivFree(c.rag.p[0].x,c.rag.p[0].z))C.push({id,b:c,n:'Body',st:ivSeen.has(id)?'open':'shut',d})}
   C.sort((a,b)=>a.d-b.d);R.push(...C.slice(0,7));if(G.length)R.splice(top!==null?1:0,0,{id:'ground',n:'On the ground',st:'ground',L:G.sort((a,b)=>a[0]-b[0]).slice(0,24).map(g=>g[1])});return R}
@@ -8207,13 +8342,47 @@ $('bag').addEventListener('pointermove',e=>{const t=!ivDrag&&e.target.closest?.(
 $('bag').addEventListener('pointerleave',ivTipOff);
 
 // ---- hints under the crosshair: keys look like keys, and a percentage is a bar
-function setTip(s){const t=$('tip');if(t.k===s)return;t.k=s;const m=/ (\d+)%$/.exec(s),p=m?s.slice(0,m.index):s,out=[];let at=0;
+function setTip(s,R){const t=$('tip'),rk=R?R.L.join('|')+R.i+R.up+R.down:'';if(t.k===s&&t.rk===rk)return;t.k=s;t.rk=rk;t.className=R?'many':'';const m=/ (\d+)%$/.exec(s),p=m?s.slice(0,m.index):s,out=[];let at=0;
   for(const q of p.matchAll(/(^|[.,] )([A-Z0-9])(?=: )|((?:[Hh]old|[Pp]ress) )([A-Z0-9])\b/g)){out.push(p.slice(at,q.index)+(q[1]||q[3]||''),el('kbd','',q[2]||q[4]));at=q.index+q[0].length+(q[2]?2:0)}
-  {const r=p.slice(at);out.push(out.length===2&&!out[0]?cap1(r||' '):r)}if(m){const b=el('div','bar'),i=el('i');i.style.width=m[1]+'%';b.append(i);out.push(b)}t.replaceChildren(...out)}
+  {const r=p.slice(at);out.push(out.length===2&&!out[0]?cap1(r||' '):r)}if(m){const b=el('div','bar'),i=el('i');i.style.width=m[1]+'%';b.append(i);out.push(b)}
+  // more than one thing in reach: a list, with what E does now among the others (choose.js)
+  if(!R)return t.replaceChildren(...out);const row=(c,...q)=>{const d=el('div',c);d.append(...q);return d};
+  t.replaceChildren(row('more',R.up?'…':'\u00a0'),...R.L.map((n,i)=>i===R.i?row('on',...out):row('',n)),row('more',R.down?'…':'\u00a0'),row('how',el('kbd','','Scroll'),'to choose'))}
 // the weapons you carry, as pictures with their key
 function drawSlots(){$('slots').replaceChildren(...WEP.map((w,i)=>{const e=el('span');if(i<10)e.append(el('b','',String((i+1)%10)));if(i){const m=el('img');m.alt=w.n;m.src=icons[WPK[i]];e.append(m)}else e.append(w.n);return e}))}
 // the Esc menu: controls or settings
 for(const[t,o]of[['ptk','pts'],['pts','ptk']])$(t).onclick=()=>{$(t).setAttribute('aria-selected',true);$(o).setAttribute('aria-selected',false);$('pkeys').hidden=t!=='ptk';$('psets').hidden=t==='ptk'};
+
+// ---------- several things within reach: scroll to choose what E does ----------
+// simMe() (game.js) fills actL with everything in reach and fills `near` with what E would do by itself. choose() then
+// leaves only one thing in `near`: what was scrolled to, or else that first guess. The hints and the E key only look at `near`.
+// An entry: {k: the field in near, id: stays the same from frame to frame, d: distance, f: what to put in near, at: [x,y,z]}
+const ACTK=['wild','mate','pat','sty','item','body','box','bld','use','op','gas','car','trader','pump','fire'];       // the order the hint looks at them
+let actL=[],actId=null,actNow=-1,fightT=-1e9,scrollT=0;
+const act1=(k,id,d,f,x,y,z)=>actL.push({k,id:k+id,d,f,at:[x,y,z]});
+const actSet=c=>{for(const k of ACTK)near[k]=null;near.oi=near.part=null;Object.assign(near,c.f)};
+const doing=()=>!!(me.rv||searching||skinning||styT||patT||claimT||fixT||bHold||gasAct(acts.get(net.id)));      // hands are busy: no scrolling now
+const inFight=()=>me.aim||fire||performance.now()-fightT<2500;                         // then the wheel is for weapons
+function choose(){if(me.aim||fire||me.swing)fightT=performance.now();actNow=-1;
+  if(me.fi||me.bed||ui||me.rd&&CLUE[me.rd]?.kind!=='tape'){actL=[];actId=null;return}
+  const mine=c=>c.f[c.k]===near[c.k]||c.k==='use'&&near.use&&c.f.use.k===near.use.k&&c.f.use.g===near.use.g&&c.f.use.h===near.use.h||c.k==='wild'&&near.wild&&c.f.wild.t===near.wild.t&&c.f.wild.a===near.wild.a&&c.f.wild.i===near.wild.i;
+  let first=null;for(const k of ACTK)if(near[k]&&(first=actL.find(c=>c.k===k&&mine(c))))break;
+  // the same kind of thing twice on the ground is one line: the nearest. So are the two ways to use a radio
+  const seen=new Set();actL.sort((a,b)=>(b===first)-(a===first)||a.d-b.d);actL=actL.filter(c=>{const id=c.same||c.id;return!seen.has(id)&&seen.add(id)}).slice(0,24);
+  if(!actL.length){actId=null;return}
+  let i=actId===null?-1:actL.findIndex(c=>c.id===actId);if(i<0){actId=null;i=first?0:-1}
+  actNow=i;if(i>=0)actSet(actL[i])}
+const actList=()=>playing&&!ui&&actL.length>1&&actNow>=0&&!inFight();
+// true when the wheel was used here
+function actScroll(e){if(!actList())return false;const t=performance.now();if(doing()||!e.deltaY||t-scrollT<60)return true;scrollT=t;actNow=(actNow+(e.deltaY>0?1:actL.length-1))%actL.length;actId=actL[actNow].id;actSet(actL[actNow]);return true}
+// what E does, in words
+const nearTip=()=>wildTip()?wildTip():near.mate?'Hold E to revive '+near.mate.n:near.pat?bodyTip():storyTip()?storyTip():near.item?'E: take '+label(near.item.it):searching?'Searching '+Math.min(100,Math.round(searchT/searchNeed*100))+'%':near.body?'Hold E to search the body':near.box?(lockOf(near.box)?.say||'Hold E to search the '+BOXN[near.box.k])+(isOpen(boxId(near.box))?'. Q: close it':''):nearB?buildTip():near.use||near.op?homeTip():near.gas?gasOffer(near.gas):near.car?carTip()+(nearOpen()?'. Q: close the '+nearOpen().name:''):near.trader?'E: trade':near.pump?(count('empty')?'E: fill your empty bottles':near.pump===LAKE?'E: drink from the lake':'E: drink from the pump'):near.fire?'E: cook at the campfire':'';
+// the lines of the list, in few words. At most five show, and the chosen one stays among them
+function actRows(){if(!actList()||doing())return null;const n=actL.length,N=Math.min(5,n),a=clamp(actNow-2,0,n-N),keep=nearB,R=[];
+  for(let i=a;i<a+N;i++){actSet(actL[i]);nearB=near.bld;R.push(cap1(nearTip().replace(/^(E: |Hold [EB] to )/,'').split(/\. |, \d of /)[0]))}
+  actSet(actL[actNow]);nearB=keep;return{L:R,i:actNow-a,up:a>0,down:a+N<n}}
+// a small mark on the thing in the world, so two cupboards can be told apart
+function actMark(){if(!actList()||doing()||me.st)return;const c=actL[actNow];tag('act',...c.at,'','');tags.get('act').className='tag act'}
 
 
 // ---------- input ----------
@@ -8225,12 +8394,12 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&e.target.type==='t
   if(e.code==='KeyB'&&me.st===0)pourFuel();
   if(e.code==='KeyO'&&me.st===0)openBook();
   if(e.code==='KeyQ'&&!e.repeat&&me.st===0&&!ui){if(me.rd)rdClose();else closeNear()}
-  if(e.code==='KeyE'&&me.st===0&&!near.mate&&!near.pat&&!wildKey()){if(me.rd&&CLUE[me.rd]?.kind!=='tape')rdClose();else if(near.sty)useStory();else if(near.item)pick(near.item);else if(near.use&&!near.body&&!near.box)useHome();else if(near.car)useCar();else if(near.trader)openTrade();else if(near.pump)pump();else if(near.fire)openBag()}});
+  if(e.code==='KeyE'&&me.st===0&&gasAct(acts.get(net.id)))gasKey();else if(e.code==='KeyE'&&me.st===0&&!near.mate&&!near.pat&&!wildKey()){if(me.rd&&CLUE[me.rd]?.kind!=='tape')rdClose();else if(near.sty)useStory();else if(near.item)pick(near.item);else if(near.use&&!near.body&&!near.box)useHome();else if(near.gas)gasKey();else if(near.car)useCar();else if(near.trader)openTrade();else if(near.pump)pump();else if(near.fire)openBag()}});
 addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>{keys.clear();fire=me.aim=false});
 addEventListener('mousemove',e=>{if(!playing||ui)return;const k=.0022*sens*(me.bino?.15:me.ads&&me.aim?sightSens():me.aim?.6:1);me.yaw-=clamp(e.movementX,-300,300)*k;me.pitch=clamp(me.pitch-clamp(e.movementY,-300,300)*k,-1.25,1.2)});
 addEventListener('mousedown',e=>{if(!playing||ui||e.target.closest?.('.card'))return;if(!nolock&&!document.pointerLockElement&&(hadLock||regrab)){try{$('c').requestPointerLock()?.catch?.(()=>{})}catch{}}wake();if(me.fi){if(e.button===0)strike();return}if(e.button===0){fire=true;fired=false}if(e.button===2)aimDown()});
 addEventListener('mouseup',e=>{if(e.button===0)fire=false;if(e.button===2)aimUp()});addEventListener('contextmenu',e=>{if(mode!=='menu')e.preventDefault()});
-addEventListener('wheel',e=>{if(!playing||ui)return;let w=me.w;for(let i=0;i<NW;i++){w=(w+(e.deltaY>0?1:NW-1))%NW;if(me.have[w]&&(w||!armed()))break}swap(w)},{passive:true});
+addEventListener('wheel',e=>{if(!playing||ui||me.st===0&&me.car<0&&actScroll(e))return;let w=me.w;for(let i=0;i<NW;i++){w=(w+(e.deltaY>0?1:NW-1))%NW;if(me.have[w]&&(w||!armed()))break}swap(w)},{passive:true});
 function swap(w){if(me.st||!me.have[w]||w===me.w)return;if(w&&WEP[w].melee)lastMelee=w;me.w=w;me.re=0;me.reN=0;me.fill=null;me.cd=.25;sfx('swap')}
 // pressing 1 again goes on to the next hand weapon
 // (from a gun it goes back to the last one held). Bare hands only count when there is nothing else
@@ -8292,6 +8461,7 @@ function live(dt){const k=me.v>5?1.35:1;me.food=Math.max(0,me.food-dt*k*100/1200
   for(const[w,a,b]of[['food','You are getting hungry','You are starving'],['water','You are getting thirsty','You are parched']]){const q=me[w]<=0?2:me[w]<20?1:0;if(q>(me['q'+w]||0))log(q===2?b:a);me['q'+w]=q}
   if(me.food<=0||me.water<=0){me.starve+=dt;if(me.starve>150){me.hp-=dt*.28;if(me.hp<=0)drop()}}else{me.starve=Math.max(0,me.starve-dt*4);if(me.food>55&&me.water>55&&me.hp<100&&bodyOk())me.hp=Math.min(100,me.hp+dt*.22)}}
 function simMe(dt){
+  actL=[];
   me.cd=Math.max(0,me.cd-dt);me.hurt=Math.max(0,me.hurt-dt*1.6);me.recoil=Math.max(0,me.recoil-dt*8);me.swing=Math.max(0,me.swing-dt*(WEP[me.w].sw||2.6));
   if((saveT-=dt)<0){saveT=8;store()}
   if(me.st){me.v=0;me.rv=null;me.use=null;searching=null;if(me.st===1&&![...mates.values()].some(m=>m.st===0))me.bleed=Math.min(me.bleed,5);const helped=me.st===1&&[...mates.values()].some(m=>m.rv===net.id);if(!helped)me.bleed-=dt;if(me.st===1&&me.bleed<=0)die();else if(me.st===2&&me.bleed<=0)fresh(!hm.h)}
@@ -8307,21 +8477,22 @@ function simMe(dt){
     if(me.re&&(me.re-=dt)<=0){me.re=0;const w=me.w,sp=me.swapMag;me.swapMag=null;if(me.reN)oneIn(w);else if(sp&&me.items.includes(sp)&&ITEMS[sp.k].mg===w)swapMag(sp);else{const n=Math.max(0,Math.min(capOf(w,me.mods[w])-me.mag[w],me.ammo[w]));me.mag[w]+=n;me.ammo[w]-=n}}
     if(me.heal&&(me.heal-=dt)<=0){me.heal=0;if(me.band){me.band--;cure('band');learn(3,12)}}
     if(me.use&&(me.use.t-=dt)<=0){const u=me.use;me.use=null;bagDirty=true;if(u.cook){if((nearFire()||stove())&&count(u.k)){lose(u.k,1);const to=ITEMS[u.k].cook;if(give(to,1))putDown({k:to,n:1},true);log(cap1(itemName(to))+' is ready');learn(3,3);sfx('water')}}else consume(u.k)}
-    if(C)carMe(dt);else{nearHome();simHomeMe(dt,on);
+    if(C)carMe(dt);else{nearHome();const op0=near.op,oi0=near.oi;
     if(playing&&fire&&!me.bed&&(WEP[me.w].auto||WEP[me.w].melee||!fired))attack();
     // reviving a friend
-    near.mate=[...mates.values()].find(m=>m.st===1&&Math.hypot(m.x-me.x,m.z-me.z)<2.2)||null;
-    if(near.mate&&on('KeyE')){if(me.rv!==near.mate.id){me.rv=near.mate.id;me.rvT=0}me.rvT+=dt;if(me.rvT>reviveT()){learn(3,40);const e={k:'rev',to:me.rv};net.event(e,net.host?me.rv:undefined);me.rv=null;me.rvT=-2;keys.delete('KeyE')}}else me.rv=null;
-    near.body=null;let nb=1.7;if(!near.mate)for(const c of corpses.values())if(!c.done&&c.t>.8&&c.t<BODY_T)for(const k of[0,1,8,14]){const p=c.rag.p[k],d=Math.hypot(p.x-me.x,p.z-me.z);if(d<nb){nb=d;near.body=c}}
-    near.item=null;let bd=1.9;for(const q of[...me.bags,...drops.values(),...spots])if(q.it){const d=Math.hypot(q.x-me.x,q.z-me.z);if(d<bd&&!walled(me.x,me.z,q.x,q.z)){bd=d;near.item=q}}
-    near.box=null;bd=1.15;for(const b of[...boxes,...landed()])if(Math.abs(b.x-me.x)<7&&Math.abs(b.z-me.z)<7&&!boxDone(b)){const d=boxDist(b);if(d<bd&&!walled(me.x,me.z,clamp(me.x,b.x-b.hw,b.x+b.hw),clamp(me.z,b.z-b.hd,b.z+b.hd))){bd=d;near.box=b}}
-    near.pump=pumps.find(p=>Math.hypot(p.x-me.x,p.z-me.z)<1.5)||(inLake()?LAKE:null);near.fire=nearFire();
-    if(storyNear(dt,on)&&!near.mate)near.item=near.box=near.use=near.body=near.pump=near.fire=near.op=null;
+    near.mate=[...mates.values()].find(m=>m.st===1&&Math.hypot(m.x-me.x,m.z-me.z)<2.2)||null;if(near.mate)act1('mate',near.mate.id,0,{mate:near.mate},near.mate.x,near.mate.y+.9,near.mate.z);
+    near.body=null;let nb=1.7;for(const c of corpses.values())if(!c.done&&c.t>.8&&c.t<BODY_T)for(const k of[0,1,8,14]){const p=c.rag.p[k],d=Math.hypot(p.x-me.x,p.z-me.z);if(d<nb){nb=d;near.body=c}if(d<1.7){const o=actL.find(a=>a.f.body===c);if(!o)act1('body',c.id,d,{body:c},p.x,p.y+.35,p.z);else if(d<o.d)o.d=d}}
+    near.item=null;let bd=1.9;for(const q of[...me.bags,...drops.values(),...spots])if(q.it){const d=Math.hypot(q.x-me.x,q.z-me.z);if(d<bd&&!walled(me.x,me.z,q.x,q.z)){bd=d;near.item=q}if(d<1.9&&!walled(me.x,me.z,q.x,q.z))act1('item',label(q.it),d,{item:q},q.x,(q.m?.position.y??q.y??me.y)+.3,q.z)}
+    near.box=null;bd=1.15;for(const b of[...boxes,...landed()])if(b.k!=='gas'&&Math.abs(b.x-me.x)<7&&Math.abs(b.z-me.z)<7&&!boxDone(b)){const d=boxDist(b);if(d<1.15&&!walled(me.x,me.z,clamp(me.x,b.x-b.hw,b.x+b.hw),clamp(me.z,b.z-b.hd,b.z+b.hd))){if(d<bd){bd=d;near.box=b}act1('box',boxId(b),d,{box:b},b.x,b.fr?b.fr.y+b.fr.h*.6:me.y+(b.lid?.7:1.1),b.z)}}
+    near.pump=pumps.find(p=>Math.hypot(p.x-me.x,p.z-me.z)<1.5)||(inLake()?LAKE:null);near.fire=nearFire();if(near.pump)act1('pump','',1.4,{pump:near.pump},...(near.pump===LAKE?[me.x+Math.sin(me.yaw),me.y+.6,me.z+Math.cos(me.yaw)]:[near.pump.x,me.y+1.2,near.pump.z]));if(near.fire)act1('fire','',Math.hypot(near.fire.x-me.x,near.fire.z-me.z),{fire:near.fire},near.fire.x,me.y+.7,near.fire.z);
+    if(storyNear()&&!near.mate)near.item=near.box=near.use=near.body=near.pump=near.fire=near.op=null;
     if(near.item&&near.use&&near.use.d<.7&&Math.hypot(near.item.x-me.x,near.item.z-me.z)>1)near.item=null;   // the closest thing wins
-    traderNear();bodyNear(dt,on);if(near.item)near.body=near.box=near.use=null;if(near.body)near.box=near.use=null;if(near.box&&near.use){if(near.use.d<bd)near.box=null;else near.use=null}const tg=near.body||near.box;if(tg||near.use)near.pump=near.fire=null;if(tg||near.use?.k==='gen')near.op=null;near.car=null;if(!tg&&!near.use&&!near.item&&!near.mate)nearCar();
+    traderNear();if(near.trader)act1('trader','',1.3,{trader:true},POST.counter.x,me.y+1.3,POST.counter.z);patNear();if(near.mate)near.body=null;if(near.item)near.body=near.box=near.use=null;if(near.body)near.box=near.use=null;if(near.box&&near.use){if(near.use.d<bd)near.box=null;else near.use=null}const tg0=near.body||near.box;if(tg0||near.use)near.pump=near.fire=null;if(tg0||near.use?.k==='gen')near.op=null;nearCar();if(near.car)act1('car',near.car.i+near.part,near.carD,{car:near.car,part:near.part},...carMark());if(tg0||near.use||near.item||near.mate)near.car=null;gasNear();wildNear(dt,on);buildNear();
+    choose();simHomeMe(dt,on,op0,oi0);storyHold(dt,on);patHold(dt,on);const tg=near.body||near.box;
+    if(near.mate&&on('KeyE')){if(me.rv!==near.mate.id){me.rv=near.mate.id;me.rvT=0}me.rvT+=dt;if(me.rvT>reviveT()){learn(3,40);const e={k:'rev',to:me.rv};net.event(e,net.host?me.rv:undefined);me.rv=null;me.rvT=-2;keys.delete('KeyE')}}else me.rv=null;
     const lk=near.box?lockOf(near.box):null;if(lk&&!lk.t&&on('KeyE')){keys.delete('KeyE');log(lk.say);sfx('dry')}
     if(tg&&on('KeyE')){if(searching!==tg){searching=tg;searchT=0;sfx('search');if(!lk)lootReady(lootId(tg));if(tg===near.box&&!lk)setOpen(boxId(tg),true)}searchNeed=lk?lk.t:near.body?.9:1.1;searchT+=dt;if(lk?.pry)prying(tg,dt);if(lk?.pick)picking(tg,dt);if(searchT>searchNeed&&lootReady(lootId(tg))){keys.delete('KeyE');searching=null;if(lk){if(lk.use)lose(lk.use,1);unlock(tg);setOpen(boxId(tg),true);if(lk.pry)lockGives(tg)}const bx=near.box,id=lootId(tg),L=lootList(id)||[];if(bx?.cid)ask({k:'opened',id:bx.cid});if(!L.length){log(bx?'The '+BOXN[bx.k]+' is empty':'Nothing on this body')}else{const show=()=>openBag({box:bx,n:bx?cap1(BOXN[bx.k]):'Body',id,get items(){return lootList(id)||[]}});lk?setTimeout(()=>{if(!ui&&boxDist(bx)<2)show()},700):show()}}}else searching=null;}
-    wildNear(dt,on);if(ui?.loot&&me.hurt>.9)closeBag();
+    wildHold(dt,on);if(ui?.loot&&me.hurt>.9)closeBag();
   }
   if(net.host)for(const q of spots)if(!q.it&&(q.t-=dt)<0){if(!someNear(q,18)){stock(q,roll(q.k));dirtyL.add('s'+q.si)}else q.t=15}
   for(const z of zeds.values()){if(TYPES[z.t].gun)continue;if(z.sk===undefined)z.sk=z.k;if(z.k!==z.sk){z.sk=z.k;if(z.st!==3)carStruck(z);if(z.st!==3&&!me.st&&me.car<0&&Math.hypot(z.x-me.x,z.z-me.z)<1.95*TYPES[z.t].s&&Math.abs(z.y-me.y)<1.5){hurt(TYPES[z.t].d);bitten(TYPES[z.t])}}}
@@ -8395,7 +8566,7 @@ function view(dt,now){
   const sd=Math.max(0,ray(head.x,head.y,head.z,rx,0,rz,side+.25,false)-.25);head.x+=rx*sd;head.z+=rz*sd;
   if(me.bino&&(me.st||ui||fire||!count('binoc')))me.bino=false;const scoped=!!me.bino,wantD=scoped?.3:me.aim?1.45:2.75;$('scope').hidden=!scoped;$('scope').classList.toggle('bino',!!me.bino);const free=Math.max(.25,ray(head.x,head.y,head.z,-f.x,-f.y,-f.z,wantD+.25)-.25);camD=free<camD?free:lerp(camD,Math.min(free,wantD),1-Math.exp(-dt*9));
   cam.position.copy(head).addScaledVector(f,-camD);cam.position.y=Math.max(cam.position.y,height(cam.position.x,cam.position.z)+.25);cam.rotation.set(me.pitch,me.yaw+Math.PI,0);
-  if(camD<.7&&mine.m)mine.m.g.visible=false;
+  if(camD<.7&&mine.m){mine.m.g.visible=false;gasSeen(false)}
   caCam(dt);
   const nf=me.bino?9:me.aim?me.w===8?32:42:62;if(Math.abs(nf-fov)>.1){fov=lerp(fov,nf,1-Math.exp(-dt*14));cam.fov=fov;cam.updateProjectionMatrix()}
   const gl=me.mods[me.w]&4;torch.distance=gl?62:38;torch.angle=gl?.4:.5;torch.intensity=me.fl&&!me.st?gl?4.6:2.4:0;sky.position.copy(cam.position);
@@ -8425,9 +8596,9 @@ function hud(dt,now){
   me.bags.forEach((b,i)=>tag('bag'+i,b.x,b.y+.9,b.z,'Your backpack '+Math.round(Math.hypot(b.x-me.x,b.z-me.z))+' m','#ffe08a'));
   jobTags();
   if(hm.h){const d=Math.round(Math.hypot(hm.h.x-me.x,hm.h.z-me.z));if(d>14)tag('home',hm.h.x,3.2,hm.h.z,'Home '+d+' m','#b9d6a4')}
-  for(const[k,e]of tags)if(!e.live){e.remove();tags.delete(k)}
   const helper=[...mates.values()].find(m=>m.rv===net.id);
-  setTip(me.st||ui||!$('pause').hidden?'':me.bed?(mates.size&&[...mates.values()].some(m=>!m.safe&&!m.bed)?'Waiting for your friends to go to bed. Move to get up':'Sleeping…'):me.rv?'Reviving '+(mates.get(me.rv)?.n||'')+' '+Math.min(100,Math.max(0,Math.round(me.rvT/reviveT()*100)))+'%':me.heal?'Bandaging…':me.use?(me.use.cook?'Cooking…':ITEMS[me.use.k].v?ITEMS[me.use.k].v:ITEMS[me.use.k].food>(ITEMS[me.use.k].water||0)?'Eating…':'Drinking…'):me.re?'Reloading…':wildTip()?wildTip():near.mate?'Hold E to revive '+near.mate.n:near.pat?bodyTip():storyTip()?storyTip():near.item?'E: take '+label(near.item.it):searching?'Searching '+Math.min(100,Math.round(searchT/searchNeed*100))+'%':near.body?'Hold E to search the body':near.box?(lockOf(near.box)?.say||'Hold E to search the '+BOXN[near.box.k])+(isOpen(boxId(near.box))?'. Q: close it':''):nearB?buildTip():near.use||near.op?homeTip():near.car?carTip()+(nearOpen()?'. Q: close the '+nearOpen().name:''):near.trader?'E: trade':near.pump?(count('empty')?'E: fill your empty bottles':near.pump===LAKE?'E: drink from the lake':'E: drink from the pump'):near.fire?'E: cook at the campfire':nearOpen()?'Q: close the '+nearOpen().name:selfTip()?selfTip():me.hp<50&&me.band?'H: use a bandage':me.food<20&&me.items.some(i=>ITEMS[i.k].food>10)?'Z: eat something':me.water<20&&me.items.some(i=>ITEMS[i.k].water>10&&!ITEMS[i.k].ill)?'X: drink something':me.mods[me.w]&NOMAG?spareMag(me.w)?'R: put the magazine in':'This gun has no magazine. Find a '+ITEMS['mag'+me.w].n:W.mag&&!me.mag[me.w]&&!me.ammo[me.w]?'Out of ammo. Press 1 for a hand weapon':!armed()&&now-bornAt<9e4?'You have no weapon. Search houses for one':'');
+  actMark();for(const[k,e]of tags)if(!e.live){e.remove();tags.delete(k)}
+  const nt=nearTip(),hint=(me.st||ui||!$('pause').hidden?'':me.bed?(mates.size&&[...mates.values()].some(m=>!m.safe&&!m.bed)?'Waiting for your friends to go to bed. Move to get up':'Sleeping…'):me.rv?'Reviving '+(mates.get(me.rv)?.n||'')+' '+Math.min(100,Math.max(0,Math.round(me.rvT/reviveT()*100)))+'%':me.heal?'Bandaging…':me.use?(me.use.cook?'Cooking…':ITEMS[me.use.k].v?ITEMS[me.use.k].v:ITEMS[me.use.k].food>(ITEMS[me.use.k].water||0)?'Eating…':'Drinking…'):me.re?'Reloading…':gasTip()?gasTip():nt?nt:nearOpen()?'Q: close the '+nearOpen().name:selfTip()?selfTip():me.hp<50&&me.band?'H: use a bandage':me.food<20&&me.items.some(i=>ITEMS[i.k].food>10)?'Z: eat something':me.water<20&&me.items.some(i=>ITEMS[i.k].water>10&&!ITEMS[i.k].ill)?'X: drink something':me.mods[me.w]&NOMAG?spareMag(me.w)?'R: put the magazine in':'This gun has no magazine. Find a '+ITEMS['mag'+me.w].n:W.mag&&!me.mag[me.w]&&!me.ammo[me.w]?'Out of ammo. Press 1 for a hand weapon':!armed()&&now-bornAt<9e4?'You have no weapon. Search houses for one':'');setTip(hint,nt&&hint===nt?actRows():null);
   const big=!me.st&&now<endT?endWords():me.st===1?['You are down',helper?helper.n+' is helping you':mates.size?'A friend can revive you. '+Math.ceil(me.bleed)+' s left':'']:me.st===2?['You died','Back in '+Math.ceil(me.bleed)+' s. Your backpack stays where you fell.']:['',''];
   const bk=big.join('|');if($('big').k!==bk){$('big').k=bk;$('big').textContent=big[0];if(big[1]){const s=document.createElement('small');s.textContent=big[1];$('big').append(s)}}
   while(logs[0]&&now-logs[0][1]>5000)logs.shift();const lt=logs.map(l=>l[0]).join('\n');if($('log').k!==lt){$('log').k=lt;$('log').replaceChildren(...logs.map(l=>{const d=document.createElement('div');d.textContent=l[0];return d}))}
@@ -8473,7 +8644,7 @@ try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessag
 // worlds from before homes existed only had a day count in the survivor's save
 if(save('worlds')===null){const o=readSave();if(o&&o.t>20)putWorlds([{v:1,id:newId(),n:name,t:o.t,at:Date.now(),nx:0,h:null,it:[],cap:24,tr:[],dr:[]}])}
 showWorlds();
-window.GF={SV,bodyL,lootId,lootList,lootReady,takeFrom,putInto,wreckGlass,opened,openers,wild:{animals,burrows,crows,flocks,atHome,SLOT,plants:plantsWild,picked,spawnDeer,newAnimal,hitAnimal,spook,castSpot,strike,wildKey,everyone},hitZed,broken,glassList,streetLamps,smash,breakAlong,impact,paneIn,noise,lose,crates,callDrop,level,learn,room,job:()=>hm.job,offers:()=>hm.offers,body,sim,cars,askCar,leaveCar,simCars,carSave,inHome,hourOf,dayOf,hm,homes,traps,worlds,ask,hostHome,hordeOn,storeWorld,get wd(){return wd},near,placeSpikes,drops,fires,boxes,pumps,count,give,openBag,closeBag,takeAll,putDown,buildFire,store,readSave,trees:plants.trees,ITEMS,icons,get ui(){return ui},corpses,fell,three:ren,cam,light,tune:v=>{pinned=true;lv=low?3:v<.5?2:v<.9?1:0;quality()},level2:n=>{pinned=true;lv=n;quality()},get gfx(){return[gfx,lv]},me,zeds,mates,net,spots,get g(){return g},set play(v){playing=v},keys,info:ren.info,hurt,addZed,swap,view:()=>[mode,playing]};
+window.GF={acts,gasUse,gasKey,get choices(){return[actL,actNow,actRows()]},SV,bodyL,lootId,lootList,lootReady,takeFrom,putInto,wreckGlass,opened,openers,wild:{animals,burrows,crows,flocks,atHome,SLOT,plants:plantsWild,picked,spawnDeer,newAnimal,hitAnimal,spook,castSpot,strike,wildKey,everyone},hitZed,broken,glassList,streetLamps,smash,breakAlong,impact,paneIn,noise,lose,crates,callDrop,level,learn,room,job:()=>hm.job,offers:()=>hm.offers,body,sim,cars,askCar,leaveCar,simCars,carSave,inHome,hourOf,dayOf,hm,homes,traps,worlds,ask,hostHome,hordeOn,storeWorld,get wd(){return wd},near,placeSpikes,drops,fires,boxes,pumps,count,give,openBag,closeBag,takeAll,putDown,buildFire,store,readSave,trees:plants.trees,ITEMS,icons,get ui(){return ui},corpses,fell,three:ren,cam,light,tune:v=>{pinned=true;lv=low?3:v<.5?2:v<.9?1:0;quality()},level2:n=>{pinned=true;lv=n;quality()},get gfx(){return[gfx,lv]},me,zeds,mates,net,spots,get g(){return g},set play(v){playing=v},keys,info:ren.info,hurt,addZed,swap,view:()=>[mode,playing]};
 // ---------- playing together: pings, emotes and voice chat ----------
 // Included at the end of game.js (//#include). It changes no other code: it wraps net.on.event and gesturePose, and adds its own screen parts.
 const TG={pings:new Map(),links:new Map(),muted:new Set(),mic:null,on:false,held:false,asking:false,wheel:0,silent:null,bus:null,own:null,cur:{x:0,y:0},
@@ -8497,7 +8668,7 @@ micBox.id='micbox';emoteBox.id='emotes';mapCur.id='mapcur';micBox.hidden=emoteBo
 
 // ----- pings -----
 const PINGC={zed:'#ff6a4a',bandit:'#ff6a4a',item:'#ffd24a',box:'#ffd24a',car:'#9fd0e6',friend:'#b9d6a4',here:'#ffffff'},PINGT=15000;
-const pingText=p=>p.w==='zed'?'Zombie':p.w==='bandit'?'Bandit':p.w==='item'?(Object.hasOwn(ITEMS,p.n)?ITEMS[p.n].n:'Loot'):p.w==='box'?(Object.hasOwn(BOXN,p.n)?'Search: '+BOXN[p.n]:'Search this'):p.w==='car'?'Car':p.w==='friend'?'Help here':'Here';
+const pingText=p=>p.w==='zed'?'Zombie':p.w==='bandit'?'Bandit':p.w==='item'?(Object.hasOwn(ITEMS,p.n)?ITEMS[p.n].n:'Loot'):p.w==='box'?(Object.hasOwn(BOXN,p.n)?p.n==='gas'?'Gas pump':'Search: '+BOXN[p.n]:'Search this'):p.w==='car'?'Car':p.w==='friend'?'Help here':'Here';
 SFX.ping=[{len:.3,v:.6},(q,t)=>{os(q,t,.22,.12,880);os(q,t+.09,.22,.18,1320)}];
 function showPing(from,e){const mate=mates.get(from),mine=from===net.id,c=mine?net.slot:mate?.c??0,w=Object.hasOwn(PINGC,e.w)?e.w:'here';
   const p={from,x:clamp(F(e.x),-HALF,HALF),y:clamp(F(e.y),-10,80),z:clamp(F(e.z),-HALF,HALF),w,n:String(e.n||''),zed:e.i,who:mine?name:mate?.n||'Friend',c,until:performance.now()+PINGT};
@@ -8704,7 +8875,7 @@ makeIcons();drawSlots();
 {const tmp=new THREE.Group(),show=[bits,fm,...lines,...bodyShow],on=show.map(o=>o.visible);show.forEach(o=>o.visible=true);scene.add(tmp);view(0,0);eye.value.copy(cam.position);updatePlants(scene,cam.position.x,cam.position.z,0);cullTrees(cam,240);light(18.6,0,0);shadowTurn();
  const f=new THREE.Vector3();cam.getWorldDirection(f);const put=(o,i)=>{o.position.set(cam.position.x+f.x*9+(i%6-3)*.8,cam.position.y-1,cam.position.z+f.z*9+(i/6|0)*.8);tmp.add(o)};let i=0;
  for(let c=0;c<4;c++)put(playerModel(c).g,i++);for(let k=0;k<8;k++)put(zombieModel(0,k).g,i++);for(let k=0;k<4;k++){put(zombieModel(1,k).g,i++);put(zombieModel(2,k).g,i++)}
- for(const k in ITEMS)put(itemModel(k),i++);put(deerModel(true),i++);put(rabbitModel(),i++);put(rodMesh(),i++);put(fireModel(),i++);put(spikeModel(),i++);put(chestModel(),i++);put(toolModel(),i++);put(lampModel(),i++);for(const q of[carSpots[0]].filter(Boolean)){const m=carModel(q,0);m.lamps.visible=true;put(m.g,i++)}put(radioModel(),i++);put(beaconModel(),i++);put(supplyModel(),i++);put(planeModel(),i++);for(let k=0;k<3;k++)put(partModel(k),i++);for(let t=3;t<6;t++)for(let k=0;k<4;k++)put(zombieModel(t,k).g,i++);put(weaponModel(AXE),i++);for(let t=6;t<TYPES.length;t++)put(banditModel(t,1).g,i++);put(traderModel().g,i++);{const p=new THREE.Mesh(poolGeo,poolMat);p.receiveShadow=true;put(p,i++)}
+ for(const k in ITEMS)put(itemModel(k),i++);put(deerModel(true),i++);put(rabbitModel(),i++);put(rodMesh(),i++);put(fireModel(),i++);put(spikeModel(),i++);put(chestModel(),i++);put(toolModel(),i++);put(lampModel(),i++);for(const q of[carSpots[0]].filter(Boolean)){const m=carModel(q,0);m.lamps.visible=true;put(m.g,i++)}put(radioModel(),i++);put(gasHose(),i++);put(beaconModel(),i++);put(supplyModel(),i++);put(planeModel(),i++);for(let k=0;k<3;k++)put(partModel(k),i++);for(let t=3;t<6;t++)for(let k=0;k<4;k++)put(zombieModel(t,k).g,i++);put(weaponModel(AXE),i++);for(let t=6;t<TYPES.length;t++)put(banditModel(t,1).g,i++);put(traderModel().g,i++);{const p=new THREE.Mesh(poolGeo,poolMat);p.receiveShadow=true;put(p,i++)}
  put(new THREE.Mesh(new THREE.ConeGeometry(1,1,8,1,true),new THREE.MeshBasicMaterial({color:'#fff0c0',transparent:true,opacity:.1,depthWrite:false,side:THREE.DoubleSide,fog:false})),i++);
  for(const p of tmp.children)p.traverse(o=>o.frustumCulled=false);ren.render(scene,cam);scene.remove(tmp);show.forEach((o,k)=>o.visible=on[k])}
 if($('msg').textContent==='Loading the world…')$('msg').textContent='';busy(false);last=performance.now();requestAnimationFrame(frame);

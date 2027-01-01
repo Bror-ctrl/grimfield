@@ -30,7 +30,7 @@ for(let i=0;i<boxes.length;i++){const B=boxes[i],f=B.fr;
     const o=lidOn(g,0,s,s,B.k!=='crate'?'#8d7150':'#66703f',max);scene.add(g);openers.push(Object.assign(o,{id:i,box:B,name:BOXN[B.k],x:B.x,z:B.z,g,max}))}}
 const boxId=b=>!b?-1:b.cid!==undefined?'c'+b.cid:boxes.indexOf(b);
 // the open thing within reach that Q would close
-function nearOpen(){let best=null,bd=1.5;if(!opened.size)return null;
+function nearOpen(){if(near.box&&isOpen(boxId(near.box)))return{id:boxId(near.box),name:BOXN[near.box.k]};let best=null,bd=1.5;if(!opened.size)return null;
   const see=(o,d)=>{if(d<bd){bd=d;best=o}};
   for(const o of openers)if(isOpen(o.id)){const B=o.box||boxes[o.id];if(B){if(Math.abs(o.x-me.x)<5&&Math.abs(o.z-me.z)<5)see(o,boxDist(B))}else see(o,Math.hypot(o.x-me.x,o.z-me.z))}
   for(const b of landed())if(isOpen('c'+b.cid))see({id:'c'+b.cid,name:BOXN[b.k]},boxDist(b));

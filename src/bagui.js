@@ -14,7 +14,7 @@ const ivPlain=L=>!!L&&!L.bench&&!L.chest&&!L.radio&&!L.trade;
 function ivScan(){const L=ui?.loot,top=ivPlain(L)?L.id??null:null,R=[];if(top!==null)R.push({id:top,n:L.n,b:L.box||null,st:'open',d:-1});
   if(me.car>=0||me.st)return R;
   const G=[];for(const q of[...me.bags,...drops.values(),...spots])if(q.it){const d=Math.hypot(q.x-me.x,q.z-me.z);if(d<IV_ITEM&&ivFree(q.x,q.z))G.push([d,q])}
-  const C=[];for(const b of[...boxes,...landed()])if(Math.abs(b.x-me.x)<8&&Math.abs(b.z-me.z)<8){const d=boxDist(b);if(d>IV_BOX||!ivFree(clamp(me.x,b.x-b.hw,b.x+b.hw),clamp(me.z,b.z-b.hd,b.z+b.hd)))continue;
+  const C=[];for(const b of[...boxes,...landed()])if(b.k!=='gas'&&Math.abs(b.x-me.x)<8&&Math.abs(b.z-me.z)<8){const d=boxDist(b);if(d>IV_BOX||!ivFree(clamp(me.x,b.x-b.hw,b.x+b.hw),clamp(me.z,b.z-b.hd,b.z+b.hd)))continue;
       const id=lootId(b);if(id===top)continue;const lk=lockOf(b),open=!lk&&(isOpen(boxId(b))||b.rack&&!b.fr||ivSeen.has(id));if(!open&&!lk&&boxDone(b))continue;C.push({id,b,n:cap1(BOXN[b.k]),st:lk?'locked':open?'open':'shut',say:lk?.say,d})}
   for(const c of corpses.values())if(!c.done&&c.t>.8&&c.t<BODY_T){const d=ivBodyD(c),id=lootId(c);if(id!==top&&d<IV_BODY&&ivFree(c.rag.p[0].x,c.rag.p[0].z))C.push({id,b:c,n:'Body',st:ivSeen.has(id)?'open':'shut',d})}
   C.sort((a,b)=>a.d-b.d);R.push(...C.slice(0,7));if(G.length)R.splice(top!==null?1:0,0,{id:'ground',n:'On the ground',st:'ground',L:G.sort((a,b)=>a[0]-b[0]).slice(0,24).map(g=>g[1])});return R}
@@ -129,9 +129,12 @@ $('bag').addEventListener('pointermove',e=>{const t=!ivDrag&&e.target.closest?.(
 $('bag').addEventListener('pointerleave',ivTipOff);
 
 // ---- hints under the crosshair: keys look like keys, and a percentage is a bar
-function setTip(s){const t=$('tip');if(t.k===s)return;t.k=s;const m=/ (\d+)%$/.exec(s),p=m?s.slice(0,m.index):s,out=[];let at=0;
+function setTip(s,R){const t=$('tip'),rk=R?R.L.join('|')+R.i+R.up+R.down:'';if(t.k===s&&t.rk===rk)return;t.k=s;t.rk=rk;t.className=R?'many':'';const m=/ (\d+)%$/.exec(s),p=m?s.slice(0,m.index):s,out=[];let at=0;
   for(const q of p.matchAll(/(^|[.,] )([A-Z0-9])(?=: )|((?:[Hh]old|[Pp]ress) )([A-Z0-9])\b/g)){out.push(p.slice(at,q.index)+(q[1]||q[3]||''),el('kbd','',q[2]||q[4]));at=q.index+q[0].length+(q[2]?2:0)}
-  {const r=p.slice(at);out.push(out.length===2&&!out[0]?cap1(r||' '):r)}if(m){const b=el('div','bar'),i=el('i');i.style.width=m[1]+'%';b.append(i);out.push(b)}t.replaceChildren(...out)}
+  {const r=p.slice(at);out.push(out.length===2&&!out[0]?cap1(r||' '):r)}if(m){const b=el('div','bar'),i=el('i');i.style.width=m[1]+'%';b.append(i);out.push(b)}
+  // more than one thing in reach: a list, with what E does now among the others (choose.js)
+  if(!R)return t.replaceChildren(...out);const row=(c,...q)=>{const d=el('div',c);d.append(...q);return d};
+  t.replaceChildren(row('more',R.up?'…':'\u00a0'),...R.L.map((n,i)=>i===R.i?row('on',...out):row('',n)),row('more',R.down?'…':'\u00a0'),row('how',el('kbd','','Scroll'),'to choose'))}
 // the weapons you carry, as pictures with their key
 function drawSlots(){$('slots').replaceChildren(...WEP.map((w,i)=>{const e=el('span');if(i<10)e.append(el('b','',String((i+1)%10)));if(i){const m=el('img');m.alt=w.n;m.src=icons[WPK[i]];e.append(m)}else e.append(w.n);return e}))}
 // the Esc menu: controls or settings

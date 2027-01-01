@@ -190,7 +190,7 @@ function buildCity(K,k,piece){
    yard(2,3,(x,z)=>{slab(x,x+27,z+15,z+47,.13,'#4f5154');for(let i=0;i<4;i++)slab(x+2+i*6,x+3.5+i*6,z+20,z+40,.25,'#a9a69a');bus(x+6,z+28,.03,'#3f6a88');bus(x+18,z+31,Math.PI-.05,'#a8382a');spot(x+12,z+27);spot(x+24,z+42);splat(x+12,z+34,1);
      // pumps under a roof
      frame(0,0,1,1,'s',()=>{rect(x+31,x+46,z+12,z+24,4.4,4.95,'#e6e1d3');rect(x+30.95,x+46.05,z+11.95,z+24.05,4.55,4.78,'#55753f');hit(x+31,x+46,z+12,z+24,4.4,5);for(const u of[36.5,40.5])rect(x+u-.18,x+u+.18,z+17.8,z+18.2,.1,4.4,'#cfcabc',true)});
-     for(const[u,v]of[[36.5,15.5],[36.5,20.5],[40.5,15.5],[40.5,20.5]]){const X=x+u,Zz=z+v,b=at(X,Zz);b.box(X,.17,Zz,.9,.16,1.3,'#a9a69a');b.box(X,.95,Zz,.55,1.5,.8,'#55753f');b.box(X,1.78,Zz,.6,.2,.84,'#e6e1d3');for(const s of[-1,1]){b.box(X+s*.28,1.3,Zz,.02,.4,.56,'#1c2a22');b.box(X+s*.3,.95,Zz+.25,.08,.26,.1,'#26282a')}solidBox(X,Zz,.6,.85,0,1.9);box(X,Zz,.6,.85,'gas')}
+     for(const[u,v]of[[36.5,15.5],[36.5,20.5],[40.5,15.5],[40.5,20.5]]){const X=x+u,Zz=z+v,b=at(X,Zz);gasPumpModel(b,GASP.find(p=>Math.hypot(p.x-X,p.z-Zz)<.5),0);solidBox(X,Zz,.6,.85,0,1.9);box(X,Zz,.6,.85,'gas')}
      car(x+33.4,z+27.4,1.5,'#b9b4a4');car(x+32.4,z+9.5,1.6,'#5d4a63',0,1)});shop(x+31,z+34,17,14,'s','food','PETROL & PROVISIONS','#55753f','#f0ead8',{fl:0,col:'#c9c6ba'})}
 
   // ---------- what blows about and piles up on the pavements. Worked out once, when nothing else is missing ----------
