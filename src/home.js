@@ -9,7 +9,8 @@ for(const h of homes){for(const o of h.ops){o.h=h;o.x=o.hor?o.c:o.f;o.z=o.hor?o.
     if(o.k==='d'){o.li=nLeaf;nLeaf+=2;o.sol={x0:o.x-(o.hor?o.w/2:.08),x1:o.x+(o.hor?o.w/2:.08),z0:o.z-(o.hor?.08:o.w/2),z1:o.z+(o.hor?.08:o.w/2),y0:0,y1:2.3,off:true};solid(o.sol)}}
   // the chest stands against a wall, away from doors, windows and furniture
   let best=null,bs=1e9;const test={};for(const[nx,nz]of[[0,1],[0,-1],[1,0],[-1,0]])for(let a=-5;a<=5;a+=.5){const hw=nx?h.d/2:h.w/2;if(Math.abs(a)>hw-.9)continue;const x=h.x+(nx?nx*(h.w/2-.56):a),z=h.z+(nz?nz*(h.d/2-.56):a);
-    const sx=nx?h.x+nx*(h.w/2-.95):x,sz=nz?h.z+nz*(h.d/2-.95):z;test.x=sx;test.z=sz;push(test,.66,0);if(Math.hypot(test.x-sx,test.z-sz)>.01)continue;let s=Math.hypot(x-h.bed.x,z-h.bed.z)*.2;for(const o of h.ops){const d=Math.hypot(o.x-x,o.z-z);if(d<o.w/2+(o.k==='d'?1.1:.7))s+=20}if(s<bs){bs=s;best={x,z,ry:Math.atan2(-nx,-nz),hw:nx?.3:.53,hd:nx?.53:.3}}}
+    const sx=nx?h.x+nx*(h.w/2-.95):x,sz=nz?h.z+nz*(h.d/2-.95):z;test.x=sx;test.z=sz;push(test,.66,0);if(Math.hypot(test.x-sx,test.z-sz)>.01||walled(x,z,sx,sz))continue;let s=Math.hypot(x-h.bed.x,z-h.bed.z)*.2;
+    const dw=dwellings.find(q=>q.home===h);{const r=dw.rooms.find(q=>q.k==='living'||q.k==='waiting')?.r;if(r&&(sx<r[0]||sx>r[1]||sz<r[2]||sz>r[3]))s+=10}for(const o of dw.doors)if(Math.hypot(o.x-x,o.z-z)<o.w/2+1.1)s+=30;for(const o of h.ops){const d=Math.hypot(o.x-x,o.z-z);if(d<o.w/2+(o.k==='d'?1.1:.7))s+=20}if(s<bs){bs=s;best={x,z,ry:Math.atan2(-nx,-nz),hw:nx?.3:.53,hd:nx?.53:.3}}}
   h.chest=best;if(best){best.sol={x0:best.x-best.hw,x1:best.x+best.hw,z0:best.z-best.hd,z1:best.z+best.hd,y0:0,y1:.75,off:true};solid(best.sol)}}
 // where a zombie lands after climbing in through window o: the nearest spot inside that is clear of furniture
 function roomOf(h){if(h.room)return h.room;const R=h.room=new Set(),d=h.ops.find(o=>o.k==='d'),Q=[[Math.floor(d.x-d.nx*1.3-d.ax*.5),Math.floor(d.z-d.nz*1.3-d.az*.5)]];while(Q.length){const[x,z]=Q.pop(),k=x+','+z;if(R.has(k)||!inFree(x,z)||Math.abs(x+.5-h.x)>h.w/2||Math.abs(z+.5-h.z)>h.d/2)continue;R.add(k);Q.push([x+1,z],[x-1,z],[x,z+1],[x,z-1])}return R}
@@ -31,7 +32,7 @@ for(const h of homes)resetOps(h);
 const gate=new Uint8Array(HALF*2*HALF*2),gateC=[];
 const chestM=chestModel(),toolM=toolModel(),lampM=lampModel(),radioM=radioModel();for(const m of[chestM,toolM,lampM,radioM]){m.visible=false;scene.add(m)}
 function setHome(i){if(hm.h){resetOps(hm.h);if(hm.h.chest)hm.h.chest.sol.off=true}gate.fill(0);hm.i=homes[i]?i:-1;const h=hm.h=homes[i]||null;for(const m of[chestM,toolM,lampM,radioM])m.visible=!!h;if(!h)return;
-  if(h.chest){h.chest.sol.off=false;chestM.position.set(h.chest.x,.12,h.chest.z);chestM.rotation.y=h.chest.ry}toolM.position.set(h.table.x,.84,h.table.z);lampM.position.set(h.x,2.45,h.z);{const d=h.ops.find(o=>o.k==='d'),x=d.x+d.ax*1.8-d.nx*.2,z=d.z+d.az*1.8-d.nz*.2;h.radio={x:x-d.nx*.1,z:z-d.nz*.1,hw:.1,hd:.1};radioM.position.set(x,1.5,z);radioM.rotation.y=Math.atan2(-d.nx,-d.nz)}
+  if(h.chest){h.chest.sol.off=false;chestM.position.set(h.chest.x,.12,h.chest.z);chestM.rotation.y=h.chest.ry}toolM.position.set(h.table.x,.84,h.table.z);lampM.position.set(h.x,2.45,h.z);{const d=h.ops.find(o=>o.k==='d'),x=d.x+d.ax*h.radioAt-d.nx*.2,z=d.z+d.az*h.radioAt-d.nz*.2;h.radio={x:x-d.nx*.1,z:z-d.nz*.1,hw:.1,hd:.1};radioM.position.set(x,1.5,z);radioM.rotation.y=Math.atan2(-d.nx,-d.nz)}
   h.ops.forEach((o,n)=>{for(let a=-3;a<=3;a++){const q=a+.5,x=o.hor?Math.floor(o.c)+q:o.f,z=o.hor?o.f:Math.floor(o.c)+q;if(Math.abs(q+Math.floor(o.c)-o.c)<o.w/2-.1)gate[(Math.floor(z)+HALF)*HALF*2+Math.floor(x)+HALF]=n+1}setOp(o,o.hp,o.open)})}
 function setOp(o,hp,open){o.hp=hp;o.open=o.k==='d'&&open&&hp>0;if(o.sol)o.sol.off=o.h!==hm.h||o.open||hp<=0;drawOp(o)}
 const shut=o=>o.hp>0&&!o.open;
@@ -92,7 +93,7 @@ function morning(){if(!me.bed)return;me.bed=false;me.food=Math.max(5,me.food-12)
 let claimT=0,fixT=0;
 const distTo=b=>Math.hypot(Math.max(0,Math.abs(me.x-b.x)-b.hw),Math.max(0,Math.abs(me.z-b.z)-b.hd));
 function nearHome(){near.use=null;near.op=null;let bd=1.05;const H=hm.h;
-  for(const h of homes)if(Math.abs(me.x-h.x)<8&&Math.abs(me.z-h.z)<8){const at=(k,b,lim=1)=>{const d=distTo(b);if(d<bd&&d<lim){bd=d;near.use={k,h,d}}};
+  for(const h of homes)if(Math.abs(me.x-h.x)<8&&Math.abs(me.z-h.z)<8){const at=(k,b,lim=1)=>{const d=distTo(b);if(d<bd&&d<lim&&!walled(me.x,me.z,clamp(me.x,b.x-b.hw,b.x+b.hw),clamp(me.z,b.z-b.hd,b.z+b.hd))){bd=d;near.use={k,h,d}}};
     at('bed',h.bed,.8);if(h!==H)continue;at('bench',h.table,.8);if(h.chest)at('chest',h.chest,.9);if(h.radio)at('radio',h.radio,.95);if(hm.gen&&h.gen)at('gen',h.gen,1);
     let od=1.5;h.ops.forEach((o,i)=>{const n=Math.abs((me.x-o.x)*o.nx+(me.z-o.z)*o.nz),a=Math.max(0,Math.abs((me.x-o.x)*o.ax+(me.z-o.z)*o.az)-o.w/2),d=Math.hypot(n,a);if(d<od){od=d;near.op=o;near.oi=i}});
     if(near.op?.k==='d'&&near.op.hp>0&&od<bd+.35){near.use={k:'door',h,d:od};bd=od}}}
@@ -104,7 +105,7 @@ function homeTip(){const o=near.op,u=near.use,W=count('wood'),b=o?boardsOf(o):0,
   if(claimT)return(hm.h?'Moving home ':'Settling in ')+Math.round(claimT/(hm.h?3:1.5)*100)+'%';
   if(u)return u.k==='gen'?genTip():u.k==='door'?'E: '+(o.open?'close':'open')+' the door. '+fix:u.k==='bed'?(u.h===hm.h?'E: sleep until morning':hm.h?'Hold E to move your home here':'Hold E to make this house your home'):u.k==='radio'?(count('case')?'E: hand over the case':'E: use the radio'):u.k==='bench'?'E: use the workbench':'E: open the storage chest';
   return fix}
-function homeSpot(){const h=hm.h,q={};for(let i=0;i<80;i++){const x=h.x+rand(-.5,.5)*(h.w-1.8),z=h.z+rand(-.5,.5)*(h.d-1.8);q.x=x;q.z=z;push(q,.42,0);if(Math.hypot(q.x-x,q.z-z)<.01&&Math.hypot(x-h.bed.x,z-h.bed.z)<3.4)return[x,z]}return[h.x,h.z]}
+function homeSpot(){const h=hm.h,q={};for(let i=0;i<80;i++){const x=h.x+rand(-.5,.5)*(h.w-1.8),z=h.z+rand(-.5,.5)*(h.d-1.8);q.x=x;q.z=z;push(q,.42,0);if(Math.hypot(q.x-x,q.z-z)<.01&&Math.hypot(x-h.bed.x,z-h.bed.z)<3.4&&!walled(x,z,h.bed.x,h.bed.z))return[x,z]}return[h.x,h.z]}
 function simDoors(dt){if(hm.h)for(const o of hm.h.ops)if(o.k==='d'){const w=o.open?o.ang+.2:0;if(Math.abs(o.a-w)>.005){o.a+=clamp(w-o.a,-dt*5,dt*5);drawOp(o)}}}
 
 // ---------- saved worlds. Everyone who plays in a world keeps a copy, so any of you can continue it ----------
@@ -119,7 +120,8 @@ function keepNewer(o){const L=worlds().filter(w=>w.id!==o.id);putWorlds([...L,{.
 function clearHome(){resetCars();setHome(-1);Object.assign(hm,{items:[],cap:24,next:3,left:0,job:null,offers:[],done:0,drop:0,gen:null,won:false});resetCamps();showBeacon();hordeOn.on=false;hordeKey='';me.bed=false;for(const id of[...traps.keys()])gone(traps,id)}
 function loadWorld(id){clearHome();const o=worlds().find(w=>w.id===id);wd={id:o?o.id:newId(),n:o?o.n:name};if(!o)return;loadCars(o.cr);g.t=o.t;hm.next=Math.max(o.nx,0)||Math.max(3,dayOf(o.t)+2);hm.cap=o.cap;hm.gen=okGen(o.gen);hm.items=o.it.slice(0,o.cap);hm.job=o.jb;hm.done=o.jd;hm.won=!!o.won;hm.drop=o.dt;showBeacon();
   if(o.h){setHome(o.h.i);hm.h.ops.forEach((q,n)=>{setOp(q,clamp(F(o.h.h[n]),0,OPMAX(q)),!!o.h.o[n]);if(q.k==='d')q.a=q.open?q.ang+.2:0;drawOp(q)})}
-  for(const t of o.tr)showTrap(oid++,t[0],t[1],t[2],clamp(t[3]|0,1,TRAPHP));for(const[it,x,z]of o.dr)showDrop(oid++,it,x,z)}
+  for(const t of o.tr)showTrap(oid++,...unwall(t[0],t[1],.3),t[2],clamp(t[3]|0,1,TRAPHP));for(const[it,x,z]of o.dr)showDrop(oid++,it,...unwall(x,z,.3))}
+const unwall=(x,z,r)=>{const q={x,z};if(dwellings.some(h=>Math.abs(x-h.x)<h.w/2&&Math.abs(z-h.z)<h.d/2))push(q,r,height(x,z));return[q.x,q.z]};
 const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<2?'just now':m<90?m+' min ago':m<2160?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'};
 function showWorlds(pickId){const L=worlds(),S=$('world');S.replaceChildren(...L.map(w=>{const o=el('option','','Continue '+w.n+'’s world, day '+dayOf(w.t)+' ('+ago(w.at)+')');o.value=w.id;return o}),(()=>{const o=el('option','','Start a new world');o.value='';return o})());S.value=pickId??(L[0]?.id||'');worldBtns()}
 let sureW=0;const worldBtns=()=>{const no=!$('world').value;$('wsave').disabled=$('wdel').disabled=no;sureW=0;$('wdel').textContent='Delete'};
