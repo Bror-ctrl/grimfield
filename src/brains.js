@@ -31,7 +31,7 @@ function steer(e,X,Z,dt){
 
 // ---- hearing ----
 // something made a noise at (x,z). Whoever is near enough, and is not already looking at someone, goes to see
-function noise(x,z,r,by){for(const q of zeds.values()){if(q.st===3||q.sees||q.h)continue;const d=Math.hypot(q.x-x,q.z-z);
+function noise(x,z,r,by){spook(x,z,r);for(const q of zeds.values()){if(q.st===3||q.sees||q.h)continue;const d=Math.hypot(q.x-x,q.z-z);
     if(d>=(TYPES[q.t].gun?r*1.3:r)||inPost(x,z))continue;const err=d*.08,X=x+rand(-err,err),Z=z+rand(-err,err);
     if(TYPES[q.t].gun){if(!q.al){q.react=rand(.7,1.3);q.tg=by;q.al=16;q.lx=X;q.lz=Z;q.heard=1}continue}
     if(q.al>20)continue;q.tg=by;q.al=Math.max(q.al||0,10);q.pal=q.al;q.lx=X;q.lz=Z;q.srch=0;q.lost=0;q.bt=0}}
