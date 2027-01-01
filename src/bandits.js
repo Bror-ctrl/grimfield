@@ -27,7 +27,7 @@ function banditDied(z){const c=camps[z.cp];if(c&&!c.dead.includes(z.slot))c.dead
 
 // gentle: they miss a lot, more when you are far, crouched or running, and at night
 function banditFire(z,T,p){const d=Math.hypot(p.x-z.x,p.z-z.z),clear=sight(z.x,z.y+1.45,z.z,p.x,p.y+eyeH(p)-.25,p.z);
-  const speed=p.v||0,odds=clamp(.38-d*.0075,.04,.3)*(p.cr?.7:1)*(speed>5?.55:speed>2?.8:1)*(nightK>.5?.65:1)*(z.t===B0+3?1.15:1);
+  const speed=p.v||0,odds=clamp(.52-d*.009,.06,.42)*(p.cr?.7:1)*(speed>5?.55:speed>2?.8:1)*(nightK>.5?.65:1)*(z.t===B0+3?1.15:1);
   const e={k:'bshot',i:z.id,to:p.id,h:clear&&Math.random()<odds?1:0};net.event(e);banditShot(e);
   for(const o of zeds.values())if(o.st===0&&!TYPES[o.t].gun&&Math.hypot(o.x-z.x,o.z-z.z)<35)o.inv={x:z.x,z:z.z,t:25}}
 function banditShot(e){const z=zeds.get(e.i);if(!z)return;const T=TYPES[z.t];if(!T?.gun)return;z.sh=(z.sh||0)+1;

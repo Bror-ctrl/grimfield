@@ -117,7 +117,7 @@ function simBandit(z,T,dt,up){
   // ---- look ----
   if((z.lk=(z.lk||0)-dt)<0){z.lk=.25;let seen=null,bd=1e9;
     for(const p of up){const d=Math.hypot(p.x-z.x,p.z-z.z),range=(z.al?60:night?20:38)*(p.cr?.55:1),front=Math.cos(Math.atan2(p.x-z.x,p.z-z.z)-z.yaw)>(z.al?-1:.1)||d<7;if(d<range&&d<bd&&front&&sight(z.x,z.y+1.6,z.z,p.x,p.y+eyeH(p),p.z)){bd=d;seen=p}}
-    z.sees=!!seen;if(seen){if(!z.al)z.react=night?1.3:.9;z.al=14;z.tg=seen.id;z.lx=seen.x;z.lz=seen.z;z.heard=0;c.seen=g.t;
+    z.sees=!!seen;if(seen){if(!z.al)z.react=night?1.1:.7;z.al=14;z.tg=seen.id;z.lx=seen.x;z.lz=seen.z;z.heard=0;c.seen=g.t;
       for(const o of mates_(z))if(!o.sees){if(!o.al){o.react=rand(.9,1.6);o.al=10;o.tg=seen.id}if(o.tg===seen.id){o.al=Math.max(o.al,10);o.lx=seen.x;o.lz=seen.z;o.heard=0}}}}     // a shout: the others learn where
   // ---- being hit ----
   if(z.shot){z.shot=0;const p=up.find(q=>q.id===z.tg);if(p){if(!was||z.lx===undefined||!z.sees){z.lx=p.x+rand(-2,2);z.lz=p.z+rand(-2,2)}z.al=16;z.react=Math.min(z.react||0,.25);
@@ -147,7 +147,7 @@ function simBandit(z,T,dt,up){
         moveTo(z,coverSpot(z,tEye,(x,y,r)=>{const a=wrap(Math.atan2(x-z.lx,y-z.lz)-base);return Math.abs(a-sd*1.35)*7+Math.abs(r-13)*.5}),'hide',6)}
       else if(lost&&(z.slot%2===0||!left||g.t-(c.seen||0)>8)&&z.t!==B0+3){const far=Math.hypot(z.lx-c.x,z.lz-c.z),k=Math.min(1,26/(far||1)),x=c.x+(z.lx-c.x)*k,y=c.z+(z.lz-c.z)*k;    // go and look
         moveTo(z,Math.hypot(x-z.x,y-z.z)>8?coverSpot(z,tEye,(a,b)=>Math.hypot(a-x,b-y)*.8)||[x,y]:inFree(x,y)?[x,y]:null,'search',7)}
-      else{set(z,'aim',rand(.55,.95)*(night?1.3:1));z.left=T.burst}}}
+      else{set(z,'aim',rand(.4,.75)*(night?1.3:1));z.left=T.burst}}}
   else if(z.m==='load'){z.st=5;face();if(z.tm<0){z.mag=T.mag;set(z,'hide',rand(.3,.8))}}
   else if(z.m==='aim'){z.st=4;face();if(z.tm<0){
       const busy=mates_(z).filter(q=>q.m==='fire').length,inWay=mates_(z).some(q=>{const ax=q.x-z.x,az=q.z-z.z,bx=t.x-z.x,bz=t.z-z.z,L=Math.hypot(bx,bz)||1,u=(ax*bx+az*bz)/L;return u>.5&&u<L&&Math.abs(ax*bz-az*bx)/L<.6});
