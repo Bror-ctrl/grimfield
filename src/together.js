@@ -43,7 +43,7 @@ function aimPing(){
   if(wall>=250)return{w:'here',x:o.x+d.x*120,y:o.y+d.y*120,z:o.z+d.z*120};
   const x=o.x+d.x*wall,y=o.y+d.y*wall,z=o.z+d.z*wall;
   let box=null,bd=.7;for(const b of boxes){const q=Math.hypot(Math.max(0,Math.abs(x-b.x)-b.hw),Math.max(0,Math.abs(z-b.z)-b.hd));if(q<bd&&Math.abs(y-(b.up??floorAt(b.x,b.z))-.8)<1.6){bd=q;box=b}}
-  return box?{w:'box',n:box.k,x:box.x,y:y+.3,z:box.z}:{w:'here',x,y,z}}
+  return box?{w:'box',n:box.k==='trunk'&&box.rack?'storage':box.k,x:box.x,y:y+.3,z:box.z}:{w:'here',x,y,z}}
 function mapPing(cx,cy){const r=mapC.getBoundingClientRect(),x=(cx-r.left)/r.width*HALF*2-HALF,z=(cy-r.top)/r.height*HALF*2-HALF;if(Math.abs(x)>HALF||Math.abs(z)>HALF)return;sendPing({w:'here',x,y:height(x,z)+1,z})}
 function drawPings(now){
   for(const[id,p]of TG.pings){

@@ -23,17 +23,17 @@ for(let i=0;i<boxes.length;i++){const B=boxes[i],f=B.fr;
   if(f){const g=new THREE.Group(),n=f.w>.72?2:1,w=f.w/n,D=[],c=Math.cos(f.ry),k2=Math.sin(f.ry);g.position.set(B.x,f.y,B.z);g.rotation.y=f.ry;
     for(let k=0;k<n;k++){const hinge=k?1:-1,m=doorMesh(w,f.h,f.col,hinge,f.vents);m.position.set(hinge*f.w/2,0,f.d/2+.018);g.add(m);
       D.push([m,hinge,swingMax(1.6,t=>along(w,s=>{const lx=hinge*(f.w/2-s*Math.cos(t)),lz=f.d/2+.018+s*Math.sin(t);return[B.x+lx*c+lz*k2,f.y,B.z-lx*k2+lz*c]}))])}
-    scene.add(g);openers.push({id:i,box:B,name:BOXN[B.k],x:B.x,z:B.z,g,D,a:0,set(a){for(const[m,h,max]of D)m.rotation.y=h*a*max}})}
-  else if(B.lid){const L=B.lid,g=new THREE.Group();g.position.set(B.x,L.y,B.z);g.rotation.y=L.ry;const o=lidOn(g,0,L.w,L.d,L.col);scene.add(g);openers.push(Object.assign(o,{id:i,box:B,name:BOXN[B.k],x:B.x,z:B.z,g}))}
+    scene.add(g);openers.push({id:i,box:B,name:boxName(B),x:B.x,z:B.z,g,D,a:0,set(a){for(const[m,h,max]of D)m.rotation.y=h*a*max}})}
+  else if(B.lid){const L=B.lid,g=new THREE.Group();g.position.set(B.x,L.y,B.z);g.rotation.y=L.ry;const o=lidOn(g,0,L.w,L.d,L.col);scene.add(g);openers.push(Object.assign(o,{id:i,box:B,name:boxName(B),x:B.x,z:B.z,g}))}
   else if((B.k==='crate'||B.k==='woodbox'||B.k==='stash')&&B.hw>.4&&!B.nolid){const s=B.k==='stash'?1.1:Math.min(1,B.hw*2-.02),g=new THREE.Group(),y=height(B.x,B.z)+(B.top??s),ry=B.ry??.3;g.position.set(B.x,y,B.z);g.rotation.y=ry;
     const max=swingMax(1.75,t=>along(s,d=>{const lz=-s/2+d*Math.cos(t);return[B.x+lz*Math.sin(ry),y,B.z+lz*Math.cos(ry)]}).filter(p=>Math.cos(t)<.1));
-    const o=lidOn(g,0,s,s,B.k!=='crate'?'#8d7150':'#66703f',max);scene.add(g);openers.push(Object.assign(o,{id:i,box:B,name:BOXN[B.k],x:B.x,z:B.z,g,max}))}}
+    const o=lidOn(g,0,s,s,B.k!=='crate'?'#8d7150':'#66703f',max);scene.add(g);openers.push(Object.assign(o,{id:i,box:B,name:boxName(B),x:B.x,z:B.z,g,max}))}}
 const boxId=b=>!b?-1:b.cid!==undefined?'c'+b.cid:boxes.indexOf(b);
 // the open thing within reach that Q would close
-function nearOpen(){if(near.box&&isOpen(boxId(near.box)))return{id:boxId(near.box),name:BOXN[near.box.k]};let best=null,bd=1.5;if(!opened.size)return null;
+function nearOpen(){if(near.box&&isOpen(boxId(near.box)))return{id:boxId(near.box),name:boxName(near.box)};let best=null,bd=1.5;if(!opened.size)return null;
   const see=(o,d)=>{if(d<bd){bd=d;best=o}};
   for(const o of openers)if(isOpen(o.id)){const B=o.box||boxes[o.id];if(B){if(Math.abs(o.x-me.x)<5&&Math.abs(o.z-me.z)<5)see(o,boxDist(B))}else see(o,Math.hypot(o.x-me.x,o.z-me.z))}
-  for(const b of landed())if(isOpen('c'+b.cid))see({id:'c'+b.cid,name:BOXN[b.k]},boxDist(b));
+  for(const b of landed())if(isOpen('c'+b.cid))see({id:'c'+b.cid,name:boxName(b)},boxDist(b));
   return best}
 function closeNear(){const o=nearOpen();if(!o)return false;if(!mayShut(o.id)){log('Something is in the doorway');return true}setOpen(o.id,false);gesture('door');sfx('cardoor');return true}
 function simOpen(dt){
