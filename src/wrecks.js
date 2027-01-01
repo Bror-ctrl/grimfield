@@ -14,3 +14,12 @@ for(let i=0;i<boxes.length;i++){const B=boxes[i],T=B.boot;if(!T)continue;
 // drivable cars: their boot is one of the things that stays open until somebody closes it
 if(typeof setOpen==='function')for(const c of cars){const at=()=>c.K.half+.3;
   openers.push({id:'car'+c.i,name:c.K.half>2.5?'tailgate':'trunk',get x(){return c.x-Math.sin(c.yaw)*at()},get z(){return c.z-Math.cos(c.yaw)*at()},g:{visible:true},a:0,set(a){c.trunkA=a}})}
+
+// their bonnets lift too, once somebody has had the screwdriver to the engine
+for(let i=0;i<boxes.length;i++){const B=boxes[i],T=B.bay;if(!T||T.up)continue;
+  const g=new THREE.Group(),hinge=new THREE.Group(),b=new Build(),c=T.col,dk=shade(c,.5),h=k=>hash(B.x+k,B.z-k);
+  if(T.truck){sheet(b,[[0,.015],[.63,-.13]],1.9,c,.05);b.box(0,-.11,.33,.5,.02,.3,dk,0,.23);hinge.position.set(0,1.6,2.33)}
+  else{sheet(b,[[0,.002],[.84,-.085],[1.205,-.167]],1.565,c);for(const s of[-1,1])b.box(s*.24,.023,.12,.44,.012,.018,'#1a1c1e',0,.1);b.box(0,.001,.07,1.38,.012,.02,dk);
+    for(let k=0;k<3;k++){const z=.35+h(k+9)*.5;b.cyl((h(k)-.5)*1.1,.018-z*.104,z,.12+h(k+3)*.13,.12,.012,shade('#5a3524',1),7,.7,.13)}hinge.position.set(0,.935,.86)}
+  const m=new THREE.Mesh(b.geo(),MAT);m.castShadow=m.receiveShadow=true;hinge.add(m);g.add(hinge);T.M.decompose(g.position,g.quaternion,g.scale);scene.add(g);
+  openers.push({id:i,name:'bonnet',x:B.x,z:B.z,g,a:0,set(a){hinge.rotation.x=-a*(T.truck?1.5:1.25)}})}
