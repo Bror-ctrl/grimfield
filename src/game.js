@@ -535,7 +535,7 @@ function begin(m){
 function quit(){store();closeBag(false);clearObjs();clearThrows();wildReset();clearHome();wd={id:'',n:''};fireL.intensity=0;playing=false;if(document.pointerLockElement)document.exitPointerLock();mode='menu';net.close();for(const m of mates.values())scene.remove(m.m.g);mates.clear();zeds.clear();for(const c of[...corpses.values()])bury(c);for(const s of spots)stock(s,null);for(const b of me.bags)scene.remove(b.m);me.bags=[];if(mine.m){scene.remove(mine.m.g);mine.m=null}for(const e of tags.values())e.remove();tags.clear();g.t=0;$('menu').hidden=false;$('pause').hidden=true;$('hud').hidden=true;showSaved();showWorlds()}
 function pause(){closeBag(false);playing=false;keys.clear();fire=me.aim=false;if(mode!=='menu')$('pause').hidden=false}
 function play(){wake();$('pmsg').textContent='';const go=()=>{playing=true;$('pause').hidden=true};if(nolock)return go();
-  const bad=()=>{if(hadLock)$('pmsg').textContent='Click Play again in a second.';else{nolock=true;go()}};try{const p=$('c').requestPointerLock();if(p?.catch)p.catch(bad)}catch{bad()}}
+  const bad=()=>{if(hadLock)$('pmsg').textContent='Click Play again in a second.';else{nolock=true;go()}};try{const p=$('c').requestPointerLock();if(p?.catch)p.catch(bad)}catch{bad()}goFull()}
 document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement){hadLock=true;playing=true;$('pause').hidden=true}else if(!nolock&&!ui)pause()});
 const busy=b=>{for(const i of['host','solo','join'])$(i).disabled=b};
 $('solo').onclick=()=>{begin('solo');$('pause').hidden=false;play()};
@@ -561,6 +561,7 @@ if(save('worlds')===null){const o=readSave();if(o&&o.t>20)putWorlds([{v:1,id:new
 showWorlds();
 window.GF={SV,wreckGlass,opened,openers,wild:{animals,burrows,crows,flocks,atHome,SLOT,plants:plantsWild,picked,spawnDeer,newAnimal,hitAnimal,spook,castSpot,strike,wildKey,everyone},hitZed,broken,glassList,streetLamps,smash,breakAlong,impact,paneIn,noise,lose,crates,callDrop,level,learn,room,job:()=>hm.job,offers:()=>hm.offers,body,sim,cars,askCar,leaveCar,simCars,carSave,inHome,hourOf,dayOf,hm,homes,traps,worlds,ask,hostHome,hordeOn,storeWorld,get wd(){return wd},near,placeSpikes,drops,fires,boxes,pumps,count,give,openBag,closeBag,takeAll,putDown,buildFire,store,readSave,trees:plants.trees,ITEMS,icons,get ui(){return ui},corpses,fell,three:ren,cam,light,tune:v=>{auto=v;tuned=-1e9;quality()},me,zeds,mates,net,spots,get g(){return g},set play(v){playing=v},keys,info:ren.info,hurt,addZed,swap,view:()=>[mode,playing]};
 //#include together.js
+//#include app.js
 makeIcons();
 // draw one of everything once, so nothing has to be prepared in the middle of a fight
 {const tmp=new THREE.Group(),show=[bits,fm,...lines,...bodyShow],on=show.map(o=>o.visible);show.forEach(o=>o.visible=true);scene.add(tmp);view(0,0);eye.value.copy(cam.position);updatePlants(scene,cam.position.x,cam.position.z,0);light(18.6,0,0);

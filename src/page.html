@@ -2,6 +2,9 @@
 <html lang="en"><head><meta charset="utf-8"><title>Grimfield</title>
 <meta name="description" content="Co-op zombie survival for 1 to 4 players in the browser.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1d2420">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<script>const early={p:null,on:null};addEventListener('beforeinstallprompt',e=>{e.preventDefault();early.p=e;early.on?.()})</script>
 <style>
 *{box-sizing:border-box;min-width:0}html,body{height:100%}
 body{margin:0;background:#1d2420;color:#f3f0e6;font:500 16px/1.4 "Barlow Condensed","Bahnschrift","Arial Narrow",Arial,sans-serif;overflow:hidden;user-select:none}
@@ -90,6 +93,8 @@ select{font:inherit;color:inherit;height:46px;width:100%;border:2px solid #66736
  <div class="row small"><button id="wsave">Save to file</button><button id="wload">Load file</button><button id="wdel">Delete</button><input type="file" id="wfile" accept=".json,application/json" hidden></div>
  <div class="row"><button id="host" class="hot" disabled>Host a game</button><button id="solo" disabled>Play alone</button></div>
  <div class="row"><input type="text" id="code" maxlength="5" placeholder="Room code" aria-label="Room code" autocomplete="off" spellcheck="false"><button id="join" class="fit" disabled>Join friends</button></div>
+ <div class="row small" id="app" hidden><button type="button">Install as an app</button></div>
+ <div class="row" id="newer" hidden><button id="renew" type="button" class="hot">Update Grimfield</button></div>
  <p id="msg" role="status">Loading the world…</p>
 </section>
 <section id="creator" class="card" hidden>
@@ -108,6 +113,7 @@ select{font:inherit;color:inherit;height:46px;width:100%;border:2px solid #66736
  <div class="keys"><b>W A S D</b><span>Move</span><b>Mouse</b><span>Look</span><b>Shift</b><span>Sprint</span><b>Left click</b><span>Attack</span><b>Space</b><span>Jump</span><b>Right click</b><span>Aim</span><b>1 to 9, 0</b><span>Weapons (1 again or scroll: next hand weapon)</span><b>R</b><span>Reload</span><b>E</b><span>Use, search, revive</span><b>Q</b><span>Close what you searched</span><b>Tab</b><span>Backpack</span><b>M</b><span>Map</span><b>O</b><span>Notebook</span><b>V</b><span>Binoculars</span><b>G</b><span>Throw</span><b>T</b><span>Next throwable</span><b>H</b><span>Bandage</span><b>Z</b><span>Eat</span><b>X</b><span>Drink</span><b>F</b><span>Flashlight</span><b>B</b><span>Board up, repair</span><b>C</b><span>Crouch</span><b>Esc</b><span>This menu</span></div>
  <label for="sens">Mouse speed<input type="range" id="sens" min="0.3" max="2.5" step="0.1" value="1"></label>
  <label for="vol">Sound<input type="range" id="vol" min="0" max="1" step="0.05" value="0.6"></label>
+ <label for="full"><input type="checkbox" id="full"> Full screen</label>
  <label for="low"><input type="checkbox" id="low"> Faster graphics (no shadows, less grass and small details)</label>
 </section>
 <!--SCRIPTS-->

@@ -1,0 +1,22 @@
+{
+  "id": "/grimfield/",
+  "name": "Grimfield",
+  "short_name": "Grimfield",
+  "description": "Co-op zombie survival for 1 to 4 players.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1d2420",
+  "theme_color": "#1d2420",
+  "categories": ["games"],
+  "launch_handler": { "client_mode": "focus-existing" },
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-full-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "icons/screen.jpg", "sizes": "1280x720", "type": "image/jpeg", "form_factor": "wide", "label": "Survivors in Grimfield" }
+  ]
+}
