@@ -188,11 +188,11 @@ function buildWorld(scene,mat){
   // roads: worn asphalt, white edge lines, cracks, patches
   const tar='#45474a',flatB=(x,z,y,w,d,c,ry=0)=>at(x,z).box(x,y,z,w,.012,d,c,ry);
   for(let v=-150;v<150;v+=10){at(v,0).box(v+5,.01,0,10,.08,8,tar);if(Math.abs(v+5)>6)at(0,v).box(0,.01,v+5,8,.08,10,tar);
-    for(let s=0;s<10;s+=2){const m=v+s+1;if(Math.abs(m)<5)continue;for(const q of[-1,1]){if(R()<.88)flatB(m,q*3.65,.062,1.7+R()*.35,.13,'#cfcdc3');if(R()<.88)flatB(q*3.65,m,.062,.13,1.7+R()*.35,'#cfcdc3')}}
+    for(let s=0;s<10;s+=2){const m=v+s+1;if(Math.abs(m)<5)continue;for(const q of[-1,1]){if(R()<.88){const l=1.7+R()*.35;if(!mouthAt(m,q*3.65))flatB(m,q*3.65,.062,l,.13,'#cfcdc3')}if(R()<.88)flatB(q*3.65,m,.062,.13,1.7+R()*.35,'#cfcdc3')}}
     if(Math.abs(v+5)>6){flatB(v+5,0,.062,3.6,.14,'#c9a94a');flatB(0,v+5,.062,.14,3.6,'#c9a94a')}}
   at(0,0).box(0,.012,0,12.6,.084,12.6,tar);at(0,0).box(0,.012,0,8,.084,20,tar);
   for(let i=0;i<150;i++){const t=(R()-.5)*296,o=(R()-.5)*6.6,h=R()<.5,x=h?t:o,z=h?o:t,a=R()*3;if(R()<.3)flatB(x,z,.056,.8+R()*2,.6+R()*1.6,R()<.5?'#3a3c3f':'#505255',a);else{let px=x,pz=z,an=a;for(let k=0;k<4;k++){const l=.3+R()*.7;px+=Math.sin(an)*l/2;pz+=Math.cos(an)*l/2;flatB(px,pz,.058,.035,l,'#2b2c2e',an);px+=Math.sin(an)*l/2;pz+=Math.cos(an)*l/2;an+=(R()-.5)*1.3}}}
-  for(const s of[-1,1])for(const[a,b]of[[-74,-6],[6,74]])for(let x=a+1;x<b;x+=2){at(x,s*5).box(x+.97,.06+R()*.02,s*5.1,1.95,.16,2,tint('#97958a',.9+R()*.18));at(x,s*5).box(x+.97,.05,s*4.02,1.95,.2,.18,'#aeaba0')}
+  for(const s of[-1,1])for(const[a,b]of[[-74,-6],[6,74]])for(let x=a+1;x<b;x+=2){if(yardCut(x+.97,s*5)){R();R();continue}at(x,s*5).box(x+.97,.06+R()*.02,s*5.1,1.95,.16,2,tint('#97958a',.9+R()*.18));at(x,s*5).box(x+.97,.05,s*4.02,1.95,.2,.18,'#aeaba0')}
   const splat=(x,z,s)=>{const y=height(x,z);for(let i=0;i<6;i++){const a=R()*6.3,d=R()*s;at(x,z).cyl(x+Math.sin(a)*d,y+.068+i*.002,z+Math.cos(a)*d,s*(.15+R()*.4),s*(.15+R()*.4),.006,i%2?'#2a0b0a':'#35100d',7,.6+R()*.5,0,0,R()*3)}};
   for(const[x,z,s]of[[-30,1.2,1],[-27,.6,.5],[-24.6,.2,.4],[-22.6,.3,.35],[31,-.4,.9],[1.5,20,.8],[1,17,.4],[-1.6,-29,.9],[88,-73,1],[-60,-9,.7],[18,-10.4,.8],[50,1,.6]])splat(x,z,s);
   for(const s of[-1,1]){for(let i=-3;i<=3;i++){if(Math.abs(i)<2)continue;for(const[x,z]of[[s*139,i*2.2],[i*2.2,s*139]]){const h=x===s*139;at(x,z).M=mat4(x,0,z,1,1,1,h?Math.PI/2:0);const b=chunks.get(Math.floor((x+HALF)/CH)+','+Math.floor((z+HALF)/CH));b.extr([[-.38,0],[-.38,.22],[-.14,.42],[-.1,1],[.1,1],[.14,.42],[.38,.22],[.38,0]],2.1,tint(i%2?'#a9a498':'#98948a',.95));b.box(0,.8,0,1.2,.16,.24,'#b8532f');b.M=null;solidBox(x,z,h?.6:2,h?2:.6,0,1.1)}}}
@@ -315,7 +315,7 @@ function buildWorld(scene,mat){
   const sign=(x,z,t,ry=0)=>{const b=at(x,z);b.box(x,3.75,z,4.4,.8,.12,t,ry)};
   sign(-26,-11.7,'#d3ab3c');sign(20,-11.7,'#2f5d8f');{const b=at(20,11.7);b.box(20,3.75,11.7,1.6,1.6,.12,'#f0eee6');b.box(20,3.75,11.62,1.1,.3,.1,'#c5332a');b.box(20,3.75,11.62,.3,1.1,.1,'#c5332a')}
   // gas station
-  {decks.push([32,48,9,21,.08]);const b=at(40,17);b.box(40,.03,15,16,.1,12,'#8f8f88');b.box(40,4.3,14,12,.5,7,'#e6e1d3');b.box(40,4.3,14,12.1,.22,7.1,'#cf4327');solidBox(40,14,12,7,4,4.6);
+  {decks.push([32,48,9,21,.08]);const b=at(40,17);b.box(40,4.3,14,12,.5,7,'#e6e1d3');b.box(40,4.3,14,12.1,.22,7.1,'#cf4327');solidBox(40,14,12,7,4,4.6);
    for(const x of[35.5,44.5]){b.box(x,2.1,14,.35,4,.35,'#cfcabc');solidBox(x,14,.35,.35,0,4)}for(const x of[38,42]){b.box(x,.85,14,.7,1.6,.5,'#cf4327');b.box(x,1.25,13.72,.5,.4,.06,'#20262a');solidBox(x,14,.7,.5,0,1.7)}loot.push({x:40,z:18,k:'town'})}
   // farm
   house(-85,-66,14,10,'s','#9c3f30','#5b5f63',{h:4,rh:3,door:4,doorh:3.2,nowin:1,empty:1,nochim:1,trim:'#e8e2d2'});loot.push({x:-89,z:-68,k:'mil'},{x:-81,z:-67,k:'town'});
