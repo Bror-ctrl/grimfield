@@ -4,10 +4,10 @@ const openers=[],OPEN_FAR=90,OPEN_MAX=300;
 // the host keeps what is open (opened, in home.js) and sends it out with the other things on the ground.
 // ids: a box number, c and the number of a supply drop, car and the number of a car. Others add their own lids with
 // openers.push({id,name,x,z,a:0,set(a)}), where x,z is where you stand and a runs 0..1
-const okLid=id=>Number.isInteger(id)?id>=0&&id<boxes.length:/^(c|car)\d{1,6}$/.test(id),isOpen=id=>opened.has(id);
+const okLid=id=>Number.isInteger(id)?id>=0&&id<boxes.length:/^(c|car|g)\d{1,6}$/.test(id),isOpen=id=>opened.has(id);
 function keepLid(id,v){if(!v)opened.delete(id);else{opened.add(id);if(opened.size>OPEN_MAX)opened.delete(opened.values().next().value)}}
 function setOpen(id,v){if(!okLid(id)||isOpen(id)===!!v)return;keepLid(id,v);ask({k:'cont',id,v:v?1:0})}
-function hostOpen(e){if(okLid(e.id)){keepLid(e.id,e.v);objT=0}}
+function hostOpen(e){if(okLid(e.id)&&(e.v||mayShut(e.id))){keepLid(e.id,e.v);objT=0}}
 // how far something can swing before it meets a wall or the neighbour: pts(angle) gives points along it
 function swingMax(full,pts){let best=0;for(let t=.4;;t+=.1){const a=Math.min(t,full);for(const[x,y,z]of pts(a)){const p={x,z};push(p,.004,y-.3);if(Math.hypot(p.x-x,p.z-z)>.002)return best}best=a;if(a===full)return best}}
 const along=(len,f)=>{const o=[];for(let s=.15;s<len;s+=.1)o.push(f(s));o.push(f(len));return o};
@@ -35,12 +35,12 @@ function nearOpen(){let best=null,bd=1.5;if(!opened.size)return null;
   for(const o of openers)if(isOpen(o.id)){const B=o.box||boxes[o.id];if(B){if(Math.abs(o.x-me.x)<5&&Math.abs(o.z-me.z)<5)see(o,boxDist(B))}else see(o,Math.hypot(o.x-me.x,o.z-me.z))}
   for(const b of landed())if(isOpen('c'+b.cid))see({id:'c'+b.cid,name:BOXN[b.k]},boxDist(b));
   return best}
-function closeNear(){const o=nearOpen();if(!o)return false;setOpen(o.id,false);gesture('door');sfx('cardoor');return true}
+function closeNear(){const o=nearOpen();if(!o)return false;if(!mayShut(o.id)){log('Something is in the doorway');return true}setOpen(o.id,false);gesture('door');sfx('cardoor');return true}
 function simOpen(dt){
   const move=(o,id)=>{const to=isOpen(id)?1:0;if(o.a===to)return;o.a=clamp(o.a+(to?dt*3.2:-dt*2.6),0,1);o.set(smooth(o.a))};
-  const work=new Map();for(const s of[me,...mates.values()])if(s.lock&&s.lock[4]!==3)work.set(s.lock[5],s);   // a lock being worked on gives a little
-  for(const o of openers){if(o.g)o.g.visible=Math.hypot(o.x-cam.position.x,o.z-cam.position.z)<(o.box?.far||OPEN_FAR);const s=work.get(o.id);
-    if(s&&!isOpen(o.id)){o.a=lockGive(s.lock[4],s.lock[6],s.pull||0);o.set(smooth(o.a))}else move(o,o.id)}
+  const work=new Map();for(const s of[me,...mates.values()])if(s.lock)work.set(s.lock[5],s);   // a lock being worked on gives a little; a bonnet goes right up before the screwdriver goes in
+  for(const o of openers){if(o.g)o.g.visible=Math.hypot(o.x-cam.position.x,o.z-cam.position.z)<(o.far||o.box?.far||OPEN_FAR);const s=work.get(o.id);
+    if(s&&!isOpen(o.id)){o.a=s.lock[4]===3?Math.min(1,o.a+dt*3.2):lockGive(s.lock[4],s.lock[6],s.pull||0);o.set(smooth(o.a))}else move(o,o.id)}
   for(const c of crates.values())if(c.down){c.lid??=lidOn(c.m,.9,1.2,.9,'#5b6639');move(c.lid,'c'+c.id)}}
 
 if(typeof window!=='undefined')window.noLid=()=>{const h=new Set(openers.map(o=>o.id)),n={};boxes.forEach((b,i)=>{if(!h.has(i))(n[b.k]=n[b.k]||[]).push([i,+b.x.toFixed(1),+b.z.toFixed(1),b.hw,!!b.nolid])});return n};

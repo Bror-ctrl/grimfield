@@ -1,0 +1,75 @@
+// ---------- being hit: flinches, knockdowns, and arms and legs that no longer work ----------
+// The host decides (hitWith); what it decided travels with the dead, and every machine poses it (hitPose).
+// kinds: 1 bullet, 2 heavy bullet, 3 shot, 4 blade, 5 bat, 6 sledgehammer, 7 spear, 8 blast, 9 car
+// parts: 0 body, 1 head, 2 left arm, 3 right arm, 4 left leg, 5 right leg. wd: 1 left arm, 2 right, 4 left leg, 8 right leg
+const hitKind=w=>w===2?3:w===8||w===9?2:!WEP[w].melee?1:w===5?5:w===11?6:w===12?7:4;
+const downFor=z=>noLegs(z)?1.4:z.t===2?3.3:2.6;
+const hitAge=z=>(performance.now()-(z.r0||0))/1000;
+const isDown=z=>!!z.rd&&hitAge(z)<downFor(z);
+const noLegs=z=>((z.wd||0)&12)===12;
+const lameK=z=>noLegs(z)?TYPES[z.t].gun?.08:.3:(z.wd||0)&12?.55:1;
+function hitWith(z,d,kx,kz,kind,part){
+  const T=TYPES[z.t],now=performance.now();if(!kind)return;
+  if((kind===8||kind===9)&&d>=30&&!part&&Math.random()<.5)part=4+(Math.random()<.5);
+  let lost=0;if(!T.low&&part>1){z.ld??={};z.ld[part]=(z.ld[part]||0)+d;const b=1<<(part-2);if(!((z.wd||0)&b)&&z.ld[part]>=Math.max(20,T.hp*.3)){z.wd=(z.wd||0)|b;lost=b}}
+  if(isDown(z))return;
+  const legsGone=lost&12&&noLegs(z);
+  // balance: each blow takes some, and it comes back quickly
+  let p=[0,18,75,d*1.2,d*.6,55,100,35,d>=40?100:40,100][kind];if(z.t===2&&kind!==6&&kind!==8&&kind!==9)p=0;else if(part>3)p*=1.5;
+  z.poise=Math.max(0,(z.poise||0)-(now-(z.pt||now))*.05)+p;z.pt=now;
+  let rd=0;if(!T.low&&!z.cl&&(legsGone||(z.poise>=(z.t===2?100:60)&&now>(z.safe||0)&&!noLegs(z)))){
+    const s=Math.sin(z.yaw),c=Math.cos(z.yaw),room=k=>ray(z.x,z.y+.5,z.z,s*k,0,c*k,1.3,false)>=1.25;
+    let dir=legsGone||kx*s+kz*c>0?1:-1;if(!legsGone&&!room(dir))dir=room(-dir)?-dir:0;   // losing the second leg: down on their face, to crawl
+    if(dir){rd=dir<0?1:2;z.poise=0}}
+  z.rn=(z.rn||0)%999+1;z.rk=kind;z.rp=part;z.rd=rd;z.r0=now;if(rd)z.safe=now+downFor(z)*1000+2000;
+}
+// ---- poses ----
+const LIE_BACK={y:.17,hz:0,hx:-1.52,up:[-.05,0,0],head:[-.15,.3,0],R:[-.2,0,-1.1],L:[-.5,0,1.25],Re:-.3,Le:-.6,LR:[-.15,0,-.16],LL:[-.45,0,.2],LRk:.15,LLk:.7},
+  SIT_UP={y:.2,hz:0,hx:-.35,up:[.55,.2,0],head:[.25,0,0],R:[.7,0,-.5],L:[-.9,0,.25],Re:-.2,Le:-.6,LR:[-1.25,0,-.15],LL:[-1.7,0,.15],LRk:.5,LLk:1.9},
+  LIE_FRONT={y:.17,hz:0,hx:1.5,up:[-.05,0,0],head:[-.75,.45,0],R:[-2.5,0,-.4],L:[-2.2,0,.6],Re:-.8,Le:-.9,LR:[0,0,-.12],LL:[.05,0,.18],LRk:.15,LLk:.5},
+  PUSH_UP={y:.36,hz:0,hx:1.15,up:[-.3,0,0],head:[-.8,0,0],R:[-1.25,0,-.25],L:[-1.25,0,.25],Re:-.4,Le:-.4,LR:[-.6,0,-.1],LL:[-.1,0,.1],LRk:1.5,LLk:.5},
+  KNEEL_UP={y:.54,hz:0,hx:.2,up:[.4,0,0],head:[-.2,0,0],R:[-.8,0,-.2],L:[-.4,0,.25],Re:-.4,Le:-.7,LR:[.05,0,-.05],LL:[-1.65,0,.1],LRk:1.7,LLk:1.65};
+const HIT_ARMS=['R','L','Re','Le'],HIT_TURNS=['up','head','R','L','LR','LL'],HIT_BENDS=['Re','Le','LRk','LLk'];
+const poseNow=m=>{const q={y:m.hips.position.y,hz:m.hips.position.z,hx:m.hips.rotation.x};for(const n of HIT_TURNS){const r=m[n].rotation;q[n]=[r.x,r.y,r.z]}for(const n of HIT_BENDS)q[n]=m[n].rotation.x;return q};
+function hitMix(m,A,B,w,arms){
+  m.hips.position.y=lerp(A.y,B.y,w);m.hips.position.z=lerp(A.hz,B.hz,w);m.hips.rotation.x=lerp(A.hx,B.hx,w);
+  for(const n of HIT_TURNS)if(arms||!HIT_ARMS.includes(n))m[n].rotation.set(lerp(A[n][0],B[n][0],w),lerp(A[n][1],B[n][1],w),lerp(A[n][2],B[n][2],w));
+  for(const n of HIT_BENDS)if(arms||!HIT_ARMS.includes(n))m[n].rotation.x=lerp(A[n],B[n],w)}
+// an arm or a leg that no longer works: it hangs, or drags
+function woundPose(m,z,gun){
+  const wd=z.wd||0;if(!wd)return;const mv=Math.min(1,z.v),ph=m.ph;
+  if(gun&&wd&2&&!(wd&1)){                          // the gun goes over to the other hand
+    const mir=q=>q.set(q.x,-q.y,-q.z,q.w);for(const[a,b]of[['R','L'],['Re','Le'],['Rh','Lh']]){const q=mir(m[a].quaternion.clone());m[a].quaternion.copy(mir(m[b].quaternion.clone()));m[b].quaternion.copy(q)}
+    for(const w of m.wm)if(w&&w.visible){w.position.x*=-1;mir(w.quaternion)}}
+  for(const[b,S,E,g]of[[1,'L','Le',1],[2,'R','Re',-1]])if(wd&b){const sw=Math.sin(ph+g)*.18*mv;m[S].rotation.set(.08+sw-m.up.rotation.x,0,g*.14);m[E].rotation.set(-.08,0,0);m.up.rotation.z-=g*.08}
+  if((wd&12)&&!noLegs(z)){const g=wd&4?1:-1,L=g>0?m.LL:m.LR,K=g>0?m.LLk:m.LRk,on=Math.max(0,g*Math.sin(ph))*mv;
+    L.rotation.x=L.rotation.x*.35+.08;L.rotation.z=g*.16;K.rotation.x=K.rotation.x*.2+.05;
+    m.hips.position.y-=.04+on*.12;m.up.rotation.z+=g*(.07+on*.26);m.up.rotation.x+=.14+on*.14;m.head.rotation.z-=g*on*.2}}
+// what the blow does to them, over the top of whatever they were doing
+function hitPose(m,z,gun){
+  if(!z.rn)return;const a=hitAge(z),T=TYPES[z.t];
+  if(z.rd&&a<downFor(z)){
+    const back=z.rd===1,base=poseNow(m),lie=back?LIE_BACK:LIE_FRONT,D=downFor(z),k=a*2.6/D;
+    const flat={...base,up:[base.up[0],base.up[1],base.up[2]]};m.hips.rotation.y*=.3;m.hips.rotation.z*=.3;m.hips.position.x*=.3;
+    let on=1;
+    if(a<.42){on=(a/.42)**2;hitMix(m,flat,lie,on,!gun);if(!back){const b=Math.sin(on*Math.PI);m.LRk.rotation.x+=b;m.LLk.rotation.x+=b}}
+    else if(noLegs(z)){on=1-ease(1,D,a);hitMix(m,base,lie,on,!gun)}
+    else if(k<1.5){hitMix(m,lie,lie,0,!gun);m.head.rotation.y+=Math.sin(a*5)*.25*ease(.8,1.4,k)}
+    else if(k<1.9){const w=ease(1.5,1.9,k);on=1-w*.7;hitMix(m,lie,back?SIT_UP:PUSH_UP,w,!gun)}
+    else if(k<2.2){const w=ease(1.9,2.2,k);on=.3*(1-w);hitMix(m,back?SIT_UP:PUSH_UP,KNEEL_UP,w,!gun)}
+    else{on=0;hitMix(m,KNEEL_UP,base,ease(2.2,2.6,k),!gun)}
+    // on a slope the body lies along the ground, not through it
+    const f=back?-1:1,s=Math.sin(z.yaw)*f*.8*T.s,c=Math.cos(z.yaw)*f*.8*T.s,y=m.g.position.y,hi=floorAt(z.x+s,z.z+c,y+.6),lo=floorAt(z.x-s,z.z-c,y+.6);
+    if(Math.abs(hi-lo)<.9){const t=Math.atan2(hi-lo,1.6*T.s);m.hips.rotation.x-=f*t*on;m.hips.position.y+=((hi+lo)/2-y)/T.s*on}
+    if(a>.4&&m.thud!==z.rn){m.thud=z.rn;if(a<.7)sfx('thud',z.x,z.y+.2,z.z,{v:.5})}
+    return}
+  if(z.rd||a>.5)return;
+  const e=(a<.07?a/.07:1-ease(.07,.5,a))*[0,.75,1.3,1.4,1,1.15,1.1,1.1,1,1][z.rk]*(z.t===2?.45:1),side=z.rn%2?1:-1,p=z.rp,g=p===2||p===4?1:-1;
+  if(p===1){m.head.rotation.x-=e*.85;m.head.rotation.z+=side*e*.3;m.up.rotation.x-=e*.18}
+  else if(p===2||p===3){const S=g>0?m.L:m.R;S.rotation.x+=e*.8;S.rotation.z+=g*e*.9;m.up.rotation.y+=g*e*.5}
+  else if(p>3){const L=g>0?m.LL:m.LR,K=g>0?m.LLk:m.LRk;L.rotation.x+=e*.45;K.rotation.x+=e*1.1;m.hips.position.y-=e*.13;m.up.rotation.z+=g*e*.25;m.up.rotation.x+=e*.25}
+  if(z.rk===7){m.up.rotation.x+=e*.7;m.head.rotation.x+=e*.35;m.hips.position.z-=e*.16;if(!gun){m.R.rotation.x+=e*.8;m.L.rotation.x+=e*.8;m.Re.rotation.x-=e*1.2;m.Le.rotation.x-=e*1.2}}   // hands to the belly
+  else if(z.rk===5||z.rk===6){m.head.rotation.z+=side*e*.55;m.head.rotation.y+=side*e*.7;m.up.rotation.z+=side*e*.35;m.up.rotation.y+=side*e*.3;m.hips.position.x+=side*e*.07}
+  else if(z.rk===4){m.up.rotation.y+=side*e*.75;m.up.rotation.z+=side*e*.18;m.head.rotation.y+=side*e*.45;m.up.rotation.x-=e*.15}
+  else if(p<2){m.up.rotation.x-=e*.3;m.up.rotation.y+=side*e*.3;m.hips.position.z-=e*(z.rk===3?.14:.06);if(!gun){m.R.rotation.z-=e*.45;m.L.rotation.z+=e*.45}}
+}

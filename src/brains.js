@@ -91,7 +91,7 @@ function coverSpot(z,t,want){const c=camps[z.cp],others=mates_(z);let best=null,
     if(s>=bs)continue;if(others.some(q=>q.go&&Math.hypot(q.go[0]-x,q.go[1]-y)<2))s+=9;
     if(sight(x,h+1.0,y,t.x,t.y,t.z))continue;if(!sight(x,h+1.6,y,t.x,t.y,t.z))s+=7;if(s<bs){bs=s;best=[x,y]}}
   return best}
-function walkTo(z,x,y,v,dt,face){const d=Math.hypot(x-z.x,y-z.z);if(d<.45)return true;const ox=z.x,oz=z.z;let[mx,mz]=steer(z,x,y,dt);
+function walkTo(z,x,y,v,dt,face){v*=lameK(z);const d=Math.hypot(x-z.x,y-z.z);if(d<.45)return true;const ox=z.x,oz=z.z;let[mx,mz]=steer(z,x,y,dt);
   if(z.side>0){z.side-=dt;[mx,mz]=[mx*.3-mz*z.sd,mz*.3+mx*z.sd]}
   z.x+=mx*v*dt;z.z+=mz*v*dt;push(z,.32,z.y);z.v=Math.hypot(z.x-ox,z.z-oz)/dt;z.yaw=turn(z.yaw,face??Math.atan2(mx,mz),dt*7);
   if(z.v<v*.4){if((z.stuck=(z.stuck||0)+dt)>.35){z.stuck=0;z.side=.6;z.sd=Math.random()<.5?1:-1;z.path=null}}else z.stuck=0;return false}
@@ -108,11 +108,11 @@ function shootDead(z,T,dt,range){let q=null,bd=range;for(const o of zeds.values(
   if(!q)return false;z.yaw=turn(z.yaw,Math.atan2(q.x-z.x,q.z-z.z),dt*9);
   if(z.m==='load'){z.st=5;if(z.tm<0){z.mag=T.mag;z.m='post';z.tm=1}return true}
   z.st=4;if((z.zt=(z.zt||.5)-dt)<0){if(z.mag<=0){set(z,'load',WEP[T.w].re+.4);return true}z.zt=T.gap*3;z.mag--;const h=Math.random()<clamp(.8-bd*.04,.25,.75)?1:0,e={k:'bshot',i:z.id,zi:q.id,h};net.event(e);banditShot(e);
-    if(h)hitZed(q.id,T.dmg*5,(q.x-z.x)/bd,(q.z-z.z)/bd,'bandit',Math.random()<.2)}
+    if(h)hitZed(q.id,T.dmg*5,(q.x-z.x)/bd,(q.z-z.z)/bd,'bandit',Math.random()<.2,1,[0,0,2,3,4,5][Math.random()*6|0])}
   return true}
 function simBandit(z,T,dt,up){
   const c=camps[z.cp];if(!c){zeds.delete(z.id);return}
-  z.kx*=Math.exp(-7*dt);z.kz*=Math.exp(-7*dt);z.x+=z.kx*dt*.4;z.z+=z.kz*dt*.4;z.stg=Math.max(0,z.stg-dt);z.v=0;z.tm-=dt;z.al=Math.max(0,(z.al||0)-dt);
+  z.kx*=Math.exp(-7*dt);z.kz*=Math.exp(-7*dt);z.x+=z.kx*dt*.4;z.z+=z.kz*dt*.4;z.stg=Math.max(0,z.stg-dt);z.v=0;if(isDown(z)){z.st=0;z.y=height(z.x,z.z);return}z.tm-=dt;z.al=Math.max(0,(z.al||0)-dt);
   const night=nightK>.5,was=z.al;
   // ---- look ----
   if((z.lk=(z.lk||0)-dt)<0){z.lk=.25;let seen=null,bd=1e9;
@@ -137,7 +137,7 @@ function simBandit(z,T,dt,up){
   // badly hurt: get out of the line of fire and patch up, once
   if(!z.healed&&z.hp<T.hp*.4&&z.m!=='back'&&z.m!=='heal'){z.healed=1;moveTo(z,coverSpot(z,tEye,(x,y,r)=>-r*.9),'heal',4)}
   if(z.m==='go'){z.st=1;const running=z.then==='hide'||z.then==='heal';if(!z.go||walkTo(z,z.go[0],z.go[1],T.v*(z.then==='search'?.7:1),dt,!running&&z.sees?toT():null)||z.tm<0){z.m=z.then;z.go=null;z.tm=z.m==='heal'?4.5:z.m==='search'?rand(2,4):rand(.5,1.4)}}
-  else if(z.m==='heal'){z.st=5;if(z.tm<0){z.hp=Math.min(T.hp,z.hp+T.hp*.45);set(z,'hide',rand(.5,1.5))}}
+  else if(z.m==='heal'){z.st=5;if(z.tm<0){z.hp=Math.min(T.hp,z.hp+T.hp*.45);z.wd=0;z.ld={};set(z,'hide',rand(.5,1.5))}}
   else if(z.m==='search'){z.st=4;z.yaw+=Math.sin(z.tm*2.1+z.id)*dt*2;if(z.tm<0){if(z.mag<T.mag)set(z,'load',WEP[T.w].re+.4);else{const a=rand(0,6.28),x=z.lx+Math.cos(a)*5,y=z.lz+Math.sin(a)*5;
         if(Math.hypot(x-c.x,y-c.z)<30&&inFree(x,y))moveTo(z,[x,y],'search',6);else set(z,'hide',2)}}}
   else if(z.m==='hide'){z.st=2;face();if(z.tm<0){
