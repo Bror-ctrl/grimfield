@@ -1,7 +1,7 @@
 // ---------- the map you fill in as you explore, and what makes far places worth the walk ----------
 // Other code can put marks on the map: marks.set('job',{x,z,n:'Clear the clinic',c:'#ffd24a'}) and marks.delete('job'). A mark shows even where nobody has been.
 const marks=new Map(),MC=20,MN=HALF*2/MC,seen=new Uint8Array(MN*MN),found=new Set();let mapId=null,mapDirty=false,mapOn=false,mapT=0,mapSaveT=10,mapBase=null,mapDraw=0;
-FIND.armory=[['rifle',1,1.6],['am5',60,4],['shotgun',1,1],['shell',12,2],['bag3',1,1.3],['band',2,1],['scrap',5,.6]];BOXN.armory='weapon locker';
+FIND.armory=[['rifle',1,1.6],['am5',60,4],['smg',1,1.4],['hunt',1,1],['am7',12,1.6],['shell',12,1.5],['bag3',1,1.2],['silencer',1,1.3],['scope',1,1.3],['light',1,.8],['band',2,.8]];BOXN.armory='weapon locker';
 // friends who split up count as groups, and each group gets its own share of zombies
 function wantZeds(pl){const G=[];for(const p of pl)if(!G.some(q=>Math.hypot(p.x-q.x,p.z-q.z)<110))G.push(p);const n=nightK>.5,k=1+(G.length-1)*.5;
   return Math.min(38+12*(G.length-1),Math.round((n?13:7)*k+pl.length*(n?6:4)+G.reduce((s,p)=>s+dangerAt(p.x,p.z)*4,0)+Math.min(8,dayOf(g.t)*1.5)))}
@@ -21,6 +21,8 @@ function explore(dt,now){
   if((mapT-=dt)<0){mapT=.5;if(mapId!==wd.id){if(mapId){saveMap();seen.fill(0);found.clear()}mapId=wd.id;if(mapId)loadMap(mapId)}
     if(!me.safe&&!arrive){reveal(me.x,me.z,62);const p=placeAt(me.x,me.z,-6);if(p&&!found.has(p.n)){found.add(p.n);mapDirty=true;log(p.n+(p.danger>2?': the best loot, and the most dead':p.danger>1?': good loot, but many dead':''))}}
     for(const m of mates.values())if(!m.safe)reveal(m.x,m.z,62);
+    for(const k of[...marks.keys()])if(k==='job'||k.startsWith('drop'))marks.delete(k);
+    {const j=hm.job;if(j&&j.k!=='reach'&&!(j.k==='find'&&j.got))marks.set('job',{x:j.x,z:j.z,n:jobText(j)[0]})}for(const c of crates.values())if(!boxDone(c))marks.set('drop'+c.id,{x:c.x,z:c.z,n:'Supply drop',c:'#ffb37a'});
     for(const s of spots)if(s.m)s.m.visible=Math.hypot(s.x-me.x,s.z-me.z)<110}
   if((mapSaveT-=dt)<0){mapSaveT=10;saveMap()}
   if(mapOn&&now>mapDraw){mapDraw=now+120;drawMap()}}
