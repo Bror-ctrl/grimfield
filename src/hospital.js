@@ -12,6 +12,13 @@ function buildHospital({scene,mat,tint}){
     if(why){hospital.skipped.push([name,x,z,why]);return false}b.M=mat4(x,0,z,1,1,1,ry);build();b.M=null;solidBox(x,z,w,d,0,h);hospital.n++;return true}
   const at=(x,y,z,ry,build)=>{b.M=mat4(x,y,z,1,1,1,ry);build();b.M=null};          // on a wall or overhead: nothing to walk into
   const words=(x,y,z,ry,text,w,h,bg,fg)=>{const m=signText(text,w,h,bg,fg);m.position.set(x,y,z);m.rotation.y=ry;m.cx=x;m.cz=z;plants.rooms.push(m);scene.add(m)};
+  // ---------- two more rooms: a washroom off ward D and a staff room off intensive care ----------
+  // a wall along z at x, from z0 to z1, with a doorway from a to e
+  const partition=(x,a,e)=>{const z0=347.62,z1=355.38,run=(p,q,y0,y1)=>{b.box(x,(y0+Math.min(y1,1.15))/2,(p+q)/2,.16,Math.min(y1,1.15)-y0,q-p,tint(green,1));if(y1>1.15)b.box(x,(Math.max(y0,1.15)+y1)/2,(p+q)/2,.16,y1-Math.max(y0,1.15),q-p,'#c3cdc8')};
+    run(z0,a,0,3.4);run(e,z1,0,3.4);b.box(x,2.875,(a+e)/2,.16,1.05,e-a,'#c3cdc8');for(const z of[a,e])b.box(x,1.18,z,.24,2.36,.09,'#d6d3c8');b.box(x,2.4,(a+e)/2,.24,.1,e-a+.18,'#d6d3c8');
+    solidBox(x,(z0+a)/2,.16,a-z0,0,3.4);solidBox(x,(e+z1)/2,.16,z1-e,0,3.4);solidBox(x,(a+e)/2,.16,e-a,2.35,3.4);bars.push({x,z:(a+e)/2})};
+  partition(90.7,350,352);partition(124.6,350,352);
+  words(90.605,2.72,351,-Q,'TOILETS',1.2,.32,'#2f5d6a','#eef0ea');words(124.505,2.72,351,-Q,'STAFF ONLY',1.5,.32,'#2f5d6a','#eef0ea');
   // ---------- signs over the doors, seen from the corridor ----------
   for(const[x,z,t]of[[86,342.62,'WARD A'],[95,342.62,'WARD B'],[115,342.62,'PHARMACY'],[124,342.62,'WARD C'],[87,347.38,'WARD D'],[99,347.38,'THEATRE'],[111,347.38,'STORES'],[123,347.38,'INTENSIVE CARE']])words(x,2.74,z+(z<345?.012:-.012),z<345?0:Math.PI,t,1.9,.34,'#2f5d6a','#eef0ea');
   words(105,2.62,334.64,0,'EXIT',1,.3,'#2f6a3a','#eef0ea');words(81.64,2.74,345,Q,'EXIT',.9,.28,'#2f6a3a','#eef0ea');words(128.36,2.74,345,-Q,'EXIT',.9,.28,'#2f6a3a','#eef0ea');
@@ -66,7 +73,19 @@ function buildHospital({scene,mat,tint}){
   put('oxygen',106.3,350,.6,1.5,1.4,()=>{for(let i=0;i<5;i++){const z=-.56+i*.28;b.cyl(0,F+.55,z,.11,.11,1.05,i%3?'#3f6a5a':'#3f5266',10);b.ball(0,F+1.08,z,.11,'#c9ccc4',.7);b.cyl(0,F+1.19,z,.028,.035,.1,steel,7)}for(const y of[.35,.85]){b.box(.14,F+y,0,.03,.04,1.46,dark)}for(const z of[-.72,.72])b.box(.14,F+.5,z,.05,1,.05,dark)});
   put('linen cart',108,350.2,1.2,.75,1.05,()=>{for(const s of[-1,1])for(const t of[-1,1]){b.box(s*.52,F+.5,t*.3,.04,.95,.04,steel);b.cyl(s*.52,F+.06,t*.3,.06,.06,.05,dark,8,1,Q)}b.box(0,F+.45,0,1.08,.6,.62,'#57705a');for(let i=0;i<5;i++)b.bev(-.38+i*.19,F+.8+(i%2)*.07,(i%3-1)*.1,.4,.16,.42,i%2?white:green,i*.7)});
   // ---------- intensive care ----------
-  put('ventilator',124.6,353.6,.55,.55,1.35,()=>{b.cyl(0,F+.03,0,.24,.28,.06,dark,10);b.cyl(0,F+.5,0,.05,.05,.9,steel,7);b.bev(0,F+1.02,0,.46,.36,.38,'#d6d8d0');b.box(0,F+1.06,-.195,.3,.2,.006,'#0f1a18');b.box(0,F+1.08,-.2,.24,.01,.002,'#6fd48a');for(let i=0;i<3;i++)b.cyl(-.12+i*.12,F+.9,-.2,.03,.03,.02,['#c5332a','#d9b23a',white][i],8,1,Q);b.box(-.34,F+1,0,.28,.035,.035,'#c2d6d4',0,0,.5)});
+  put('ventilator',123.7,353.6,.55,.55,1.35,()=>{b.cyl(0,F+.03,0,.24,.28,.06,dark,10);b.cyl(0,F+.5,0,.05,.05,.9,steel,7);b.bev(0,F+1.02,0,.46,.36,.38,'#d6d8d0');b.box(0,F+1.06,-.195,.3,.2,.006,'#0f1a18');b.box(0,F+1.08,-.2,.24,.01,.002,'#6fd48a');for(let i=0;i<3;i++)b.cyl(-.12+i*.12,F+.9,-.2,.03,.03,.02,['#c5332a','#d9b23a',white][i],8,1,Q);b.box(-.34,F+1,0,.28,.035,.035,'#c2d6d4',0,0,.5)});
+  // ---------- the washroom: two cubicles and two basins ----------
+  for(const z of[352.9,354.5]){put('toilet',92.95,z,.75,.5,.85,()=>{b.bev(.22,F+.62,0,.22,.46,.46,white);b.cyl(-.08,F+.2,0,.17,.12,.4,white,10);b.cyl(-.12,F+.42,0,.22,.2,.07,white,12);b.cyl(-.12,F+.458,0,.15,.15,.006,'#8fa3a5',12);b.box(.22,F+.87,.1,.04,.03,.1,steel)})}
+  for(const z of[352.1,353.7,355.2])put('cubicle wall',92.65,z,1.4,.08,1.9,()=>{b.box(0,1.15,0,1.4,1.7,.06,'#57705a');for(const s of[-.6,.6])b.box(s,.2,0,.05,.3,.05,steel)});
+  for(const z of[349.4,351.4])put('basin',93.05,z,.55,.6,.95,()=>{b.bev(.02,F+.74,0,.52,.16,.56,white);b.box(-.02,F+.825,0,.34,.012,.42,'#8fa3a5');b.cyl(.08,F+.36,0,.06,.09,.7,white,8);b.box(.18,F+.9,0,.05,.14,.05,'#d6d8d0');b.box(.1,F+.96,0,.16,.035,.035,'#d6d8d0')});
+  for(const z of[349.4,351.4])at(93.38,1.55,z,-Q,()=>{b.box(0,0,.008,.5,.66,.016,'#b4bdbb');b.box(0,0,.018,.44,.6,.004,'#8fa8b0');b.box(-.07,.08,.022,.02,.34,.002,'#c9dade',0,0,-.6)});
+  // ---------- the staff room: a little kitchen and a table to sit at ----------
+  put('kitchen',128.02,353.6,.65,2.6,1.35,()=>{b.box(0,F+.43,0,.62,.86,2.6,'#c9b995');b.box(-.01,F+.88,0,.66,.05,2.64,'#6a6f68');for(let i=-2;i<=2;i++)b.box(-.315,F+.43,i*.52,.012,.8,.015,'#8a7a5a');b.box(-.02,F+.908,.55,.36,.008,.5,'#a8b0b0');b.box(.16,F+1.08,.55,.035,.34,.035,'#d6d8d0');b.box(.06,F+1.24,.55,.22,.035,.035,'#d6d8d0');
+    b.box(.06,F+1.06,-.75,.38,.32,.52,'#d6d8d0');b.box(-.135,F+1.06,-.8,.006,.22,.34,'#26292b');for(let i=0;i<3;i++)b.box(-.136,F+1.13-i*.07,-.56,.004,.035,.05,'#26292b')});
+  at(128.38,2.05,353.6,-Q,()=>{b.box(0,0,.17,2.6,.62,.34,'#c9b995');for(let i=-2;i<=2;i++)b.box(i*.52,0,.345,.015,.56,.008,'#8a7a5a')});          // closed cupboards on the wall
+  put('staff table',126.4,353.4,.95,.95,.8,()=>{b.cyl(0,F+.74,0,.5,.5,.05,'#c9b995',14);b.cyl(0,F+.37,0,.05,.08,.72,steel,8);b.box(-.1,F+.772,.08,.28,.006,.36,white,.4);b.cyl(.2,F+.82,-.12,.045,.035,.09,'#a8443a',9);b.cyl(.06,F+.82,-.24,.045,.035,.09,'#3f6a88',9)});
+  for(const[x,z,ry]of[[125.4,353.4,Q],[126.4,354.5,Math.PI],[126.4,352.3,0]])put('staff chair',x,z,.46,.46,.95,()=>{b.box(0,F+.45,0,.42,.05,.42,'#a8443a');for(const s of[-1,1])for(const t of[-1,1])b.box(s*.17,F+.22,t*.17,.035,.44,.035,steel);b.box(0,F+.73,-.19,.42,.42,.04,'#a8443a')},ry);
+  clock(124.72,2.4,354,Q);poster(124.72,1.6,348.8,Q,2);
   // ---------- by the entrance ----------
   for(const x of[100.4,109.6])put('plant',x,335.2,.5,.5,1,()=>{b.cyl(0,F+.2,0,.2,.15,.4,'#8a4a34',10);for(let i=0;i<8;i++){const a=i*2.4,l=.3+hash(i,x)*.35;b.box(Math.sin(a)*.08,F+.4+l/2,Math.cos(a)*.08,.02,l,.02,'#6a5a34',0,Math.cos(a)*.4,-Math.sin(a)*.4);b.box(Math.sin(a)*(.08+l*.2),F+.36+l*.9,Math.cos(a)*(.08+l*.2),.11,.012,.06,'#8a7038',a,.5)}});
   at(105,F+.012,335.5,0,()=>{b.box(0,0,0,2.8,.008,1,'#7f8c8e');b.box(0,.006,0,2.4,.004,.7,'#95a2a3')});
