@@ -61,7 +61,7 @@ function buildGrounds({scene,mat,at,tint}){
   const cone=(x,z,down)=>put(x,z,.18,0,0,b=>{if(down){b.cyl(0,.14,0,.03,.15,.55,'#d4682a',8,1,Q,0,1.1)}else{b.box(0,.02,0,.34,.04,.34,'#26282a');b.cyl(0,.3,0,.03,.14,.54,'#d4682a',8);b.cyl(0,.34,0,.075,.09,.09,'#e6e4da',8)}});
   const suitcase=(b,x,y,z,k,ry=0)=>{b.bev(x,y,z,.6,.24,.42,['#6b3f2f','#3f5266','#4d5438','#7a2f2a','#26282a','#a58a4a'][k%6],ry);b.box(x,y+.15,z,.18,.03,.05,'#1d1f20',ry)};
   const cart=(x,z,ry)=>put(x,z,.95,ry,1.1,b=>{b.box(0,.42,0,1.1,.06,1.9,'#5a6064');for(const s of[-1,1])for(const t of[-1,1]){b.cyl(s*.58,.2,t*.7,.2,.2,.12,'#1f2122',10,1,0,Q);b.box(s*.5,.75,t*.9,.04,.65,.04,'#8d9490')}for(const s of[-1,1])b.box(s*.5,1.07,0,.04,.04,1.84,'#8d9490');b.box(0,.42,1.25,.06,.05,.7,'#33393b');for(let i=0;i<7;i++)suitcase(b,-.22+(i%2)*.46,.58+(i>4?.25:0),-.6+(i%3)*.58,i+(x|0),(hash(i,x)-.5)*.5)});
-  const apples=(x,z,ry)=>put(x,z,.5,ry,.5,b=>{for(const s of[-1,1]){b.box(s*.36,.2,0,.04,.36,.5,'#9a7a4e');b.box(0,.2,s*.25,.76,.36,.04,'#9a7a4e')}for(let i=0;i<16;i++)b.ball(-.27+(i%4)*.18+hash(i,x)*.04,.34+hash(x,i)*.05,-.16+(i>>2)*.11,.075,i%5?'#a8382a':'#b89a3a',1,0,0,i)});
+  const apples=(x,z,ry)=>put(x,z,.5,ry,.5,b=>{for(const s of[-1,1]){b.box(s*.36,.2,0,.04,.36,.5,'#9a7a4e');b.box(0,.2,s*.25,.76,.36,.04,'#9a7a4e')}for(let i=0;i<16;i++)b.ball(-.27+(i%4)*.18+hash(i,x)*.04,.34+hash(x,i)*.05,-.16+(i>>2)*.11,.075,i%5?'#a8382a':'#b89a3a',1,1,0,i)});
   const gas=(x,z)=>put(x,z,.22,0,.9,b=>{for(const s of[-1,1]){b.cyl(s*.14,.34,0,.13,.13,.66,s>0?'#9a9d98':'#a8482a',10);b.cyl(s*.14,.72,0,.05,.05,.08,'#33393b',8)}});
   const reel=(x,z,ry)=>put(x,z,.8,ry,1.4,b=>{for(const s of[-1,1])b.cyl(s*.42,.72,0,.72,.72,.09,'#8a7050',16,1,0,Q);b.cyl(0,.72,0,.34,.34,.76,'#6e5a40',12,1,0,Q);b.cyl(0,.72,0,.44,.44,.5,'#26282a',14,1,0,Q)});
   const pipes=(x,z,ry)=>put(x,z,1.6,ry,1,b=>{for(let r=0;r<3;r++)for(let i=0;i<4-r;i++){const X=-.75+i*.5+r*.25;b.cyl(X,.24+r*.42,0,.23,.23,2.9,'#7d8a84',10,1,Q);b.cyl(X,.24+r*.42,1.455,.15,.15,.02,'#26282a',10,1,Q)}for(const s of[-1,1])b.box(s*1.05,.15,0,.1,.3,.5,'#6e4c30')});
@@ -96,7 +96,7 @@ function buildGrounds({scene,mat,at,tint}){
   path([[196,640],[186,640],[175,640]],2.2,DIRT);path([[196,606],[208,606],[219,606]],2.4,DIRT);
   ring(207,255,626.5,675,'rail',[[207,640,3],[207,660,2]]);
   for(let i=0;i<14;i++)apples(214.6+(i%7)*5.2+hash(i,5)*1.2,636+(i>>2)*9.4,hash(i,6)*6);
-  {let x=186,z=571,i=0;for(;i<60&&!free(x,z,2.8,{verge:1});i++){x=186+Math.sin(i*2.4)*i*.25;z=571+Math.cos(i*2.4)*i*.25}if(i<60){draw(x,z,Q,b=>{b.box(0,.9,0,2.6,.08,.9,'#8a7050');for(const s of[-1,1]){for(const t of[-.35,.35])b.box(s*1.2,1.2,t,.09,2.4,.09,'#6e5138')}b.box(0,2.45,0,2.9,.08,1.35,'#a8382a',0,.16);for(let i=0;i<24;i++)b.ball(-1+(i%8)*.28,1+(i>>3)*.0,-.22+(i>>3)*.22,.09,i%4?'#a8382a':'#b89a3a',1,0,0,i)});boxSolid(x,z,1,2.7,1);grounds.stall=[x,z];apples(x,z+2.4,.4);apples(x+.2,z-2.4,1.2)}}
+  {let x=186,z=571,i=0;for(;i<60&&!free(x,z,2.8,{verge:1});i++){x=186+Math.sin(i*2.4)*i*.25;z=571+Math.cos(i*2.4)*i*.25}if(i<60){draw(x,z,Q,b=>{b.box(0,.9,0,2.6,.08,.9,'#8a7050');for(const s of[-1,1]){for(const t of[-.35,.35])b.box(s*1.2,1.2,t,.09,2.4,.09,'#6e5138')}b.box(0,2.45,0,2.9,.08,1.35,'#a8382a',0,.16);for(let i=0;i<24;i++)b.ball(-1+(i%8)*.28,1+(i>>3)*.0,-.22+(i>>3)*.22,.09,i%4?'#a8382a':'#b89a3a',1,1,0,i)});boxSolid(x,z,1,2.7,1);grounds.stall=[x,z];apples(x,z+2.4,.4);apples(x+.2,z-2.4,1.2)}}
   board(189.5,560,0,['HOLLIS ORCHARD','APPLES \u00b7 PICK YOUR OWN'],'#e6dcc4','#7a2f2a',3,1.1);
 
   // ================= town signs =================
@@ -123,7 +123,7 @@ function buildGrounds({scene,mat,at,tint}){
     path([[x+s*1.1,dz],[x+s*5,dz],[s>0?-622:-602,dz+1.5]],1.2,GRAVEL,{wob:.3});mailbox(x+s*8.6,dz-.6,s>0?Q:-Q);
     gas(s>0?x-5.6:x+5.6,z+2.5);planter(x+s*1.4,dz-2.8,Q);
     put(x+s*3,z+9.8,.4,s*Q+hash(x,z)-.5,.9,b=>{b.box(0,.42,0,.5,.04,.48,pick(x,z,['#3f6a88','#55753f','#a8563a']));b.box(0,.7,-.24,.5,.5,.03,'#c9c6ba',0,-.22);for(const e of[-.23,.23])b.box(e,.3,0,.03,.6,.46,'#9aa0a0')});
-    if(hash(z,x)<.6)for(let k=0;k<2;k++)put(x+s*(4+k*.9),z+1+k*.7,.15,s*Q+k,0,b=>{for(const e of[-.06,.06])b.box(e,.2,0,.015,.4,.015,'#c9a13a');b.ball(0,.46,0,.14,'#d6788a',.8,1,0,1);b.box(0,.62,.1,.04,.32,.04,'#d6788a',0,.5);b.ball(0,.78,.2,.065,'#d6788a',1,0,0,2)})}
+    if(hash(z,x)<.6)for(let k=0;k<2;k++)put(x+s*(4+k*.9),z+1+k*.7,.15,s*Q+k,0,b=>{for(const e of[-.06,.06])b.box(e,.2,0,.015,.4,.015,'#c9a13a');b.ball(0,.46,0,.14,'#d6788a',.8,1,0,1);b.box(0,.62,.1,.04,.32,.04,'#d6788a',0,.5);b.ball(0,.78,.2,.065,'#d6788a',1,1,0,2)})}
 
   {const gate=(x,z,dir)=>{for(const e of[-3.4,3.4])put(x,z+e,.16,0,2,b=>{b.box(0,1,0,.22,2,.22,'#4a3626');b.box(0,2.06,0,.3,.1,.3,'#33261b')});
       // one leaf of the gate, left standing open
@@ -193,5 +193,6 @@ function buildGrounds({scene,mat,at,tint}){
   {const x=672,z=-296;if(free(x,z,.3)){draw(x,z,.6,b=>{b.cyl(0,2.6,0,.05,.09,5.2,'#d6d3c8',8);for(let i=0;i<5;i++)b.cyl(.25+i*.36,5.05-i*.07,0,.26-i*.035,.3-i*.035,.36,i%2?'#e6e4da':'#d4682a',10,1,0,Q-.18)});block(x,z,.2,5)}}
   board(496,16,-Q,['HARROW AIRPORT','DEPARTURES \u00b7 ARRIVALS'],'#3f6a88','#f0f2ee',3.6,1.3);
 
+  buildScatter({B,free,block,boxSolid,draw,put,path,fence,board,blocked,roadGap,taken,tint,mat,scene});          // details.js
   for(const t of tiles.values())pieces.push({x:t.x,z:t.z,r:TILE*.72,g:null,rooms:null,fn:()=>t.n.play(part)});
 }
