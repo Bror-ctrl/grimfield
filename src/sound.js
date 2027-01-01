@@ -178,7 +178,7 @@ const pitchOf=z=>(z.t===1?1.25:z.t===2?.65:1)*(.88+(z.id%7)*.04);
 const zVoice=(z,name)=>sfx(name,z.x,z.y+(TYPES[z.t].low?.4:1.6),z.z,{e:pitchOf(z)});
 const idleVoice=z=>z.t===2?'roar':z.t===4?'gurgle':z.t===5?'muffled':z.t===1&&z.st===1?'snarl':'groan';
 let groanT=0;
-function zombieSounds(dt){groanT-=dt;for(const z of zeds.values()){const d=Math.hypot(z.x-me.x,z.z-me.z);let s=sm.zed.get(z);if(!s){s={st:z.st,next:rand(.5,5),d:1};sm.zed.set(z,s)}
+function zombieSounds(dt){groanT-=dt;for(const z of zeds.values()){if(TYPES[z.t].gun)continue;const d=Math.hypot(z.x-me.x,z.z-me.z);let s=sm.zed.get(z);if(!s){s={st:z.st,next:rand(.5,5),d:1};sm.zed.set(z,s)}
     if(z.st!==s.st){if(z.st===3){zVoice(z,'die');s.next=99}else if(z.st===5)zVoice(z,'scream');else if(z.st===2){if(d<40)zVoice(z,'lunge')}else if(z.st===4)sfx('bash',z.x,z.y+1,z.z);else if(s.st===0&&z.st===1&&d<50&&groanT<0){groanT=.5;zVoice(z,z.t===2?'roar':'snarl')}s.st=z.st}
     if(z.st===3||z.st===5)continue;
     if((s.next-=dt)<0){s.next=z.st===1?rand(2,5.5):rand(5,14);if(d<55&&groanT<0){groanT=.25;zVoice(z,idleVoice(z))}}
