@@ -428,6 +428,7 @@ function buildWorld(scene,mat){
   buildLived({scene,mat,at,tint,splat});          // furniture, washing lines and other things people left behind
   buildStations({at,tint,scene},false);                          // lanes in to the gas pumps
   buildAround({scene,mat,at,tint});buildAround({scene,mat,at,tint},true);                // roadsides, woods, meadows and the lake shore
+  buildGrounds({scene,mat,at,tint});                // paths, fences and yards. Adds nothing that is searched
   buildHospital({scene,mat,tint});                  // last: it adds search boxes, and saves remember those by number
   // saved worlds count boxes, so the order is: everything this side of MID, its bathroom cabinets, its safes and chests, the gas station's shop.
   // Then the same again for what lies beyond MID. New boxes go after all of these
