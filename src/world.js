@@ -188,6 +188,21 @@ function buildWorld(scene,mat){
 
   // houses. face: side the front door is on. Even sizes keep doors on the path grid.
   const cabs=[];                  // bathroom cabinets, made into boxes when all the others have their numbers
+  // inside a barn (14 x 10 along its front): stalls, troughs, tools, a barrow, feed sacks. Nothing to search; the doorway stays clear
+  function barn(b,x,z,ns,bs,farm){
+    const W=(a,t)=>ns?[x+a,z+bs*t]:[x+bs*t,z+a],wood='#6e4c30',straw='#c9a64c';
+    const at2=(a,t,la,lt,y0,y1,col,solid_)=>{const[X,Z]=W(a,t),wx=ns?la:lt,wz=ns?lt:la;b.box(X,(y0+y1)/2,Z,wx,y1-y0,wz,col);if(solid_)solidBox(X,Z,wx,wz,0,y1)};
+    // stalls along one end, each open towards the middle, with straw and a trough. The farm's round hay bales lie in the rest of its end
+    for(const t of farm?[-2.4,0]:[-2.4,0,2.4,4.6]){for(const y of[.55,.95,1.3])at2(-5.75,t,1.9,.08,y,y+.14,tint(wood,.85+hash(t,y)*.3));at2(-4.85,t,.14,.14,0,1.5,wood);const[X,Z]=W(-5.75,t);solidBox(X,Z,ns?1.9:.14,ns?.14:1.9,0,1.44)}
+    for(const t of farm?[-3.5,-1.2]:[-1.2,1.2,3.5]){for(let i=0;i<14;i++)at2(-5.9+hash(i,t)*1.2,t-.8+hash(t,i)*1.6,.35,.05,.135+i*.001,.15+i*.001,tint(straw,.75+hash(i,i)*.4));at2(-6.45,t,.45,1.3,.35,.6,'#5a4129',true);at2(-6.45,t,.33,1.18,.6,.605,'#8f7f45')}
+    // pitchforks and a shovel hung on the back wall
+    at2(-2.6,4.68,1.4,.05,1.75,1.83,wood);
+    for(const[a,head]of[[-3,'fork'],[-2.6,'shovel'],[-2.2,'fork']]){at2(a,4.64,.05,.04,.5,1.9,'#8d6a45');if(head==='fork'){at2(a,4.64,.26,.03,.48,.52,'#5b6064');for(const u of[-.12,0,.12])at2(a+u,4.64,.025,.025,.2,.5,'#5b6064')}else at2(a,4.64,.24,.03,.22,.52,'#5b6064')}
+    // a wheelbarrow, and sacks of feed
+    {const[X,Z]=W(2.4,3.6);b.M=mat4(X,0,Z,1,1,1,ns?.25:Math.PI/2+.25);b.box(0,.5,0,.95,.3,.62,'#4d6a74');b.box(0,.655,0,.85,.012,.52,'#2f3f45');b.cyl(.55,.28,0,.19,.19,.1,'#26282a',12,1,Math.PI/2);for(const e of[-1,1]){b.box(-.2,.42,e*.24,1.5,.045,.045,wood,0,0,.06);b.box(-.35,.2,e*.24,.05,.4,.05,wood)}b.M=null;solidBox(X,Z,ns?1.3:.7,ns?.7:1.3,0,.7)}
+    for(const[a,t,y]of[[3.6,4.35,0],[4.3,4.35,0],[3.95,4.35,.34]]){const[X,Z]=W(a,t);b.bev(X,.3+y,Z,ns?.66:.52,.34,ns?.52:.66,tint('#b0a07c',.85+hash(a,y)*.25))}
+    {const[X,Z]=W(3.95,4.35);solidBox(X,Z,ns?1.4:.55,ns?.55:1.4,0,.85)}
+  }
   function house(x,z,w,d,face,wall,top,o={}){
     const b=at(x,z),H=o.h||3,T=.24,flat=o.flat,ns=face==='n'||face==='s',trim=o.trim||'#ddd6c4',rowH=flat?.6:.27;
     b.box(x,.0,z,w+.3,.22,d+.3,'#7b776d');b.box(x,.09,z,w-.1,.08,d-.1,o.floor||'#7d5d3e');
@@ -227,7 +242,7 @@ function buildWorld(scene,mat){
       b.box(0,rh+.12,0,l,.1,.34,tint(top,.7));b.M=null;solidBox(x,z,w,d,H,H+rh*.6);
       if(!o.nochim){const cx=x+w*.25,cz=z+(ns?-d*.18:d*.25);for(let i=0;i<7;i++)b.box(cx,H+.4+i*.36,cz,.72+(i>5?.14:0),.35,.72+(i>5?.14:0),tint('#80463a',.8+hash(i,x)*.35))}
       if(!o.empty){const v=out[face],px=x+v[0]*(w/2+.9),pz=z+v[1]*(d/2+.9);b.M=mat4(px,0,pz,1,1,1,ns?0:Math.PI/2);const g=ns?v[1]:v[0];b.box(0,.05,0,3.8,.16,1.9,'#8a6a48');decks.push(ns?[px-1.9,px+1.9,pz-.95,pz+.95]:[px-.95,px+.95,pz-1.9,pz+1.9]);for(let i=-4;i<=4;i++)b.box(i*.42,.135,0,.02,.012,1.9,'#5b432c');b.box(0,.0,g*1.15,1.8,.1,.5,'#8d897e');for(const e of[-1,1]){b.box(e*1.75,1.25,g*.8,.13,2.5,.13,trim);b.box(e*1.75,.8,-g*.05,.06,.07,1.6,trim);for(let i=0;i<5;i++)b.box(e*1.75,.45,-g*.75+g*i*.33,.05,.7,.05,trim)}b.box(0,2.62,g*.05,4.1,.1,2.2,tint(top,.95),0,g*.2);b.M=null;for(const e of[-1,1])solid({x:px+(ns?e*1.75:v[0]*.8),z:pz+(ns?v[1]*.8:e*1.75),r:.1,y0:0,y1:2.5})}}
-    if(o.empty)return;
+    if(o.empty){barn(b,x,z,ns,bs,x===-85);return}
     const med=o.loot==='med',mil=o.loot==='mil',IW=.16,plaster=med?'#ced6d2':mil?'#a9ad9a':['#cfc6ae','#c3c9bd','#d3c3ac','#c6c6c2'][no%4];
     // floors of the wet rooms and kitchens are tiled
     dw.rooms=P.rooms.map(([k,a0,a1,t0,t1])=>{const[X0,Z0]=W(a0,t0),[X1,Z1]=W(a1,t1),r=[Math.min(X0,X1),Math.max(X0,X1),Math.min(Z0,Z1),Math.max(Z0,Z1)];
@@ -393,7 +408,7 @@ function buildWorld(scene,mat){
   // the crates got their numbers before the outposts existed, so they go in front of everything built there
   const late=boxes.splice(crates0.cut[0]),lids=L=>{for(const[x,z,s,ry]of L)if(!boxes.some(q=>Math.abs(q.x-x)<.7&&Math.abs(q.z-z)<.7)){box(x,z,s*1.05,s*1.05,'woodbox');boxes[boxes.length-1].ry=ry}};
   lids(crates0.slice(0,crates0.cut[1]));boxes.push(...late);lids(crates0.slice(crates0.cut[1]));
-  for(const q of boxes)if(stacked.some(([x,z])=>Math.abs(q.x-x)<.9&&Math.abs(q.z-z)<.9))q.nolid=true;
+  for(const q of boxes)if(stacked.some(([x,z])=>Math.abs(q.x-x)<.9&&Math.abs(q.z-z)<.9)){q.nolid=true;q.x=1e4}      // a crate with another on top can't be opened, so it isn't searched either
   buildLived({scene,mat,at,tint,splat});          // furniture, washing lines and other things people left behind
   for(const q of loot)push(q,.3,height(q.x,q.z));      // floor finds never lie inside furniture
   // bathroom cabinets get the very last box numbers: saved worlds count boxes, so anything added by other buildings goes above this
