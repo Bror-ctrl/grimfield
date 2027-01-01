@@ -45,22 +45,36 @@ function woundPose(m,z,gun){
   if((wd&12)&&!noLegs(z)){const g=wd&4?1:-1,L=g>0?m.LL:m.LR,K=g>0?m.LLk:m.LRk,on=Math.max(0,g*Math.sin(ph))*mv;
     L.rotation.x=L.rotation.x*.35+.08;L.rotation.z=g*.16;K.rotation.x=K.rotation.x*.2+.05;
     m.hips.position.y-=.04+on*.12;m.up.rotation.z+=g*(.07+on*.26);m.up.rotation.x+=.14+on*.14;m.head.rotation.z-=g*on*.2}}
+// no heel, knee, hand or head goes under the ground: lift the body by whatever the lowest one is short
+const SOLES=[['LRk',0,-SHIN-.07,-.06],['LRk',0,-SHIN-.07,.17],['LLk',0,-SHIN-.07,-.06],['LLk',0,-SHIN-.07,.17]],JOINTS=[['LRk',0,0,0,.08],['LLk',0,0,0,.08],['Rh',0,-.05,0,.05],['Lh',0,-.05,0,.05],['head',0,.12,0,.13],['hips',0,0,0,.14],['up',0,.3,0,.14],['up',0,.3,.19,.03],['up',0,.3,-.19,.03]],_og=new THREE.Vector3(),_oq=new THREE.Quaternion(),_oe=new THREE.Euler();
+function onGround(m){
+  m.g.updateMatrixWorld(true);const k=m.g.scale.y;let low=0;
+  // a foot that would go under first folds its leg out of the way, whichever way lifts it, before the whole body is raised
+  const under=(L,K)=>{let u=0;for(const z of[-.06,.17]){K.localToWorld(_og.set(0,-SHIN-.07,z));u=Math.max(u,floorAt(_og.x,_og.z)-_og.y)}K.localToWorld(_og.set(0,0,0));return Math.max(u,floorAt(_og.x,_og.z)+.08*k-_og.y)};
+  for(const[L,K]of[[m.LR,m.LRk],[m.LL,m.LLk]]){
+    let u=under(L,K);for(let i=0;i<14&&u>.01;i++){let best=null;for(const[a,b]of[[-.14,0],[.14,0],[0,.2],[0,-.2],[-.14,.25]]){const ka=K.rotation.x+b;if(ka<0||ka>2.4)continue;L.rotation.x+=a;K.rotation.x+=b;L.updateMatrixWorld(true);const v=under(L,K);if(v<u-.003){u=v;best=[a,b]}L.rotation.x-=a;K.rotation.x-=b}
+      if(!best)break;L.rotation.x+=best[0];K.rotation.x+=best[1];L.updateMatrixWorld(true)}}
+  for(const[n,x,y,z,r=0]of SOLES.concat(JOINTS)){m[n].localToWorld(_og.set(x,y,z));low=Math.max(low,floorAt(_og.x,_og.z)+r*k-_og.y)}
+  if(low>0&&low<1.2)m.hips.position.y+=low/k}
 // what the blow does to them, over the top of whatever they were doing
 function hitPose(m,z,gun){
   if(!z.rn)return;const a=hitAge(z),T=TYPES[z.t];
   if(z.rd&&a<downFor(z)){
-    const back=z.rd===1,base=poseNow(m),lie=back?LIE_BACK:LIE_FRONT,D=downFor(z),k=a*2.6/D;
+    const back=z.rd===1,free=!gun||!back,base=poseNow(m),lie=back?LIE_BACK:LIE_FRONT,D=downFor(z),k=a*2.6/D;
     const flat={...base,up:[base.up[0],base.up[1],base.up[2]]};m.hips.rotation.y*=.3;m.hips.rotation.z*=.3;m.hips.position.x*=.3;
     let on=1;
-    if(a<.42){on=(a/.42)**2;hitMix(m,flat,lie,on,!gun);if(!back){const b=Math.sin(on*Math.PI);m.LRk.rotation.x+=b;m.LLk.rotation.x+=b}}
-    else if(noLegs(z)){on=1-ease(1,D,a);hitMix(m,base,lie,on,!gun)}
-    else if(k<1.5){hitMix(m,lie,lie,0,!gun);m.head.rotation.y+=Math.sin(a*5)*.25*ease(.8,1.4,k)}
-    else if(k<1.9){const w=ease(1.5,1.9,k);on=1-w*.7;hitMix(m,lie,back?SIT_UP:PUSH_UP,w,!gun)}
-    else if(k<2.2){const w=ease(1.9,2.2,k);on=.3*(1-w);hitMix(m,back?SIT_UP:PUSH_UP,KNEEL_UP,w,!gun)}
-    else{on=0;hitMix(m,KNEEL_UP,base,ease(2.2,2.6,k),!gun)}
+    if(a<.42){on=(a/.42)**2;hitMix(m,flat,lie,on,free);if(!back){const b=Math.sin(on*Math.PI);m.LRk.rotation.x+=b;m.LLk.rotation.x+=b}}
+    else if(noLegs(z)){on=1-ease(1,D,a);hitMix(m,base,lie,on,free)}
+    else if(k<1.5){hitMix(m,lie,lie,0,free);m.head.rotation.y+=Math.sin(a*5)*.25*ease(.8,1.4,k)}
+    else if(k<1.9){const w=ease(1.5,1.9,k);on=1-w*.7;hitMix(m,lie,back?SIT_UP:PUSH_UP,w,free)}
+    else if(k<2.2){const w=ease(1.9,2.2,k);on=.3*(1-w);hitMix(m,back?SIT_UP:PUSH_UP,KNEEL_UP,w,free)}
+    else{on=0;hitMix(m,KNEEL_UP,base,ease(2.2,2.6,k),free)}
     // on a slope the body lies along the ground, not through it
     const f=back?-1:1,s=Math.sin(z.yaw)*f*.8*T.s,c=Math.cos(z.yaw)*f*.8*T.s,y=m.g.position.y,hi=floorAt(z.x+s,z.z+c,y+.6),lo=floorAt(z.x-s,z.z-c,y+.6);
     if(Math.abs(hi-lo)<.9){const t=Math.atan2(hi-lo,1.6*T.s);m.hips.rotation.x-=f*t*on;m.hips.position.y+=((hi+lo)/2-y)/T.s*on}
+    if(gun&&!back){m.g.updateMatrixWorld(true);m.up.worldToLocal(m.Rh.localToWorld(_og.set(0,-.06,0)));
+      for(const w of m.wm)if(w&&w.visible){w.position.lerp(_og,on);w.quaternion.slerp(_oq.setFromEuler(_oe.set(-Math.PI/2,0,0)),on)}}
+    onGround(m);
     if(a>.4&&m.thud!==z.rn){m.thud=z.rn;if(a<.7)sfx('thud',z.x,z.y+.2,z.z,{v:.5})}
     return}
   if(z.rd||a>.5)return;
