@@ -44,8 +44,11 @@ function buildLived({scene,mat,at,tint,splat}){
       const ok=new Uint8Array(GX*GZ),at2=(i,j)=>[x-w/2+(i+.5)*G,z-d/2+(j+.5)*G],free=(i,j)=>{const[X,Z]=at2(i,j);return!solidsNow.some(r=>ptD(X,Z,r)<.3)};
       const i0=clamp(Math.floor((front.x-(x-w/2)+(x-front.x)*.25)/G),0,GX-1),j0=clamp(Math.floor((front.z-(z-d/2)+(z-front.z)*.25)/G),0,GZ-1),Q=[[i0,j0]],got=[];ok[j0*GX+i0]=1;
       while(Q.length){const[i,j]=Q.pop();got.push(at2(i,j));for(const[u,v]of[[i+1,j],[i-1,j],[i,j+1],[i,j-1]])if(u>=0&&v>=0&&u<GX&&v<GZ&&!ok[v*GX+u]&&free(u,v)){ok[v*GX+u]=1;Q.push([u,v])}}
+      // and the same for the dead, who find their way on a grid a metre wide
+      const C=new Set(),Z2=[[Math.floor(front.x+Math.sign(x-front.x)*(front.hor?0:1)-(front.hor?.5:0)),Math.floor(front.z+Math.sign(z-front.z)*(front.hor?1:0)-(front.hor?0:.5))]],cells=[];
+      while(Z2.length){const[i,j]=Z2.pop(),k=i+','+j,X=i+.5,Z=j+.5;if(C.has(k)||Math.abs(X-x)>w/2||Math.abs(Z-z)>d/2||solidsNow.some(r=>ptD(X,Z,r)<.33))continue;C.add(k);cells.push([X,Z]);Z2.push([i+1,j],[i-1,j],[i,j+1],[i,j-1])}
       const hit=(r,m)=>got.some(([X,Z])=>ptD(X,Z,r)<m&&!walled(X,Z,clamp(X,r[0],r[1]),clamp(Z,r[2],r[3])));
-      return[...rooms.map(q=>got.some(([X,Z])=>X>q.r[0]&&X<q.r[1]&&Z>q.r[2]&&Z<q.r[3])),...ring.map(r=>hit(r,.9)),...ops.filter(o=>o.k==='d').map(o=>hit([o.x,o.x,o.z,o.z],.5)),...pts.map(l=>hit([l.x,l.x,l.z,l.z],1.5))]}
+      return[...[got,cells].flatMap(L=>rooms.map(q=>L.some(([X,Z])=>X>q.r[0]&&X<q.r[1]&&Z>q.r[2]&&Z<q.r[3]))),...ring.map(r=>hit(r,.9)),...ops.filter(o=>o.k==='d').map(o=>hit([o.x,o.x,o.z,o.z],.5)),...pts.map(l=>hit([l.x,l.x,l.z,l.z],1.5))]}
     const before=reach(),open=r=>reach(r).every((v,i)=>v||!before[i]);
     const rugs=[];
     let room=rooms[0];
