@@ -18,7 +18,7 @@ const fromDoor=(G,p)=>{const c=Math.cos(G.ry),s=Math.sin(G.ry),dx=p.x-G.x,dz=p.z
 // not onto a person, a body still walking or a car
 function mayShut(id){const G=typeof id==='string'&&bayOf(id);if(!G)return true;
   return![me,...mates.values()].some(p=>fromDoor(G,p)<.45)&&![...zeds.values()].some(z=>z.st!==3&&fromDoor(G,z)<.5)&&!cars.some(c=>fromDoor(G,c)<c.K.half+.2)}
-function nearGarage(bd){for(let i=0;i<bays.length;i++){const G=bays[i];if(Math.abs(me.x-G.x)>4||Math.abs(me.z-G.z)>4)continue;const d=fromDoor(G,me);if(d<bd){bd=d;near.use={k:'gdoor',g:i,d}}}}
+function nearGarage(bd){for(let i=0;i<bays.length;i++){const G=bays[i];if(Math.abs(me.x-G.x)>4||Math.abs(me.z-G.z)>4)continue;const d=fromDoor(G,me);if(d<1.05)act1('use','g'+i,d,{use:{k:'gdoor',g:i,d}},G.x,me.y+1.3,G.z);if(d<bd){bd=d;near.use={k:'gdoor',g:i,d}}}}
 function useGarage(i){const id='g'+i;if(isOpen(id)&&!mayShut(id)){log('Something is in the doorway');return}gesture('door');sfx('cardoor');setOpen(id,!isOpen(id))}
 const garageTip=i=>'E: '+(isOpen('g'+i)?'close':'open')+' the garage door';
 // the host: the dead that hammer on a shut door long enough throw it up
