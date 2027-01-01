@@ -24,7 +24,9 @@ function buildStreets({car,at,tint,scene}){
   const inYard=(x,z,r)=>inRects(homeRects,x,z,r);
   // (floorAt() is too slow to ask at every spot: pavements are looked up by their own rectangles)
   const onWalk=(x,z)=>inRects(walks,x,z,.2);
-  const near=(L,x,z,m)=>L.some(q=>Math.abs(q.x-x)<m&&Math.abs(q.z-z)<m);
+  // (sorted into 16 m squares the first time: these lists are long. The car parks' own cars come later and need not be in it, they stand 40 m apart)
+  const cells=new Map(),near=(L,x,z,m)=>{let G=cells.get(L);if(!G){cells.set(L,G=new Map());for(const q of L){const k=Math.floor(q.x/16)*4096+Math.floor(q.z/16);(G.get(k)||G.set(k,[]).get(k)).push(q)}}
+    for(let i=Math.floor((x-m)/16);i<=Math.floor((x+m)/16);i++)for(let j=Math.floor((z-m)/16);j<=Math.floor((z+m)/16);j++)for(const q of G.get(i*4096+j)||[])if(Math.abs(q.x-x)<m&&Math.abs(q.z-z)<m)return true;return false};
   const clear=(x,z,r,m=1)=>!blocked(x,z,r)&&!deepWater(x,z)&&!inYard(x,z,r)&&!near(boxes,x,z,r+m)&&!near(loot,x,z,r+.5)&&!near(carSpots,x,z,r+2.6)&&!near(pumps,x,z,r+1.5)&&!near(lamps,x,z,r+.2)&&lakeD(x,z)>r+1&&!laneAt(x,z,r);
   // something standing on the ground or the pavement at x,z turned ry
   const stand=(x,z,ry,fn,y=floorAt(x,z))=>{const b=at(x,z);b.M=mat4(x,y,z,1,1,1,ry);fn(b,y);b.M=null;return y};
