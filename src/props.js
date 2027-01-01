@@ -65,7 +65,7 @@ Object.assign(MORE_MODELS,{
   bar:b=>{b.box(-.03,0,0,.18,.034,.095,'#7a2f24');b.box(-.03,.001,0,.07,.036,.097,'#d6a83a');for(let i=0;i<3;i++)b.box(.075+i*.032,0,0,.028,.028,.088,'#4a2a18').box(.075+i*.032,.017,0,.02,.008,.07,'#5a3620');b.box(.062,.004,0,.008,.04,.1,'#c9ccc4',0,0,.2);b.box(-.125,0,0,.012,.038,.1,'#c9ccc4');return b},
   scrap:b=>{b.box(-.04,-.03,0,.22,.018,.17,'#7d8486',.25);b.box(.07,.005,-.02,.12,.016,.15,'#8a5a3a',-.3,0,.5);for(const x of[-.09,-.04,.01])b.box(x,-.017,.005,.014,.014,.17,'#5d6467',.25);b.cyl(.0,.03,.05,.027,.027,.3,'#6d7478',8,1,Math.PI/2,0,1.1);b.cyl(.0,.03,.05,.016,.016,.304,'#1d1f20',8,1,Math.PI/2,0,1.1);b.cyl(.08,.03,.07,.05,.05,.02,'#9aa0a0',10);b.cyl(.08,.042,.07,.017,.017,.012,'#3a3f42',8);for(let i=0;i<8;i++){const a=i*.785;b.box(.08+Math.sin(a)*.056,.03,.07+Math.cos(a)*.056,.018,.02,.018,'#9aa0a0',a)}beamCar(b,[-.13,.0,.08],[-.05,.07,-.06],.012,.012,'#a06a44');return b}});
 
-// ---------- the world: shop signs, goods on the shelves, fuel pumps ----------
+// ---------- the world: shop signs, fuel pumps ----------
 function signText(text,w,h,bg,fg){const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);const q=c.getContext('2d');q.fillStyle=bg;q.fillRect(0,0,c.width,c.height);q.strokeStyle=fg;q.lineWidth=5;q.strokeRect(9,9,c.width-18,c.height-18);q.fillStyle=fg;q.textAlign='center';q.textBaseline='middle';q.font='700 '+Math.round(c.height*.66)+'px "Barlow Condensed","Bahnschrift","Arial Narrow",Arial,sans-serif';q.fillText(text,c.width/2,c.height*.54,c.width-44);
   for(let i=0;i<260;i++){q.fillStyle='rgba(50,36,24,'+(.05+hash(i,3)*.16)+')';q.fillRect(hash(i,1)*c.width,hash(i,2)*c.height,1+hash(i,4)*7,1+hash(i,5)*3)}
   const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshLambertMaterial({map:t}))}
@@ -74,16 +74,6 @@ function buildDetails(scene,mat){
   // [x, y, z, faces +z (1) or -z (-1), text, width, height, board, letters]
   for(const[x,y,z,s,t,w,h,bg,fg]of[[-26,3.75,-11.63,1,'GREEN’S GROCERY',4.34,.74,'#d3ab3c','#3b2a18'],[20,3.75,-11.63,1,'POLICE',4.34,.74,'#2f5d8f','#eef0ea'],[142,3.75,292.37,1,'SOUTHGATE SUPPLY',4.34,.74,'#3e7a8c','#eef0ea'],[40,3.75,326.63,-1,'POLICE',4.34,.74,'#2f5d8f','#eef0ea'],[276,3.75,316.63,-1,'MILLBROOK MARKET',4.34,.74,'#d3ab3c','#3b2a18'],[308,6.3,-4.12,1,'ROUTE 9 DINER',6.3,1.05,'#e6e1d3','#a24434'],[40,4.3,10.4,-1,'VALLEY FUEL',5.2,.44,'#e6e1d3','#a83422'],[308,4.5,24.9,-1,'ROUTE 9 FUEL',6,.44,'#e6e1d3','#2c5f70']]){
     const m=signText(t,w,h,bg,fg);m.position.set(x,y,z);if(s<0)m.rotation.y=Math.PI;late(scene,m,x,z,4)}
-  // goods: tins, bottles and cartons on both sides of each shop shelf, with gaps where people have been
-  const cols=['#b8532f','#3e7a8c','#c79a35','#d8d2c2','#55753f','#8f3527','#6d5a8c'];
-  for(const s of boxes){if(s.k!=='shelf')continue;const b=new Build(),along=s.hd>s.hw,len=(along?s.hd:s.hw)*2,y0=height(s.x,s.z);
-    for(const[L,y]of[.275,.825,1.375].entries())for(const side of[-1,1])for(let t=-len/2+.16,i=0;t<len/2-.1;i++){const h=q=>hash(i*7+q+L*31,s.x*.13+s.z*.17+side*3),k=h(1),c=cols[h(2)*cols.length|0],off=side*(.17+h(5)*.14),X=s.x+(along?off:t),Z=s.z+(along?t:off),Y=y0+y;
-      if(h(3)<.3){t+=.22+h(4)*.3;continue}
-      if(k<.4){const n=1+(h(6)*3|0);for(let j=0;j<n;j++){const u=t+j*.115,x=s.x+(along?off:u),z=s.z+(along?u:off);b.cyl(x,Y+.065,z,.05,.05,.13,'#a9adab',7).cyl(x,Y+.065,z,.052,.052,.085,c,7)}t+=n*.115+.03}
-      else if(k<.72){const w=.12+h(6)*.1,H=.2+h(7)*.13,u=t+w/2;const x=s.x+(along?off:u),z=s.z+(along?u:off);b.box(x,Y+H/2,z,along?.1:w,H,along?w:.1,c).box(x+(along?side*.052:0),Y+H*.62,z+(along?0:side*.052),along?.006:w*.7,H*.3,along?w*.7:.006,'#e4ddc8');t+=w+.035}
-      else if(k<.9){b.cyl(X,Y+.09,Z,.044,.044,.18,c,7).cyl(X,Y+.205,Z,.014,.038,.05,c,7).cyl(X,Y+.245,Z,.018,.018,.03,'#e4ddc8',6);t+=.12}
-      else{b.cyl(X,Y+.05,Z,.05,.05,.13,'#a9adab',7,1,0,Math.PI/2,h(8)*3);t+=.17}}
-    put(b,s.x,s.z,4,false)}
   // fuel pumps: plinth, lit top, price window, hose and nozzle
   for(const[x,z,w,top,H,c]of[[38,14,.7,.5,1.65,'#cf4327'],[42,14,.7,.5,1.65,'#cf4327'],[305.5,29,.8,.55,1.7,'#3e7a8c'],[310.5,29,.8,.55,1.7,'#3e7a8c']]){const b=new Build(),y=height(x,z);
     b.box(x,y+.1,z,w+.22,.16,top+.22,'#9a978c');b.bev(x,y+H+.2,z,w+.06,.3,top+.04,'#e6e1d3');b.box(x,y+H+.04,z,w+.08,.05,top+.06,shade(c,.7));

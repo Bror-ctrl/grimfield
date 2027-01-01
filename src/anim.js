@@ -75,11 +75,44 @@ function kneel(m,s,t){m.hips.position.y=.56;m.up.rotation.set(.55,0,0);m.LR.rota
   if(s.rv){const d=Math.pow(Math.max(0,Math.sin(t*10.5)),2);m.up.rotation.x+=d*.14;hand(m,'R',V(-.035,.02-d*.09,.43));hand(m,'L',V(.035,.04-d*.09,.43))}      // pressing on the chest
   else if(s.se){m.head.rotation.set(.22,Math.sin(t*2.1)*.2,0);m.up.rotation.y=Math.sin(t*2.6)*.1;hand(m,'R',V(-.13+Math.sin(t*7)*.08,.02+Math.sin(t*5.3)*.06,.38+Math.cos(t*7)*.09));hand(m,'L',V(.13+Math.sin(t*6.1+2)*.08,.04+Math.sin(t*4.4+1)*.06,.36+Math.cos(t*6.1+2)*.09))}
   else{hand(m,'R',V(-.08+Math.cos(t*3)*.05,.08,.42+Math.sin(t*3)*.05));hand(m,'L',V(.16,.02,.3))}m.Rh.rotation.set(.3,1.2,0);m.Lh.rotation.set(.3,-1.2,0)}
-function handJob(m,k,t){hideArms(m);
+function handJob(m,k,t,jt=9){hideArms(m);
+  if(k===7||k===11){kneel(m,{},t);const c=t*6,x=k===11?.1:0,y=k===11?-.08:.08,z=k===11?.3:.45;hand(m,'R',V(x-.08+Math.cos(c)*.06,y+Math.sin(c)*.06,z));hand(m,'L',V(x+.09,y+.02,z));return}   // treating a friend, or splinting my own leg
   if(k===1){m.head.rotation.set(.35,.3,0);hand(m,'L',V(.03,.2,.28));const c=t*7;hand(m,'R',V(-.01+Math.cos(c)*.07,.23+Math.sin(c)*.07,.3))}                              // bandage round the left arm
   if(k===2){const b=Math.pow(Math.abs(Math.sin(t*4.5)),3);m.head.rotation.x=.06+b*.08;hand(m,'R',V(-.05,.47+b*.05,.2));m.Rh.rotation.set(-.4,1,0)}
   if(k===3){m.head.rotation.x=-.32;m.up.rotation.x-=.08;hand(m,'R',V(-.07,.53+Math.sin(t*8)*.008,.18));m.Rh.rotation.set(-.9,1,0)}
+  if(k===6&&jt<.45){const f=ease(.2,.45,jt);m.up.rotation.x+=.05;hand(m,'R',V(lerp(-.08,-.3,f),.3,lerp(.5,.26,f)));hand(m,'L',V(.18,.1,.2));return}      // pulling the door open
+  if(k===6){m.head.rotation.set(Math.sin(t*1.7)*.12,Math.sin(t*2.1)*.22,0);m.up.rotation.x+=.14;hand(m,'R',V(-.15+Math.sin(t*6.3)*.07,.3+Math.sin(t*3.9)*.13,.42+Math.cos(t*6.3)*.08));hand(m,'L',V(.15+Math.sin(t*5.4+2)*.07,.26+Math.sin(t*3.1+1)*.13,.4+Math.cos(t*5.4+2)*.08))}   // going through a cupboard
+  if(k===8){m.up.rotation.x+=.12;m.head.rotation.set(.42,.12*Math.sin(t*1.3),0);hand(m,'L',V(.08,.12,.28));hand(m,'R',V(-.07+Math.sin(t*4)*.04,.15+Math.sin(t*5.5)*.03,.3))}   // looking in my backpack
+  if(k===9){m.up.rotation.x+=.24;m.head.rotation.x=.34;hand(m,'R',V(-.13+Math.sin(t*3)*.05,.1,.43+Math.cos(t*3)*.04));hand(m,'L',V(.14,.09,.42))}   // at the workbench
+  if(k===12){m.up.rotation.x+=.36;m.head.rotation.x=.2;hand(m,'R',V(-.13,.08+Math.sin(t*3)*.04,.48));hand(m,'L',V(.13,.08+Math.cos(t*2.6)*.04,.48))}   // sorting the storage chest
+  if(k===13){m.head.rotation.set(.04,0,.08);hand(m,'R',V(-.1,.36+Math.sin(t*5)*.01,.46));hand(m,'L',V(.12,.08,.2))}   // turning the radio dial
+  if(k===2)holdProp(m,'beans',.55);if(k===3)holdProp(m,'water',.45);if(k===1)holdProp(m,'band',.35);
   if(k===5){const d=Math.abs(Math.sin(t*6.5));m.head.rotation.x=.08;m.up.rotation.y=.12*d-.05;hand(m,'R',V(-.16,.24+d*.24,.34-d*.1));hand(m,'L',V(.1,.3,.42))}}     // hammering
+
+// ---------- one thing at a time: a short move for everything else I do ----------
+// seconds each one takes. gesture() starts one; friends see it through pack()
+const GEST={pick:.6,drop:.55,door:.5,torch:.4,wear:1,mod:.9,pill:1,fire:1.5,feed:.9,spikes:1.3,craft:1.1,chest:.65,radio:1,pump:1.4,cord:1,pour:1.5};
+function gesture(k){me.gk=k;me.gn=(me.gn||0)+1}
+// the thing in my right hand while I use it
+function holdProp(m,k,sc=.5){for(const n in m.pr)m.pr[n].visible=n===k;if(!k)return;m.pr??={};let o=m.pr[k];if(!o){o=m.pr[k]=itemModel(k);o.scale.setScalar(sc);o.position.set(0,-.085,.045);m.Rh.add(o)}o.visible=true}
+function squat(m,k,lean){m.hips.position.y-=.38*k;m.LR.rotation.x-=1.05*k;m.LRk.rotation.x+=1.6*k;m.LL.rotation.x-=.6*k;m.LLk.rotation.x+=1.4*k;m.up.rotation.x+=lean*k}
+function gesturePose(m,k,p,t,v){
+  hideArms(m);const still=v<.6?1:0,e=pulse(0,.3,.65,1,p),h=(S,x,y,z)=>hand(m,S,V(x,y,z));
+  if(k==='pick'){squat(m,e*still,.55);m.head.rotation.x=.25*e;h('R',-.12,lerp(.1,-.14,e),lerp(.2,.44,e))}
+  if(k==='drop'){const f=ease(.15,.55,p);m.up.rotation.y+=lerp(.25,-.15,f);h('R',-.16,lerp(.24,.2,f),lerp(.1,.52,f))}
+  if(k==='door'){m.up.rotation.x+=.1*e;m.up.rotation.y-=.14*e;h('R',-.12,.3,.22+.3*e)}
+  if(k==='torch'){m.head.rotation.x=.2*e;h('L',.07,.34,.2+.04*pulse(.3,.45,.5,.65,p))}
+  if(k==='wear'){m.head.rotation.x=.14;const y=lerp(.66,.4,ease(.35,.8,p));h('R',-.14,y,.1);h('L',.14,y,.1);m.Rh.rotation.set(-1,1,0);m.Lh.rotation.set(-1,-1,0)}
+  if(k==='mod'){m.head.rotation.x=.38;h('R',-.09,.18,.34);h('L',.08+Math.sin(t*13)*.015,.2+Math.cos(t*11)*.02,.36)}
+  if(k==='pill'){handJob(m,3,t);holdProp(m,'pills',.6)}
+  if(k==='fire'||k==='spikes'){squat(m,still,.4);m.head.rotation.x=.25;const a=Math.sin(t*9)*.07;h('R',-.12+a*.4,.0+a,.44);h('L',.12-a*.4,.0-a,.44);holdProp(m,k==='fire'?'wood':'')}
+  if(k==='feed'){squat(m,e*still,.35);const f=ease(.3,.65,p);h('R',-.15,lerp(.22,.06,f),lerp(.08,.52,f));holdProp(m,p<.55?'wood':'')}
+  if(k==='craft'){handJob(m,5,t);m.up.rotation.x+=.15;m.head.rotation.x=.3}
+  if(k==='chest'){squat(m,e*still*.5,.5);h('R',-.12,.06,.22+.28*e);h('L',.12,.06,.22+.28*e)}
+  if(k==='radio'){m.head.rotation.x=.06;m.head.rotation.z=.1;h('R',-.09,.48,.2);m.Rh.rotation.set(-.6,1,0);h('L',.14,.2,.34)}
+  if(k==='pump'){const a=Math.sin(t*6.5);m.up.rotation.x+=.22-a*.1;h('R',-.05,.18+a*.16,.4);h('L',.05,.18+a*.16,.4)}
+  if(k==='cord'){const f=ease(.42,.6,p)*(1-ease(.8,1,p));squat(m,still*(1-f*.6)*.7,.6);m.up.rotation.y-=f*.5;h('R',lerp(-.06,-.24,f),lerp(-.06,.32,f),lerp(.44,.04,f));h('L',.14,-.02,.4)}
+  if(k==='pour'){squat(m,still*.5,.45);m.head.rotation.x=.25;h('R',-.09,.14+Math.sin(t*12)*.006,.4);h('L',.05,.08,.42);holdProp(m,'fuel',.6)}}
 
 // ---------- survivors ----------
 function dress(m,s,dt){                       // pose for all survivors
@@ -89,6 +122,7 @@ function dress(m,s,dt){                       // pose for all survivors
   const dx=s.x-a.x,dz=s.z-a.z,d=Math.hypot(dx,dz);if(d>1e-4&&d<2)a.rel=wrap(a.rel+wrap(Math.atan2(dx,dz)-s.face-a.rel)*Math.min(1,dt*14));a.x=s.x;a.z=s.z;
   const stand=!s.st&&!s.bed&&!(s.car>=0),high=stand&&s.y-height(s.x,s.z)>.14;if(!high&&a.air>.5)a.land=1;a.air=high?Math.min(1,a.air+dt*8):Math.max(0,a.air-dt*9);
   if(!m.rag||!s.st){m.g.position.set(s.x,stand?Math.max(s.y,floorAt(s.x,s.z)):s.y,s.z);m.g.rotation.set(0,s.face,0,'YXZ');walk(m,v*(1-a.air),dt,s.limp||0,a.rel)}
+  if(typeof carAct==='function'&&carAct(m,s,dt))return blend(m,'caract',dt);
   if(s.cr&&!s.st){m.hips.position.y-=.33;m.LR.rotation.x-=.95;m.LL.rotation.x-=.95;m.LRk.rotation.x+=1.45;m.LLk.rotation.x+=1.45;m.up.rotation.x+=.3}
   m.wm.forEach((w,i)=>{w.visible=i===s.w&&!s.st;if(w.visible&&w.at)w.at.forEach((q,k)=>{if(q)q.visible=!!((s.md??me.mods[me.w])>>k&1)})});{const used={};for(const w of m.back){w.visible=w.i!==s.w&&!!(s.hv>>w.i&1)&&!used[w.sp];if(w.visible&&w.sp)used[w.sp]=1}}
   if(m.rag){if(s.st){for(const w of m.wm)w.visible=false;const h=m.rag.p[0],dx=s.x-h.x,dz=s.z-h.z,d=Math.hypot(dx,dz);if(d>.8){const k=(d>4?1:Math.min(1,dt*3))*(d-.75)/d;for(const p of m.rag.p){p.x+=dx*k;p.z+=dz*k;p.o.x+=dx*k;p.o.z+=dz*k}m.rag.sleep=false;m.rag.still=0}m.rag.update(dt);return}m.rag=null;m.hips.position.set(0,.95,0);m.hips.rotation.set(0,0,0);a.key=undefined;a.dur=0}
@@ -96,18 +130,30 @@ function dress(m,s,dt){                       // pose for all survivors
   if(s.car>=0&&cars[s.car]&&!s.st&&sit(m,s,dt))return blend(m,'car'+s.car+s.seat,dt);
   if(s.st){m.g.updateMatrixWorld(true);const y=Math.random()*.8-.4+s.face;m.rag=new Ragdoll(m,-Math.sin(y)*1.4,-Math.cos(y)*1.4,false);return}m.g.visible=true;
   const car=s.car>=0?'car'+s.car+s.seat:'';
+  {const q=job+(s.se?'s':'');if(a.q!==q){a.q=q;a.jt=0}a.jt+=dt}
+  holdProp(m,'');if(a.gn!==s.gn){a.gn=s.gn;a.g=s.gk;a.gt=0}if(a.g&&(a.gt+=dt)>(GEST[a.g]||0))a.g='';
   // breathing, looking around when standing still, jumping, landing and being hit
   const br=Math.sin(t*1.1+(s.c|0))*.012;m.up.rotation.x+=br;a.idle=v<.1&&!s.act?a.idle+dt:0;if(a.idle>3){const k=ease(3,4,a.idle);m.head.rotation.y+=Math.sin(t*.55+(s.c|0)*2)*.55*k;m.up.rotation.y+=Math.sin(t*.55+(s.c|0)*2-.5)*.08*k}
   if(a.air){const k=a.air;m.LR.rotation.x=lerp(m.LR.rotation.x,-.85,k);m.LRk.rotation.x=lerp(m.LRk.rotation.x,1.35,k);m.LL.rotation.x=lerp(m.LL.rotation.x,-.2,k);m.LLk.rotation.x=lerp(m.LLk.rotation.x,.75,k);m.R.rotation.z-=.35*k;m.L.rotation.z+=.35*k;m.up.rotation.x+=.12*k}
   if(a.land){const k=Math.sin(a.land*Math.PI)*.8;m.hips.position.y-=.16*k;m.LR.rotation.x-=.45*k;m.LL.rotation.x-=.45*k;m.LRk.rotation.x+=.9*k;m.LLk.rotation.x+=.9*k;m.up.rotation.x+=.2*k}
   if(a.flinch){const k=Math.sin(a.flinch*Math.PI);m.up.rotation.x-=.25*k;m.up.rotation.z+=.12*k;m.head.rotation.x-=.2*k}
-  if(!car&&(s.rv||s.se||job===4)){kneel(m,s,t);return blend(m,'kneel',dt)}
-  if(job&&job!==4){handJob(m,job,t);return blend(m,car+'job'+job,dt)}
+  if(!car&&a.g&&!s.rv){gesturePose(m,a.g,a.gt/GEST[a.g],t,v);return blend(m,'g'+a.gn,dt)}
+  if(!car&&(s.rv||job===4||(s.se&&!job))){kneel(m,s,t);if(s.se&&a.jt<.45){const f=ease(.2,.45,a.jt);hand(m,'R',V(lerp(-.08,-.28,f),lerp(.1,.22,f),lerp(.5,.3,f)))}return blend(m,'kneel',dt)}
+  if(job&&job!==4){handJob(m,job,t,a.jt);return blend(m,car+'job'+job,dt)}
   m.hold+=((s.act||s.re?1:0)-m.hold)*(1-Math.exp(-dt*13));
   if(!WEP[s.w].melee){gunPose(m,s,dt,v);if(car)sitTurn(m,s)}else meleePose(m,s);
   blend(m,car+'w'+s.w,dt)}
-// what my hands are busy with, so friends can see it too: 1 bandage, 2 eat, 3 drink, 4 crouch at a fire, 5 hammer
-const myJob=()=>me.heal?1:me.use?(me.use.cook?4:ITEMS[me.use.k].food>(ITEMS[me.use.k].water||0)?2:3):fixT?5:0;
+// what my hands are busy with, so friends can see it too: 1 bandage, 2 eat, 3 drink, 4 crouch at a fire, 5 hammer, 6 search a cupboard,
+// 7 treat a friend, 8 backpack, 9 workbench, 11 splint, 12 storage chest, 13 radio
+const TALL=['fridge','cupboard','wardrobe','shelf','medbox','locker','armory','gas','trunk'];
+let lootTall=false;
+function myJob(){
+  if(searching){lootTall=TALL.includes(searching.k)&&!(searching.fr?.h<1.1);if(near.box===searching)me.face=Math.atan2(searching.x-me.x,searching.z-me.z)}
+  if(me.heal)return 1;
+  if(me.use){const k=me.use.k;return me.use.cook?4:k==='splint'?11:k==='medkit'?1:k==='pills'||k==='pain'?3:ITEMS[k].food>(ITEMS[k].water||0)?2:3}
+  if(fixT||claimT)return 5;if(patT)return 7;if(searching)return lootTall?6:0;
+  const L=ui?.loot;if(L?.box)lootTall=TALL.includes(L.box.k)&&!(L.box.fr?.h<1.1);if(ui)return!L?8:L.bench?(L.cid===undefined?9:0):L.chest?(L.cid===undefined?12:0):L.radio?13:lootTall?6:4;
+  return 0}
 
 // ---------- zombies ----------
 function zedPose(m,z,dt,now){
