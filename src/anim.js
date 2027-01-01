@@ -121,7 +121,7 @@ function dress(m,s,dt){                       // pose for all survivors
   a.shot+=dt;a.draw=Math.max(0,a.draw-dt*5);a.flinch=Math.max(0,a.flinch-dt*4);a.land=Math.max(0,a.land-dt*4.5);
   const dx=s.x-a.x,dz=s.z-a.z,d=Math.hypot(dx,dz);if(d>1e-4&&d<2)a.rel=wrap(a.rel+wrap(Math.atan2(dx,dz)-s.face-a.rel)*Math.min(1,dt*14));a.x=s.x;a.z=s.z;
   const stand=!s.st&&!s.bed&&!(s.car>=0),high=stand&&s.y-height(s.x,s.z)>.14;if(!high&&a.air>.5)a.land=1;a.air=high?Math.min(1,a.air+dt*8):Math.max(0,a.air-dt*9);
-  if(!m.rag||!s.st){m.g.position.set(s.x,s.y,s.z);m.g.rotation.set(0,s.face,0,'YXZ');walk(m,v*(1-a.air),dt,s.limp||0,a.rel)}
+  if(!m.rag||!s.st){m.g.position.set(s.x,stand?Math.max(s.y,floorAt(s.x,s.z)):s.y,s.z);m.g.rotation.set(0,s.face,0,'YXZ');walk(m,v*(1-a.air),dt,s.limp||0,a.rel)}
   if(typeof carAct==='function'&&carAct(m,s,dt))return blend(m,'caract',dt);
   if(s.cr&&!s.st){m.hips.position.y-=.33;m.LR.rotation.x-=.95;m.LL.rotation.x-=.95;m.LRk.rotation.x+=1.45;m.LLk.rotation.x+=1.45;m.up.rotation.x+=.3}
   m.wm.forEach((w,i)=>{w.visible=i===s.w&&!s.st;if(w.visible&&w.at)w.at.forEach((q,k)=>{if(q)q.visible=!!((s.md??me.mods[me.w])>>k&1)})});{const used={};for(const w of m.back){w.visible=w.i!==s.w&&!!(s.hv>>w.i&1)&&!used[w.sp];if(w.visible&&w.sp)used[w.sp]=1}}
@@ -148,11 +148,11 @@ function dress(m,s,dt){                       // pose for all survivors
 const TALL=['fridge','cupboard','wardrobe','shelf','medbox','locker','armory','gas','trunk'];
 let lootTall=false;
 function myJob(){
-  if(searching){lootTall=TALL.includes(searching.k)&&!(searching.fr?.h<1.1);if(near.box===searching)me.face=Math.atan2(searching.x-me.x,searching.z-me.z)}
+  if(searching){lootTall=(TALL.includes(searching.k)||!!searching.boot)&&!(searching.fr?.h<1.1);if(near.box===searching)me.face=Math.atan2(searching.x-me.x,searching.z-me.z)}
   if(me.heal)return 1;
   if(me.use){const k=me.use.k;return me.use.cook?4:k==='splint'?11:k==='medkit'?1:k==='pills'||k==='pain'?3:ITEMS[k].food>(ITEMS[k].water||0)?2:3}
   if(fixT||claimT)return 5;if(patT)return 7;if(searching)return lootTall?6:0;
-  const L=ui?.loot;if(L?.box)lootTall=TALL.includes(L.box.k)&&!(L.box.fr?.h<1.1);if(ui)return!L?8:L.bench?(L.cid===undefined?9:0):L.chest?(L.cid===undefined?12:0):L.radio?13:lootTall?6:4;
+  const L=ui?.loot;if(L?.box)lootTall=(TALL.includes(L.box.k)||!!L.box.boot)&&!(L.box.fr?.h<1.1);if(ui)return!L?8:L.bench?(L.cid===undefined?9:0):L.chest?(L.cid===undefined?12:0):L.radio?13:lootTall?6:4;
   return 0}
 
 // ---------- zombies ----------
