@@ -159,6 +159,9 @@ function buildLived({scene,mat,at,tint,splat}){
   // ================= outdoors =================
   const yardKeep=[...dwellings.map(h=>{const v=OUT[h.face];return[h.x-h.w/2-.6+Math.min(0,v[0])*2.4,h.x+h.w/2+.6+Math.max(0,v[0])*2.4,h.z-h.d/2-.6+Math.min(0,v[1])*2.4,h.z+h.d/2+.6+Math.max(0,v[1])*2.4]}),
     ...dwellings.flatMap(h=>(h.wings||[]).map(w=>[w[0]-.6,w[1]+.6,w[2]-.6,w[3]+.6])),
+    // beside every home and out to the road in front of that: where a driveway or a garage may go (yards.js)
+    ...dwellings.filter(h=>h.home&&!h.shop&&!h.loot&&!h.empty).flatMap(h=>{const v=OUT[h.face],ns=!!v[1],L=ns?h.w:h.d,D=ns?h.d:h.w;
+      return[-1,1].map(e=>{const P=(a,o)=>[h.x+(ns?a:v[0]*(D/2+o)),h.z+(ns?v[1]*(D/2+o):a)],[x0,z0]=P(e*(L/2+.3),-8.4),[x1,z1]=P(e*(L/2+4.2),13);return[Math.min(x0,x1),Math.max(x0,x1),Math.min(z0,z1),Math.max(z0,z1)]})}),
     [-46,-3,175,204],[199,231,79,111],[-236,-204,114,146],[104,136,-256,-224],          // the trading post and the bandit camps
     ...dwellings.filter(h=>!h.empty).map(h=>{const back={n:'s',s:'n',e:'w',w:'e'}[h.face],v=OUT[back],c=h.ops.find(o=>o.side===back&&o.k==='d')?.c||0,X=h.x+(v[0]?v[0]*(h.w/2+1.4):c),Z=h.z+(v[1]?v[1]*(h.d/2+1.4):c);return[X-1.4,X+1.4,Z-1.4,Z+1.4]})];
   // is this patch of ground free? Clear of walls, trees, cars, roads, doors and everything that can be searched
