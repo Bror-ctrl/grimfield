@@ -21,7 +21,7 @@ micBox.id='micbox';emoteBox.id='emotes';mapCur.id='mapcur';micBox.hidden=emoteBo
 
 // ----- pings -----
 const PINGC={zed:'#ff6a4a',bandit:'#ff6a4a',item:'#ffd24a',box:'#ffd24a',car:'#9fd0e6',friend:'#b9d6a4',here:'#ffffff'},PINGT=15000;
-const pingText=p=>p.w==='zed'?'Zombie':p.w==='bandit'?'Bandit':p.w==='item'?(Object.hasOwn(ITEMS,p.n)?ITEMS[p.n].n:'Loot'):p.w==='box'?(Object.hasOwn(BOXN,p.n)?'Search: '+BOXN[p.n]:'Search this'):p.w==='car'?'Car':p.w==='friend'?'Help here':'Here';
+const pingText=p=>p.w==='zed'?'Zombie':p.w==='bandit'?'Bandit':p.w==='item'?(Object.hasOwn(ITEMS,p.n)?ITEMS[p.n].n:'Loot'):p.w==='box'?(Object.hasOwn(BOXN,p.n)?p.n==='gas'?'Gas pump':'Search: '+BOXN[p.n]:'Search this'):p.w==='car'?'Car':p.w==='friend'?'Help here':'Here';
 SFX.ping=[{len:.3,v:.6},(q,t)=>{os(q,t,.22,.12,880);os(q,t+.09,.22,.18,1320)}];
 function showPing(from,e){const mate=mates.get(from),mine=from===net.id,c=mine?net.slot:mate?.c??0,w=Object.hasOwn(PINGC,e.w)?e.w:'here';
   const p={from,x:clamp(F(e.x),-HALF,HALF),y:clamp(F(e.y),-10,80),z:clamp(F(e.z),-HALF,HALF),w,n:String(e.n||''),zed:e.i,who:mine?name:mate?.n||'Friend',c,until:performance.now()+PINGT};
