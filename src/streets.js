@@ -19,9 +19,11 @@ const lengthOf=P=>P.reduce((s,p,i)=>i?s+Math.hypot(p[0]-P[i-1][0],p[1]-P[i-1][1]
 function buildStreets({car,at,tint,scene}){
   const Q=Math.PI/2;
   const blocked=(x,z,r)=>{for(let i=gi(x-r-2);i<=gi(x+r+2);i++)for(let j=gi(z-r-2);j<=gi(z+r+2);j++)for(const c of grid[j*GN+i])if(c.r?Math.hypot(c.x-x,c.z-z)<c.r+r:x>c.x0-r&&x<c.x1+r&&z>c.z0-r&&z<c.z1+r)return true;return false};
-  const inYard=(x,z,r)=>yards.some(Y=>[Y.rect,...Y.pave].some(q=>x>q[0]-r&&x<q[1]+r&&z>q[2]-r&&z<q[3]+r));
+  const homeRects=yards.flatMap(Y=>[Y.rect,...Y.pave]),walks=yards.flatMap(Y=>[...Y.walk,...Y.kerb]);
+  const inRects=(L,x,z,r)=>{for(const q of L)if(x>q[0]-r&&x<q[1]+r&&z>q[2]-r&&z<q[3]+r)return true;return false};
+  const inYard=(x,z,r)=>inRects(homeRects,x,z,r);
   // (floorAt() is too slow to ask at every spot: pavements are looked up by their own rectangles)
-  const onWalk=(x,z)=>yards.some(Y=>[...Y.walk,...Y.kerb].some(q=>x>q[0]-.2&&x<q[1]+.2&&z>q[2]-.2&&z<q[3]+.2));
+  const onWalk=(x,z)=>inRects(walks,x,z,.2);
   const near=(L,x,z,m)=>L.some(q=>Math.abs(q.x-x)<m&&Math.abs(q.z-z)<m);
   const clear=(x,z,r,m=1)=>!blocked(x,z,r)&&!deepWater(x,z)&&!inYard(x,z,r)&&!near(boxes,x,z,r+m)&&!near(loot,x,z,r+.5)&&!near(carSpots,x,z,r+2.6)&&!near(pumps,x,z,r+1.5)&&!near(lamps,x,z,r+.2)&&lakeD(x,z)>r+1&&!laneAt(x,z,r);
   // something standing on the ground or the pavement at x,z turned ry
