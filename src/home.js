@@ -2,7 +2,7 @@
 const BOARD=60,DOORHP=120,OPMAX=o=>o.k==='d'?DOORHP+3*BOARD:3*BOARD;            // strength of one board, of a bare door, and the most an opening can take
 const hm={i:-1,h:null,items:[],cap:24,next:3,left:0,ver:0,job:null,offers:[],done:0,drop:0};                       // i: which house, next: the day of the next horde, left: horde zombies still to beat
 let wd={id:'',n:'',old:null},homeT=0,homeAt=0;
-const inHome=(x,z,m=0)=>!!hm.h&&Math.abs(x-hm.h.x)<hm.h.w/2+m&&Math.abs(z-hm.h.z)<hm.h.d/2+m;
+const inHome=(x,z,m=0)=>!!hm.h&&(Math.abs(x-hm.h.x)<hm.h.w/2+m&&Math.abs(z-hm.h.z)<hm.h.d/2+m||inWing(hm.h,x,z,m));
 const boardsOf=o=>clamp(Math.ceil((o.hp-(o.k==='d'?DOORHP:0))/BOARD),0,3);
 let nBoard=0,nLeaf=0;
 for(const h of homes){for(const o of h.ops){o.h=h;o.x=o.hor?o.c:o.f;o.z=o.hor?o.f:o.c;o.nx=o.hor?0:o.sg;o.nz=o.hor?o.sg:0;o.ax=o.hor?1:0;o.az=o.hor?0:1;o.bi=nBoard;nBoard+=o.k==='d'?6:3;
@@ -13,7 +13,7 @@ for(const h of homes){for(const o of h.ops){o.h=h;o.x=o.hor?o.c:o.f;o.z=o.hor?o.
     const dw=dwellings.find(q=>q.home===h);{const r=dw.rooms.find(q=>q.k==='living'||q.k==='waiting')?.r;if(r&&(sx<r[0]||sx>r[1]||sz<r[2]||sz>r[3]))s+=10}for(const o of dw.doors)if(Math.hypot(o.x-x,o.z-z)<o.w/2+1.1)s+=30;for(const o of h.ops){const d=Math.hypot(o.x-x,o.z-z);if(d<o.w/2+(o.k==='d'?1.1:.7))s+=20}if(s<bs){bs=s;best={x,z,ry:Math.atan2(-nx,-nz),hw:nx?.3:.53,hd:nx?.53:.3}}}
   h.chest=best;if(best){best.sol={x0:best.x-best.hw,x1:best.x+best.hw,z0:best.z-best.hd,z1:best.z+best.hd,y0:0,y1:.75,off:true};solid(best.sol)}}
 // where a zombie lands after climbing in through window o: the nearest spot inside that is clear of furniture
-function roomOf(h){if(h.room)return h.room;const R=h.room=new Set(),d=h.ops.find(o=>o.k==='d'),Q=[[Math.floor(d.x-d.nx*1.3-d.ax*.5),Math.floor(d.z-d.nz*1.3-d.az*.5)]];while(Q.length){const[x,z]=Q.pop(),k=x+','+z;if(R.has(k)||!inFree(x,z)||Math.abs(x+.5-h.x)>h.w/2||Math.abs(z+.5-h.z)>h.d/2)continue;R.add(k);Q.push([x+1,z],[x-1,z],[x,z+1],[x,z-1])}return R}
+function roomOf(h){if(h.room)return h.room;const R=h.room=new Set(),d=h.ops.find(o=>o.k==='d'),Q=[[Math.floor(d.x-d.nx*1.3-d.ax*.5),Math.floor(d.z-d.nz*1.3-d.az*.5)]];while(Q.length){const[x,z]=Q.pop(),k=x+','+z;if(R.has(k)||!inFree(x,z)||(Math.abs(x+.5-h.x)>h.w/2||Math.abs(z+.5-h.z)>h.d/2)&&!inWing(h,x+.5,z+.5))continue;R.add(k);Q.push([x+1,z],[x-1,z],[x,z+1],[x,z-1])}return R}
 function landing(o,al){const room=roomOf(o.h);const q={};let b=null,bs=1e9;for(const d of[.62,.9,1.2,1.5,1.8,2.1])for(let l=-1.5;l<=1.5;l+=.25){const x=o.x+o.ax*(al+l)-o.nx*d,z=o.z+o.az*(al+l)-o.nz*d,s=d+Math.abs(l)*.8;if(s>=bs||!room.has(Math.floor(x)+','+Math.floor(z))||Math.abs(x-o.h.x)>o.h.w/2-.5||Math.abs(z-o.h.z)>o.h.d/2-.5)continue;q.x=x;q.z=z;push(q,.33,0);if(Math.hypot(q.x-x,q.z-z)<.01){bs=s;b=[x,z]}}return b||[o.h.x,o.h.z]}
 // every board and door leaf in town is drawn in two calls
 const unitBox=new Build().box(0,0,0,1,1,1,'#ffffff').geo(),hmMat=grainy(),boardI=new THREE.InstancedMesh(unitBox,hmMat,nBoard),leafI=new THREE.InstancedMesh(unitBox,hmMat,nLeaf),_o=new THREE.Object3D();
@@ -46,7 +46,7 @@ function opHit(o,d){const was=boardsOf(o),w=o.hp>0;setOp(o,Math.max(0,o.hp-d),o.
 // ---------- what players ask for. The host does it ----------
 const ask=e=>{if((e.k==='put'||e.k==='tk')&&ui?.loot?.cid!==undefined)e.c=ui.loot.cid;return net.host?hostHome(e,net.id):net.event(e)};
 function hostHome(e,by){if(hostBody(e,by))return;if(e.k==='cont'){hostOpen(e);return}const o=hm.h&&hm.h.ops[e.i],back=(k,n)=>{const it=okItem({k,n});if(it)by===net.id?receive(it,true):net.event({k:'got',it},by)};
-  if(e.k==='claim'){const h=homes[e.i];if(!h||hm.i===e.i||hordeOn.on)return;if([...zeds.values()].some(z=>z.st!==3&&Math.abs(z.x-h.x)<h.w/2+1&&Math.abs(z.z-h.z)<h.d/2+1)){tell('There is a zombie in the house',by);return}setHome(e.i);tell((by===net.id?name:mates.get(by)?.n||'A friend')+' chose a new home')}
+  if(e.k==='claim'){const h=homes[e.i];if(!h||hm.i===e.i||hordeOn.on)return;if([...zeds.values()].some(z=>z.st!==3&&(Math.abs(z.x-h.x)<h.w/2+1&&Math.abs(z.z-h.z)<h.d/2+1||inWing(h,z.x,z.z,1)))){tell('There is a zombie in the house',by);return}setHome(e.i);tell((by===net.id?name:mates.get(by)?.n||'A friend')+' chose a new home')}
   else if(e.k==='door'){if(!o||o.k!=='d'||o.hp<=0)return;if(o.open&&[...everyone().filter(p=>p.st<2),...[...zeds.values()].filter(z=>z.st!==3)].some(p=>Math.abs((p.x-o.x)*o.nx+(p.z-o.z)*o.nz)<.42&&Math.abs((p.x-o.x)*o.ax+(p.z-o.z)*o.az)<o.w/2+.1)){tell('Something is in the doorway',by);return}setOp(o,o.hp,!o.open);doorSnd(o)}
   else if(e.k==='fix'){if(!o||o.hp>OPMAX(o)-5){back('wood',1);return}setOp(o,Math.min(OPMAX(o),o.hp+BOARD),o.hp>0?o.open:false);chips(o,3);OPSND(o,'hammer')}
   else if(e.k==='put'){const it=okItem(e.it);if(!it)return;const H=e.c===undefined?hm.h&&hm:cars[e.c];if(!H){by===net.id?receive(it,true):net.event({k:'got',it},by);return}carsT=0;const left=stow(it,H);if(left){const r={...it,n:left};by===net.id?receive(r,true):net.event({k:'got',it:r},by)}}
@@ -122,7 +122,7 @@ function clearHome(){opened.clear();reactLoad();resetCars();setHome(-1);clearBui
 function loadWorld(id){clearHome();const o=worlds().find(w=>w.id===id);wd={id:o?o.id:newId(),n:o?o.n:name};if(!o)return;loadCars(o.cr);reactLoad(o.bk);g.t=o.t;hm.next=Math.max(o.nx,0)||Math.max(3,dayOf(o.t)+2);hm.cap=o.cap;hm.gen=okGen(o.gen);hm.items=o.it.slice(0,o.cap);hm.job=o.jb;hm.done=o.jd;hm.won=!!o.won;hm.drop=o.dt;for(const i of o.od)opened.add(i);showBeacon();
   if(o.h){setHome(o.h.i);hm.h.ops.forEach((q,n)=>{setOp(q,clamp(F(o.h.h[n]),0,OPMAX(q)),!!o.h.o[n]);if(q.k==='d')q.a=q.open?q.ang+.2:0;drawOp(q)})}
   for(const t of o.tr)showTrap(oid++,...unwall(t[0],t[1],.3),t[2],clamp(t[3]|0,1,TRAPHP));for(const[it,x,z]of o.dr)showDrop(oid++,it,...unwall(x,z,.3));loadBuilds(o.bd)}
-const unwall=(x,z,r)=>{const q={x,z};if(dwellings.some(h=>Math.abs(x-h.x)<h.w/2&&Math.abs(z-h.z)<h.d/2))push(q,r,height(x,z));return[q.x,q.z]};
+const unwall=(x,z,r)=>{const q={x,z};if(dwellings.some(h=>Math.abs(x-h.x)<h.w/2&&Math.abs(z-h.z)<h.d/2||inWing(h,x,z)))push(q,r,height(x,z));return[q.x,q.z]};
 const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<2?'just now':m<90?m+' min ago':m<2160?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'};
 function showWorlds(pickId){const L=worlds(),S=$('world');S.replaceChildren(...L.map(w=>{const o=el('option','','Continue '+w.n+'’s world, day '+dayOf(w.t)+' ('+ago(w.at)+')');o.value=w.id;return o}),(()=>{const o=el('option','','Start a new world');o.value='';return o})());S.value=pickId??(L[0]?.id||'');worldBtns()}
 let sureW=0;const worldBtns=()=>{const no=!$('world').value;$('wsave').disabled=$('wdel').disabled=no;sureW=0;$('wdel').textContent='Delete'};

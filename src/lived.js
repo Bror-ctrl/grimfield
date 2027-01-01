@@ -158,6 +158,7 @@ function buildLived({scene,mat,at,tint,splat}){
 
   // ================= outdoors =================
   const yardKeep=[...dwellings.map(h=>{const v=OUT[h.face];return[h.x-h.w/2-.6+Math.min(0,v[0])*2.4,h.x+h.w/2+.6+Math.max(0,v[0])*2.4,h.z-h.d/2-.6+Math.min(0,v[1])*2.4,h.z+h.d/2+.6+Math.max(0,v[1])*2.4]}),
+    ...dwellings.flatMap(h=>(h.wings||[]).map(w=>[w[0]-.6,w[1]+.6,w[2]-.6,w[3]+.6])),
     [-46,-3,175,204],[199,231,79,111],[-236,-204,114,146],[104,136,-256,-224],          // the trading post and the bandit camps
     ...dwellings.filter(h=>!h.empty).map(h=>{const back={n:'s',s:'n',e:'w',w:'e'}[h.face],v=OUT[back],c=h.ops.find(o=>o.side===back&&o.k==='d')?.c||0,X=h.x+(v[0]?v[0]*(h.w/2+1.4):c),Z=h.z+(v[1]?v[1]*(h.d/2+1.4):c);return[X-1.4,X+1.4,Z-1.4,Z+1.4]})];
   // is this patch of ground free? Clear of walls, trees, cars, roads, doors and everything that can be searched
@@ -206,11 +207,11 @@ function buildLived({scene,mat,at,tint,splat}){
     // a drain pipe down one back corner
     {const back={n:'s',s:'n',e:'w',w:'e'}[h.face],[X,Z]=on(back,L/2-.35,.09);b.M=null;b.cyl(X,y+H/2,Z,.05,.05,H-.1,'#8b918c',7);b.box(X,y+H-.12,Z,.16,.14,.16,'#8b918c')}
     // a satellite dish on a side wall
-    if(!h.flat&&n%3!==1){const s=sides[n%2],[X,Z,ry]=on(s,(s==='e'||s==='w'?h.d:h.w)*.31,.06);b.M=mat4(X,y+2.5,Z,1,1,1,ry);b.box(0,0,.12,.05,.05,.3,'#6a6f68');b.add(new THREE.CylinderGeometry(.3,.3,.04,14),mat4(0,.08,.28,1,1,1,0,Q-.35),'#c9ccc4');b.box(0,.1,.46,.02,.02,.34,'#6a6f68');b.box(0,.14,.62,.06,.06,.06,'#3a3c3c');b.M=null}
+    if(!h.flat&&n%3!==1&&!h.busy?.includes(sides[n%2])){const s=sides[n%2],[X,Z,ry]=on(s,(s==='e'||s==='w'?h.d:h.w)*.31,.06);b.M=mat4(X,y+2.5,Z,1,1,1,ry);b.box(0,0,.12,.05,.05,.3,'#6a6f68');b.add(new THREE.CylinderGeometry(.3,.3,.04,14),mat4(0,.08,.28,1,1,1,0,Q-.35),'#c9ccc4');b.box(0,.1,.46,.02,.02,.34,'#6a6f68');b.box(0,.14,.62,.06,.06,.06,'#3a3c3c');b.M=null}
     // flower pots on the porch, one of them knocked over
     if(!h.flat){const[X,Z,ry]=on(h.face,0,.28);b.M=mat4(X,y+.13,Z,1,1,1,ry);for(const s of[-1,1]){const px=s*1.42;if(s>0&&n%2){b.cyl(px,.09,.05,.08,.11,.24,'#8a4a34',9,1,Q,0,.6);for(let i=0;i<6;i++)b.box(px+(hash(i,n)-.5)*.4,.008,.1+hash(n,i)*.25,.07,.012,.06,'#3b2c20',i)}else{b.cyl(px,.12,0,.13,.09,.24,'#8a4a34',9);for(let i=0;i<5;i++)b.box(px+(hash(i,n)-.5)*.12,.32,(hash(n,i)-.5)*.12,.014,.2,.014,'#7c6431',0,(hash(i,2)-.5),(hash(i,3)-.5))}}b.M=null}
     // words painted on a side wall
-    if(!h.flat&&(n*5)%4===1&&said<say.length){const s=sides[(n>>1)%2],W=(s==='e'||s==='w'?h.d:h.w),[X,Z,ry]=on(s,(n%2?1:-1)*W*.28,.035),t=say[said++],m=paint(t,2.2,.5*t.length,'#6a1a14');m.position.set(X,y+1.75,Z);m.rotation.y=ry;late(scene,m,X,Z,2)}});
+    if(!h.flat&&(n*5)%4===1&&said<say.length&&!h.busy?.includes(sides[(n>>1)%2])){const s=sides[(n>>1)%2],W=(s==='e'||s==='w'?h.d:h.w),[X,Z,ry]=on(s,(n%2?1:-1)*W*.28,.035),t=say[said++],m=paint(t,2.2,.5*t.length,'#6a1a14');m.position.set(X,y+1.75,Z);m.rotation.y=ry;late(scene,m,X,Z,2)}});
 
   // bushes and ferns were planted before any of this: take out the ones that would poke through it
   {const M=new THREE.Matrix4(),p=new THREE.Vector3(),zero=new THREE.Matrix4().makeScale(0,0,0),taken=lived.filter(l=>l.out).map(l=>l.r);
