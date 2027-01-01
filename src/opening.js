@@ -31,7 +31,7 @@ const boxId=b=>!b?-1:b.cid!==undefined?'c'+b.cid:boxes.indexOf(b);
 // the open thing within reach that Q would close
 function nearOpen(){let best=null,bd=1.5;if(!opened.size)return null;
   const see=(o,d)=>{if(d<bd){bd=d;best=o}};
-  for(const o of openers)if(isOpen(o.id)){if(o.box){if(Math.abs(o.x-me.x)<4&&Math.abs(o.z-me.z)<4)see(o,boxDist(o.box))}else see(o,Math.hypot(o.x-me.x,o.z-me.z))}
+  for(const o of openers)if(isOpen(o.id)){const B=o.box||boxes[o.id];if(B){if(Math.abs(o.x-me.x)<5&&Math.abs(o.z-me.z)<5)see(o,boxDist(B))}else see(o,Math.hypot(o.x-me.x,o.z-me.z))}
   for(const b of landed())if(isOpen('c'+b.cid))see({id:'c'+b.cid,name:BOXN[b.k]},boxDist(b));
   return best}
 function closeNear(){const o=nearOpen();if(!o)return false;setOpen(o.id,false);gesture('door');sfx('cardoor');return true}
