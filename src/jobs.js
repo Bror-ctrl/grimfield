@@ -1,9 +1,10 @@
 // ---------- jobs from the radio at home, and supply drops. The host runs them, everyone sees them ----------
-const JOBP=[{n:'the clinic',x:20,z:17,r:8},{n:'the grocery shop',x:-26,z:-17,r:8},{n:'the police station',x:20,z:-17,r:8},{n:'the gas station',x:40,z:15,r:9},{n:'the farm',x:-85,z:-66,r:11},{n:'the army camp',x:95,z:-90,r:16},{n:'the forest cabin',x:-85,z:85,r:9}];
+const JOBP=[{n:'the clinic',x:20,z:17,r:8},{n:'the grocery shop',x:-26,z:-17,r:8},{n:'the police station',x:20,z:-17,r:8},{n:'the gas station',x:40,z:15,r:9},{n:'the farm',x:-85,z:-66,r:11},{n:'the army camp',x:95,z:-90,r:16},{n:'the forest cabin',x:-85,z:85,r:9},
+  {n:'the hospital',x:105,z:345,r:16},{n:'the sawmill',x:-67,z:-346,r:14},{n:'Ashdown Farm',x:-306,z:296,r:18},{n:'Fort Garrick',x:362,z:-296,r:16},{n:'the church in Millbrook',x:310,z:327,r:12},{n:'the diner on Route 9',x:308,z:-9,r:10},{n:'the helicopter crash',x:190,z:-192,r:10},{n:'the cabins by the lake',x:-315,z:-14,r:14}];   // saved jobs remember the number, so add new places last
 const JOBN={clear:'Clear',find:'Bring back the case',hold:'Hold the beacon',reach:'Reach the supply drop'};
 const jobText=j=>{const p=JOBP[j.p];return j.k==='clear'?['Clear '+p.n,j.left+' zombies left']:j.k==='find'?['Find the marked case',j.got?'Bring it to the radio at home':'It is somewhere at '+p.n]:j.k==='hold'?['Hold the beacon at '+p.n,j.left>0?'Stay close for '+Math.ceil(j.left)+' more seconds':'']:['Reach the supply drop','Open it before it is gone']};
 const offerText=j=>{const n=JOBP[j.p].n;return j.k==='clear'?['Clear '+n,'Kill all '+j.left+' zombies there.']:j.k==='find'?['A case at '+n,'Find the marked case and bring it to this radio.']:j.k==='hold'?['A beacon at '+n,'Stay close to it for '+j.left+' seconds. They will hear it.']:['Call a supply drop','A plane drops a crate. Get there before it is gone.']};
-const okJob=j=>{if(!j||!own2(JOBN,j.k)||!JOBP[j.p])return null;return{k:j.k,p:j.p|0,x:clamp(F(j.x),-145,145),z:clamp(F(j.z),-145,145),left:clamp(F(j.left),0,200),got:j.got?1:0,c:F(j.c)}};
+const okJob=j=>{if(!j||!own2(JOBN,j.k)||!JOBP[j.p])return null;return{k:j.k,p:j.p|0,x:clamp(F(j.x),-LIM,LIM),z:clamp(F(j.z),-LIM,LIM),left:clamp(F(j.left),0,200),got:j.got?1:0,c:F(j.c)}};
 const own2=(o,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k);
 function takeJob(e){const was=hm.job;hm.job=okJob(e.j);hm.offers=(Array.isArray(e.of)?e.of:[]).slice(0,3).map(okJob).filter(Boolean);const d=clamp(F(e.jd)|0,0,9999);if(was&&!hm.job&&d>hm.done)jobDoneSnd();hm.done=d;showBeacon()}
 const jobDoneSnd=()=>sfx('jobdone');
@@ -12,6 +13,7 @@ function showBeacon(){const j=hm.job;beaconM.visible=j?.k==='hold';if(beaconM.vi
 function openSpot(p,far0=0){for(let i=0;i<200;i++){const a=rand(0,6.28),d=rand(far0,p.r+4+i*.05),x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d;if(inFree(x,z)&&FREE(x,z))return[r1(x),r1(z)]}return[p.x,p.z]}
 // three different jobs to choose from, new ones after each job
 function makeOffers(){const n=everyone().length,ks=['clear','find','hold','reach'].sort(()=>Math.random()-.5).slice(0,3),ps=JOBP.map((_,i)=>i).filter(i=>!hm.h||Math.hypot(JOBP[i].x-hm.h.x,JOBP[i].z-hm.h.z)>22).sort(()=>Math.random()-.5);
+  {const H=hm.h||me,d=i=>Math.hypot(JOBP[i].x-H.x,JOBP[i].z-H.z),c=ps.slice().sort((a,b)=>d(a)-d(b)).slice(0,5),a=c[Math.random()*c.length|0];ps.splice(ps.indexOf(a),1);ps.unshift(a)}   // one job is always close to home
   hm.offers=ks.map((k,i)=>{const p=ps[i];return{k,p,x:JOBP[p].x,z:JOBP[p].z,left:k==='clear'?8+n*3+Math.min(8,hm.done):k==='hold'?60:0,got:0,c:0}})}
 function hostJob(e,by){
   if(e.k==='job'){if(!hm.h)return;if(!hm.offers.length)makeOffers();if(e.i>=0&&!hm.job&&hm.offers[e.i]){const j=hm.job={...hm.offers[e.i]},p=JOBP[j.p];
@@ -28,7 +30,7 @@ function finish(){const n=everyone().length,W=[...PRIZE[Math.random()*PRIZE.leng
   hm.job=null;hm.done++;makeOffers();dropCase();showBeacon();jobDoneSnd();tell('Job done. The reward is '+(full?'on the floor at home':'in the storage chest'));homeT=0;bagDirty=true}
 function jobKill(z){const j=hm.job;if(!j||j.k!=='clear')return;j.left--;homeT=0;if(j.left<=0)finish()}
 let jobT=0;
-function zedAt(x,z,r0,r1_,pl,tag){for(let i=0;i<24;i++){const a=rand(0,6.28),d=rand(r0,r1_),X=x+Math.cos(a)*d,Z=z+Math.sin(a)*d;if(Math.abs(X)>140||Math.abs(Z)>140||!inFree(X,Z)||inHome(X,Z,1)||pl.some(q=>Math.hypot(q.x-X,q.z-Z)<9))continue;addZed(X,Z,pickType());const q=zeds.get(zid-1);if(tag)q.j=1;return q}return null}
+function zedAt(x,z,r0,r1_,pl,tag){for(let i=0;i<24;i++){const a=rand(0,6.28),d=rand(r0,r1_),X=x+Math.cos(a)*d,Z=z+Math.sin(a)*d;if(Math.abs(X)>LIM-8||Math.abs(Z)>LIM-8||!inFree(X,Z)||inHome(X,Z,1)||pl.some(q=>Math.hypot(q.x-X,q.z-Z)<9))continue;addZed(X,Z,pickType());const q=zeds.get(zid-1);if(tag)q.j=1;return q}return null}
 function simJobs(dt,pl,up){
   // supply drops also come by themselves, about one every day and a half
   if(!hm.drop)hm.drop=g.t+rand(420,600);if(g.t>hm.drop&&up.length){hm.drop=g.t+rand(620,900);const h=hourOf(g.t);if(h>7&&h<20&&!crates.size&&!hordeOn.on)callDrop()}
@@ -43,7 +45,7 @@ const crates=new Map(),FALL=22,CRATE_T=540,planeM=planeModel();planeM.visible=fa
 function showCrate(id,x,z,age){const m=supplyModel(),y=height(x,z);m.position.set(x,y+70,z);m.rotation.y=x;scene.add(m);const c={id,cid:id,x,z,hw:.65,hd:.65,k:'supply',items:null,at:0,y,age,m,a:hash(x,z)*6.28,sol:null,down:false};crates.set(id,c);if(age<4)log('A plane is dropping supplies')}
 function dropCrate(id){const c=crates.get(id);if(!c)return;scene.remove(c.m);if(c.sol)c.sol.off=true;crates.delete(id)}
 const landed=()=>[...crates.values()].filter(c=>c.down);
-function callDrop(){let x=0,z=0;const from=hm.h||me;for(let i=0;i<300;i++){x=rand(-115,115);z=rand(-115,115);const d=Math.hypot(x-from.x,z-from.z);if(d>45&&d<130&&inFree(x,z)&&FREE(x,z)&&FREE(x+1,z)&&FREE(x-1,z)&&FREE(x,z+1)&&FREE(x,z-1)&&!plants.trees.some(t=>Math.hypot(t.x-x,t.z-z)<3))break}showCrate(oid++,r1(x),r1(z),0);objT=0;return crates.get(oid-1)}
+function callDrop(){let x=0,z=0;const from=hm.h||me;for(let i=0;i<300;i++){x=clamp(from.x+rand(-130,130),-LIM+20,LIM-20);z=clamp(from.z+rand(-130,130),-LIM+20,LIM-20);const d=Math.hypot(x-from.x,z-from.z);if(d>45&&d<130&&inFree(x,z)&&FREE(x,z)&&FREE(x+1,z)&&FREE(x-1,z)&&FREE(x,z+1)&&FREE(x,z-1)&&!plants.trees.some(t=>Math.hypot(t.x-x,t.z-z)<3))break}showCrate(oid++,r1(x),r1(z),0);objT=0;return crates.get(oid-1)}
 let smokeT=0;const cFlare=C('#a8281c').convertSRGBToLinear();
 function simCrates(dt,now){planeM.visible=false;beaconM.lamp.visible=now%900<450;
   for(const c of crates.values()){c.age+=dt;if(c.age>CRATE_T){if(net.host){dropCrate(c.id);objT=0}continue}

@@ -52,7 +52,7 @@ function hostHome(e,by){if(hostBody(e,by))return;const o=hm.h&&hm.h.ops[e.i],bac
   else if(e.k==='tk'){const H=e.c===undefined?hm:cars[e.c],it=H?.items[e.i];if(!it||it.k!==e.it)return;carsT=0;H.items.splice(e.i,1);by===net.id?receive(it,true):net.event({k:'got',it},by)}
   else if(e.k==='big'){if(hm.cap>24||!hm.h){back('wood',6);back('scrap',3);return}hm.cap=48;tell('The storage chest is bigger now')}
   else if(['job','nojob','hand','opened'].includes(e.k)){hostJob(e,by);return}
-  else if(e.k==='trap'){if(traps.size>=20){back('spikes',1);tell('There are already 20 spike barriers',by);return}showTrap(oid++,clamp(F(e.x),-150,150),clamp(F(e.z),-150,150),F(e.a),TRAPHP);objT=0;return}
+  else if(e.k==='trap'){if(traps.size>=20){back('spikes',1);tell('There are already 20 spike barriers',by);return}showTrap(oid++,clamp(F(e.x),-LIM,LIM),clamp(F(e.z),-LIM,LIM),F(e.a),TRAPHP);objT=0;return}
   hm.ver++;homeT=0;bagDirty=true}
 function stow(it,H=hm){const d=ITEMS[it.k],mx=d.max||1;let n=it.n;if(!d.w)for(const i of H.items)if(i.k===it.k&&i.n<mx&&n>0){const a=Math.min(n,mx-i.n);i.n+=a;n-=a}while(n>0&&H.items.length<H.cap){const a=Math.min(n,mx);H.items.push({...it,n:a});n-=a}return n}
 function tell(s,to){if(!to||to===net.id)log(s);if(to!==net.id)net.event({k:'say',s},to)}
@@ -77,7 +77,7 @@ function simHorde(dt,up){const d=dayOf(g.t),h=hourOf(g.t),O=hordeOn;
   if(!O.on){if(d>hm.next)hm.next=d;if(d===hm.next&&h>=22&&up.length){Object.assign(O,{on:true,todo:Math.min(44,8+up.length*4+Math.floor(d/3)*3),t:0,a:rand(0,6.28),day:d});hm.left=O.todo;homeT=0}return}
   let alive=0;for(const z of zeds.values())if(z.h&&z.st!==3)alive++;const left=O.todo+alive;if(left!==hm.left){hm.left=left;homeT=0}
   if(!left||(h>5.5&&h<20)){O.on=false;hm.left=0;hm.next=O.day+3;for(const z of zeds.values())z.h=0;homeT=0;return}
-  if((O.t-=dt)<0&&O.todo>0&&alive<26&&up.length){O.t=rand(.5,1.9);if(Math.random()<.12)O.a=rand(0,6.28);const p=up[Math.random()*up.length|0];for(let j=0;j<30;j++){const a=O.a+rand(-.5,.5)*(1+j*.2),r=rand(30,38),x=p.x+Math.sin(a)*r,z=p.z+Math.cos(a)*r;if(Math.abs(x)>138||Math.abs(z)>138||!inFree(x,z)||inHome(x,z,2)||up.some(q=>Math.hypot(q.x-x,q.z-z)<26))continue;addZed(x,z,pickType());zeds.get(zid-1).h=1;O.todo--;break}}}
+  if((O.t-=dt)<0&&O.todo>0&&alive<26&&up.length){O.t=rand(.5,1.9);if(Math.random()<.12)O.a=rand(0,6.28);const p=up[Math.random()*up.length|0];for(let j=0;j<30;j++){const a=O.a+rand(-.5,.5)*(1+j*.2),r=rand(30,38),x=p.x+Math.sin(a)*r,z=p.z+Math.cos(a)*r;if(Math.abs(x)>LIM-10||Math.abs(z)>LIM-10||!inFree(x,z)||inHome(x,z,2)||up.some(q=>Math.hypot(q.x-x,q.z-z)<26))continue;addZed(x,z,pickType());zeds.get(zid-1).h=1;O.todo--;break}}}
 const howl=()=>sfx('howl');
 let hordeKey='';
 function hordeNews(){const d=dayOf(g.t),h=hourOf(g.t),k=hm.left>0?'on':d===hm.next&&h<22?h>=21?'soon':h>=8?'today':'':'';if(k===hordeKey)return;const was=hordeKey;hordeKey=k;if(k==='today')log('A horde is coming tonight at 22:00');if(k==='soon'){howl();log('The horde is close. Get inside and close the doors')}if(k==='on'){howl();log('The horde is here')}if(was==='on')log('You beat the horde. The next one comes on day '+hm.next)}
