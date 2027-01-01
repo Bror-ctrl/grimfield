@@ -10,8 +10,8 @@ function banditModel(t,id){const T=TYPES[t],m=human({...BLOOK[t-B0],seed:BLOOK[t
 const enemyModel=z=>TYPES[z.t].gun?banditModel(z.t,z.id):zombieModel(z.t,z.id);
 function banditPose(m,z,dt){const T=TYPES[z.t],s=m.s??={x:z.x,y:z.y,z:z.z,face:z.yaw,v:0,w:T.w,st:0,sh:z.sh||0,ml:0,pitch:0,re:0,act:false,cr:0,hp:100,c:0,hv:0,md:0,job:0,car:-1};
   let p=null,bd=60;for(const q of[me,...mates.values()]){const d=Math.hypot(q.x-z.x,q.z-z.z);if(d<bd&&!q.st){bd=d;p=q}}
-  Object.assign(s,{x:z.x,y:z.y,z:z.z,face:z.yaw,v:z.v,sh:z.sh||0,re:z.st===5?1:0,act:z.st===4||z.st===2,cr:z.st===2||z.st===5?1:0,pitch:p&&z.st===4?clamp(Math.atan2(p.y-z.y-.2,bd),-.6,.6):0});
-  dress(m,s,dt);if(z.hit){m.a.flinch=1;z.hit=0}}
+  Object.assign(s,{x:z.x,y:z.y,z:z.z,face:z.yaw,v:z.v,sh:z.sh||0,re:z.st===5?1:0,act:z.st===4||z.st===2,cr:z.st===2||z.st===5||noLegs(z)?1:0,pitch:p&&z.st===4?clamp(Math.atan2(p.y-z.y-.2,bd),-.6,.6):0});
+  dress(m,s,dt);if(z.hit){m.a.flinch=1;z.hit=0}woundPose(m,z,true);hitPose(m,z,true)}
 
 // ---- camps ----
 const camps=CAMPS.map(c=>({...c,out:false,dead:[],at:0}));let campT=0;
@@ -27,7 +27,7 @@ function banditDied(z){const c=camps[z.cp];if(c&&!c.dead.includes(z.slot))c.dead
 
 // gentle: they miss a lot, more when you are far, crouched or running, and at night
 function banditFire(z,T,p){const d=Math.hypot(p.x-z.x,p.z-z.z),clear=sight(z.x,z.y+1.45,z.z,p.x,p.y+eyeH(p)-.25,p.z);
-  const speed=p.v||0,odds=clamp(.52-d*.009,.06,.42)*(p.cr?.7:1)*(speed>5?.55:speed>2?.8:1)*(nightK>.5?.65:1)*(z.t===B0+3?1.15:1);
+  const speed=p.v||0,odds=clamp(.52-d*.009,.06,.42)*(p.cr?.7:1)*(speed>5?.55:speed>2?.8:1)*(nightK>.5?.65:1)*(z.t===B0+3?1.15:1)*((z.wd||0)&3?.55:1);
   const e={k:'bshot',i:z.id,to:p.id,h:clear&&Math.random()<odds?1:0};net.event(e);banditShot(e);
   for(const o of zeds.values())if(o.st===0&&!TYPES[o.t].gun&&Math.hypot(o.x-z.x,o.z-z.z)<35)o.inv={x:z.x,z:z.z,t:25}}
 function banditShot(e){const z=zeds.get(e.i);if(!z)return;const T=TYPES[z.t];if(!T?.gun)return;z.sh=(z.sh||0)+1;
