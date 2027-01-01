@@ -166,11 +166,12 @@ function updatePlants(scene,x,z,dt){
   if(treeT<0){treeT=.3;const nn=[0,0,0],nf=[0,0,0];for(const t of plants.trees){const v=t.v,dx=t.x-x,dz=t.z-z,d=dx*dx+dz*dz;if(d<plants.nearD*plants.nearD){if(nn[v]<NEARN)plants.near[v].setMatrixAt(nn[v]++,t.m)}else if(d<VIEW*VIEW&&nf[v]<FARN)plants.far[v].setMatrixAt(nf[v]++,t.m)}
     for(let v=0;v<3;v++)for(const[q,n]of[[plants.near[v],nn[v]],[plants.far[v],nf[v]]]){q.count=n;q.instanceMatrix.updateRange.count=n*16;q.instanceMatrix.needsUpdate=true}
     for(const m of plants.far2)m.visible=Math.hypot(m.cx-x,m.cz-z)<m.cr+VIEW;
-    for(const m of plants.rooms)m.visible=Math.hypot(m.cx-x,m.cz-z)<ROOMVIEW}
+    for(const m of plants.rooms)m.visible=Math.hypot(m.cx-x,m.cz-z)<ROOMVIEW*(.5+plants.detail*.5);
+    for(const m of plants.clutter)m.visible=Math.hypot(m.cx-x,m.cz-z)<CLUTTERVIEW*plants.detail+42}
 }
-const NEARN=260,FARN=1500,VIEW=262;plants.far2=[];plants.rooms=[];     // rooms: the insides of houses, only drawn from near by      // VIEW: nothing is drawn beyond the fog. far2: pieces of the world that are hidden when far away
+const NEARN=260,FARN=1500,VIEW=262;plants.far2=[];plants.rooms=[];plants.clutter=[];plants.detail=1;     // rooms: the insides of houses, only drawn from near by      // VIEW: nothing is drawn beyond the fog. far2: pieces of the world that are hidden when far away
 plants.nearD=46;
-const ROOMVIEW=60;
+const ROOMVIEW=60,CLUTTERVIEW=80;
 
 // ---- the map ----
 const crates0=[],stacked=[];
@@ -264,7 +265,7 @@ function buildWorld(scene,mat){
   {const b=at(95,-90),post=(x,z)=>{b.box(x,1.2,z,.14,2.4,.14,'#6d7468')};
    const fence=(a,c,e,f)=>{const n=Math.round(Math.hypot(e-a,f-c)/3),hz=c===f;for(let i=0;i<=n;i++)post(lerp(a,e,i/n),lerp(c,f,i/n));for(const y of[.5,1.2,1.9])b.box((a+e)/2,y,(c+f)/2,hz?Math.abs(e-a):.05,.07,hz?.05:Math.abs(f-c),'#8b9285');solidBox((a+e)/2,(c+f)/2,hz?Math.abs(e-a):.1,hz?.1:Math.abs(f-c),0,1.5)};
    fence(73,-112,117,-112);fence(73,-112,73,-68);fence(117,-112,117,-68);fence(73,-68,90,-68);fence(100,-68,117,-68);
-   for(const[x,z]of[[81,-104],[81,-95],[81,-86]]){b.roof(x,0,z,6,3,5.4,'#6b7448');b.box(x+3.01,.9,z,.05,1.8,1.3,'#2c3022');solidBox(x,z,6,4,0,2);loot.push({x:x+4.2,z,k:'mil'})}
+   for(const[x,z]of[[81,-104],[81,-95],[81,-86]]){solidBox(x,z,6,4,0,2);oldTents.push(cols[cols.length-1]);loot.push({x:x+1.6,z:z+.2,k:'mil'})}
    for(const[x,z,c]of[[108,-106,'#7b3f2f'],[108,-102.6,'#44606a']]){b.box(x,1.3,z,8,2.5,2.6,c);for(let i=-3;i<=3;i++)b.box(x+i*1.1,1.3,z+1.33,.12,2.3,.06,'#4a3a34');solidBox(x,z,8,2.6,0,2.6)}
    for(const s of[-1,1]){for(let i=0;i<4;i++)for(let k=0;k<3;k++)b.box(95+s*(3.6+i*.0)+(k%2)*.1,.18+k*.32,-66+i*1,.7,.3,.95,k%2?'#a8986c':'#b8a87a');solidBox(95+s*3.6,-64.5,.8,4,0,1.1)}
    for(const dx of[-1.3,1.3])for(const dz of[-1.3,1.3]){b.box(111+dx,2.5,-76+dz,.2,5,.2,'#6e4c30');solidBox(111+dx,-76+dz,.2,.2,0,5)}b.box(111,5,-76,3.6,.2,3.6,'#84603f');b.roof(111,7.2,-76,4,1,4,'#5b6440');for(const dx of[-1.6,1.6]){b.box(111+dx,5.6,-76,.12,1,3.4,'#84603f');b.box(111,5.6,-76+dx,3.4,1,.12,'#84603f')}for(const dx of[-1.6,1.6])for(const dz of[-1.6,1.6])b.box(111+dx,6.3,-76+dz,.12,2.2,.12,'#6e4c30');
@@ -328,7 +329,7 @@ function buildWorld(scene,mat){
    tyres=(x,z,n)=>{for(let i=0;i<n;i++){const b=at(x,z);b.cyl(x+(hash(i,x)-.5)*.12,.12+i*.21,z+(hash(i,z)-.5)*.12,.36,.36,.2,'#212324',12);b.cyl(x,.125+i*.21,z,.2,.2,.205,'#0f1011',10)}solid({x,z,r:.38,y0:0,y1:n*.21})},
    crate=(x,z,s,y=0,ry=.3)=>{const b=at(x,z);b.M=mat4(x,y+s/2,z,1,1,1,ry);b.box(0,0,0,s*.94,s*.94,s*.94,'#755a3b');for(const a of[-1,1])for(const c of[-1,1]){b.box(a*s*.47,0,c*s*.47,s*.1,s,s*.1,'#8d7150');b.box(0,a*s*.47,c*s*.47,s,s*.1,s*.1,'#8d7150');b.box(a*s*.47,c*s*.47,0,s*.1,s*.1,s,'#8d7150')}b.M=null;if(!y){solidBox(x,z,s*1.05,s*1.05,0,s);crates0.push([x,z,s,ry])}else stacked.push([x,z])};
   barrel(33.2,9.3,'#8a3a2c');barrel(33.9,9.9,'#3f5a66');barrel(34.9,20.6,'#7a7d3a',1);tyres(46.8,19.6,4);tyres(46,20.4,2);tyres(47.6,18.8,1);barrel(104.6,-83,'#4f5a38');barrel(105.4,-83.4,'#4f5a38');barrel(86,-72.6,'#4f5a38');barrel(-79,-59,'#6d4a35');tyres(-77.5,-58.6,3);
-  crate(-18.6,-25,1);crate(-17.5,-25.3,.8,0,.1);crate(-18.3,-25.1,.7,1,.7);crate(100.5,-96,1);crate(101.7,-96.2,1,0,.05);crate(101,-96,.8,1,.5);crate(-91,-59.5,1);crate(26.8,24.4,.9);
+  crate(-18.6,-25,1);crate(-17.5,-25.3,.8,0,.1);crate(-18.3,-25.1,.7,1,.7);crate(100.5,-96,1);crate(101.7,-96.2,1,0,.05);crate(-91,-59.5,1);crate(26.8,24.4,.9);
   // roadblock on the eastern road, pushed aside so that a car fits through on the south side. The old places stay reserved (off), or everything random after this would move
   const aside=[[72,-2.6],[72.6,-.9],[75.4,5.3]];for(const[x0,z0]of[[72,-2.6],[72.6,.4],[70.4,2.8]])solid({x0:x0-.35,x1:x0+.35,z0:z0-.95,z1:z0+.95,y0:0,y1:1,off:true});
   for(const[x,z,ry]of[[...aside[0],.2],[...aside[1],-.15],[...aside[2],1.3]]){const b=at(x,z);b.M=mat4(x,.04,z,1,1,1,ry+Math.PI/2);for(const s of[-.8,.8]){b.box(s,.45,.18,.07,1,.07,'#8d8a7e',0,.35);b.box(s,.45,-.18,.07,1,.07,'#8d8a7e',0,-.35)}for(const y of[.55,.85])for(let i=0;i<6;i++)b.box(-.83+i*.333,y,0,.333,.17,.05,i%2?'#a34a2c':'#d3cdbd');b.M=null}
@@ -358,7 +359,10 @@ function buildWorld(scene,mat){
   const late=boxes.splice(crates0.cut[0]),lids=L=>{for(const[x,z,s,ry]of L)if(!boxes.some(q=>Math.abs(q.x-x)<.7&&Math.abs(q.z-z)<.7)){box(x,z,s*1.05,s*1.05,'woodbox');boxes[boxes.length-1].ry=ry}};
   lids(crates0.slice(0,crates0.cut[1]));boxes.push(...late);lids(crates0.slice(crates0.cut[1]));
   for(const q of boxes)if(stacked.some(([x,z])=>Math.abs(q.x-x)<.9&&Math.abs(q.z-z)<.9)){q.nolid=true;q.x=1e4}      // a crate with another on top can't be opened, so it isn't searched either
+  buildBase({scene,mat,at,tint});                 // the fort and the army camp. Its boxes come after all others
   buildLived({scene,mat,at,tint,splat});          // furniture, washing lines and other things people left behind
+  buildAround({scene,mat,at,tint});                // roadsides, woods, meadows and the lake shore
+  buildHospital({scene,mat,tint});                  // last: it adds search boxes, and saves remember those by number
   for(const q of loot)push(q,.3,height(q.x,q.z));      // floor finds never lie inside furniture
   closePockets();
   bakeBlock();

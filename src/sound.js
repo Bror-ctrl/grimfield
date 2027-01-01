@@ -141,7 +141,7 @@ const SFX={
 function sfx(name,x,y,z,o={}){const S=SFX[name];if(!S)return;const k=voice(x,y,z,o.v===undefined&&o.max===undefined?S[0]:{...S[0],...o});if(k)S[1](k.out,k.t,o.e)}
 const later=(s,f)=>setTimeout(f,s*1000);
 // a shot: m is the friend who fired, or nothing for my own
-function gunSound(w,m,quiet){const W=WEP[w],name=!W.snd?'bow':quiet?'quiet':['','pistol','shotgun','rifle','','','','smg','hunt'][w]||'pistol';m?sfx(name,m.x,m.y+1.4,m.z):sfx(name)}
+function gunSound(w,m,quiet){const W=WEP[w],name=!W.snd?'bow':quiet?'quiet':['','pistol','shotgun','rifle','','','','smg','hunt','hunt'][w]||'pistol';m?sfx(name,m.x,m.y+1.4,m.z):sfx(name)}
 
 // ---------- sounds that go on and on: each has a source, a volume and a place ----------
 const loops=new Map();

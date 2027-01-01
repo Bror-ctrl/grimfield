@@ -16,7 +16,7 @@ FIND.gas=[['fuel',1,1]];BOXN.gas='gas pump';
 RECIPES.push({k:'splint',n:1,need:{wood:2,cloth:1}},{k:'hat',n:1,need:{cloth:3}},{k:'jacket',n:1,need:{cloth:8}},{k:'gen',n:1,need:{scrap:10,wood:2}});
 // how worn clothes change the survivor
 const WLOOK={jacket:{jacket:'#6b4430'},rainc:{jacket:'#b3932c',shirt:'#b3932c',hood:1},parka:{jacket:'#4d573b',shirt:'#4d573b',hood:1,scarf:'#6d6a52'},hat:{beanie:'#7c3129'}};
-const wearLook=w=>({...(w?.b?{vest:undefined,pad:undefined,rig:undefined,longs:1,...WLOOK[w.b]}:{}),...(w?.h?{helmet:undefined,cap:undefined,hair:undefined,...WLOOK[w.h]}:{})});
+const wearLook=w=>({...(w?.b?{vest:undefined,pad:undefined,rig:undefined,longs:1,...WLOOK[w.b]}:{}),...(w?.h?{helmet:undefined,cap:undefined,hair:undefined,...WLOOK[w.h]}:{}),...(w?.v?WLOOK[w.v]:{})});
 function genBuild(b){const M='#3b4043',R='#9a3a26';for(const s of[-1,1]){for(const y of[.06,.62])b.box(0,y,s*.27,.9,.045,.045,M);for(const x of[-.43,.43])b.box(x,.34,s*.27,.045,.6,.045,M)}for(const x of[-.43,.43])for(const y of[.06,.62])b.box(x,y,0,.045,.045,.55,M);
   b.bev(-.16,.29,0,.42,.36,.4,'#5d6467');for(let i=0;i<5;i++)b.box(-.16,.16+i*.065,.205,.34,.02,.02,'#2b2f31');b.cyl(.2,.28,0,.16,.16,.32,'#777d7e',10,1,0,Math.PI/2).cyl(.38,.28,0,.11,.11,.06,'#2b2f31',10,1,0,Math.PI/2);b.bev(0,.6,0,.74,.17,.46,R);b.cyl(-.2,.7,0,.05,.05,.05,'#22272a',8);b.box(.24,.46,.25,.24,.14,.04,'#c9c3ae');for(const x of[.19,.29])b.cyl(x,.46,.28,.03,.03,.02,'#22272a',7,1,Math.PI/2);b.cyl(-.42,.42,-.14,.035,.035,.3,'#4a3329',7);return b}
 Object.assign(MORE_MODELS,(()=>{const coat=(c,d)=>b=>{b.bev(0,0,0,.36,.09,.3,c).bev(0,.07,.01,.32,.07,.26,shade(c,1.12)).box(0,.108,.02,.016,.012,.22,d);for(const s of[-1,1])b.bev(s*.1,.115,-.06,.13,.035,.1,shade(c,.8),s*.3);return b};return{
