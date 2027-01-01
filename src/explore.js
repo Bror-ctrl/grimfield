@@ -7,7 +7,6 @@ FIND.vault=[['coin',40,3],['coin',80,1.2],['am9',12,.8],['band',1,.6],['pills',1
 // friends who split up count as groups, and each group gets its own share of zombies
 function wantZeds(pl){const G=[];for(const p of pl)if(!G.some(q=>Math.hypot(p.x-q.x,p.z-q.z)<110))G.push(p);const n=nightK>.5,k=1+(G.length-1)*.5;
   return Math.min(38+12*(G.length-1),Math.round((n?13:7)*k+pl.length*(n?6:4)+G.reduce((s,p)=>s+dangerAt(p.x,p.z)*4,0)+Math.min(8,dayOf(g.t)*1.5)))}
-const spawnWait=pl=>(nightK>.5?1:2.2)/(1+.6*Math.max(0,...pl.map(p=>dangerAt(p.x,p.z))));
 function spawnNear(pl){const load=p=>{let n=0;for(const z of zeds.values())if(z.st!==3&&Math.hypot(z.x-p.x,z.z-p.z)<75)n++;return n/(1+dangerAt(p.x,p.z))},a=pl[Math.random()*pl.length|0],b=pl[Math.random()*pl.length|0];return a===b||load(a)<=load(b)?a:b}
 const inLake=()=>me.x<-210&&me.z<10&&lakeD(me.x,me.z)<.8,wade=()=>inLake()?clamp(1.05-(LAKE.y-me.y)*.5,.5,1):1;
 
