@@ -15,15 +15,22 @@ function wildGround(x,z){
 }
 const ID=new THREE.Matrix4(),tri=v=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));return g};
 // ---- geometry builder: everything is flat-shaded, vertex-coloured triangles ----
+// the corners of a shape, three for every triangle. Remembered for shapes that are used again
+const _t=new Float64Array(9),flatPts=g=>{if(!g.index)return g.attributes.position.array;if(g.flat)return g.flat;const p=g.attributes.position.array,I=g.index.array,o=new Float32Array(I.length*3);for(let i=0;i<I.length;i++){const a=I[i]*3;o[i*3]=p[a];o[i*3+1]=p[a+1];o[i*3+2]=p[a+2]}return g.flat=o};
+// round shapes of the same size are made once
+const shapeOf=new Map(),shape=(C,...a)=>{const k=C.name+a.join();let g=shapeOf.get(k);if(!g){if(shapeOf.size>3000)shapeOf.clear();shapeOf.set(k,g=new C(...a))}return g};
 class Build{
   constructor(){this.p=[];this.n=[];this.c=[];this.M=null;this.sk=null;this.bi=0}
   add(geo,m,col,jit=0){
-    const g=geo.index?geo.toNonIndexed():geo.clone();g.applyMatrix4(m);if(this.M)g.applyMatrix4(this.M);const a=g.attributes.position.array,c=col.isColor?col:lin(col);
-    for(let i=0;i<a.length;i+=9){
-      const ux=a[i+3]-a[i],uy=a[i+4]-a[i+1],uz=a[i+5]-a[i+2],vx=a[i+6]-a[i],vy=a[i+7]-a[i+1],vz=a[i+8]-a[i+2];
+    // every shape in the world goes through here, also while somebody is driving past, so it works on plain numbers and makes no copies
+    const S=flatPts(geo),c=col.isColor?col:lin(col),e=m.elements,E=this.M&&this.M.elements,f=Math.fround,P=this.p,N=this.n,K=this.c,sk=this.sk;
+    for(let i=0;i<S.length;i+=9){
+      for(let j=0;j<9;j+=3){const X=S[i+j],Y=S[i+j+1],Z=S[i+j+2];let w=1/(e[3]*X+e[7]*Y+e[11]*Z+e[15]),x=f((e[0]*X+e[4]*Y+e[8]*Z+e[12])*w),y=f((e[1]*X+e[5]*Y+e[9]*Z+e[13])*w),z=f((e[2]*X+e[6]*Y+e[10]*Z+e[14])*w);
+        if(E){w=1/(E[3]*x+E[7]*y+E[11]*z+E[15]);const u=f((E[0]*x+E[4]*y+E[8]*z+E[12])*w),v=f((E[1]*x+E[5]*y+E[9]*z+E[13])*w);z=f((E[2]*x+E[6]*y+E[10]*z+E[14])*w);x=u;y=v}_t[j]=x;_t[j+1]=y;_t[j+2]=z}
+      const ux=_t[3]-_t[0],uy=_t[4]-_t[1],uz=_t[5]-_t[2],vx=_t[6]-_t[0],vy=_t[7]-_t[1],vz=_t[8]-_t[2];
       let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
-      const k=1+(jit?(Math.sin(i*12.9+a[i]*7.1+a[i+2]*3.3)*jit):0);
-      for(let j=0;j<9;j+=3){this.p.push(a[i+j],a[i+j+1],a[i+j+2]);this.n.push(nx,ny,nz);this.c.push(c.r*k,c.g*k,c.b*k);if(this.sk)this.sk.push(this.bi,0,0,0)}
+      const k=1+(jit?(Math.sin(i*12.9+_t[0]*7.1+_t[2]*3.3)*jit):0),r=c.r*k,g=c.g*k,b=c.b*k;
+      P.push(_t[0],_t[1],_t[2],_t[3],_t[4],_t[5],_t[6],_t[7],_t[8]);N.push(nx,ny,nz,nx,ny,nz,nx,ny,nz);K.push(r,g,b,r,g,b,r,g,b);if(sk)for(let j=0;j<3;j++)sk.push(this.bi,0,0,0);
     }return this}
   // loft: stacked rings [y, half width, half depth, z shift]; col can be a function(ring, side) and return null to leave a gap. Side 0 faces +z.
   loft(rings,col,n=10,m=ID,e=.8,cap=true){
@@ -40,8 +47,8 @@ class Build{
   bev(x,y,z,w,h,d,col,ry=0,rx=0,rz=0){          // box with soft, faceted edges
     return this.loft([[-h/2,w*.41,d*.38,0],[-h*.34,w/2,d/2,0],[h*.34,w/2,d/2,0],[h/2,w*.41,d*.38,0]],col,8,mat4(x,y,z,1,1,1,ry,rx,rz),.42)}
   box(x,y,z,w,h,d,col,ry=0,rx=0,rz=0){return this.add(BOX,mat4(x,y,z,w,h,d,ry,rx,rz),col)}       // x,y,z = centre
-  cyl(x,y,z,r1,r2,h,col,n=8,sz=1,rx=0,rz=0,ry=0){return this.add(new THREE.CylinderGeometry(r1,r2,h,n),mat4(x,y,z,1,1,sz,ry,rx,rz),col)}
-  ball(x,y,z,r,col,sy=1,sz=1,d=1,ry=0,j=.06){return this.add(new THREE.IcosahedronGeometry(r,d),mat4(x,y,z,1,sy,sz,ry),col,j)}
+  cyl(x,y,z,r1,r2,h,col,n=8,sz=1,rx=0,rz=0,ry=0){return this.add(shape(THREE.CylinderGeometry,r1,r2,h,n),mat4(x,y,z,1,1,sz,ry,rx,rz),col)}
+  ball(x,y,z,r,col,sy=1,sz=1,d=1,ry=0,j=.06){return this.add(shape(THREE.IcosahedronGeometry,r,d),mat4(x,y,z,1,sy,sz,ry),col,j)}
   roof(x,y,z,w,h,d,col,ry=0){return this.add(PRISM,mat4(x,y,z,w,h,d,ry),col)}                      // ridge along x
   geo(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(this.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(this.n,3));g.setAttribute('color',new THREE.Float32BufferAttribute(this.c,3));if(this.sk){g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(this.sk,4));const w=new Float32Array(this.sk.length);for(let i=0;i<w.length;i+=4)w[i]=1;g.setAttribute('skinWeight',new THREE.BufferAttribute(w,4))}return g}
 }
@@ -126,7 +133,7 @@ const grassPush=Array.from({length:12},()=>new THREE.Vector4());   // x, z, how 
 const NOISE='float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}';
 function grainy(o={}){const m=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,...o});m.shadowSide=THREE.DoubleSide;
   m.onBeforeCompile=s=>{s.uniforms.uEye=eye;s.vertexShader='varying vec3 vWp;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.)).xyz;');
-    s.fragmentShader='varying vec3 vWp;uniform vec3 uEye;\n'+NOISE+'\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat gA=n3(vWp*.8),gB=n3(vWp*vec3(5.,9.,5.)),gC=h3(floor(vWp*34.));float gF=1.-smoothstep(10.,45.,length(vWp-uEye));diffuseColor.rgb*=.8+.24*gA+(.16*gB+.1*gC)*gF;')};return m}
+    s.fragmentShader='varying vec3 vWp;uniform vec3 uEye;\n'+NOISE+'\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat gA=n3(vWp*.8),gB=0.,gC=0.,gF=1.-smoothstep(10.,45.,length(vWp-uEye));if(gF>0.){gB=n3(vWp*vec3(5.,9.,5.));gC=h3(floor(vWp*34.));}diffuseColor.rgb*=.8+.24*gA+(.16*gB+.1*gC)*gF;')};return m}
 function foliage(kind){const m=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});m.shadowSide=THREE.DoubleSide;
   m.onBeforeCompile=s=>{s.uniforms.uT=wind;s.uniforms.uEye=eye;s.uniforms.uP={value:grassPush};s.vertexShader='uniform float uT;uniform vec3 uEye;uniform vec4 uP[12];varying float vD;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
     vec4 wo=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.);`+(kind==='grass'?`float dd=distance(wo.xz,uEye.xz);transformed*=1.-smoothstep(40.,58.,dd);
@@ -141,12 +148,12 @@ class Leaf{constructor(){this.p=[];this.n=[];this.c=[]}
   t(a,b,c,ca,cb,cc,n){this.p.push(...a,...b,...c);for(let i=0;i<3;i++)this.n.push(...n);for(const k of[ca,cb,cc])this.c.push(k.r,k.g,k.b)}
   geo(){return Build.prototype.geo.call(this)}}
 const mul=(c,k)=>lin(c).multiplyScalar(k);
-function pineGeo(seed,fine){
-  const R=rng(seed),L=new Leaf(),H=12+R()*4,B=new Build();B.loft([[-.4,.34,.34,0],[.5,.24,.24,0],[H*.5,.14,.14,0],[H*.97,.02,.02,0]],'#4a372a',fine?7:4,ID,1,false);
+function pineGeo(seed,fine,rough){             // rough: for the trees furthest away
+  const R=rng(seed),L=new Leaf(),H=12+R()*4,B=new Build();B.loft([[-.4,.34,.34,0],[.5,.24,.24,0],[H*.5,.14,.14,0],[H*.97,.02,.02,0]],'#4a372a',fine?7:rough?3:4,ID,1,false);
   if(fine)for(let i=0;i<7;i++){const a=R()*6.3,y=1+R()*2.2;B.box(Math.sin(a)*.4,y,Math.cos(a)*.4,.03,.03,.7,'#4a3a2c',a,.25)}
-  const rows=fine?30:17,dark=lin('#18210f'),mid=lin('#33411f'),tip=lin('#69723a');
-  for(let k=0;k<rows;k++){const t=k/(rows-1),y=lerp(1.5,H-.25,t**.92),rad=(3.15*(1-t)**.82+.2)*(.8+R()*.35),n=Math.max(4,Math.round((fine?9:7)-t*4)),off=R()*6;
-    for(let i=0;i<n;i++){const a=off+i/n*6.283+(R()-.5)*.4,l=rad*(.72+R()*.4),sx=Math.sin(a),sz=Math.cos(a),drop=.3+.22*(1-t),wd=l*(fine?.27:.46),nn=[sx*.6,.72,sz*.6],q=.8+R()*.4,C=(c)=>c.clone().multiplyScalar(q),cd=C(dark),cm=C(mid),ct=C(tip);
+  const rows=fine?30:rough?9:17,dark=lin('#18210f'),mid=lin('#33411f'),tip=lin('#69723a');
+  for(let k=0;k<rows;k++){const t=k/(rows-1),y=lerp(1.5,H-.25,t**.92),rad=(3.15*(1-t)**.82+.2)*(.8+R()*.35),n=Math.max(rough?3:4,Math.round((fine?9:rough?6:7)-t*(rough?3:4))),off=R()*6;
+    for(let i=0;i<n;i++){const a=off+i/n*6.283+(R()-.5)*.4,l=rad*(.72+R()*.4),sx=Math.sin(a),sz=Math.cos(a),drop=(.3+.22*(1-t))*(rough?1.25:1),wd=l*(fine?.27:rough?.66:.46)*(rough?1.15:1),nn=[sx*.6,.72,sz*.6],q=.8+R()*.4,C=(c)=>c.clone().multiplyScalar(q),cd=C(dark),cm=C(mid),ct=C(tip);
       const S=u=>{const d=u*l;return[sx*d,y+.18*u*l*.35-u*u*l*drop,sz*d]},seg=fine?5:1;
       for(let g=0;g<seg;g++){const u=g/seg,v=(g+1)/seg,p=S(u),r=S(v),o=S(Math.min(1,v*.92+.04)),w=wd*(1-u*.7)*(g?.8+R()*.4:.7);for(const s of[-1,1]){const e=[o[0]+sz*w*s,o[1]-w*.38,o[2]-sx*w*s];L.t(p,r,e,u<.3?cd:cm,cm,ct,nn)}}
       if(fine){const p=S(.75),e=S(1.12);L.t([p[0]+sz*.1,p[1],p[2]-sx*.1],[p[0]-sz*.1,p[1],p[2]+sx*.1],e,cm,cm,ct,nn)}}}
@@ -154,26 +161,48 @@ function pineGeo(seed,fine){
 function tuft(R,n,hgt,w,spread,lean,c0,c1){const L=new Leaf();for(let i=0;i<n;i++){const a=R()*6.283,d=Math.sqrt(R())*spread,x=Math.sin(a)*d,z=Math.cos(a)*d,h=hgt*(.55+R()*.6),b=a+(R()-.5)*1.4,l=h*lean*(.4+R()),dx=Math.sin(b),dz=Math.cos(b),f=R()*3.1,px=Math.cos(f)*w,pz=Math.sin(f)*w,k=.72+R()*.5,A=mul(c0,k*.8),M=mul(c0,k).lerp(mul(c1,k),.55),T=mul(c1,k*1.08),n0=[dx*.25,.94,dz*.25],m=[x+dx*l*.35,h*.55,z+dz*l*.35];
     L.t([x-px,-.05,z-pz],[x+px,-.05,z+pz],[m[0]+px*.8,m[1],m[2]+pz*.8],A,A,M,n0);L.t([x-px,-.05,z-pz],[m[0]+px*.8,m[1],m[2]+pz*.8],[m[0]-px*.8,m[1],m[2]-pz*.8],A,M,M,n0);L.t([m[0]-px*.8,m[1],m[2]-pz*.8],[m[0]+px*.8,m[1],m[2]+pz*.8],[x+dx*l,h,z+dz*l],M,M,T,n0)}return L.geo()}
 function flowerGeo(R){const L=new Leaf(),st=lin('#5f7434'),w=lin('#ffffff'),y=lin('#ffd75a');for(let i=0;i<6;i++){const x=(R()-.5)*.5,z=(R()-.5)*.5,h=.3+R()*.3,up=[0,1,0];L.t([x-.012,0,z],[x+.012,0,z],[x,h,z],st,st,st,up);L.t([x,.05,z],[x+.1,h*.5,z+.03],[x+.02,.12,z],st,st,st,up);const r=.055+R()*.03;for(let k=0;k<6;k++){const a=k/6*6.283,b=a+.9;L.t([x,h,z],[x+Math.sin(a)*r,h+.025,z+Math.cos(a)*r],[x+Math.sin(b)*r,h+.025,z+Math.cos(b)*r],w,w,w,up)}}return L.geo()}
-const plants={mats:{},near:[],far:[],trees:[],chunks:[],dens:1};
+const plants={mats:{},near:[],far:[],dist:[],trees:[],chunks:[],dens:1};
 const GC=20;
-function grassChunk(ix,iz,R){                   // one 20 m square of grass, flowers
+function*grassChunk(ix,iz,R){                  // one 20 m square of grass, flowers. Made a little at a time: it stops at every yield
   const x0=-HALF+ix*GC,z0=-HALF+iz*GC,pts=[],fl=[],c=new THREE.Color();
-  for(let i=0;i<1250;i++){const x=x0+R()*GC,z=z0+R()*GC,m=Math.max(Math.abs(x),Math.abs(z));if(m>HALF-11||x>503&&x<733&&Math.abs(z)<332||(x<-220&&lakeD(x,z)<1))continue;const d=dirtAt(x,z),w=woodAt(x,z),town=rectD(x,z,-76,76,-28,28)===0||rectD(x,z,-26,26,-80,80)===0,cl=smooth((fbm(x*.16+5,z*.16)-.33)*4);
+  for(let i=0;i<1250;i++){if(i%25===24)yield;const x=x0+R()*GC,z=z0+R()*GC,m=Math.max(Math.abs(x),Math.abs(z));if(m>HALF-11||x>503&&x<733&&Math.abs(z)<332||(x<-220&&lakeD(x,z)<1))continue;const d=dirtAt(x,z),w=woodAt(x,z),town=rectD(x,z,-76,76,-28,28)===0||rectD(x,z,-26,26,-80,80)===0,cl=smooth((fbm(x*.16+5,z*.16)-.33)*4);
     if(R()>(1-d*1.35)*(town?.5:.35+cl*.8)*(1-w*.45)||!FREE(x,z)||bareAt(x,z)||onLot(x,z)||floorAt(x,z)-height(x,z)>.06)continue;(cl>.45&&!town&&R()<.02?fl:pts).push([x,z,(town?.4:.5+cl*.42)*(.75+R()*.5)])}
-  const mk=(a,geo,mat,col)=>{if(!a.length)return null;const m=new THREE.InstancedMesh(geo,mat,a.length),t=new THREE.Matrix4();a.forEach(([x,z,s],i)=>{t.compose(new THREE.Vector3(x,height(x,z),z),_q.setFromEuler(_e.set(0,R()*6.3,0)),new THREE.Vector3(s*1.1,s,s*1.1));m.setMatrixAt(i,t);m.setColorAt(i,col(x,z))});m.frustumCulled=true;m.receiveShadow=true;m.full=a.length;
+  const mk=function*(a,geo,mat,col){if(!a.length)return null;const m=new THREE.InstancedMesh(geo,mat,a.length),t=new THREE.Matrix4();for(let i=0;i<a.length;i++){if(i%40===39)yield;const[x,z,s]=a[i];t.compose(new THREE.Vector3(x,height(x,z),z),_q.setFromEuler(_e.set(0,R()*6.3,0)),new THREE.Vector3(s*1.1,s,s*1.1));m.setMatrixAt(i,t);m.setColorAt(i,col(x,z))}m.frustumCulled=true;m.receiveShadow=true;m.full=a.length;
     geo.boundingSphere=null;const g=geo.clone();g.boundingSphere=new THREE.Sphere(new THREE.Vector3(x0+GC/2,height(x0+GC/2,z0+GC/2),z0+GC/2),GC*.8);m.geometry=g;return m};
   const F=['#7f8be0','#e58ab8','#f0c53c','#d8472f','#efe9dd'],ff=F[hash(ix,iz)*5|0];
-  return[mk(pts,plants.grass,plants.mats.grass,(x,z)=>{const n=fbm(x*.09+3,z*.09);return c.set('#8f9560').lerp(PAL.g3,smooth((n-.35)*3)).lerp(new THREE.Color('#5d7436'),woodAt(x,z)*.7).convertSRGBToLinear().multiplyScalar(1.5)}),mk(fl,plants.flower,plants.mats.grass,()=>c.set(R()<.7?ff:F[R()*5|0]).convertSRGBToLinear())].filter(Boolean)}
-let grassT=0,treeT=0;
+  return[yield*mk(pts,plants.grass,plants.mats.grass,(x,z)=>{const n=fbm(x*.09+3,z*.09);return c.set('#8f9560').lerp(PAL.g3,smooth((n-.35)*3)).lerp(new THREE.Color('#5d7436'),woodAt(x,z)*.7).convertSRGBToLinear().multiplyScalar(1.5)}),yield*mk(fl,plants.flower,plants.mats.grass,()=>c.set(R()<.7?ff:F[R()*5|0]).convertSRGBToLinear())].filter(Boolean)}
+let grassT=0,treeT=0,grassJob=null,grassWant=[];const grassLive=new Set();    // the squares that exist now
+const showGrass=(c,d)=>{for(const m of c){m.visible=true;m.count=Math.ceil(m.full*plants.dens*(d<26?1:d<42?.55:.3))}};
+// new grass, the nearest first, for at most ms milliseconds of this frame
+function growGrass(scene,ms){const t0=performance.now();for(;;){if(!grassJob){const w=grassWant.shift();if(!w)return false;if(plants.chunks[w[3]])continue;grassJob={w,g:grassChunk(w[1],w[2],rng(w[3]*77+5))}}
+  for(;;){const r=grassJob.g.next();if(r.done){const[d,,,k]=grassJob.w;grassJob=null;plants.chunks[k]=r.value;grassLive.add(k);showGrass(r.value,d);for(const m of r.value)scene.add(m);break}if(performance.now()-t0>ms)return true}
+  if(performance.now()-t0>ms)return true}}
+// ---- trees: only those in front of the camera are drawn, and the far ones with fewer triangles ----
+const treeList=[],_fr=new THREE.Frustum(),_pm=new THREE.Matrix4(),_sp=new THREE.Sphere(),cullAt={q:new THREE.Quaternion(),p:new THREE.Vector3(),fov:0,far:0};let treesNew=false;
+function cullTrees(cam,fog){const C=cullAt;
+  // the margin below is wide enough that small moves need no new list
+  if(!treesNew&&Math.abs(C.q.dot(cam.quaternion))>.9994&&C.p.distanceToSquared(cam.position)<2&&Math.abs(C.fov-cam.fov)<2&&Math.abs(C.far-fog)<5)return;
+  treesNew=false;C.q.copy(cam.quaternion);C.p.copy(cam.position);C.fov=cam.fov;C.far=fog;
+  cam.updateWorldMatrix(true,false);_pm.copy(cam.matrixWorld).invert();_fr.setFromProjectionMatrix(_pm.premultiply(cam.projectionMatrix));
+  const nn=[0,0,0],nf=[0,0,0],nl=[0,0,0],behind=[],x=cam.position.x,z=cam.position.z,N2=plants.nearD**2,L2=Math.min(125,fog*.65)**2;
+  for(const t of treeList){const v=t.v,dx=t.x-x,dz=t.z-z,d=dx*dx+dz*dz,near=d<N2;_sp.center.set(t.x,t.m.elements[13]+7,t.z);_sp.radius=9.5+Math.sqrt(d)*.1;
+    if(!_fr.intersectsSphere(_sp)){if(near)behind.push(t);continue}
+    if(near){if(nn[v]<NEARN)plants.near[v].setMatrixAt(nn[v]++,t.m)}else if(d<L2){if(nf[v]<FARN)plants.far[v].setMatrixAt(nf[v]++,t.m)}else if(nl[v]<FARN)plants.dist[v].setMatrixAt(nl[v]++,t.m)}
+  // near trees behind the camera still throw shadows into the picture, so they come last and only the shadows use them
+  for(let v=0;v<3;v++)plants.near[v].seen=nn[v];for(const t of behind)if(nn[t.v]<NEARN)plants.near[t.v].setMatrixAt(nn[t.v]++,t.m);
+  for(let v=0;v<3;v++)for(const[q,n]of[[plants.near[v],nn[v]],[plants.far[v],nf[v]],[plants.dist[v],nl[v]]]){q.count=q.all=n;q.instanceMatrix.updateRange.count=n*16;q.instanceMatrix.needsUpdate=true}
+}
 function updatePlants(scene,x,z,dt){
   wind.value+=dt;grassT-=dt;treeT-=dt;
   if(grassT<0){grassT=.1;const todo=[];const N=HALF*2/GC;const gx=Math.floor((x+HALF)/GC),gz=Math.floor((z+HALF)/GC);for(let i=Math.max(0,gx-6);i<=Math.min(N-1,gx+6);i++)for(let j=Math.max(0,gz-6);j<=Math.min(N-1,gz+6);j++){const k=j*N+i,cx=-HALF+(i+.5)*GC,cz=-HALF+(j+.5)*GC,d=Math.hypot(cx-x,cz-z);let c=plants.chunks[k];
-    if(d>72||!plants.dens){if(c){for(const m of c){m.visible=false;if(d>104){scene.remove(m);m.geometry.dispose();m.dispose()}}if(d>104)plants.chunks[k]=null}continue}if(!c){todo.push([d,i,j,k]);continue}
-    for(const m of c){m.visible=true;m.count=Math.ceil(m.full*plants.dens*(d<26?1:d<42?.55:.3))}}
-    todo.sort((a,b)=>a[0]-b[0]);for(const[,i,j,k]of todo.slice(0,plants.warm?1:60)){plants.chunks[k]=grassChunk(i,j,rng(k*77+5));for(const m of plants.chunks[k])scene.add(m)}plants.warm=true}
-  refineGround(x,z);
-  if(treeT<0){treeT=.3;const nn=[0,0,0],nf=[0,0,0];for(const t of plants.trees){const v=t.v,dx=t.x-x,dz=t.z-z,d=dx*dx+dz*dz;if(d<plants.nearD*plants.nearD){if(nn[v]<NEARN)plants.near[v].setMatrixAt(nn[v]++,t.m)}else if(d<VIEW*VIEW&&nf[v]<FARN)plants.far[v].setMatrixAt(nf[v]++,t.m)}
-    for(let v=0;v<3;v++)for(const[q,n]of[[plants.near[v],nn[v]],[plants.far[v],nf[v]]]){q.count=n;q.instanceMatrix.updateRange.count=n*16;q.instanceMatrix.needsUpdate=true}
+    if(d>72||!plants.dens){continue}if(!c){todo.push([d,i,j,k]);continue}
+    showGrass(c,d)}
+    // squares left behind, also after a jump to somewhere else
+    for(const k of grassLive){const d=Math.hypot(-HALF+(k%N+.5)*GC-x,-HALF+(Math.floor(k/N)+.5)*GC-z);if(d>72||!plants.dens){const far=d>104;for(const m of plants.chunks[k]){m.visible=false;if(far){scene.remove(m);m.geometry.dispose();m.dispose()}}if(far){plants.chunks[k]=null;grassLive.delete(k)}}}
+    grassWant=todo.filter(t=>t[3]!==grassJob?.w[3]).sort((a,b)=>a[0]-b[0]);if(!plants.warm){growGrass(scene,1e9);plants.warm=true}}
+  // one kind of work per frame, so that it never adds up to a visible stop
+  if(!growGrass(scene,grassWant.length>12?4:2))refineGround(x,z,2);
+  if(treeT<0){treeT=.3;treeList.length=0;for(const t of plants.trees){const dx=t.x-x,dz=t.z-z,d=dx*dx+dz*dz;if(d<VIEW*VIEW)treeList.push(t)}treesNew=true;
     nearGround(x,z);nearParts(x,z);
     for(const m of plants.far2)m.visible=Math.hypot(m.cx-x,m.cz-z)<m.cr+VIEW;
     for(const m of plants.rooms)m.visible=Math.hypot(m.cx-x,m.cz-z)<ROOMVIEW*(.5+plants.detail*.5);
@@ -454,6 +483,6 @@ function buildWorld(scene,mat){
   bakeBlock();
   for(const[k,b]of chunks){if(!b.p.length)continue;const m=new THREE.Mesh(b.geo(),mat);m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;const[i,j]=k.split(',');m.cx=(+i+.5)*CH-HALF;m.cz=(+j+.5)*CH-HALF;m.cr=CH*.72;plants.far2.push(m);scene.add(m)}
   chunks.clear();      // outland.js keeps at(), and with it everything in here
-  for(let v=0;v<3;v++){for(const[k,f]of[['near',true],['far',false]]){const m=new THREE.InstancedMesh(pineGeo(41+v*13,f),plants.mats.pine,f?NEARN:FARN);m.count=0;m.frustumCulled=false;m.castShadow=f;m.receiveShadow=true;plants[k].push(m);scene.add(m)}}
+  for(let v=0;v<3;v++){for(const[k,f]of[['near',true],['far',false],['dist',false]]){const m=new THREE.InstancedMesh(pineGeo(41+v*13,f,k==='dist'),plants.mats.pine,f?NEARN:FARN);if(f){m.onBeforeRender=()=>{m.count=m.seen??m.count};m.onAfterRender=()=>{m.count=m.all??m.count}}m.count=0;m.frustumCulled=false;m.castShadow=f;m.receiveShadow=true;plants[k].push(m);scene.add(m)}}
 }
 const FREE=(x,z)=>{for(let i=gi(x-.5);i<=gi(x+.5);i++)for(let j=gi(z-.5);j<=gi(z+.5);j++)for(const o of grid[j*GN+i])if(o.r?Math.hypot(o.x-x,o.z-z)<o.r+.5:x>o.x0-.5&&x<o.x1+.5&&z>o.z0-.5&&z<o.z1+.5)return false;return true};

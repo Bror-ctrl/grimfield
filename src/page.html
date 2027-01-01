@@ -32,7 +32,7 @@ input[type=range]{width:100%;accent-color:#cf4327}
 #top{position:absolute;top:14px;left:50%;transform:translateX(-50%);text-align:center;font-size:22px;font-weight:700}
 #comp{width:min(420px,50vw);height:26px;overflow:hidden;position:relative;font-size:16px;margin-top:2px}#comp span{position:absolute;transform:translateX(-50%);white-space:nowrap}
 #team{position:absolute;left:18px;top:14px;width:180px}#team div{margin-bottom:8px;font-weight:700;font-size:17px}#team u{display:block;height:5px;background:#0009;margin-top:2px}#team u i{display:block;height:100%;background:var(--c)}
-#room{position:absolute;right:18px;top:14px;text-align:right;font-weight:700;font-size:18px}
+#fps{position:absolute;right:18px;top:0;font-size:13px;color:#cdd4cc}#room{position:absolute;right:18px;top:14px;text-align:right;font-weight:700;font-size:18px}
 #vit{position:absolute;left:18px;bottom:18px;width:250px}.bar{height:16px;background:#000a;margin-top:6px;border-radius:2px;overflow:hidden}.bar i{display:block;height:100%}#hp{background:#cf4327}#st{background:#e3c65b}.bar.s{height:7px}
 #vit b{font-size:22px}
 #gun{position:absolute;right:18px;bottom:18px;text-align:right}#ammo{font-size:44px;font-weight:800;line-height:1}#ammo small{font-size:24px}#slots{display:flex;gap:6px;justify-content:flex-end;margin-top:6px}#slots span{background:#0008;padding:3px 9px;border-radius:3px;font-size:15px}#slots .on{background:#f3f0e6;color:#1d2420;text-shadow:none;font-weight:700}#slots .no{opacity:.4}
@@ -75,7 +75,7 @@ select{font:inherit;color:inherit;height:46px;width:100%;border:2px solid #66736
  <div id="hurt"></div><div id="tags"></div>
  <div id="cross"><i></i><i></i><i></i><i></i></div><div id="mark">×</div>
  <div id="top"><div id="clock"></div><div id="horde"></div><div id="comp"></div></div>
- <div id="team"></div><div id="room"></div><div id="log"></div>
+ <div id="team"></div><div id="room"></div><div id="fps" hidden></div><div id="log"></div>
  <div id="vit"><b id="hpn"></b><div class="bar"><i id="hp"></i></div><div class="bar s"><i id="st"></i></div><div id="need"><div><span id="fon"></span><div class="bar"><i id="fo"></i></div></div><div><span id="wan"></span><div class="bar"><i id="wa"></i></div></div></div></div>
  <div id="gun"><div id="ammo"></div><div id="slots"></div></div>
  <div id="jobl"></div><div id="big"></div><div id="tip"></div>
@@ -95,6 +95,7 @@ select{font:inherit;color:inherit;height:46px;width:100%;border:2px solid #66736
  <div class="row"><input type="text" id="code" maxlength="5" placeholder="Room code" aria-label="Room code" autocomplete="off" spellcheck="false"><button id="join" class="fit" disabled>Join friends</button></div>
  <div class="row small" id="app" hidden><button type="button">Install as an app</button></div>
  <div class="row" id="newer" hidden><button id="renew" type="button" class="hot">Update Grimfield</button></div>
+ <p id="gpu" role="alert" hidden><b>Grimfield will lag here.</b> Your browser is not using the graphics card. Open the browser's settings, search for "graphics acceleration", turn it on and restart the browser.</p>
  <p id="msg" role="status">Loading the world…</p>
 </section>
 <section id="creator" class="card" hidden>
@@ -114,7 +115,9 @@ select{font:inherit;color:inherit;height:46px;width:100%;border:2px solid #66736
  <label for="sens">Mouse speed<input type="range" id="sens" min="0.3" max="2.5" step="0.1" value="1"></label>
  <label for="vol">Sound<input type="range" id="vol" min="0" max="1" step="0.05" value="0.6"></label>
  <label for="full"><input type="checkbox" id="full"> Full screen</label>
- <label for="low"><input type="checkbox" id="low"> Faster graphics (no shadows, less grass and small details)</label>
+ <label for="fpsb"><input type="checkbox" id="fpsb"> Show frame rate</label>
+ <label for="gfx">Graphics<select id="gfx"><option value="auto">Automatic (fits your PC)</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low (no shadows, less grass)</option><option value="lowest">Lowest (also a coarser picture)</option></select></label>
+ <p class="hint" id="card"></p>
 </section>
 <!--SCRIPTS-->
 </body></html>

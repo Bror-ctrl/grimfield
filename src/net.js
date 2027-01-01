@@ -1,5 +1,5 @@
 // Network: the host's browser runs the world; friends connect straight to it with a room code (WebRTC through PeerJS).
-const PROTO=28,PFX='grimfield-'+PROTO+'-';
+const PROTO=29,PFX='grimfield-'+PROTO+'-';
 const net={peer:null,host:true,code:'',id:'host',slot:0,conns:new Map(),up:null,last:0,on:{},
   opts(){return{debug:0,...(window.GF_PEER||{})}},
   makeCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ';return Array.from(crypto.getRandomValues(new Uint8Array(5)),v=>a[v%a.length]).join('')},
@@ -9,7 +9,11 @@ const net={peer:null,host:true,code:'',id:'host',slot:0,conns:new Map(),up:null,
       p.on('connection',c=>net.accept(c));
       p.on('disconnected',()=>{if(net.peer===p&&!p.destroyed)setTimeout(()=>{try{p.disconnected&&!p.destroyed&&p.reconnect()}catch{}},2000)});
       p.on('error',e=>{if(e.type==='unavailable-id'&&tries++<4){clearTimeout(t);p.destroy();go()}else if(!net.code){clearTimeout(t);no(new Error('Could not open a room ('+e.type+').'))}})};go()})},
+  // where everybody is goes over a second channel that never waits for a lost packet: the next one is newer anyway. What must arrive (hits, loot) stays on the first
+  fast(c,got){try{const d=c.peerConnection.createDataChannel('fast',{negotiated:true,id:77,ordered:false,maxRetransmits:0});c.fast=d;c.seq=0;let seen=-1;d.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(!m||typeof m!=='object')return;if(m.q!==undefined){if(!(m.q>seen))return;seen=m.q}got(m)}}catch{}},
+  quick(c,m){const d=c.fast;if(d&&d.readyState==='open'){if(d.bufferedAmount<30000)try{d.send(JSON.stringify({...m,q:c.seq++}))}catch{}}else if(net.room(c))c.send(m)},
   accept(c){
+    c.on('open',()=>net.fast(c,m=>{const q=net.conns.get(c.peer);if(!q||q.c!==c)return;q.at=performance.now();if(m.t==='s')net.on.state?.(c.peer,m.s);else if(m.t==='p'&&c.fast.readyState==='open')c.fast.send(JSON.stringify({t:'p',n:m.n}))}));
     c.on('data',m=>{if(!m||typeof m!=='object')return;let q=net.conns.get(c.peer);
       if(m.t==='hi'){if(q&&q.c===c)return;if(m.v!==PROTO){c.send({t:'no',why:'Your game version is different from the host. Reload the page.'});return}
         const used=[0,...[...net.conns.values()].map(x=>x.slot)],slot=[1,2,3].find(i=>!used.includes(i));if(!slot){c.send({t:'no',why:'That game is full (4 players).'});return}
@@ -22,16 +26,16 @@ const net={peer:null,host:true,code:'',id:'host',slot:0,conns:new Map(),up:null,
       const fail=s=>{if(done)return;done=true;clearTimeout(t);try{p.destroy()}catch{}net.peer=null;no(new Error(s))},t=setTimeout(()=>fail('Could not connect to the host. One of your networks may block direct connections.'),20000);
       p.on('error',e=>fail(e.type==='peer-unavailable'?'No game found with the code '+code+'.':'Could not connect ('+e.type+').'));
       p.on('open',()=>{const c=p.connect(PFX+code,{serialization:'json',reliable:true});
-        c.on('open',()=>c.send({t:'hi',v:PROTO,n:name}));
+        c.on('open',()=>{net.fast(c,m=>{if(net.up!==c)return;net.last=performance.now();if(m.t==='w')net.on.world?.(m);else if(m.t==='p')net.ping=net.ping?net.ping*.7+(net.last-m.n)*.3:net.last-m.n});c.send({t:'hi',v:PROTO,n:name})});
         c.on('data',m=>{net.last=performance.now();if(m.t==='ok'){done=true;clearTimeout(t);net.host=false;net.up=c;net.id=m.id;net.slot=m.slot;net.code=code;ok()}
           else if(m.t==='no')fail(m.why);else if(m.t==='w')net.on.world?.(m);else if(m.t==='e')net.on.event?.(m.from,m.e)});
         c.on('close',()=>{if(done&&net.up===c)net.on.lost?.()})})})},
   room(c){return c.open&&(c.dataChannel?.bufferedAmount||0)<30000},
-  world(m){for(const q of net.conns.values())if(net.room(q.c))q.c.send(m)},
-  state(s){if(net.up&&net.room(net.up))net.up.send({t:'s',s})},
+  world(m){for(const q of net.conns.values())net.quick(q.c,m)},
+  pingAt:0,ping:0,state(s){const c=net.up;if(!c)return;net.quick(c,{t:'s',s});const n=performance.now();if(n-net.pingAt>1000&&c.fast?.readyState==='open'){net.pingAt=n;c.fast.send(JSON.stringify({t:'p',n}))}},
   event(e,to){if(net.host){for(const[id,q]of net.conns)if(!to||to===id)if(q.c.open)q.c.send({t:'e',from:net.id,e})}else if(net.up?.open)net.up.send({t:'e',e})},
   relay(from,e){for(const[id,q]of net.conns)if(id!==from&&q.c.open)q.c.send({t:'e',from,e})},
   check(){const n=performance.now();if(net.host){for(const[id,q]of net.conns)if(n-q.at>12000)net.drop(id)}else if(net.up&&n-net.last>12000)net.on.lost?.()},
-  close(){try{net.up?.send({t:'bye'})}catch{}const p=net.peer;net.peer=null;net.up=null;net.conns.clear();net.host=true;net.code='';net.id='host';net.slot=0;if(p)setTimeout(()=>p.destroy(),150)}
+  close(){try{net.up?.send({t:'bye'})}catch{}const p=net.peer;net.peer=null;net.up=null;net.conns.clear();net.host=true;net.code='';net.id='host';net.slot=0;net.ping=0;if(p)setTimeout(()=>p.destroy(),150)}
 };
 const clean=s=>String(s||'').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g,'').trim().slice(0,14)||'Survivor';
