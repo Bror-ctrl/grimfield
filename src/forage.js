@@ -50,8 +50,8 @@ const wildMat=grainy();
 const bushG=(()=>{const b=new Build();for(const[x,y,z,s,c]of[[0,.36,0,.36,'#3f5c2a'],[.27,.28,.1,.26,'#4c6b30'],[-.25,.3,.12,.27,'#48642c'],[.04,.27,-.28,.25,'#52702f'],[0,.62,.02,.23,'#557634'],[-.08,.22,.3,.2,'#3f5c2a']])b.ball(x,y,z,s,c,.85,1,0,x*9+z);for(let i=0;i<5;i++){const a=i*1.26;b.cyl(Math.cos(a)*.12,.14,Math.sin(a)*.12,.018,.028,.34,'#4d3a2b',5,1,Math.sin(a)*.4,0,-Math.cos(a)*.4)}return b.geo()})();
 const berryG=(()=>{const b=new Build();for(let i=0;i<26;i++){const a=i*2.4,h=.18+((i*7)%13)/13*.62,R=h>.55?.22:.43-Math.abs(h-.33)*.2;b.ball(Math.cos(a)*R,h,Math.sin(a)*R,.034,i%4?'#a31f36':'#c23a3a')}return b.geo()})();
 const shroomG=[['#8a5a34','#99683c'],['#d99a2b','#e3ac40']].map(([c,d])=>{const b=new Build();for(const[x,z,h,r,k]of[[0,0,.13,.1,c],[.17,.08,.09,.07,d],[-.1,.15,.07,.055,c],[.06,-.15,.06,.05,d]]){b.cyl(x,h/2,z,r*.3,r*.4,h,'#ddd3bc',7);b.loft([[h-.012,r,r,0],[h+r*.4,r*.72,r*.72,0],[h+r*.68,r*.15,r*.15,0]],k,9,mat4(x,0,z),1)}return b.geo()});
-const inst=(geo,n,sh)=>{const m=new THREE.InstancedMesh(geo,wildMat,n);m.frustumCulled=false;m.count=0;m.castShadow=sh;m.receiveShadow=true;scene.add(m);return m};
-const bushI=inst(bushG,110,true),berryI=inst(berryG,110,false),shroomI=shroomG.map(g=>inst(g,90,false));let plantT=0;
+const wildInst=(geo,n,sh)=>{const m=new THREE.InstancedMesh(geo,wildMat,n);m.frustumCulled=false;m.count=0;m.castShadow=sh;m.receiveShadow=true;scene.add(m);return m};
+const bushI=wildInst(bushG,110,true),berryI=wildInst(berryG,110,false),shroomI=shroomG.map(g=>wildInst(g,90,false));let plantT=0;
 const _po=new THREE.Object3D();
 // only what is near gets drawn
 function drawPlants(){
