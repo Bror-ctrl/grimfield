@@ -22,7 +22,7 @@ function simCamps(dt,pl,up){if((campT-=dt)>0)return;campT=1;
   camps.forEach((c,ci)=>{const d=up.reduce((b,p)=>Math.min(b,Math.hypot(p.x-c.x,p.z-c.z)),1e9),here=[...zeds.values()].filter(z=>z.cp===ci&&z.st!==3);
     if(c.out){if(!here.length){if(c.dead.length>=c.who.length){c.at=g.t+900;c.dead=[];tell('The '+c.n.toLowerCase()+' is cleared')}c.out=false}return}
     if(g.t<c.at||d>92||d<34)return;c.out=true;c.who.forEach((t,s)=>{if(!c.dead.includes(s))addBandit(ci,s,t)})})}
-function banditDied(z){const c=camps[z.cp];if(c&&!c.dead.includes(z.slot))c.dead.push(z.slot);const j=hm.job;
+function banditDied(z){const c=camps[z.cp];if(c&&!c.dead.includes(z.slot))c.dead.push(z.slot);storyKill(z);const j=hm.job;
   if(j?.k==='final'&&!j.got&&z.t===B0+3){hostDrop({k:'radiopart',n:1},z.x,z.z);Object.assign(j,{got:1,c:oid-1,x:MAST.x,z:MAST.z,p:MASTP,left:FINAL_HOLD});showBeacon();tell('The leader is down. Take the radio part to the mast');homeT=0}}
 
 // gentle: they miss a lot, more when you are far, crouched or running, and at night
@@ -46,7 +46,7 @@ JOBP.push({n:'the raider stronghold',x:CAMPS[2].x,z:CAMPS[2].z,r:14,fin:1},{n:'t
 JOBN.final='The last broadcast';
 const FINAL_OFFER=['The last broadcast','Get word out of the valley. The raider leader has the part the mast needs.'];
 const finalText=j=>j.got===0?['Take the radio part','The raider leader has it, at their stronghold']:j.got===1?['Take the part to the radio mast',count('radiopart')?'You are carrying it':'Bring the group']:['Hold the mast while the message goes out',j.left>0?'Stay close for '+Math.ceil(j.left)+' more seconds':''];
-const finalReady=()=>hm.done>=4&&!hm.won;
+const finalReady=()=>false;      // the last broadcast is the end of the story now (story.js). A world saved in the middle of the old job still finishes it
 const finalOffer=()=>({k:'final',p:STRONGP,x:CAMPS[2].x,z:CAMPS[2].z,left:0,got:0,c:0});
 function startFinal(j){const c=camps[2];Object.assign(c,{dead:[],at:0,out:false});for(const z of[...zeds.values()])if(z.cp===2&&z.st!==3)zeds.delete(z.id)}
 let waveAt=0;
@@ -55,12 +55,12 @@ function simFinal(j,st,pl,up){
     if(up.some(p=>Math.hypot(p.x-j.x,p.z-j.z)<7)){if(d){if((waveAt-=st)<0){waveAt=12;tell('Bring the radio part. It still lies at the stronghold')}}else{j.got=2;tell('The message is going out. Hold the mast');howl();net.event({k:'howl'});homeT=0}}}
   else if(j.got===2){const near=up.filter(p=>Math.hypot(p.x-j.x,p.z-j.z)<14);if(!near.length)return;j.left-=st;homeT=Math.min(homeT,performance.now()+900);
     let a=0;for(const z of zeds.values())if(z.st!==3&&!TYPES[z.t].gun)a++;if(a<14+near.length*5&&Math.random()<.5){const q=zedAt(j.x,j.z,22,34,pl);if(q){q.tg=near[Math.random()*near.length|0].id;q.al=30}}
-    if(j.left<=0){hm.won=true;finish();tell('The valley heard you');endT=performance.now()+14000;net.event({k:'won'});net.event({k:'say',s:'Help is on the way'});lose('radiopart',9)}}}
+    if(j.left<=0){if(j===hm.fin)return storyWon();endK='';hm.won=true;finish();tell('The valley heard you');endT=performance.now()+14000;net.event({k:'won'});net.event({k:'say',s:'Help is on the way'});lose('radiopart',9)}}}
 let endT=0;
 
 // ---------- what the host runs and what everyone hears ----------
 function simOutposts(dt,pl,up){simCamps(dt,pl,up);simGuard(dt)}
 function outEvent(e,from){if(e.k==='deal'){if(Math.hypot(me.x-POST.x,me.z-POST.z)<40)traderDeal();if(net.host)net.relay(from,e);return}
-  if(net.host)return;if(e.k==='bshot')banditShot(e);else if(e.k==='guard')guardShot(e.i);else if(e.k==='won'){endT=performance.now()+14000;jobDoneSnd()}else if(e.k==='howl')howl()}
+  if(net.host)return;if(e.k==='bshot')banditShot(e);else if(e.k==='guard')guardShot(e.i);else if(e.k==='won'){endK='';endT=performance.now()+14000;jobDoneSnd()}else if(e.k==='howl')howl()}
 function outLook(dt,now){postLook(dt,now)}
 setTimeout(()=>Object.assign(GF,{camps,CAMPS,POST,TYPES,openTrade,buy,sell,worth,payFor,dayStock,addBandit,banditModel,finalOffer,people:()=>({trader,guard})}),0);

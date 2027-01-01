@@ -362,6 +362,7 @@ function gesture(k){me.gk=k;me.gn=(me.gn||0)+1}
 function holdProp(m,k,sc=.5){for(const n in m.pr)m.pr[n].visible=n===k;if(!k)return;m.pr??={};let o=m.pr[k];if(!o){o=m.pr[k]=itemModel(k);o.scale.setScalar(sc);o.position.set(0,-.085,.045);m.Rh.add(o)}o.visible=true}
 function squat(m,k,lean){m.hips.position.y-=.38*k;m.LR.rotation.x-=1.05*k;m.LRk.rotation.x+=1.6*k;m.LL.rotation.x-=.6*k;m.LLk.rotation.x+=1.4*k;m.up.rotation.x+=lean*k}
 function gesturePose(m,k,p,t,v){
+  if(storyGesture(m,k,p))return;
   hideArms(m);const still=v<.6?1:0,e=pulse(0,.3,.65,1,p),w=pulse(0,.3,.72,1,p),h=(S,x,y,z)=>{const o=S==='R'?-.23:.23;hand(m,S,V(lerp(o,x,w),lerp(-.06,y,w)+Math.sin(w*Math.PI)*.04,lerp(.05,z,w)))};
   m.up.rotation.x+=.06*w;m.head.rotation.x+=.08*w;m.hips.position.x+=Math.sin(w*Math.PI/2)*.012;
   if(k==='build'){squat(m,still*.6,.3);m.head.rotation.x=.25;hammerAt(m,t,V(.02,.12,.5));return}
@@ -426,6 +427,7 @@ function dress(m,s,dt){                       // pose for all survivors
   if(!car&&s.fill&&!s.rv&&!s.se){fillPose(m,s,dt);return blend(m,'fill',dt)}
   if(!car&&!s.rv&&job===4&&m.uk){hideArms(m);cookPose(m,s,t);return blend(m,'cook',dt)}
   if(!car&&(s===me?mapOn:s.mp)&&!s.rv&&!s.se&&!job){mapPose(m);return blend(m,'map',dt)}
+  if(!car&&s.rd&&!s.rv&&!s.se&&!job){const k=readPose(m,s.rd,t);if(k)return blend(m,'rd'+k,dt)}
   if(!car&&(s.rv||job===4||(s.se&&!job))){kneel(m,s,t);if(s.se&&a.jt<.45){const f=ease(.2,.45,a.jt);hand(m,'R',V(lerp(-.08,-.28,f),lerp(.1,.22,f),lerp(.5,.3,f)))}return blend(m,'kneel',dt)}
   if(job&&job!==4){handJob(m,job,t,a.jt);return blend(m,car+'job'+job,dt)}
   m.hold+=((s.act||s.re?1:0)-m.hold)*(1-Math.exp(-dt*13));
