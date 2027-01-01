@@ -92,7 +92,10 @@ function place(near){
 const TYPES=[{hp:70,v:2.5,idle:.7,d:10,r:.42,s:1},{hp:50,v:5.1,idle:1,d:8,r:.4,s:.96},{hp:300,v:2.1,idle:.6,d:28,r:.62,s:1.22},
   {hp:60,v:2.3,idle:.8,d:7,r:.4,s:1.02},{hp:60,v:1.5,idle:.35,d:13,r:.5,s:1,low:1},{hp:170,v:2.2,idle:.6,d:14,r:.45,s:1.05}];   // screamer, crawler, armoured
 // which zombie comes next: the special ones show up from day 2 and get more common
-function pickType(){const d=dayOf(g.t),q=Math.random(),s=d<2?0:Math.min(.16,.05+d*.012);if(q<s*.3)return 3;if(q<s*.7)return 4;if(q<s)return 5;const r=Math.random();return r<.04+Math.min(.08,d*.012)?2:r<(nightK>.5?.3:.12)+.04?1:0}
+// at the army's places most of them were soldiers. A plain zombie wears uniform when its number is 4 past a multiple of 8 (ZLOOK), so a soldier takes the next such number
+const ARMY=PLACES.filter(p=>['Fort Garrick','Army camp','Helicopter crash','Lost convoy'].includes(p.n)),armyAt=(x,z)=>ARMY.reduce((b,p)=>Math.max(b,1-smooth((Math.hypot(x-p.x,z-p.z)-p.r-15)/45)),0);
+function pickType(x,z){const d=dayOf(g.t),q=Math.random(),a=armyAt(x,z)*Math.random();if(a>.35){if(d>1&&Math.random()<.15)return 5;while(zid%8!==4)zid++;return 0}
+  const s=d<2?0:Math.min(.16,.05+d*.012);if(q<s*.3)return 3;if(q<s*.7)return 4;if(q<s)return 5;const r=Math.random();return r<.04+Math.min(.08,d*.012)?2:r<(nightK>.5?.3:.12)+.04?1:0}
 let zid=1,spawnT=0,flowT=0;const flows=new Map();
 const FW=80;const fq=new Int32Array(FW*FW);
 function flow(p){                             // steps to player p from everywhere around. Closed doors and windows of the home cost extra
@@ -436,7 +439,7 @@ const corpses=new Map(),BODY_T=180,BODY_N=22,poolGeo=new THREE.CircleGeometry(1,
 {const p=poolGeo.attributes.position;for(let i=1;i<p.count;i++){const k=.7+hash((i-1)%11,5)*.5;p.setX(i,p.getX(i)*k);p.setZ(i,p.getZ(i)*k)}}
 function bodyLoot(z){if(TYPES[z.t].gun)return banditLoot(z);const L=[],q=Math.random,sol=z.t===0&&z.id%8===4,cop=z.t===0&&z.id%8===5,add=(k,n,p=1)=>{if(q()<p)L.push(ITEMS[k].w?foundGun(k):ITEMS[k].mg?{k,n:1,r:q()*ITEMS[k].mcap*.6|0}:{k,n})};
   if(z.t===5){add('am5',15);add('am9',15,.6);add('silencer',1,.1);add('light',1,.12);add('scope',1,.08);add('band',1,.4)}else if(z.t===3){add('cloth',2,.6);add('band',1,.3)}
-  else if(z.t===2){add('am5',20);add('shell',6);add('band',1,.5);if(groupCap()<24)add('bag3',1,.15)}else if(sol){add('am5',12+(q()*14|0));add('rifle',1,.07);add('mag3',1,.16);add('water',1,.2)}else if(cop){add('am9',12);add('shell',4,.35);add('shotgun',1,.04);add('pistol',1,.07);add('mag1',1,.22)}
+  else if(z.t===2){add('am5',20);add('shell',6);add('band',1,.5);if(groupCap()<24)add('bag3',1,.15)}else if(sol){add('am5',12+(q()*14|0),.5);add('rifle',1,.04);add('mag3',1,.16);add('water',1,.2)}else if(cop){add('am9',12);add('shell',4,.35);add('shotgun',1,.04);add('pistol',1,.07);add('mag1',1,.22)}
   else{add('am9',3+(q()*6|0),.28);add('band',1,.2);add('shell',2+(q()*3|0),.12);add('bar',1,.12);add('cereal',1,.07);add('soda',1,.08);add('empty',1,.08);add('cloth',1,.15);add('knife',1,.03);add('bat',1,.015);add('axe',1,.01);add('am7',3,.05);add('phone',1,.07);add('watch',1,.035);add('ring',1,.025)}return viceLoot(L)}
 function fell(z){let m=models.get(z.id);if(m)models.delete(z.id);else{m=enemyModel(z);scene.add(m.g);m.g.position.set(z.x,z.y,z.z);m.g.rotation.set(0,z.yaw,0);walk(m,0,.01)}if(m.wm)m.wm.forEach(w=>w.visible=false);
   m.g.visible=true;const k=z.t===2?.6:1,dx=F(z.dx),dz=F(z.dz),l=Math.hypot(dx,dz)||1,f=(1.3+Math.min(3.4,l*.42))*k;
