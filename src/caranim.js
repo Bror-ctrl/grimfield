@@ -1,19 +1,19 @@
 // ---------- cars: doors, bonnet and boot that open, and what people do with their hands ----------
 // Getting in, out and changing seat is worked out on every PC from who sits where. Work on a car (boot, bonnet, repairs) is sent as `ca`.
-const CAW={openhood:.65,opentrunk:.65,shuthood:.6,shuttrunk:.6,bat:1.8,xbat:1.6,tyre:2.6,xtyre:2.4,fuel:2.6,pump:2.8,hp:2.6,lean:Infinity,rummage:Infinity},CAK=Object.keys(CAW);
+const CAW={openhood:1.2,opentrunk:.65,shuthood:.9,shuttrunk:.6,bat:2.8,xbat:2.4,tyre:2.6,xtyre:2.4,fuel:3.4,pump:3.2,hp:2.6,lean:Infinity,rummage:Infinity},CAK=Object.keys(CAW);
 const CAD={in:1.25,out:1.1,shift:.6,roll:.7,horn:.35,lights:.45,start:.8};
 const acts=new Map(),caSeat=new Map();let caSeq=0,caUI=null;
 const carBusy=()=>{const a=acts.get(net.id);return!!a&&a.k in CAW&&a.k!=='lean'&&a.k!=='rummage'},carGetting=id=>{const a=acts.get(id);return!!a&&(a.k==='in'||a.k==='shift')};
-function act(id,k,c,o){const old=acts.get(id);if(old)actEnd(id,old);const a={k,c,t:0,dur:CAD[k]??CAW[k],...o};acts.set(id,a);if(id===net.id&&k in CAW)a.seq=++caSeq;return a}
+function act(id,k,c,o){const old=acts.get(id);if(old)actEnd(id,old);const a={k,c,t:0,dur:CAD[k]??CAW[k],...o};if(k==='bat'&&a.j)a.dur=4.2;acts.set(id,a);if(id===net.id&&k in CAW)a.seq=++caSeq;return a}
 const caModel=id=>id===net.id?mine.m:mates.get(id)?.m;
-function actEnd(id,a){acts.delete(id);const m=caModel(id);if(a.prop){a.prop.parent?.remove(a.prop);a.prop=null}if(a.hose){scene.remove(a.hose);a.hose=null}if(m?.a){m.a.key=undefined;m.a.dur=0}}
+function actEnd(id,a){acts.delete(id);const m=caModel(id);for(const n of['prop','prop2','tool'])if(a[n]){a[n].parent?.remove(a[n]);a[n]=null}if(a.hose){scene.remove(a.hose);a.hose=null}if(m?.a){m.a.key=undefined;m.a.dur=0}}
 const caPack=()=>{const a=acts.get(net.id);return a&&a.k in CAW?{ca:[CAK.indexOf(a.k),a.c,a.seq,a.j|0]}:{}};
 function caTake(id,s){const a=acts.get(id),e=s.ca;if(!Array.isArray(e)){if(a&&a.k in CAW)actEnd(id,a);return}const k=CAK[e[0]|0],i=e[1]|0;if(!k||!cars[i]||a?.seq===e[2]&&a.k===k)return;const n=act(id,k,i,{seq:e[2],j:clamp(e[3]|0,0,5)});caSound(n)}
 function caSound(a){const c=cars[a.c],s={openhood:'cardoor',opentrunk:'cardoor',bat:'wrench',xbat:'wrench',tyre:'wrench',xtyre:'wrench',hp:'wrench',fuel:'pour',pump:'pour'}[a.k];if(s)sfx(s,c.x,c.y+1,c.z,{v:.7})}
 
 // ---------- where to stand for a job, and doing it ----------
 function carSpot(c,k,j){const K=c.K,w=c.m.wheels[clamp(j,0,c.m.wheels.length-1)],F=c.m.filler;
-  const[lx,lz,ax,az]=k==='tyre'||k==='xtyre'?[w.s*(K.wx+.62),w.z,w.s*K.wx,w.z]:k==='fuel'||k==='pump'?[F[0]-.5,F[2],F[0],F[2]]:/trunk|rummage/.test(k)?[0,-K.half-.42,0,-K.half]:[0,K.half+.42,0,K.half-.4];
+  const[lx,lz,ax,az]=k==='tyre'||k==='xtyre'?[w.s*(K.wx+.62),w.z,w.s*K.wx,w.z]:k==='fuel'||k==='pump'?[F[0]-.62,F[2],F[0],F[2]]:k==='bat'||k==='xbat'||k==='hp'?[K.W/2+(k==='hp'?.14:.3),(k==='hp'?c.m.engine:c.m.batt.position).z,0,(k==='hp'?c.m.engine:c.m.batt.position).z]:/trunk|rummage/.test(k)?[0,-K.half-.42,0,-K.half]:[0,K.half+.42,0,K.half-.4];
   const s=Math.sin(c.yaw),q=Math.cos(c.yaw),at=(x,z)=>[c.x+q*x+s*z,c.z-s*x+q*z],[x,z]=at(lx,lz),[tx,tz]=at(ax,az);return{x,z,face:Math.atan2(tx-x,tz-z)}}
 function carWork(k,c,o={}){const a=act(net.id,k,c.i,o),p=carSpot(c,k,a.j|0),t={x:p.x,z:p.z};push(t,.34,floorAt(p.x,p.z));const free=Math.hypot(t.x-p.x,t.z-p.z)<.25;
   Object.assign(a,{x0:me.x,z0:me.z,x1:free?t.x:me.x,z1:free?t.z:me.z,face:free?p.face:Math.atan2(p.x-me.x,p.z-me.z),hp0:me.hp});me.vx=me.vz=0;caSound(a);return a}
@@ -23,13 +23,15 @@ const caKeeps=()=>typeof setOpen==='function';
 const carOpen=(c,part)=>{if(carBusy())return;const boot=part!=='hood'&&caKeeps(),id='car'+c.i;
   if(boot&&isOpen(id)){caChest(c);caUI={i:c.i,part};act(net.id,'rummage',c.i);return}if(boot)setOpen(id,true);carWork(part==='hood'?'openhood':'opentrunk',c,{done:()=>{(part==='hood'?caBench:caChest)(c);caUI={i:c.i,part};act(net.id,part==='hood'?'lean':'rummage',c.i)}})};
 // a repair from the bonnet panel: close the panel, do it with your hands, then go back under the bonnet
-function carDo(c,p,pay){if(carBusy())return;const K=c.K,j=p==='tyre'?Math.min(c.ty,K.tyres-1):p==='xtyre'?Math.max(0,c.ty-1):0;caUI=null;closeBag();
-  carWork(p,c,{j,done:()=>{if(c.seats[0])return log('The driver has to get out first');if(pay&&!pay())return;askCar({k:'carfix',c:c.i,p});bagDirty=true;carOpen(c,'hood')}})}
+function carDo(c,p,pay){if(carBusy())return;const K=c.K,j=p==='bat'?+caDead(c):p==='tyre'?Math.min(c.ty,K.tyres-1):p==='xtyre'?Math.max(0,c.ty-1):0;caUI=null;closeBag();
+  carWork(p,c,{j,done:()=>{if(c.seats[0])return log('The driver has to get out first');if(pay&&!pay())return;askCar({k:'carfix',c:c.i,p});bagDirty=true;if(p==='bat'||p==='xbat')c.pulled=1;carOpen(c,'hood')}})}
 
+// a car that was found without a battery still holds its dead one, until somebody has had it out
+const caDead=c=>!c.bat&&!c.pulled&&!carStart(c.i)[0];
 // ---------- every step ----------
 let caQuiet=2;
 function caStep(dt){
-  if(cars[0]?.fresh){cars[0].fresh=0;caQuiet=2;for(const[id,a]of acts)actEnd(id,a);caSeat.clear();caUI=null;for(const c of cars){c.ang={};c.sig=''}}caQuiet-=dt;
+  if(cars[0]?.fresh){cars[0].fresh=0;caQuiet=2;for(const[id,a]of acts)actEnd(id,a);caSeat.clear();caUI=null;for(const c of cars){c.ang={};c.sig='';c.pulled=0}}caQuiet-=dt;
   const now=new Map();for(const c of cars)c.seats.forEach((id,n)=>{if(id)now.set(id,[c.i,n])});
   for(const[id,[i,n]]of now){const was=caSeat.get(id);if(caQuiet<=0){if(!was||was[0]!==i)act(id,'in',i,{n});else if(was[1]!==n)act(id,'shift',i,{n,from:was[1]})}}
   for(const[id,[i,n]]of caSeat)if(!now.has(id)&&(id===net.id||mates.has(id))){const c=cars[i],v=Math.hypot(c.vx,c.vz),P=id===net.id?me:mates.get(id);act(id,v>4?'roll':'out',i,{n,x:P.x,z:P.z,tx:id===net.id?me.x:P.tx,tz:id===net.id?me.z:P.tz})}
@@ -54,10 +56,13 @@ function caCar(c,dt){const want={},K=c.K,truck=K.half>2.5,set=(k,v)=>{want[k]=Ma
     if(a.k==='in'||a.k==='out'){const k=truck&&a.n>1?'lid':'d'+a.n;set(k,a.k==='in'?+(u<.8):+(u<.72))}
     else if(a.k==='roll')set(truck&&a.n>1?'lid':'d'+a.n,+(u<.6));
     else if(a.k==='opentrunk')set('lid',+(a.t>.15));else if(a.k==='rummage')set('lid',1);else if(a.k==='shuttrunk')set('lid',+(a.t<.25));
-    else if(a.k==='openhood')set('hood',+(a.t>.15));else if(a.k==='shuthood')set('hood',+(a.t<.25));else if(a.k==='lean'||a.k==='bat'||a.k==='xbat'||a.k==='hp')set('hood',1)}
-  const A=c.ang??={},move=k=>{const t=want[k]||0,v=A[k]||0;return A[k]=v+clamp(t-v,-dt*(k[0]==='d'?4.2:3),dt*(k[0]==='d'?4.2:3))};
+    else if(a.k==='openhood')set('hood',+(a.t>.45));else if(a.k==='shuthood')set('hood',+(a.t<.35));else if(a.k==='fuel'||a.k==='pump')set('flap',+(u<.92));else if(a.k==='lean'||a.k==='bat'||a.k==='xbat'||a.k==='hp')set('hood',1)}
+  const A=c.ang??={},move=k=>{const t=want[k]||0,v=A[k]||0;const r=k[0]==='d'?4.2:k==='hood'?1.8:3;return A[k]=v+clamp(t-v,-dt*r,dt*r)};
   c.m.doors.forEach((d,n)=>d.g.rotation.y=-d.s*smooth(move('d'+n))*1.15);c.m.hood.rotation.x=-smooth(move('hood'))*1.05;c.m.lid.g.rotation.x=Math.max(smooth(move('lid')),c.trunkA||0)*c.m.lid.ax;
-  c.m.batt.visible=!!c.bat;
+  c.m.flap.rotation.y=smooth(move('flap'))*2.1;
+  // while someone has their hands on the battery, the one in their hands is the one to see
+  let inb=!!c.bat,old=caDead(c);for(const[,a]of acts)if(a.c===c.i){const u=a.t/a.dur;if(a.k==='xbat')inb=u<.34&&!!c.bat;if(a.k==='bat'){inb=u>=(a.j?.82:.72);old=!!a.j&&u<.2;if(a.j&&u>.2)c.pulled=1}}
+  c.m.batt.visible=inb;c.m.dead.visible=old&&!inb;
   const sig=c.items.map(i=>i.k).join();if(sig!==c.sig){c.sig=sig;const G=c.m.cargo;G.clear();c.items.slice(0,truck?32:16).forEach((it,n)=>{const m=itemModel(it.k),w=ITEMS[it.k]?.w,col=n%4,row=n/4|0;m.scale.setScalar(w?.55:.7);
     if(truck)m.position.set((col-1.5)*.21,1.12,-2.6+row*.34);else m.position.set((col-1.5)*.3,.66,-1.98+row*.24);if(w)m.rotation.set(0,Math.PI/2,Math.PI/2);else if(it.k==='tyre'){m.rotation.x=Math.PI/2;m.position.y-=.05}else m.rotation.y=(n*1.7)%.8-.4;G.add(m)})}}
 
@@ -80,11 +85,63 @@ function caDoor(m,s,a,dt,c,out){const K=c.K,n=a.n,seat=K.seats[n],truck=K.half>2
   else{if(!back)caArm(m,hand2,pulse(0,.1,.2,.32,u),-1.1,.9);caArm(m,hand1,pulse(.68,.76,.84,.96,u),-1.35,.1)}
   for(const w of m.wm)w.visible=false}
 function caProp(m,a,k){if(!a.prop){a.prop=itemModel(k);m.up.add(a.prop)}return a.prop}
-function caTool(m,a){if(!a.prop){const b=new Build();b.box(0,0,.07,.028,.018,.2,'#8d9294').box(-.02,0,.185,.018,.02,.05,'#8d9294').box(.02,0,.185,.018,.02,.05,'#8d9294');a.prop=mesh(b,false);m.up.add(a.prop)}return a.prop}
-function caNozzle(m,a,c){if(!a.prop){const b=new Build();b.box(0,0,0,.05,.09,.07,'#b8281f').box(0,.04,.09,.03,.03,.16,'#9a9d9e');a.prop=mesh(b,false);m.up.add(a.prop);
-    a.hose=new THREE.Mesh(carGeo.hose??=new THREE.CylinderGeometry(.022,.022,1,6),carMats.h??=new THREE.MeshLambertMaterial({color:'#141516'}));scene.add(a.hose)}
-  const p=GAS.reduce((b,q)=>Math.hypot(q[0]-c.x,q[1]-c.z)<Math.hypot(b[0]-c.x,b[1]-c.z)?q:b),A=new THREE.Vector3(p[0],height(p[0],p[1])+1.1,p[1]),B=a.prop.getWorldPosition(new THREE.Vector3()),D=B.clone().sub(A),L=D.length()||1;
-  a.hose.position.copy(A).add(B).multiplyScalar(.5);a.hose.scale.set(1,L,1);a.hose.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),D.divideScalar(L));return a.prop}
+function caTool(m,a,n='prop'){if(!a[n]){const b=new Build();b.box(0,0,.07,.028,.018,.2,'#8d9294').box(-.02,0,.185,.018,.02,.05,'#8d9294').box(.02,0,.185,.018,.02,.05,'#8d9294');a[n]=mesh(b,false);m.up.add(a[n])}return a[n]}
+// a point in the world as the hands want it: in the chest's own space
+const _cw=new THREE.Vector3();
+function caChestAt(m,p){_cw.copy(p);m.g.updateMatrixWorld(true);return m.up.worldToLocal(_cw).clone()}
+const caOnCar=(m,c,v)=>caChestAt(m,c.m.body.localToWorld(_ca.copy(v)));
+function caThing(c,a,n,make){let p=a[n];if(!p){p=a[n]=make();c.m.body.add(p)}return p}
+// the battery: a dead one comes out and goes on the ground, the new one goes over the wing and into its tray
+function caBattery(m,s,a,c,u){
+  const T=c.m.batt.position,me_=_ca.set(s.x,s.y,s.z);c.g.worldToLocal(me_);const px=me_.x,pz=me_.z;
+  const over=V(T.x,T.y+.34,T.z),hold=V(lerp(T.x,px,.7),Math.max(1,T.y+.2),T.z),downOld=V(px-.15,.11,pz+.5),downNew=V(px-.15,.11,pz-.5),pack=V(px+.22,1.15,pz);
+  const old=caThing(c,a,'prop',()=>new THREE.Mesh(c.m.dead.geometry,CMAT));
+  const neu=caThing(c,a,'prop2',()=>itemModel('battery'));let at,wrench=0;old.visible=neu.visible=false;
+  if(a.k==='xbat'){at=track(u,[[0,V(px-.35,1,pz)],[.22,T.clone()],[.34,T.clone()],[.5,over],[.68,hold],[.88,pack],[1,pack]]);neu.visible=u>=.34&&u<.86;neu.position.copy(at)}
+  else if(a.j){at=track(u,[[0,V(px-.35,1,pz)],[.12,T.clone()],[.2,T.clone()],[.27,over],[.34,hold],[.43,downOld],[.5,downNew],[.59,hold],[.68,over],[.78,T.clone()],[1,T.clone()]]);
+    old.visible=u>=.2;old.position.copy(u<.43?at:downOld);neu.visible=u<.82;neu.position.copy(u<.5?downNew:at);wrench=ease(.82,.85,u)}
+  else{at=track(u,[[0,V(px-.35,1,pz)],[.14,downNew],[.34,hold],[.52,over],[.68,T.clone()],[1,T.clone()]]);neu.visible=u<.72;neu.position.copy(u<.14?downNew:at);wrench=ease(.72,.76,u)}
+  // bend and crouch as far as the hands have to go down or in
+  const low=clamp(.95-at.y,0,.85),far=clamp(px-at.x-.35,0,.6),side=clamp(Math.atan2(at.z-pz,Math.max(.15,px-at.x)),-.85,.85);
+  m.hips.position.y=.95-low*.5;m.LR.rotation.x=m.LL.rotation.x=-low*.9;m.LRk.rotation.x=m.LLk.rotation.x=low*1.6;m.up.rotation.set(.18+low*.55+far*.75,side,0);m.head.rotation.set(.25,0,0);
+  if(wrench){const w=caTool(m,a,'tool'),y=Math.sin(a.t*11)*.06,P=caOnCar(m,c,_cw.set(T.x+.14,T.y+.17,T.z+.05));hand(m,'R',P.clone().add(V(y,.02,-.08)));hand(m,'L',caOnCar(m,c,V(T.x,T.y+.08,T.z-.2)));w.visible=true;w.position.copy(P).add(V(y,.01,-.06));w.rotation.y=y*5}
+  else{if(a.tool)a.tool.visible=false;for(const[S,dz]of[['R',-.18],['L',.18]])hand(m,S,caOnCar(m,c,V(at.x,at.y+.04,at.z+dz)))}}
+// repairs: a piece of scrap is fitted on the engine, then the bolts on the rocker cover are tightened one by one
+function caRepair(m,s,a,c,u){
+  const E=c.m.engine,me_=_ca.set(s.x,s.y,s.z);c.g.worldToLocal(me_);const px=me_.x,pz=me_.z;
+  const plate=caThing(c,a,'prop2',()=>{const b=new Build();b.box(0,0,0,.18,.025,.13,'#a9aeb0');for(const x of[-.065,.065])b.cyl(x,.018,0,.018,.018,.02,'#5a3524',6);return mesh(b,false)}),fit=ease(.08,.3,u);
+  const bolt=Math.min(2,Math.floor(Math.max(0,u-.34)/.2)),at=V(E.x+.17,E.y+.02,E.z+.17-bolt*.15);
+  plate.position.set(lerp(px-.3,E.x+.14,fit),lerp(1.05,E.y+.005,fit)+Math.sin(fit*Math.PI)*.22,lerp(pz,E.z,fit));plate.visible=true;
+  const reach=u<.34?plate.position:at,low=clamp(.95-reach.y,0,.85),far=clamp(px-reach.x-.35,0,.6),side=clamp(Math.atan2(reach.z-pz,Math.max(.15,px-reach.x)),-.85,.85);
+  // well over the wing: the engine is further in than the battery
+  m.hips.position.y=.95-low*.5;m.LR.rotation.x=m.LL.rotation.x=-low*.9;m.LRk.rotation.x=m.LLk.rotation.x=low*1.6;m.up.rotation.set(.45+low*.55+far*.9,side,0);m.head.rotation.set(-.15,0,0);
+  const w=caTool(m,a,'tool');w.visible=u>=.34;
+  if(u<.34){hand(m,'R',caOnCar(m,c,V(plate.position.x,plate.position.y+.04,plate.position.z-.08)));hand(m,'L',caOnCar(m,c,V(plate.position.x,plate.position.y+.04,plate.position.z+.08)))}
+  else{const y=Math.sin(a.t*11)*.07,P=caOnCar(m,c,_cw.set(at.x,at.y+.05,at.z));hand(m,'R',P.clone().add(V(y,.02,-.08)));hand(m,'L',caOnCar(m,c,V(E.x+.16,E.y+.05,E.z+.22)));w.position.copy(P).add(V(y,.01,-.06));w.rotation.y=y*5}}
+// a can, lifted to the filler and tipped in
+function caPour(m,a,c,u){const F=c.m.filler,can=caThing(c,a,'prop',()=>itemModel('fuel')),up=pulse(0,.22,.86,1,u),tip=pulse(.24,.4,.74,.86,u);
+  can.position.set(lerp(F[0]-.42,F[0]-.23,up),lerp(.2,F[1]+.01,up),F[2]+(1-up)*.38);can.rotation.set(0,0,-tip*(1.1+Math.sin(a.t*6)*.05));can.updateMatrix();
+  const low=clamp(.85-can.position.y,0,.7);m.hips.position.y=.95-low*.5;m.LR.rotation.x=m.LL.rotation.x=-low*.9;m.LRk.rotation.x=m.LLk.rotation.x=low*1.6;m.up.rotation.set(.12+low*.6,0,0);m.head.rotation.set(.35,0,0);
+  hand(m,'R',caOnCar(m,c,V(-.02,.24,-.05).applyMatrix4(can.matrix)));hand(m,'L',caOnCar(m,c,V(-.13,-.12,.07).applyMatrix4(can.matrix)))}
+// the pump's nozzle, pushed into the filler, with its hose back to the pump
+function caPump(m,a,c,u){const F=c.m.filler,noz=caThing(c,a,'prop',()=>{const b=new Build();b.box(0,0,0,.07,.12,.09,'#b8281f').box(0,.04,.11,.035,.035,.16,'#c9ced0').box(0,-.075,.01,.03,.04,.1,'#17181a');return mesh(b,false)});
+  const inn=pulse(.05,.28,.84,.96,u);noz.position.set(lerp(F[0]-.48,F[0]-.19,inn),lerp(.98,F[1]-.04,inn),F[2]);noz.rotation.set(0,Math.PI/2,0);noz.updateMatrixWorld(true);
+  if(!a.hose){a.hose=new THREE.Mesh(carGeo.hose??=new THREE.CylinderGeometry(.022,.022,1,6),carMats.h??=new THREE.MeshLambertMaterial({color:'#141516'}));scene.add(a.hose)}
+  const p=GAS.reduce((b,q)=>Math.hypot(q[0]-c.x,q[1]-c.z)<Math.hypot(b[0]-c.x,b[1]-c.z)?q:b),A=new THREE.Vector3(p[0],height(p[0],p[1])+1.1,p[1]),B=noz.localToWorld(new THREE.Vector3(0,-.03,-.06)),D=B.clone().sub(A),L=D.length()||1;
+  a.hose.position.copy(A).add(B).multiplyScalar(.5);a.hose.scale.set(1,L,1);a.hose.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),D.divideScalar(L));
+  m.up.rotation.set(.1+inn*.2,0,0);m.head.rotation.set(.3,Math.sin(a.t*1.4)*.2*inn,0);hand(m,'R',caOnCar(m,c,V(0,-.04,-.03).applyMatrix4(noz.matrix)));hand(m,'L',V(.2,-.3,.12))}
+
+// ---------- the camera steps round to where the work can be seen ----------
+let caK=0;const caView={at:new THREE.Vector3(),from:new THREE.Vector3()},_cm=new THREE.Matrix4(),_cat=new THREE.Vector3(),_cfr=new THREE.Vector3();
+function caCam(dt){const a=acts.get(net.id),c=a&&cars[a.c],fuel=a&&(a.k==='fuel'||a.k==='pump'),bay=a&&/^(openhood|shuthood|lean|bat|xbat|hp)$/.test(a.k),on=(fuel||bay)&&!me.st;
+  if(on){const K=c.K,big=K.half>2.5,F=c.m.filler,L=v=>c.g.localToWorld(v);
+    // the battery and engine are seen from the front of the other wing, so the one working does not stand in the way
+    const batt=/bat|hp/.test(a.k),at=_cat.set(0,0,0),from=_cfr.set(0,0,0);
+    if(fuel){at.set(F[0]-.15,F[1]+.12,F[2]);from.set(F[0]-.8,F[1]+1.05,F[2]-2.1)}else if(batt){const hp=a.k==='hp';at.set(hp?.15:big?.75:.6,hp?c.m.engine.y:big?1.05:.72,hp?c.m.engine.z:K.half-.35);from.set(big?-1.1:-.85,big?3:2.25,K.half+(big?1.7:1.35))}else{at.set(.25,big?1.25:.8,K.half-(big?.4:.45));from.set(big?3:2.25,big?3:2.15,K.half+(big?1.7:1.5))}
+    L(at);L(from);const D=_cw.copy(from).sub(at),d=D.length();D.divideScalar(d);const free=carFree(c.i,()=>ray(at.x,at.y,at.z,D.x,D.y,D.z,d+.25));from.copy(at).addScaledVector(D,Math.max(.8,Math.min(d,free-.25)));
+    const q=caK?1-Math.exp(-dt*5):1;caView.at.lerp(at,q);caView.from.lerp(from,q)}
+  caK=clamp(caK+(on?dt*2.8:-dt*3.5),0,1);if(!caK)return;const k=smooth(caK);
+  cam.position.lerp(caView.from,k);_cm.lookAt(caView.from,caView.at,cam.up);cam.quaternion.slerp(_cq.setFromRotationMatrix(_cm),k);if(k>.3&&mine.m)mine.m.g.visible=true}
 function carAct(m,s,dt){                      // called from dress(). True while a car action poses this survivor
   const id=s===me?net.id:s.id,a=acts.get(id);if(!a||s.st||m.rag)return false;const c=cars[a.c];if(!c)return false;const k=a.k,u=clamp(a.t/a.dur,0,1),t=a.t;
   const done=()=>{if(m.a){m.a.key='caract';m.a.dur=0}return true},seated=s.car===a.c;
@@ -95,17 +152,19 @@ function carAct(m,s,dt){                      // called from dress(). True while
     const T=k==='horn'?V(0,base-e*.02,fz-.1+e*.07):k==='lights'?V(.2,base+.03,fz+.02*e):V(-.17,base-.08,fz+.02*e);const q=m.R.quaternion.clone(),r=m.Re.quaternion.clone();reach(m,'R',T,-.75,-.85,-.2);const q1=m.R.quaternion.clone(),r1_=m.Re.quaternion.clone(),w=pulse(0,.25,.75,1,u);m.R.quaternion.copy(q).slerp(q1,w);m.Re.quaternion.copy(r).slerp(r1_,w);if(k==='start')m.Rh.rotation.z=ease(.3,.6,u)*1.1;return done()}
   if(s.car>=0)return false;for(const w of m.wm)w.visible=false;const w0=ease(0,.25,t);
   if(t<.3&&s===me){const mv=Math.hypot(a.x1-a.x0,a.z1-a.z0);if(mv>.3){walk(m,3,dt);m.hips.position.y=.93;return done()}}
-  if(k==='openhood'||k==='opentrunk'||k==='shuthood'||k==='shuttrunk'){const shut=k[0]==='s',e=shut?1-ease(.05,.4,t):ease(.15,.55,t),high=/hood/.test(k)?0:.2;
+  if(k==='openhood'||k==='shuthood'){const h=c.m.hood,L=c.K.half>2.5?.62:1.2,A=c.ang?.hood||0,grab=k==='openhood'?pulse(.2,.42,.95,1.15,t):pulse(0,.15,.75,.9,t);
+    m.up.rotation.x=.12+(1-smooth(A))*.35;m.head.rotation.x=.2-A*.5;h.updateWorldMatrix(true,false);
+    for(const[S,x]of[['R',-.22],['L',.22]]){const T=caChestAt(m,h.localToWorld(_ca.set(x,-.02,L)));hand(m,S,V(x,-.2,.3).lerp(T,grab))}}
+  else if(k==='opentrunk'||k==='shuttrunk'){const shut=k[0]==='s',e=shut?1-ease(.05,.4,t):ease(.15,.55,t),high=.2;
     m.up.rotation.x=.28-e*.22;hand(m,'R',V(-.24,-.12+e*(.55+high),.46-e*.14));hand(m,'L',V(.24,-.12+e*(.55+high),.46-e*.14));m.head.rotation.x=.15-e*.3}
+  else if(k==='bat'||k==='xbat')caBattery(m,s,a,c,u)
+  else if(k==='fuel')caPour(m,a,c,u)
+  else if(k==='pump')caPump(m,a,c,u)
   else if(k==='lean'){m.up.rotation.x=.42+Math.sin(t*1.3)*.02;m.head.rotation.set(.25,Math.sin(t*.9)*.2,0);hand(m,'R',V(-.24,-.12,.44));hand(m,'L',V(.22,-.1+Math.sin(t*2.2)*.03,.46))}
   else if(k==='rummage'){m.up.rotation.set(.5,Math.sin(t*1.7)*.12,0);m.head.rotation.set(.2,Math.sin(t*1.7+.5)*.25,0);hand(m,'R',V(-.16+Math.sin(t*3.1)*.09,-.16+Math.sin(t*4.3)*.05,.5));hand(m,'L',V(.18+Math.sin(t*2.6+2)*.08,-.14,.46+Math.cos(t*3.4)*.05))}
-  else if(k==='bat'||k==='xbat'){const e=k==='bat'?ease(.15,.75,u):1-ease(.2,.85,u),y=lerp(.16,-.08,e),z=lerp(.34,.56,e),gone=k==='bat'&&u>.85;m.up.rotation.x=.15+e*.45;m.head.rotation.x=.2+e*.15;
-    hand(m,'R',V(-.17,y+(gone?Math.sin(t*14)*.03:0),z));hand(m,'L',V(.17,y,z));const p=caProp(m,a,'battery');p.position.set(0,y+.02,z+.04);p.visible=k==='bat'?u<.82:u>.25}
   else if(k==='tyre'||k==='xtyre'){m.hips.position.y=.62;m.LR.rotation.set(-1.45,0,0);m.LRk.rotation.x=1.5;m.LL.rotation.set(.05,0,0);m.LLk.rotation.x=1.55;
     const e=k==='tyre'?ease(.12,.55,u):1-ease(.45,.88,u),spin=pulse(.55,.65,.86,.94,k==='tyre'?u:1-u),y=lerp(.06,-.12,e),z=lerp(.34,.56,e);m.up.rotation.x=.18+e*.2;m.head.rotation.x=.25;
     const p=caProp(m,a,'tyre');p.position.set(0,y,z+.08);p.visible=k==='tyre'?u<.6:u>.4;
     if(spin>.5){hand(m,'R',V(-.02+Math.cos(t*9)*.12,-.14+Math.sin(t*9)*.12,.55));hand(m,'L',V(.18,-.1,.5))}else{hand(m,'R',V(-.22,y,z));hand(m,'L',V(.22,y,z))}}
-  else if(k==='fuel'){const e=pulse(0,.2,.85,1,u),y=lerp(-.16,.02,e);m.up.rotation.x=.1+e*.14;m.head.rotation.x=.35;hand(m,'R',V(-.1,y+.16,.34+e*.06));hand(m,'L',V(.07,y-.08,.38+e*.1));const p=caProp(m,a,'fuel');p.position.set(-.02,y+.02,.4+e*.08);p.rotation.set(e*1.15,0,0)}
-  else if(k==='pump'){const e=pulse(0,.2,.88,1,u);m.up.rotation.x=.08+e*.18;m.head.rotation.set(.25,Math.sin(t*1.4)*.25*e,0);hand(m,'R',V(-.08,-.18*e,.3+e*.2));hand(m,'L',V(.2,-.3,.12));const p=caNozzle(m,a,c);p.position.set(-.08,-.18*e,.34+e*.22);p.rotation.x=.35}
-  else if(k==='hp'){const b=Math.sin(t*9);m.up.rotation.x=.55+Math.sin(t*2.3)*.04;m.head.rotation.set(.3,.08*Math.sin(t*1.7),0);const y=-.06+b*.03,z=.5+Math.cos(t*9)*.05;hand(m,'R',V(-.1+b*.07,y,z));hand(m,'L',V(.2,-.12,.44));const p=caTool(m,a);p.position.set(-.1+b*.07,y-.05,z);p.rotation.y=b*.5}
+  else if(k==='hp')caRepair(m,s,a,c,u)
   return done()}

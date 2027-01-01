@@ -14,7 +14,7 @@ const NIL=new Nil(),pieces=[],MAKE=VIEW+95,DROP=VIEW+230;
 class Notes extends Nil{constructor(){super();this.L=[];this.M=null}play(b){for(const[k,M,a]of this.L){b.M=M;b[k](...a)}b.M=null}}
 for(const k of['add','loft','extr','bev','box','cyl','ball','roof'])Notes.prototype[k]=function(...a){this.L.push([k,this.M,a]);return this};
 function buildOutland(K){
-  const{scene,mat,at,tree}=K,LISTS=[boxes,loot,homes,lamps,carSpots,decks,dwellings,pumps,crates0,stacked];
+  const{scene,mat,at,tree}=K,LISTS=[boxes,loot,homes,lamps,carSpots,decks,dwellings,pumps,crates0,stacked,panes];
   // r: how far from x,z the piece reaches
   const piece=(x,z,r,fn)=>{const p={x,z,r,fn,g:null,rooms:null,homesBefore:dwellings.length};part=NIL;NIL.late=[];NIL.rooms=null;const n=boxes.length;fn();part=null;for(let i=n;i<boxes.length;i++)boxes[i].far=45;pieces.push(p)};
   // while a piece is drawn, dwellings is as long as it was the first time: house() may pick colours by it
@@ -48,7 +48,7 @@ function outKit(K){
   const put=(u,v,ry,w,d,h,fn,y=F)=>{const[x,z]=P(u,v),b=at(x,z),a=A()+ry;b.M=mat4(x,y,z,1,1,1,a);fn(b,x,z);b.M=null;if(h)Math.abs(Math.sin(a))>.7?solidBox(x,z,d,w,y,y+h):solidBox(x,z,w,d,y,y+h)};
   const spot=(u,v,k='town')=>{const[x,z]=P(u,v);loot.push({x,z,k})};
   // a wall along u (hor) or v at line f. ops: [from, to, kind, top]: d door, o opening, w window, g shop front, b window with boards
-  function wall(hor,f,a0,a1,H,col,ops=[],o={}){const T=o.T||.24,trim=o.trim||TR,bar=(p,r,y0,y1,c,t=T,s=0)=>hor?rect(p,r,f-t/2+s,f+t/2+s,y0,y1,c):rect(f-t/2+s,f+t/2+s,p,r,y0,y1,c),no=(p,r,y0,y1)=>hor?hit(p,r,f-T/2,f+T/2,y0,y1):hit(f-T/2,f+T/2,p,r,y0,y1);
+  function wall(hor,f,a0,a1,H,col,ops=[],o={}){const T=o.T||.24,trim=o.trim||TR,bar=(p,r,y0,y1,c,t=T,s=0)=>hor?rect(p,r,f-t/2+s,f+t/2+s,y0,y1,c):rect(f-t/2+s,f+t/2+s,p,r,y0,y1,c),no=(p,r,y0,y1)=>{if(r-p<.01||y1-y0<.01)return;hor?hit(p,r,f-T/2,f+T/2,y0,y1):hit(f-T/2,f+T/2,p,r,y0,y1);if(still)return;const c=cols[cols.length-1];c.wall=1;if(y0<1&&y1>2)parts.push([c.x0,c.x1,c.z0,c.z1])};
     const fill=(p,r,y0,y1)=>{if(r-p<.01||y1-y0<.01)return;const s=o.dado?1.1:.55,c=o.dado||tn(col,.8);if(y0<s-.05){bar(p,r,y0,Math.min(s,y1),c);if(y1>s)bar(p,r,s,y1,col)}else bar(p,r,y0,y1,col);no(p,r,y0,y1)};
     const deco=(p,r)=>{if(r-p>1.5&&H>2.8&&!o.bare)dress(hor,f,p,r,T,o.T===.16?0:f<1?1:-1,col)};
     let p=a0;for(const[s,e,k,top]of[...ops].sort((a,b)=>a[0]-b[0])){fill(p,s,0,H);deco(p,s);const win='wgb'.includes(k),hi=top||(k==='g'?2.7:win?2.2:2.35),lo=k==='g'?.5:win?1:0;fill(s,e,hi,H);if(lo)fill(s,e,0,lo);
