@@ -4,7 +4,7 @@
 const hospital={skipped:[],n:0};
 
 function buildHospital({scene,mat,tint}){
-  const Q=Math.PI/2,F=.13,b=new Build(),white='#e8e8e0',steel='#a8b0b0',dark='#26292b',green='#7fa09c';
+  const Q=Math.PI/2,F=.13,b=new BigBuild(),white='#e8e8e0',steel='#a8b0b0',dark='#26292b',green='#7fa09c';
   const bars=[[85,87],[94,96],[114,116],[123,125]].map(([a,e])=>({x:(a+e)/2,z:342.5})).concat([[86,88],[98,100],[110,112],[122,124]].map(([a,e])=>({x:(a+e)/2,z:347.5})),[{x:81.5,z:345},{x:128.5,z:345},{x:105,z:334.5}]);          // doorways
   // something solid, w x d on the floor, h tall. Left out if it would stand in a doorway, in something else, or on loot
   function put(name,x,z,w,d,h,build,ry=0){const r=[x-w/2,x+w/2,z-d/2,z+d/2],hit=o=>o.r?Math.hypot(Math.max(r[0]-o.x,0,o.x-r[1]),Math.max(r[2]-o.z,0,o.z-r[3]))<o.r:r[0]<o.x1-.01&&r[1]>o.x0+.01&&r[2]<o.z1-.01&&r[3]>o.z0+.01;
@@ -89,7 +89,7 @@ function buildHospital({scene,mat,tint}){
   // ---------- by the entrance ----------
   for(const x of[100.4,109.6])put('plant',x,335.2,.5,.5,1,()=>{b.cyl(0,F+.2,0,.2,.15,.4,'#8a4a34',10);for(let i=0;i<8;i++){const a=i*2.4,l=.3+hash(i,x)*.35;b.box(Math.sin(a)*.08,F+.4+l/2,Math.cos(a)*.08,.02,l,.02,'#6a5a34',0,Math.cos(a)*.4,-Math.sin(a)*.4);b.box(Math.sin(a)*(.08+l*.2),F+.36+l*.9,Math.cos(a)*(.08+l*.2),.11,.012,.06,'#8a7038',a,.5)}});
   at(105,F+.012,335.5,0,()=>{b.box(0,0,0,2.8,.008,1,'#7f8c8e');b.box(0,.006,0,2.4,.004,.7,'#95a2a3')});
-  const m=new THREE.Mesh(b.geo(),mat);m.receiveShadow=true;m.matrixAutoUpdate=false;m.cx=105;m.cz=345;plants.rooms.push(m);scene.add(m);
+  const m=packMesh(b,false);m.cx=105;m.cz=345;plants.rooms.push(m);scene.add(m);
   // ---------- open medicine shelves: real loot, drawn on the boards. Saves remember boxes by number, so these stay last ----------
   const shelf=(x,z,w,ry)=>{const ax=Math.abs(Math.sin(ry))>.5?'z':'x',bx=new Build();bx.M=mat4(x,0,z,1,1,1,ry);bx.box(0,1,.2,w,1.75,.03,'#c9d2d0');for(const s of[-1,1])bx.box(s*(w/2-.02),1,0,.04,1.75,.44,'#b4bdbb');bx.box(0,1.9,0,w+.04,.05,.46,'#b4bdbb');
     for(const y of[.3,.8,1.35])bx.box(0,y,0,w-.06,.04,.42,'#d6dcda');const q=new THREE.Mesh(bx.geo(),mat);q.receiveShadow=true;q.matrixAutoUpdate=false;q.cx=x;q.cz=z;plants.rooms.push(q);scene.add(q);

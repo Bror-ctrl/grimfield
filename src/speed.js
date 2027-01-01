@@ -7,7 +7,7 @@ let gfx=save('gfx')||(save('low')==='1'?'low':'auto');if(gfx!=='auto'&&!(gfx in 
 // automatic starts where it ended last time
 let lv=gfx==='auto'?clamp(+save('gfauto')||0,0,LEVELS.length-1):PICK[gfx],low=lv>2,pinned=false;
 function size(){const d=devicePixelRatio||1;ren.setPixelRatio((low?Math.min(1,d):Math.min(1.5,d))*LEVELS[lv].px);ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
-function quality(){const L=LEVELS[lv];low=lv>2;sun.castShadow=!!L.sh;plants.dens=L.dens;plants.nearD=L.near;plants.detail=L.det;size()}
+function quality(){const L=LEVELS[lv];low=lv>2;sun.castShadow=!!L.sh;plants.dens=L.dens;plants.nearD=L.near;plants.detail=L.det;packed.px=[1.2,1.3,1.6,2,2.4,3][lv];size()}
 addEventListener('resize',size);
 
 // ---- automatic: a level down when it stutters for a few seconds, and one careful try back up when all is smooth ----
