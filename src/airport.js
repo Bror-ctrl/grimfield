@@ -37,7 +37,7 @@ function buildAirport(K,k,piece){
       // lost luggage: a belt that stopped with the cases on it
       put(6.8,6,0,9,1.6,.55,b=>{b.box(0,.27,0,9,.5,1.6,'#5a6064');b.box(0,.53,0,8.8,.03,1.4,'#26282a')});for(let i=0;i<7;i++)put(3+i*1.25,6+(h1()-.5)*.4,h1()*.6-.3,0,0,0,b=>{const c=['#6b3f2f','#3f5266','#4d5438','#7a2f2a','#26282a'][i%5];b.bev(0,.76,0,.75,.44,.28,c);b.box(0,1,0,.2,.04,.05,'#26282a');for(const s of[-1,1])b.box(s*.22,.76,.142,.03,.36,.01,tn(c,.6))});for(let i=0;i<3;i++)cab(2+i*2.2,1,0,'wardrobe',1.5,.6,1.9,'#6a6f70',true);
       // offices, the airport police
-      J.desk(58,2.4,0,1.6);J.office(58,3.4,Math.PI);J.desk(62,2.4,0,1.6);J.office(62,3.4,Math.PI);locker(66.8,3,-Q);locker(66.8,5,-Q);J.safe(66.6,7.4,-Q);med(55.2,4,Q);J.table(61,9.4,0,2.4,1,4);for(const v of[0,4]){J.toilet(53.9,v+1.2,-Q);J.basin(53.9,v+3.7,-Q)}
+      J.desk(58,2.4,0,1.6);J.office(58,3.4,Math.PI);J.desk(62,2.4,0,1.6);J.office(62,3.4,Math.PI);locker(66.8,3,-Q);locker(66.8,5,-Q);J.safe(66.6,7.4,-Q);med(55.2,4,Q);J.table(61,9.4,0,2.4,1,4);for(const v of[0,4]){for(const t of[1.25,2.55,3.85])J.cubicle(53.9,v+t,-Q);J.basin(51.9,v+.95,0)}
       for(const u of[28,31,37,40])J.plant(u,1.2);J.desk2(34.4,9.6,0,3);J.litter(1,67,1,11,60);J.litter(1,67,13,25,70);J.blood(34,7,1.2);J.blood(35,11.6,.8);J.blood(47,21.4,1)});
     for(const[u,v,q]of[[22.5,10],[30,5],[38.5,4],[46,4],[50,10],[10.5,9.6],[4,3.6],[60,6,'mil'],[64.5,10,'mil'],[6,20.6],[14,18],[26,22.4],[41,22],[50,23],[60.4,22.6],[65,15.4]])spot(u,v,q)});
   // the street side: a loop, parking, buses that came too late
