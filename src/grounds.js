@@ -16,9 +16,11 @@ function buildGrounds({scene,mat,at,tint}){
     const i=Math.floor(x/TILE),j=Math.floor(z/TILE),k=i+','+j;let t=tiles.get(k);if(!t)tiles.set(k,t={x:(i+.5)*TILE,z:(j+.5)*TILE,n:new Notes()});t.n.M=null;return t.n};
   const roadGap=(x,z)=>{const q=roadAt(x,z);return Math.min(q?q.d-q.hw:99,roadD(x,z)-6)};
   const blocked=(x,z,r,skip)=>{for(let i=gi(x-r-2);i<=gi(x+r+2);i++)for(let j=gi(z-r-2);j<=gi(z+r+2);j++)for(const c of grid[j*GN+i])if(!(skip&&c.fence)&&(c.r?Math.hypot(c.x-x,c.z-z)<c.r+r:x>c.x0-r&&x<c.x1+r&&z>c.z0-r&&z<c.z1+r))return true;return false};
+  // the homes' own ground (yards.js): nothing of ours stands in a yard or a driveway
+  const inYard=(x,z,r)=>yards.some(Y=>[Y.rect,...Y.pave].some(q=>x>q[0]-r&&x<q[1]+r&&z>q[2]-r&&z<q[3]+r));
   const taken=(L,x,z,m)=>L.some(q=>Math.abs(q.x-x)<m&&Math.abs(q.z-z)<m);
   // room for something r wide: no wall, tree, road, water, or anything to search or pick up
-  const free=(x,z,r,o={})=>Math.max(Math.abs(x),Math.abs(z))<HALF-14&&!deepWater(x,z)&&lakeD(x,z)>r+1&&roadGap(x,z)>r+(o.verge??.6)&&!laneAt(x,z,r+.3)&&!blocked(x,z,r+(o.gap??.3))&&
+  const free=(x,z,r,o={})=>!inYard(x,z,r)&&Math.max(Math.abs(x),Math.abs(z))<HALF-14&&!deepWater(x,z)&&lakeD(x,z)>r+1&&roadGap(x,z)>r+(o.verge??.6)&&!laneAt(x,z,r+.3)&&!blocked(x,z,r+(o.gap??.3))&&
     !taken(boxes,x,z,r+1.3)&&!taken(loot,x,z,r+.8)&&!taken(pumps,x,z,r+1.5)&&!taken(carSpots,x,z,r+3)&&!taken(lamps,x,z,r+.3)&&!DECKS.some(d=>x>d.x0-r-1&&x<d.x1+r+1&&z>d.z0-r-1&&z<d.z1+r+1);
   const block=(x,z,r,h)=>{solid({x,z,r,y0:height(x,z)-.5,y1:height(x,z)+h});grounds.solid++};
   const boxSolid=(x,z,w,d,h)=>{solidBox(x,z,w,d,height(x,z)-.5,height(x,z)+h);grounds.solid++};
@@ -28,15 +30,15 @@ function buildGrounds({scene,mat,at,tint}){
 
   // ---------- paths: a ribbon that lies on the ground ----------
   function path(pts,w,col,o={}){let s=0;
-    for(let i=0;i<pts.length-1;i++){const[ax,az]=pts[i],[bx,bz]=pts[i+1],l=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.round(l/1.1)),px=-(bz-az)/l,pz=(bx-ax)/l;
-      for(let k=0;k<n;k++,s++){const q=t=>{const x=lerp(ax,bx,t/n),z=lerp(az,bz,t/n),wob=o.wob??.16,e=(side,j)=>{const W=w/2*(1+(hash(s+j,side*3+i)-.5)*wob*2),X=x+px*W*side,Z=z+pz*W*side;return[X,Math.max(height(X,Z),floorAt(X,Z)-.2)+(o.y??.035),Z]};return[e(-1,t-k),e(1,t-k)]};
-        const[a,d]=q(k),[e,f]=q(k+1),mx=lerp(ax,bx,(k+.5)/n),mz=lerp(az,bz,(k+.5)/n);if(roadGap(mx,mz)<.1||floorAt(mx,mz)>height(mx,mz)+.1)continue;
+    for(let i=0;i<pts.length-1;i++){const[ax,az]=pts[i],[bx,bz]=pts[i+1],l=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.round(l/(o.flat?6:1.1))),px=-(bz-az)/l,pz=(bx-ax)/l;
+      for(let k=0;k<n;k++,s++){const q=t=>{const x=lerp(ax,bx,t/n),z=lerp(az,bz,t/n),wob=o.wob??.16,e=(side,j)=>{const W=w/2*(1+(hash(s+j,side*3+i)-.5)*wob*2),X=x+px*W*side,Z=z+pz*W*side;return[X,height(X,Z)+(o.y??.035),Z]};return[e(-1,t-k),e(1,t-k)]};
+        const[a,d]=q(k),[e,f]=q(k+1),mx=lerp(ax,bx,(k+.5)/n),mz=lerp(az,bz,(k+.5)/n);if(!o.flat&&(roadGap(mx,mz)<.1||floorAt(mx,mz)>height(mx,mz)+.1))continue;   // flat: paving on level ground, laid under whatever stands there
         B(mx,mz).add(tri([...a,...d,...f,...a,...f,...e]),ID,tint(col,.93+hash(s,i)*.14));grounds.paths++}}}
   const GRAVEL='#8a7c62',DIRT='#76603f',CONCRETE='#9b9890';
 
   // ---------- fences: posts and rails, left open wherever something is in the way ----------
   // room for one panel of fence: it may run close past a parked car or a lamp, so that it stays one fence and not a row of stumps
-  const clear=(x,z)=>!deepWater(x,z)&&roadGap(x,z)>.6&&!laneAt(x,z,.4)&&!blocked(x,z,.3,true)&&!taken(boxes,x,z,1.2)&&!taken(loot,x,z,.7)&&!taken(pumps,x,z,1.5)&&!taken(carSpots,x,z,2.2);
+  const clear=(x,z)=>!inYard(x,z,.2)&&!deepWater(x,z)&&roadGap(x,z)>.6&&!laneAt(x,z,.4)&&!blocked(x,z,.3,true)&&!taken(boxes,x,z,1.2)&&!taken(loot,x,z,.7)&&!taken(pumps,x,z,1.5)&&!taken(carSpots,x,z,2.2);
   function fence(x0,z0,x1,z1,kind='rail',gaps=[]){const L=Math.hypot(x1-x0,z1-z0),step=kind==='board'?1.2:2.4,n=Math.max(1,Math.round(L/step)),l=L/n,ry=Math.atan2(x1-x0,z1-z0),wire=kind==='chain'||kind==='razor',H={chain:2.1,razor:3.5,picket:.95,board:1.55,rail:1.1}[kind];
     for(let i=0;i<n;i++){const t=(i+.5)/n,x=lerp(x0,x1,t),z=lerp(z0,z1,t);if(gaps.some(([gx,gz,r])=>Math.hypot(x-gx,z-gz)<r+l/2))continue;
       if(![-.4,0,.4].every(e=>clear(x+Math.sin(ry)*l*e,z+Math.cos(ry)*l*e)))continue;
@@ -61,7 +63,7 @@ function buildGrounds({scene,mat,at,tint}){
   const cone=(x,z,down)=>put(x,z,.18,0,0,b=>{if(down){b.cyl(0,.14,0,.03,.15,.55,'#d4682a',8,1,Q,0,1.1)}else{b.box(0,.02,0,.34,.04,.34,'#26282a');b.cyl(0,.3,0,.03,.14,.54,'#d4682a',8);b.cyl(0,.34,0,.075,.09,.09,'#e6e4da',8)}});
   const suitcase=(b,x,y,z,k,ry=0)=>{b.bev(x,y,z,.6,.24,.42,['#6b3f2f','#3f5266','#4d5438','#7a2f2a','#26282a','#a58a4a'][k%6],ry);b.box(x,y+.15,z,.18,.03,.05,'#1d1f20',ry)};
   const cart=(x,z,ry)=>put(x,z,.95,ry,1.1,b=>{b.box(0,.42,0,1.1,.06,1.9,'#5a6064');for(const s of[-1,1])for(const t of[-1,1]){b.cyl(s*.58,.2,t*.7,.2,.2,.12,'#1f2122',10,1,0,Q);b.box(s*.5,.75,t*.9,.04,.65,.04,'#8d9490')}for(const s of[-1,1])b.box(s*.5,1.07,0,.04,.04,1.84,'#8d9490');b.box(0,.42,1.25,.06,.05,.7,'#33393b');for(let i=0;i<7;i++)suitcase(b,-.22+(i%2)*.46,.58+(i>4?.25:0),-.6+(i%3)*.58,i+(x|0),(hash(i,x)-.5)*.5)});
-  const apples=(x,z,ry)=>put(x,z,.5,ry,.5,b=>{for(const s of[-1,1]){b.box(s*.36,.2,0,.04,.36,.5,'#9a7a4e');b.box(0,.2,s*.25,.76,.36,.04,'#9a7a4e')}for(let i=0;i<16;i++)b.ball(-.27+(i%4)*.18+hash(i,x)*.04,.34+hash(x,i)*.05,-.16+(i>>2)*.11,.075,i%5?'#a8382a':'#b89a3a',1,0,0,i)});
+  const apples=(x,z,ry)=>put(x,z,.5,ry,.5,b=>{for(const s of[-1,1]){b.box(s*.36,.2,0,.04,.36,.5,'#9a7a4e');b.box(0,.2,s*.25,.76,.36,.04,'#9a7a4e')}for(let i=0;i<16;i++)b.ball(-.27+(i%4)*.18+hash(i,x)*.04,.34+hash(x,i)*.05,-.16+(i>>2)*.11,.075,i%5?'#a8382a':'#b89a3a',1,1,0,i)});
   const gas=(x,z)=>put(x,z,.22,0,.9,b=>{for(const s of[-1,1]){b.cyl(s*.14,.34,0,.13,.13,.66,s>0?'#9a9d98':'#a8482a',10);b.cyl(s*.14,.72,0,.05,.05,.08,'#33393b',8)}});
   const reel=(x,z,ry)=>put(x,z,.8,ry,1.4,b=>{for(const s of[-1,1])b.cyl(s*.42,.72,0,.72,.72,.09,'#8a7050',16,1,0,Q);b.cyl(0,.72,0,.34,.34,.76,'#6e5a40',12,1,0,Q);b.cyl(0,.72,0,.44,.44,.5,'#26282a',14,1,0,Q)});
   const pipes=(x,z,ry)=>put(x,z,1.6,ry,1,b=>{for(let r=0;r<3;r++)for(let i=0;i<4-r;i++){const X=-.75+i*.5+r*.25;b.cyl(X,.24+r*.42,0,.23,.23,2.9,'#7d8a84',10,1,Q);b.cyl(X,.24+r*.42,1.455,.15,.15,.02,'#26282a',10,1,Q)}for(const s of[-1,1])b.box(s*1.05,.15,0,.1,.3,.5,'#6e4c30')});
@@ -96,7 +98,7 @@ function buildGrounds({scene,mat,at,tint}){
   path([[196,640],[186,640],[175,640]],2.2,DIRT);path([[196,606],[208,606],[219,606]],2.4,DIRT);
   ring(207,255,626.5,675,'rail',[[207,640,3],[207,660,2]]);
   for(let i=0;i<14;i++)apples(214.6+(i%7)*5.2+hash(i,5)*1.2,636+(i>>2)*9.4,hash(i,6)*6);
-  {let x=186,z=571,i=0;for(;i<60&&!free(x,z,2.8,{verge:1});i++){x=186+Math.sin(i*2.4)*i*.25;z=571+Math.cos(i*2.4)*i*.25}if(i<60){draw(x,z,Q,b=>{b.box(0,.9,0,2.6,.08,.9,'#8a7050');for(const s of[-1,1]){for(const t of[-.35,.35])b.box(s*1.2,1.2,t,.09,2.4,.09,'#6e5138')}b.box(0,2.45,0,2.9,.08,1.35,'#a8382a',0,.16);for(let i=0;i<24;i++)b.ball(-1+(i%8)*.28,1+(i>>3)*.0,-.22+(i>>3)*.22,.09,i%4?'#a8382a':'#b89a3a',1,0,0,i)});boxSolid(x,z,1,2.7,1);grounds.stall=[x,z];apples(x,z+2.4,.4);apples(x+.2,z-2.4,1.2)}}
+  {let x=186,z=571,i=0;for(;i<60&&!free(x,z,2.8,{verge:1});i++){x=186+Math.sin(i*2.4)*i*.25;z=571+Math.cos(i*2.4)*i*.25}if(i<60){draw(x,z,Q,b=>{b.box(0,.9,0,2.6,.08,.9,'#8a7050');for(const s of[-1,1]){for(const t of[-.35,.35])b.box(s*1.2,1.2,t,.09,2.4,.09,'#6e5138')}b.box(0,2.45,0,2.9,.08,1.35,'#a8382a',0,.16);for(let i=0;i<24;i++)b.ball(-1+(i%8)*.28,1+(i>>3)*.0,-.22+(i>>3)*.22,.09,i%4?'#a8382a':'#b89a3a',1,1,0,i)});boxSolid(x,z,1,2.7,1);grounds.stall=[x,z];apples(x,z+2.4,.4);apples(x+.2,z-2.4,1.2)}}
   board(189.5,560,0,['HOLLIS ORCHARD','APPLES \u00b7 PICK YOUR OWN'],'#e6dcc4','#7a2f2a',3,1.1);
 
   // ================= town signs =================
@@ -123,7 +125,7 @@ function buildGrounds({scene,mat,at,tint}){
     path([[x+s*1.1,dz],[x+s*5,dz],[s>0?-622:-602,dz+1.5]],1.2,GRAVEL,{wob:.3});mailbox(x+s*8.6,dz-.6,s>0?Q:-Q);
     gas(s>0?x-5.6:x+5.6,z+2.5);planter(x+s*1.4,dz-2.8,Q);
     put(x+s*3,z+9.8,.4,s*Q+hash(x,z)-.5,.9,b=>{b.box(0,.42,0,.5,.04,.48,pick(x,z,['#3f6a88','#55753f','#a8563a']));b.box(0,.7,-.24,.5,.5,.03,'#c9c6ba',0,-.22);for(const e of[-.23,.23])b.box(e,.3,0,.03,.6,.46,'#9aa0a0')});
-    if(hash(z,x)<.6)for(let k=0;k<2;k++)put(x+s*(4+k*.9),z+1+k*.7,.15,s*Q+k,0,b=>{for(const e of[-.06,.06])b.box(e,.2,0,.015,.4,.015,'#c9a13a');b.ball(0,.46,0,.14,'#d6788a',.8,1,0,1);b.box(0,.62,.1,.04,.32,.04,'#d6788a',0,.5);b.ball(0,.78,.2,.065,'#d6788a',1,0,0,2)})}
+    if(hash(z,x)<.6)for(let k=0;k<2;k++)put(x+s*(4+k*.9),z+1+k*.7,.15,s*Q+k,0,b=>{for(const e of[-.06,.06])b.box(e,.2,0,.015,.4,.015,'#c9a13a');b.ball(0,.46,0,.14,'#d6788a',.8,1,0,1);b.box(0,.62,.1,.04,.32,.04,'#d6788a',0,.5);b.ball(0,.78,.2,.065,'#d6788a',1,1,0,2)})}
 
   {const gate=(x,z,dir)=>{for(const e of[-3.4,3.4])put(x,z+e,.16,0,2,b=>{b.box(0,1,0,.22,2,.22,'#4a3626');b.box(0,2.06,0,.3,.1,.3,'#33261b')});
       // one leaf of the gate, left standing open
@@ -159,7 +161,7 @@ function buildGrounds({scene,mat,at,tint}){
   // ================= Blackgate Prison: paths, a yard with lines on it, weights and beds of beans =================
   path([[549,-632],[580,-632],[607,-640],[607,-665]],3.4,CONCRETE,{wob:0});path([[607,-640],[634,-622],[651,-610]],2.6,CONCRETE,{wob:0});path([[580,-632],[577,-601]],2.2,CONCRETE,{wob:0});
   // grey paving instead of bare earth, and lines painted where men were counted
-  for(let z=-694;z<-570;z+=6)path([[550,z+3],[698,z+3]],6,'#6f6e69',{wob:0,y:.016});
+  for(let z=-694;z<-570;z+=6)path([[550,z+3],[698,z+3]],6,'#6f6e69',{wob:0,y:.016,flat:1});
   for(let i=0;i<6;i++)for(let j=0;j<3;j++){const x=601+i*4.4,z=-660+j*3.6;for(const[a,c]of[[[x,z],[x+2,z]],[[x,z+2],[x+2,z+2]],[[x,z],[x,z+2]],[[x+2,z],[x+2,z+2]]])path([a,c],.12,'#c9a13a',{wob:0,y:.05})}
   path([[555,-627],[604,-636]],.18,'#c9a13a',{wob:0,y:.05});path([[555,-637],[604,-645]],.18,'#c9a13a',{wob:0,y:.05});
   // a second fence inside the wall, topped with razor wire, with the strip between them where nobody was allowed
@@ -193,5 +195,6 @@ function buildGrounds({scene,mat,at,tint}){
   {const x=672,z=-296;if(free(x,z,.3)){draw(x,z,.6,b=>{b.cyl(0,2.6,0,.05,.09,5.2,'#d6d3c8',8);for(let i=0;i<5;i++)b.cyl(.25+i*.36,5.05-i*.07,0,.26-i*.035,.3-i*.035,.36,i%2?'#e6e4da':'#d4682a',10,1,0,Q-.18)});block(x,z,.2,5)}}
   board(496,16,-Q,['HARROW AIRPORT','DEPARTURES \u00b7 ARRIVALS'],'#3f6a88','#f0f2ee',3.6,1.3);
 
+  buildScatter({inYard,free,block,boxSolid,draw,put,path,fence,board,blocked,roadGap,taken,tint,mat,scene});          // details.js
   for(const t of tiles.values())pieces.push({x:t.x,z:t.z,r:TILE*.72,g:null,rooms:null,fn:()=>t.n.play(part)});
 }
