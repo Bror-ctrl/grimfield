@@ -6,7 +6,7 @@ const SHAPES={'-62,-16':'+','-44,-16':'+','40,-16':'+','60,-16':'-','-62,16':'+'
 const WINGD=4;                  // how far a wing reaches out
 // the four wings a home can have, before the plan is mirrored: by plan (v) and end (u). t: from, to. door: in the old wall
 const WINGS=[
-  {1:{room:'dining',t:[0,5],door:[1,3],table:[2.2,1.8]},'-1':{room:'study',t:[-5,0],door:[-3,-1]}},
+  {1:{room:'dining',t:[0,5],door:[1,3],table:[2.2,1.35]},'-1':{room:'study',t:[-5,0],door:[-3,-1]}},
   {1:{room:'sunroom',t:[-2,2],door:[-2,0],win:-3},'-1':{room:'dining',t:[-5,0],door:[-3,-1],win:2,table:[-2.3,-3.2]}}];
 const inWing=(h,x,z,m=0)=>!!h.wings&&h.wings.some(w=>x>w[0]-m&&x<w[1]+m&&z>w[2]-m&&z<w[3]+m);
 let laterShapes=[];             // outside work of the houses near the middle, done when everything random has been placed
