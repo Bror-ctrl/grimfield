@@ -4,7 +4,7 @@ const VAL={am9:1,shell:3,am5:2,am7:4,arrow:2,band:12,beans:6,beansh:8,soup:6,sou
   pistol:40,shotgun:90,rifle:150,knife:15,bat:12,bow:35,smg:110,hunt:130,silencer:60,scope:55,light:30,jacket:30,rainc:28,parka:60,hat:12,pills:35,splint:14,fuel:25,gen:90};
 const worth=k=>ITEMS[k].val??VAL[k]??(ITEMS[k].w?60:15);                      // one of them, when buying
 const payFor=(k,n)=>worth(k)?Math.max(n>1||worth(k)>1?1:0,Math.floor(worth(k)*n*.4)):0;   // what the trader pays
-const SHELF=[['band',1],['splint',1],['pills',1],['water',1],['beans',1],['am9',12],['shell',4],['am5',10],['am7',5],['arrow',4],['cereal',1],['juice',1],['meat',1],['medkit',1],['mag1',1],['mag3',1]];
+const SHELF=[['band',1],['splint',1],['pills',1],['water',1],['beans',1],['am9',12],['shell',4],['am5',10],['am7',5],['arrow',4],['cereal',1],['meat',1],['medkit',1],['mag1',1],['mag3',1]];
 // a few rarer things, different every day. Anything new in ITEMS turns up here by itself
 function dayStock(){const R=rng(dayOf(g.t)*7919+wseed()),always=new Set([...SHELF.map(s=>s[0]),'meath']),pool=Object.keys(ITEMS).filter(k=>!always.has(k)&&worth(k)>=12&&k!=='case'&&!ITEMS[k].gem);
   const out=[];while(out.length<5&&pool.length)out.push([pool.splice(R()*pool.length|0,1)[0],1]);return out}

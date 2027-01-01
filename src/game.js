@@ -349,7 +349,7 @@ function attack(){
   if(W.melee){const cost=(W.stam||8)*(1-level(1)*.04);if(me.stam<cost)return;me.cd=W.rate;me.ml++;me.swing=1;me.stam-=cost;sfx('swing',undefined,0,0,{e:me.w===4?1.5:me.w===5?.75:me.w===11?.55:me.w===10?1.25:1});
     const wide=W.heavy&&!(me.ml&1),many=W.heavy?(wide?3:1):W.many||2,hard=W.heavy&&!wide?1.35:1;   // a sledgehammer takes turns: down on one, then across
     setTimeout(()=>{if(me.st||me.w!==WEP.indexOf(W))return;swingBreak();let n=0;const s=Math.sin(me.yaw),c=Math.cos(me.yaw);
-      for(const z of[...zeds.values()].filter(z=>z.st!==3).sort((a,b)=>Math.hypot(a.x-me.x,a.z-me.z)-Math.hypot(b.x-me.x,b.z-me.z))){const dx=z.x-me.x,dz=z.z-me.z,d=Math.hypot(dx,dz)||.1;if(d>W.range+TYPES[z.t].r-.4||(dx*s+dz*c)/d<(W.cone||.5)||Math.abs(z.y-me.y)>2||n>=many)continue;n++;const sly=me.w===4&&z.st===0;if(sly)log('Silent hit');deal(z,W.d*hard*(n>1?.6:1)*(1+level(1)*.05)*(sly?4:1),s*(W.kb||4),c*(W.kb||4),false);blood(z.x-dx/d*.3,z.y+1.2,z.z-dz/d*.3,9)}if(!animalSwing(W,s,c)&&!n&&!me.w)chop()},440/(W.sw||2.6));return}
+      for(const z of[...zeds.values()].filter(z=>z.st!==3).sort((a,b)=>Math.hypot(a.x-me.x,a.z-me.z)-Math.hypot(b.x-me.x,b.z-me.z))){const dx=z.x-me.x,dz=z.z-me.z,d=Math.hypot(dx,dz)||.1;if(d>W.range+TYPES[z.t].r-.4||(dx*s+dz*c)/d<(W.cone||.5)||Math.abs(z.y-me.y)>2||n>=many)continue;n++;const back=me.w===4&&(Math.sin(z.yaw)*dx+Math.cos(z.yaw)*dz)/d>.35,sly=me.w===4&&(back||z.st===0);if(sly)log(back?'Silent kill':'Silent hit');deal(z,back?200:W.d*hard*(n>1?.6:1)*(1+level(1)*.05)*(sly?4:1),s*(W.kb||4),c*(W.kb||4),false);blood(z.x-dx/d*.3,z.y+1.2,z.z-dz/d*.3,9)}if(!animalSwing(W,s,c)&&!n&&!me.w)chop()},440/(W.sw||2.6));return}
   if(!me.mag[me.w]){if(!fired){sfx('dry');fired=true}reload();return}
   me.bino=false;me.cd=W.rate;me.lastShot=performance.now();me.mag[me.w]--;me.sh++;fired=true;const quiet=me.mods[me.w]&1;me.nz=Math.round(W.ns*(quiet?.3:1));gunSound(me.w,null,quiet);
   const f=fwd(),o=cam.position.clone(),skip=camD+.2;o.addScaledVector(f,skip);let t=ray(o.x,o.y,o.z,f.x,f.y,f.z,140);const zh=zedRay(o,f,t);if(zh)t=zh.t;{const q=animalRay(o,f,t);if(q)t=q.t}const aim=o.addScaledVector(f,Math.max(t,1.2));
@@ -390,10 +390,10 @@ function simMe(dt){
   if(me.st){me.v=0;me.rv=null;me.use=null;searching=null;if(me.st===1&&![...mates.values()].some(m=>m.st===0))me.bleed=Math.min(me.bleed,5);const helped=me.st===1&&[...mates.values()].some(m=>m.rv===net.id);if(!helped)me.bleed-=dt;if(me.st===1&&me.bleed<=0)die();else if(me.st===2&&me.bleed<=0)fresh(!hm.h)}
   else{
     const on=k=>playing&&!ui&&keys.has(k);if(!me.safe){live(dt);if(!me.st)bodyLive(dt)}if(me.st)return;let f=on('KeyW')+0-on('KeyS')||on('ArrowUp')-on('ArrowDown'),s=on('KeyD')-on('KeyA')||on('ArrowRight')-on('ArrowLeft');
-    const C=me.car>=0;if(C)me.cr=0;if(me.rv||searching||me.skin||me.bed||patT||C)f=s=0;const l=Math.hypot(f,s),run=l&&f>=0&&!me.cr&&!me.leg&&!me.aim&&!me.heal&&!me.use&&(on('ShiftLeft')||on('ShiftRight'))&&me.stam>(me.tired?25:0);me.tired=me.stam<1||(me.tired&&me.stam<25);
+    const C=me.car>=0;if(C)me.cr=0;if(me.rv||searching||me.skin||me.bed||patT||C)f=s=0;const l=Math.hypot(f,s),run=l&&f>=0&&!me.cr&&!lame()&&!me.aim&&!me.heal&&!me.use&&(on('ShiftLeft')||on('ShiftRight'))&&me.stam>(me.tired?25:0);me.tired=me.stam<1||(me.tired&&me.stam<25);
     const sp=l?(run?(weak()?5.8:6.6):me.aim||me.heal||me.use?2.2:me.cr?2.3:4.1)*wade()*legK():0;if(l&&me.items.length>room()*.6)learn(2,dt*(run?.5:.3));me.stam=clamp(me.stam+(run?-15:(l?11:18)*(weak()?.5:1))*dt,0,100);
     const sy=Math.sin(me.yaw),cy=Math.cos(me.yaw),k=1-Math.exp(-12*dt);me.vx=lerp(me.vx||0,l?(sy*f-cy*s)/l*sp:0,k);me.vz=lerp(me.vz||0,l?(cy*f+sy*s)/l*sp:0,k);
-    if(!C){const gy=height(me.x,me.z);if(on('Space')&&me.y<=gy+.05&&me.stam>8&&!me.leg){me.cr=0;me.vy=5.4;me.stam-=8}
+    if(!C){const gy=height(me.x,me.z);if(on('Space')&&me.y<=gy+.05&&me.stam>8&&!lame()){me.cr=0;me.vy=5.4;me.stam-=8}
     me.vy-=15*dt;me.y+=me.vy*dt;me.x+=me.vx*dt;me.z+=me.vz*dt;push(me,.34,me.y);const g2=height(me.x,me.z);if(me.y<g2||(me.vy<0&&me.y<g2+.25&&gy-me.y<.3&&me.vy>-3)){if(me.vy<-10.5)breakLeg();me.y=g2;me.vy=0}
     me.v=Math.hypot(me.vx,me.vz);const act=me.aim||fire||me.swing||me.cd>0;me.face=act?turn(me.face,me.yaw,dt*16):l?turn(me.face,Math.atan2(me.vx,me.vz),dt*11):me.face;}
     if(me.reN&&!me.re)me.reN=0;simFill(dt,l,run);
@@ -427,7 +427,7 @@ const corpses=new Map(),BODY_T=180,BODY_N=22,poolGeo=new THREE.CircleGeometry(1,
 function bodyLoot(z){if(TYPES[z.t].gun)return banditLoot(z);const L=[],q=Math.random,sol=z.t===0&&z.id%8===4,cop=z.t===0&&z.id%8===5,add=(k,n,p=1)=>{if(q()<p)L.push(ITEMS[k].w?{k,n:1,mag:WEP[ITEMS[k].w].mag}:{k,n})};
   if(z.t===5){add('am5',15);add('am9',15,.6);add('silencer',1,.1);add('light',1,.12);add('scope',1,.08);add('band',1,.4)}else if(z.t===3){add('cloth',2,.6);add('band',1,.3)}
   else if(z.t===2){add('am5',20);add('shell',6);add('band',1,.5);if(me.cap<24)add('bag3',1,.15)}else if(sol){add('am5',12+(q()*14|0));add('rifle',1,.12);add('water',1,.2)}else if(cop){add('am9',12);add('shell',4,.35);add('shotgun',1,.08)}
-  else{add('am9',4+(q()*7|0),.42);add('band',1,.2);add('shell',2+(q()*3|0),.12);add('bar',1,.12);add('crack',1,.07);add('soda',1,.08);add('empty',1,.08);add('cloth',1,.15);add('knife',1,.02);add('am7',3,.05);add('phone',1,.07);add('watch',1,.035);add('ring',1,.025)}return L}
+  else{add('am9',4+(q()*7|0),.42);add('band',1,.2);add('shell',2+(q()*3|0),.12);add('bar',1,.12);add('cereal',1,.07);add('soda',1,.08);add('empty',1,.08);add('cloth',1,.15);add('knife',1,.02);add('am7',3,.05);add('phone',1,.07);add('watch',1,.035);add('ring',1,.025)}return L}
 function fell(z){let m=models.get(z.id);if(m)models.delete(z.id);else{m=enemyModel(z);scene.add(m.g);m.g.position.set(z.x,z.y,z.z);m.g.rotation.set(0,z.yaw,0);walk(m,0,.01)}if(m.wm)m.wm.forEach(w=>w.visible=false);
   m.g.visible=true;const k=z.t===2?.6:1,dx=F(z.dx),dz=F(z.dz),l=Math.hypot(dx,dz)||1,f=(1.3+Math.min(3.4,l*.42))*k;
   corpses.set(z.id,{id:z.id,m,rag:new Ragdoll(m,dx/l*f+Math.sin(z.yaw)*z.v*.6,dz/l*f+Math.cos(z.yaw)*z.v*.6,z.hd,k),t:0,loot:bodyLoot(z),done:false,pool:null});

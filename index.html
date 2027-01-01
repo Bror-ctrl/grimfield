@@ -618,7 +618,7 @@ function buildWorld(scene,mat){
   buildHospital({scene,mat,tint});                  // last: it adds search boxes, and saves remember those by number
   // bathroom cabinets get the very last box numbers: saved worlds count boxes, so anything added by other buildings goes above this
   for(const c of cabs){box(c.x,c.z,c.e?.24:.64,c.e?.64:.24,'bathcab');fitDoors(c.x,1.3,c.z,c.ry,.64,.24,.62,'#c9d2d0')}
-  buildLocked({at,tint});                            // safes and chests: after everything, so nothing ends up inside them
+  buildLocked({at,tint});                            // safes and chests: after everything, so nothing ends up inside them and saves keep their box numbers
   for(const q of station)boxes.push(...boxes.splice(boxes.indexOf(q),1));
   for(const q of loot)push(q,.3,height(q.x,q.z));      // floor finds never lie inside furniture
   closePockets();
@@ -2032,7 +2032,7 @@ const ITEMS={
   spikes:{n:'spike barrier',max:2,t:'Zombies that walk into it are slowed and hurt. It wears out.'},
   bag2:{n:'hiking backpack',cap:18},bag3:{n:'army backpack',cap:24},
   pistol:{n:'pistol',w:1},shotgun:{n:'shotgun',w:2},rifle:{n:'rifle',w:3},
-  knife:{n:'knife',w:4},bat:{n:'baseball bat',w:5},bow:{n:'bow',w:6},smg:{n:'submachine gun',w:7},hunt:{n:'hunting rifle',w:8},
+  knife:{n:'knife',w:4,t:'From behind, it kills without a sound.'},bat:{n:'baseball bat',w:5},bow:{n:'bow',w:6},smg:{n:'submachine gun',w:7},hunt:{n:'hunting rifle',w:8},
   silencer:{n:'silencer',mod:1,t:'Shots from a gun with a silencer are only heard nearby.'},scope:{n:'scope',mod:2,t:'Aim far away with the right mouse button.'},light:{n:'gun light',mod:4,t:'A stronger flashlight while you hold the gun.'},
   machete:{n:'machete',w:10,val:35,t:'Quick, wide cuts. Easy on the breath.'},sledge:{n:'sledgehammer',w:11,val:50,t:'Slow and heavy. One swing comes down on one zombie, the next sweeps across several.'},
   spear:{n:'spear',w:12,val:30,t:'Reaches further than anything else you swing. Aim it straight.'},
@@ -2049,14 +2049,14 @@ function okItem(i){if(!i||!own(i.k))return null;const d=ITEMS[i.k],n=Math.min(d.
 const okItems=(a,max)=>(Array.isArray(a)?a:[]).slice(0,max).map(okItem).filter(Boolean);
 // [item, how many, how likely]
 const FIND={
-  town:[['am9',18,4],['shell',8,2],['band',1,2.5],['shotgun',1,1.1],['am5',20,.5],['beans',1,1.6],['water',1,1.6],['crack',1,1],['soda',1,1],['wood',3,.8],['scrap',2,.9],['cloth',2,.9],['knife',1,.5],['bat',1,.5]],
+  town:[['am9',18,4],['shell',8,2],['band',1,2.5],['shotgun',1,1.1],['am5',20,.5],['beans',1,1.6],['water',1,1.6],['cereal',1,1],['soda',1,1],['wood',3,.8],['scrap',2,.9],['cloth',2,.9],['knife',1,.5],['bat',1,.5]],
   mil:[['rifle',1,2],['am5',45,4],['shell',10,1.5],['shotgun',1,1],['band',1,1],['bag3',1,.5],['water',1,.6],['smg',1,.9],['silencer',1,.6],['scope',1,.5],['light',1,.5],['am7',8,.7]],
   med:[['band',2,5],['am9',18,1],['water',1,1]],
   fridge:[['water',1,3],['soda',1,2.5],['peach',1,1],['bar',1,1],['soup',1,1],['empty',1,1]],
-  cupboard:[['beans',1,3],['soup',1,3],['crack',1,2.2],['peach',1,1.6],['bar',2,1],['empty',1,1],['band',1,.5],['cloth',1,.6],['scrap',1,.6],['knife',1,.7]],
+  cupboard:[['beans',1,3],['soup',1,3],['cereal',1,2.2],['peach',1,1.6],['bar',2,1],['empty',1,1],['band',1,.5],['cloth',1,.6],['scrap',1,.6],['knife',1,.7]],
   wardrobe:[['am9',12,1.6],['band',1,1.2],['bag2',1,1.1],['bar',1,1],['shell',4,.8],['empty',1,.6],['cloth',3,2.4],['bat',1,.5],['bow',1,.35],['am7',5,.4]],
   trunk:[['wood',3,2],['water',1,1.4],['am9',12,1],['shell',6,1],['bag2',1,.7],['beans',1,1],['band',1,1],['empty',2,.7],['scrap',4,2.6],['bat',1,.5],['hunt',1,.25],['am7',6,.6],['arrow',4,.6]],
-  shelf:[['beans',2,2],['soup',1,2],['crack',1,2],['bar',2,2],['soda',2,2],['water',1,2],['peach',1,1.3]],
+  shelf:[['beans',2,2],['soup',1,2],['cereal',1,2],['bar',2,2],['soda',2,2],['water',1,2],['peach',1,1.3]],
   medbox:[['band',2,5],['water',1,1.5],['bar',1,.6]],
   locker:[['am9',18,2],['shell',8,1.6],['band',1,1.4],['am5',20,.8],['bag2',1,.6],['bag3',1,.25],['scrap',3,1.2],['smg',1,.4],['hunt',1,.25],['silencer',1,.4],['scope',1,.35],['light',1,.5]],
   crate:[['am5',30,3],['shell',8,1.4],['band',2,1.2],['beans',2,1.5],['water',1,1.4],['bag3',1,.6],['scrap',4,1.2],['am7',10,1],['light',1,.3]],
@@ -2346,10 +2346,10 @@ Object.assign(ITEMS,{
   cereal:{n:'box of cereal',p:'boxes of cereal',max:2,food:28,water:-8,val:6},
   juice:{n:'juice carton',max:3,food:8,water:35,val:6},
   energy:{n:'energy drink',max:3,food:2,water:18,stam:1,val:8,t:'Gives you all your stamina back.'},
-  pain:{n:'pack of painkillers',p:'packs of painkillers',max:3,heal:20,val:12,t:'Gives back a little health.'},
+  pain:{n:'pack of painkillers',p:'packs of painkillers',max:3,heal:20,val:12,t:'Gives back a little health, and lets you walk off a broken leg for a while.'},
   medkit:{n:'first aid kit',max:1,heal:100,stop:1,val:45,t:'Gives back all your health and stops bleeding.'}});
 for(const[k,L]of Object.entries({
-  shelf:[['meat',1,1.3],['cereal',1,1.3],['juice',1,1.4],['energy',1,.9],['pain',1,.35]],fridge:[['juice',1,1.6],['energy',1,.6],['meat',1,.4]],cupboard:[['cereal',1,1.4],['meat',1,1.2],['pain',1,.35]],
+  shelf:[['meat',1,1.3],['cereal',1,1.3],['soda',1,1.4],['energy',1,.9],['pain',1,.35]],fridge:[['soda',1,1.6],['energy',1,.6],['meat',1,.4]],cupboard:[['cereal',1,1.4],['meat',1,1.2],['pain',1,.35]],
   town:[['meat',1,.6],['energy',1,.4]],mil:[['meat',1,.4],['medkit',1,.25]],med:[['pain',1,1.4],['medkit',1,.5]],medbox:[['pain',1,2],['medkit',1,.5]],wardrobe:[['pain',1,.4]],
   trunk:[['energy',1,.5],['medkit',1,.2]],locker:[['energy',1,.4],['meat',1,.3],['medkit',1,.2]],crate:[['meat',1,.8],['medkit',1,.25]],supply:[['medkit',1,1]]}))FIND[k].push(...L);
 // the little cabinet above a bathroom basin
@@ -3537,7 +3537,7 @@ const store1=(it,n)=>{const i=me.items.indexOf(it);if(i<0)return;it.n-=n;if(!it.
 
 // ---------- body and weather: cold, rain, wounds, sickness, the power cut, the generator and the helicopter ----------
 const BITE_KILLS=false;            // true: an infected bite can't be cured and kills in the end
-const freshMe=()=>({warm:90,wet:0,sick:0,sickB:0,cut:0,leg:0,spl:0,froze:0,wear:{b:'',h:'',v:''}});
+const freshMe=()=>({warm:90,wet:0,sick:0,sickB:0,cut:0,leg:0,spl:0,numb:0,froze:0,wear:{b:'',h:'',v:''}});
 Object.assign(me,freshMe());hm.gen=null;
 
 // Weather follows from the clock and the world's id, so every PC sees the same without sending anything
@@ -3583,12 +3583,13 @@ function heliAt(t){const d=dayOf(t),s=wseed();if(d<2||hash(d*3.1,s%89)>.3)return
 const heliM=heliModel();heliM.visible=false;scene.add(heliM);
 
 // ---------- what happens to my body ----------
-const canBand=()=>me.hp<100||me.cut>0,bodyOk=()=>!me.cut&&me.warm>=30&&me.sick<45,legK=()=>me.leg?(me.spl?.85:.5):1;
+const canBand=()=>me.hp<100||me.cut>0,bodyOk=()=>!me.cut&&me.warm>=30&&me.sick<45,lame=()=>me.leg>0&&!(me.numb>0),legK=()=>lame()?(me.spl?.85:.5):1;
 function catchSick(bite,s){if(!me.sick)log(s);me.sick=Math.max(me.sick,35);if(bite)me.sickB=1}
 function breakLeg(){if(me.leg||me.st||me.safe)return;me.leg=480;me.spl=0;log('Your leg is broken. A splint helps');sfx('bone')}
 function bitten(T){if(me.st||me.safe||me.hp<=0)return;const big=T.d>=20;if(big&&Math.random()<.3)breakLeg();if(!me.cut&&Math.random()<(big?.35:.24)){me.cut=80;log('You are bleeding. Press H to use a bandage')}}
 function cure(w){if(w==='band'){me.cut=0;me.hp=Math.min(100,me.hp+(weak()?30:50)+level(3)*4)}else if(w==='splint'){if(me.leg){me.spl=1;me.leg=Math.min(me.leg,90);log('The splint holds. You can run again in a while')}}else if(w==='pills'){if(BITE_KILLS&&me.sickB)log('The pills do not help against the bite');else{if(me.sick)log('You feel better');me.sick=me.sickB=0}}}
 function bodyUse(k){const d=ITEMS[k];if(k==='pills'||k==='splint'){lose(k,1);cure(k);return true}
+  if(k==='pain'){me.numb=120;if(me.leg)log('The painkillers take the limp away for a while')}
   if(d.heal){lose(k,1);me.hp=Math.min(100,me.hp+d.heal);if(d.stop){me.cut=0;learn(3,12)}log('Used '+(d.max>1?'a ':'the ')+d.n);return true}
   if(d.hot)me.warm=Math.min(100,me.warm+d.hot);if(d.ill&&Math.random()<.35)catchSick(0,'Your stomach hurts. You are getting sick');return false}
 function wearIt(it){const d=ITEMS[it.k],i=me.items.indexOf(it);if(!d?.wear||i<0||me.st)return;const old=me.wear[d.wear];me.items.splice(i,1);me.wear={...me.wear,[d.wear]:it.k};gesture('wear');if(old)receive({k:old,n:1},true);sfx('wear');bagDirty=true;redress()}
@@ -3596,10 +3597,10 @@ function unwear(s){const k=me.wear[s];if(!k)return;me.wear={...me.wear,[s]:''};g
 function redress(){if(!mine.m)return;scene.remove(mine.m.g);mine.m.skin.skeleton.dispose();mine.m=outfit(net.slot,me.wear,me.lk)}
 const worn=()=>[me.wear.b,me.wear.h,me.wear.v].filter(Boolean).map(k=>({k,n:1}));
 function freshBody(){const had=me.wear.b||me.wear.h||me.wear.v;Object.assign(me,freshMe());if(had)redress()}
-const bodySave=()=>({warm:r1(me.warm),wet:r1(me.wet),sick:r1(me.sick),sickB:me.sickB,cut:r1(me.cut),leg:r1(me.leg),spl:me.spl,b:me.wear.b,h:me.wear.h,v:me.wear.v});
+const bodySave=()=>({warm:r1(me.warm),wet:r1(me.wet),sick:r1(me.sick),sickB:me.sickB,cut:r1(me.cut),leg:r1(me.leg),spl:me.spl,numb:r1(me.numb),b:me.wear.b,h:me.wear.h,v:me.wear.v});
 const okWear=(k,s)=>own(k)&&ITEMS[k].wear===s?k:'';
-function okBody(o){o=o&&typeof o==='object'?o:{};return{...freshMe(),warm:clampN(o.warm,20,100,90),wet:clampN(o.wet,0,100,0),sick:clampN(o.sick,0,100,0),sickB:o.sickB?1:0,cut:clampN(o.cut,0,80,0),leg:clampN(o.leg,0,480,0),spl:o.spl?1:0,wear:{b:okWear(o.b,'b'),h:okWear(o.h,'h'),v:okWear(o.v,'v')}}}
-function slept(){me.cut=0;me.leg=me.leg?Math.max(0,me.leg-240):0;me.warm=Math.max(me.warm,70);me.wet=0;me.froze=0;if(!(BITE_KILLS&&me.sickB))me.sick=Math.max(0,me.sick-50);if(!me.sick)me.sickB=0}
+function okBody(o){o=o&&typeof o==='object'?o:{};return{...freshMe(),warm:clampN(o.warm,20,100,90),wet:clampN(o.wet,0,100,0),sick:clampN(o.sick,0,100,0),sickB:o.sickB?1:0,cut:clampN(o.cut,0,80,0),leg:clampN(o.leg,0,480,0),spl:o.spl?1:0,numb:clampN(o.numb,0,120,0),wear:{b:okWear(o.b,'b'),h:okWear(o.h,'h'),v:okWear(o.v,'v')}}}
+function slept(){me.cut=0;me.leg=me.leg?Math.max(0,me.leg-240):0;me.warm=Math.max(me.warm,70);me.wet=0;me.froze=0;me.numb=0;if(!(BITE_KILLS&&me.sickB))me.sick=Math.max(0,me.sick-50);if(!me.sick)me.sickB=0}
 let feel=0,coughT=9,dripT=0;
 function warmK(){                              // degrees that my body feels
   const fire=[...fires.values()].reduce((b,f)=>Math.max(b,1-Math.hypot(f.x-me.x,f.z-me.z)/6),0),roof=me.car>=0||!!roofAt(me.x,me.z),c=worn().reduce((s,i)=>s+ITEMS[i.k].warm,0);
@@ -3611,10 +3612,11 @@ function bodyLive(dt){const W=warmK(),rain=rainAt(g.t),dry=Math.min(.95,worn().r
   if(q===3){me.froze+=dt;if(me.froze>60&&!me.sick)catchSick(0,'You caught a fever from the cold');if(me.froze>150){me.hp-=dt*.28;if(me.hp<=0)return drop()}}else me.froze=Math.max(0,me.froze-dt*4);
   if(me.cut>0){me.cut-=dt;me.hp-=dt*.35;if((dripT-=dt)<0){dripT=.7;blood(me.x,me.y+.8,me.z,2)}if(me.hp<=0){me.cut=0;return drop()}if(me.cut<=0){me.cut=0;if(Math.random()<.35)catchSick(1,'The wound is infected. Look for antibiotics');else log('The bleeding stopped')}}
   if(me.leg>0&&(me.leg-=dt)<=0){me.leg=me.spl=0;log('Your leg has healed')}
+  if(me.numb>0&&(me.numb-=dt)<=0){me.numb=0;if(me.leg)log('The painkillers have worn off')}
   if(me.sick>0){const doom=BITE_KILLS&&me.sickB,rest=!doom&&me.warm>50&&me.food>35&&me.water>35,was=me.sick;me.sick=clamp(me.sick+dt*(rest?-.14:.1),0,100);if(was<70&&me.sick>=70)log('You are very sick');
     if(me.sick<=0){me.sick=me.sickB=0;log('You feel healthy again')}else if(me.sick>70&&(doom||me.hp>30)){me.hp-=dt*.15;if(me.hp<=0)return drop()}
     if((coughT-=dt)<0){coughT=rand(12,26);sfx('cough')}}
-  me.limp=me.leg?.6:0}
+  me.limp=lame()?.6:0}
 
 // ---------- treating a friend ----------
 const needs=m=>m.cd&1&&me.band?'band':m.cd&2&&count('splint')?'splint':m.cd&4&&count('pills')?'pills':m.hp<70&&me.band?'band':'';
@@ -3623,7 +3625,7 @@ function bodyNear(dt,on){const old=near.pat?.id,s=Math.sin(me.face),c=Math.cos(m
   if(!near.mate)for(const m of mates.values())if(m.st===0&&!m.safe){const dx=m.x-me.x,dz=m.z-me.z,d=Math.hypot(dx,dz);if(d<1.7&&(patT>0||(dx*s+dz*c)/(d||1)>.5)&&needs(m)){near.pat=m;near.item=near.body=near.box=near.use=near.op=near.pump=near.fire=null;break}}
   if(near.pat&&near.pat.id===(old??near.pat.id)&&on('KeyE')){if((patT+=dt)>1.8){const w=needs(near.pat),e={k:'cure',to:near.pat.id,w};lose(w,1);net.event(e,net.host?e.to:undefined);log('You treated '+near.pat.n);learn(3,15);near.pat.cd&=w==='band'?~1:w==='splint'?~2:~4;patT=0;keys.delete('KeyE')}}else patT=0}
 function bodyEvent(e,from){if(e.k!=='cure'||!['band','splint','pills'].includes(e.w))return;if(e.to===net.id){if(me.st===0){cure(e.w);log((mates.get(from)?.n||'A friend')+' treated you')}}else if(net.host)net.event(e,e.to)}
-const bodyPack=()=>({cd:(me.cut?1:0)|(me.leg&&!me.spl?2:0)|(me.sick?4:0)|(me.leg?8:0),wr:[me.wear.b,me.wear.h,me.wear.v]});
+const bodyPack=()=>({cd:(me.cut?1:0)|(me.leg&&!me.spl?2:0)|(me.sick?4:0)|(lame()?8:0),wr:[me.wear.b,me.wear.h,me.wear.v]});
 function mateBody(m,s){m.cd=F(s.cd)|0;m.limp=m.cd&8?.6:0;const w={b:okWear(s.wr?.[0],'b'),h:okWear(s.wr?.[1],'h'),v:okWear(s.wr?.[2],'v')},k=w.b+','+w.h+','+w.v;if(k===(m.m.wk||',,'))return;scene.remove(m.m.g);m.m.skin.skeleton.dispose();m.m=outfit(m.c,w,m.lk);m.m.wk=k}
 const genHours=()=>{const h=hm.gen.f/20;return h<1?'almost no fuel':Math.round(h)+' h of fuel'};
 const bodyTip=()=>{const w=needs(near.pat);return patT?'Treating '+near.pat.n+' '+Math.round(patT/1.8*100)+'%':'Hold E to '+{band:'bandage ',splint:'put a splint on ',pills:'give antibiotics to '}[w]+near.pat.n};
@@ -3634,16 +3636,16 @@ const pourFuel=()=>{if(near.use?.k==='gen'&&count('fuel')){lose('fuel',1);gestur
 // ---------- HUD and backpack screen ----------
 {const s=el('style');s.textContent='#wx{font-size:16px;line-height:1.2;color:#d9ddd2}#wr{background:#c98a4b}#cond{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:4px;width:330px}#cond span{background:#8c2f1ee6;border-radius:3px;padding:1px 8px;font-size:16px;font-weight:700;text-shadow:none}#cond span.m{background:#3f5a66e6}#bodyp{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#bodyp div{display:flex;align-items:center;gap:10px;background:#121714;border-radius:4px;padding-left:12px;min-height:38px;font-size:16px;font-weight:600}#bodyp div.fix{padding-right:12px}#bodyp .bad{color:#ff9a78}@media(max-height:820px){#bagg{grid-template-columns:repeat(8,minmax(0,1fr))}#info{min-height:88px;margin:8px 0}}#bodyp button{color:#f3f0e6;min-height:38px;font-size:16px;padding:0 14px}';document.head.append(s);
  const w=el('div');w.id='wx';$('horde').after(w);const n=el('div'),t=el('span'),b=el('div','bar'),i=el('i');t.id='wrn';i.id='wr';b.append(i);n.append(t,b);$('need').append(n);const c=el('div');c.id='cond';$('vit').prepend(c);const p=el('div');p.id='bodyp';$('guns').after(p)}
-function conds(){const L=[];if(me.cut)L.push(['Bleeding','']);if(me.leg)L.push([me.spl?'Leg in a splint':'Broken leg',me.spl?'m':'']);if(me.sick)L.push([me.sick>70?'Very sick':'Sick','']);if(me.wet>35)L.push([me.wet>75?'Soaked':'Wet','m']);return L}
+function conds(){const L=[];if(me.cut)L.push(['Bleeding','']);if(me.leg)L.push([(me.spl?'Leg in a splint':'Broken leg')+(me.numb>0?', numbed':''),me.spl||me.numb>0?'m':'']);if(me.sick)L.push([me.sick>70?'Very sick':'Sick','']);if(me.wet>35)L.push([me.wet>75?'Soaked':'Wet','m']);return L}
 let condK='';
 function bodyHud(){const r=rainAt(g.t),f=fogAt(g.t);txt($('wx'),Math.round(tempAt(g.t))+' °C'+(r>.6?', heavy rain':r>.1?', rain':f>.35?', fog':''));txt($('wrn'),'Warmth '+Math.ceil(me.warm));$('wr').style.width=me.warm+'%';$('wrn').style.color=me.warm<30?'#9fd0ea':'';
   const C=me.st?[]:conds(),k=JSON.stringify(C);if(k!==condK){condK=k;bagDirty=true;$('cond').replaceChildren(...C.map(([s,c])=>el('span',c,s)))}}
 function drawBody(){const L=[],row=(s,b,bad)=>{const e=el('div',(b?'':'fix')+(bad?' bad':''),s);if(b)e.append(b);L.push(e)};
   if(me.cut)row('Bleeding',me.band?btn('Bandage',()=>{if(!me.heal)me.heal=2},me.heal):null,1);
-  if(me.leg&&!me.spl){const c=count('splint'),m=count('wood')>1&&count('cloth');row('Broken leg, no running',c?btn('Use splint',()=>startUse('splint'),me.use):m?btn('Make a splint (2 wood, 1 cloth)',()=>{lose('wood',2);lose('cloth',1);receive({k:'splint',n:1},true);drawBag()}):null,1)}
+  if(me.leg&&!me.spl){const c=count('splint'),m=count('wood')>1&&count('cloth');row(me.numb>0?'Broken leg, numbed for now':'Broken leg, no running',c?btn('Use splint',()=>startUse('splint'),me.use):m?btn('Make a splint (2 wood, 1 cloth)',()=>{lose('wood',2);lose('cloth',1);receive({k:'splint',n:1},true);drawBag()}):null,1)}
   if(me.sick)row(count('pills')?'Sick':'Sick. Rest warm and fed, or find antibiotics',count('pills')?btn('Take antibiotics',()=>startUse('pills'),me.use):null,1);
   for(const s of['b','h','v'])if(me.wear[s])row('Wearing '+ITEMS[me.wear[s]].n,btn('Take off',()=>{unwear(s);drawBag()}));$('bodyp').replaceChildren(...L)}
-function bodyActs(A,k,it){if(ITEMS[k].wear)A.append(btn('Wear',()=>{wearIt(it);drawBag()}));if(ITEMS[k].heal)A.append(btn(ITEMS[k].stop?'Use':'Take',()=>startUse(k),me.use||(me.hp>=100&&!(ITEMS[k].stop&&me.cut))));if(k==='pills')A.append(btn('Take',()=>startUse(k),me.use||!me.sick));if(k==='splint')A.append(btn('Use',()=>startUse(k),me.use||!me.leg||me.spl));
+function bodyActs(A,k,it){if(ITEMS[k].wear)A.append(btn('Wear',()=>{wearIt(it);drawBag()}));if(ITEMS[k].heal)A.append(btn(ITEMS[k].stop?'Use':'Take',()=>startUse(k),me.use||(me.hp>=100&&!(ITEMS[k].stop&&me.cut)&&!(k==='pain'&&me.leg&&!(me.numb>10)))));if(k==='pills')A.append(btn('Take',()=>startUse(k),me.use||!me.sick));if(k==='splint')A.append(btn('Use',()=>startUse(k),me.use||!me.leg||me.spl));
   if(k==='gen'){const ok=hm.h&&!hm.gen&&inHome(me.x,me.z,6);A.append(btn(!hm.h?'Needs a home':hm.gen?'Your home has one already':ok?'Set it up here':'Set it up (go to your home)',()=>{lose('gen',1);ask({k:'gen'});drawBag()},!ok))}}
 
 // ---------- what you see and hear of it ----------
@@ -4253,10 +4255,17 @@ const SWING={
   4:[[[[-.27,.12,.03],[.05,.05,1],[0,-1,0],0,-.4],[[-.06,.22,.53],[0,0,1],[0,-1,0],.14,.38],[[-.06,.21,.51],[0,0,1],[0,-1,0],.14,.36]],
      [[[-.36,.36,.16],[-.5,.4,.77],[.6,-.6,.52],-.05,-.45],[[0,.19,.47],[.55,-.1,.83],[.6,-.6,-.52],.14,.22],[[.17,.08,.33],[.92,-.2,.34],[.2,-.8,-.56],.18,.5]]],
   5:[SLASH,DIAG]};
-// stand-ins for the three new hand weapons, until they get poses of their own
-CARRY[10]=CARRY[5];CARRY[11]=CARRY[0];SWING[10]=[SLASH,DIAG];SWING[11]=[SLASH,SWING[0][0]];   // 11: odd swings come down, even ones go across
-CARRY[12]={gy:[-.05,.3],two:1,rest:[[-.24,0,.14],[0,.42,.9],[0,-.9,.42]],guard:[[-.2,.08,.16],[.04,.1,1],[0,-1,0]]};
-SWING[12]=[[[[-.24,.1,-.08],[.03,.06,1],[0,-1,0],-.08,-.45],[[-.07,.2,.56],[0,0,1],[0,-1,0],.3,.34],[[-.08,.19,.5],[0,0,1],[0,-1,0],.22,.28]]];
+// machete: one hand, quick cuts, forehand then backhand
+CARRY[10]={gy:[0,0],rest:[[-.27,.02,.08],[-.08,-.62,.78],[0,-.78,-.62]],guard:[[-.22,.22,.24],[.35,.8,.48],[0,-.5,.87]]};
+SWING[10]=[[[[-.4,.52,.04],[-.5,.72,-.48],[.3,.55,.78],-.14,-.7],[[-.08,.24,.52],[.42,-.12,.9],[.6,-.78,-.2],.2,.25],[[.15,.04,.3],[.8,-.52,.3],[-.1,-.75,-.65],.34,.6]],
+  [[[.1,.5,.24],[.78,.62,-.08],[-.3,.45,.84],-.1,.55],[[-.12,.25,.52],[-.28,-.08,.96],[-.82,-.56,-.1],.18,-.15],[[-.43,.08,.2],[-.86,-.4,.3],[0,-.6,-.8],.26,-.55]]];
+// sledgehammer: carried on the shoulder, both hands for the blow. [0] sweeps across (even swings), [1] comes down overhead (odd)
+CARRY[11]={gy:[-.1,-.3],two:1,rest:[[-.19,.2,.25],[-.08,.74,-.67],[0,.67,.74]],guard:[[-.08,.2,.31],[.45,.85,.27],[0,-.3,.95]]};
+SWING[11]=[[[[-.3,.2,.08],[-.8,.16,-.58],[-.58,0,.8],-.06,-.85],[[-.04,.16,.46],[.22,0,.975],[.975,0,-.22],.2,.22],[[.12,.16,.34],[.85,-.05,.52],[.52,0,-.85],.24,.6]],
+  [[[-.08,.7,.06],[0,.12,-.99],[0,.99,.12],-.32,-.16],[[-.04,.14,.46],[0,-.48,.88],[0,-.88,-.48],.52,.06],[[-.03,.03,.4],[0,-.74,.67],[0,-.67,-.74],.6,.08]]];
+// spear: carried upright, levelled when ready, drawn back and driven straight out
+CARRY[12]={gy:[-.05,.34],two:1,rest:[[-.29,.08,.14],[-.05,.96,.28],[0,-.28,.96]],guard:[[-.23,.1,.07],[.14,.09,.99],[0,-1,.09]]};
+SWING[12]=[[[[-.27,.13,-.16],[.16,.05,.99],[0,-1,.05],-.1,-.6],[[-.08,.23,.44],[.02,0,1],[0,-1,0],.3,.12],[[-.09,.22,.4],[.02,0,1],[0,-1,0],.24,.1]]];
 const CHOP=SLASH;                             // into a tree trunk: level, from the side
 const _f=V(0,0,0),_x=V(0,0,0),_y=V(0,0,0),_z=V(0,0,0),_rm=new THREE.Matrix4(),_rq=new THREE.Quaternion(),_wq=V(0,0,0),_ax=V(0,0,0);
 // close a hand round a handle: G is where the palm goes, d runs towards the head. The wrist follows the forearm
@@ -4275,7 +4284,7 @@ function meleePose(m,s){
   const idle=poseMix(C.rest,C.guard,ready),loose=1-ready,swung=m.R.rotation.x*loose;
   idle[0][2]-=swung*.22;idle[0][1]+=Math.abs(swung)*.05+gt.run*.1*loose*(s.w===5?.3:1);
   let P=idle,k=0,wind=0;
-  if(s.swing){const q=1-s.swing,S=a.chop?CHOP:SWING[s.w][a.n%SWING[s.w].length];
+  if(s.swing){const q=1-s.swing,S=a.chop?CHOP:SWING[s.w][(s.w===11?s.ml:a.n)%SWING[s.w].length];   // the host hits by the same odd and even for the sledgehammer
     const K=[[0,idle],[.26,S[0]],[.44,S[1]],[.6,S[2]],[1,idle]];let i=0;while(i<3&&q>K[i+1][0])i++;
     P=poseMix(K[i][1],K[i+1][1],ease(K[i][0],K[i+1][0],q));
     wind=pulse(0,.26,.26,.44,q);k=ease(.26,.44,q)*(1-ease(.62,1,q))}
@@ -4283,13 +4292,13 @@ function meleePose(m,s){
   w.quaternion.setFromRotationMatrix(_rm.makeBasis(_x.crossVectors(d,e),d,e));w.position.copy(G).addScaledVector(d,-C.gy[0]);
   gripHand(m,'R',G,d,PR);
   const both=C.two?Math.max(ready,ease(0,.12,1-s.swing)*(s.swing?1:0)):0;
-  if(both>.01){const q0=[m.L.quaternion.clone(),m.Le.quaternion.clone(),m.Lh.quaternion.clone()];gripHand(m,'L',G.clone().addScaledVector(d,C.gy[1]-C.gy[0]),d,PL);
+  if(both>.01){const q0=[m.L.quaternion.clone(),m.Le.quaternion.clone(),m.Lh.quaternion.clone()];gripHand(m,'L',G.clone().addScaledVector(d,s.w===12?clamp(.39-(G.z-.07)*.75,.1,.39):C.gy[1]-C.gy[0]),d,PL);   // the spear slides through the front hand
     ['L','Le','Lh'].forEach((n,i)=>m[n].quaternion.copy(_q1.copy(q0[i]).slerp(m[n].quaternion,both)))}
   else if(s.w===4&&(ready>.01||s.swing)){const q0=[m.L.quaternion.clone(),m.Le.quaternion.clone(),m.Lh.quaternion.clone()];reach(m,'L',V(.12,.17,.27),...PL);const o=Math.max(ready,s.swing?1:0);
     ['L','Le','Lh'].forEach((n,i)=>m[n].quaternion.copy(_q1.copy(q0[i]).slerp(m[n].quaternion,o)))}
   // the body goes with it: weight back to wind up, then a step into the blow with the hips leading
   m.up.rotation.x+=lean;m.up.rotation.y+=tw*.75;m.hips.rotation.y+=tw*.25;m.head.rotation.y-=tw*.85;m.head.rotation.x-=lean*.6;
-  if(s.swing){m.hips.position.z+=k*.11-wind*.05;m.hips.position.y-=k*.08+wind*.02;
+  if(s.swing){const push=s.w===12?2:1,sink=s.w===11&&s.ml&1?2:1;m.hips.position.z+=(k*.11-wind*.05)*push;m.hips.position.y-=(k*.08+wind*.02)*sink;
     m.LL.rotation.x-=k*.55;m.LLk.rotation.x+=k*.55;m.LR.rotation.x+=k*.28-wind*.12;m.LRk.rotation.x+=wind*.28+k*.1}}
 
 // ---------- kneeling and small jobs with the hands ----------
@@ -4587,7 +4596,7 @@ const VAL={am9:1,shell:3,am5:2,am7:4,arrow:2,band:12,beans:6,beansh:8,soup:6,sou
   pistol:40,shotgun:90,rifle:150,knife:15,bat:12,bow:35,smg:110,hunt:130,silencer:60,scope:55,light:30,jacket:30,rainc:28,parka:60,hat:12,pills:35,splint:14,fuel:25,gen:90};
 const worth=k=>ITEMS[k].val??VAL[k]??(ITEMS[k].w?60:15);                      // one of them, when buying
 const payFor=(k,n)=>worth(k)?Math.max(n>1||worth(k)>1?1:0,Math.floor(worth(k)*n*.4)):0;   // what the trader pays
-const SHELF=[['band',1],['splint',1],['pills',1],['water',1],['beans',1],['am9',12],['shell',4],['am5',10],['am7',5],['arrow',4],['cereal',1],['juice',1],['meat',1],['medkit',1],['mag1',1],['mag3',1]];
+const SHELF=[['band',1],['splint',1],['pills',1],['water',1],['beans',1],['am9',12],['shell',4],['am5',10],['am7',5],['arrow',4],['cereal',1],['meat',1],['medkit',1],['mag1',1],['mag3',1]];
 // a few rarer things, different every day. Anything new in ITEMS turns up here by itself
 function dayStock(){const R=rng(dayOf(g.t)*7919+wseed()),always=new Set([...SHELF.map(s=>s[0]),'meath']),pool=Object.keys(ITEMS).filter(k=>!always.has(k)&&worth(k)>=12&&k!=='case'&&!ITEMS[k].gem);
   const out=[];while(out.length<5&&pool.length)out.push([pool.splice(R()*pool.length|0,1)[0],1]);return out}
@@ -4678,7 +4687,7 @@ function banditShot(e){const z=zeds.get(e.i);if(!z)return;const T=TYPES[z.t];if(
   gunSound(T.w,{x:z.x,y:z.y,z:z.z});tracer(src.clone().addScaledVector(d,.8),end);flash(src.clone().addScaledVector(d,.7));if(net.host)breakAlong(src,d,hit,'bandit');if(!e.h&&hit<L+13)impact(src,d,hit);
   if(e.h&&e.to===net.id&&!me.st&&!me.safe){const car=cars[me.car];if(car){sfx('bump');if(drives(car))car.hp=Math.max(0,car.hp-T.dmg*.6)}blood(me.x,me.y+1.2,me.z,car?0:5);hurt(T.dmg*(car?.4:1));if(!car&&!me.st&&!me.cut&&Math.random()<.14){me.cut=80;log('You are bleeding. Press H to use a bandage')}}}
 function banditLoot(z){const L=[],q=Math.random,T=TYPES[z.t],boss=z.t===B0+3,add=(k,n,p=1)=>{if(q()<p)L.push(ITEMS[k].w?{k,n:1,mag:WEP[ITEMS[k].w].mag}:{k,n})};
-  add('coin',boss?90+(q()*50|0):6+(q()*18|0));add(AMK[T.w],T.w===1?6+(q()*8|0):8+(q()*12|0),.85);add('band',1,.35);add(['bar','crack','water','beans'][q()*4|0],1,.4);add(WPK[T.w],1,boss?1:.1);
+  add('coin',boss?90+(q()*50|0):6+(q()*18|0));add(AMK[T.w],T.w===1?6+(q()*8|0):8+(q()*12|0),.85);add('band',1,.35);add(['bar','cereal','water','beans'][q()*4|0],1,.4);add(WPK[T.w],1,boss?1:.1);
   if(boss){add('scope',1);add('bag3',1,.6);add('pills',2,.7)}return L}
 
 // ---------- the last job: get the mast broadcasting, so that help can find the valley ----------
@@ -5201,7 +5210,7 @@ function attack(){
   if(W.melee){const cost=(W.stam||8)*(1-level(1)*.04);if(me.stam<cost)return;me.cd=W.rate;me.ml++;me.swing=1;me.stam-=cost;sfx('swing',undefined,0,0,{e:me.w===4?1.5:me.w===5?.75:me.w===11?.55:me.w===10?1.25:1});
     const wide=W.heavy&&!(me.ml&1),many=W.heavy?(wide?3:1):W.many||2,hard=W.heavy&&!wide?1.35:1;   // a sledgehammer takes turns: down on one, then across
     setTimeout(()=>{if(me.st||me.w!==WEP.indexOf(W))return;swingBreak();let n=0;const s=Math.sin(me.yaw),c=Math.cos(me.yaw);
-      for(const z of[...zeds.values()].filter(z=>z.st!==3).sort((a,b)=>Math.hypot(a.x-me.x,a.z-me.z)-Math.hypot(b.x-me.x,b.z-me.z))){const dx=z.x-me.x,dz=z.z-me.z,d=Math.hypot(dx,dz)||.1;if(d>W.range+TYPES[z.t].r-.4||(dx*s+dz*c)/d<(W.cone||.5)||Math.abs(z.y-me.y)>2||n>=many)continue;n++;const sly=me.w===4&&z.st===0;if(sly)log('Silent hit');deal(z,W.d*hard*(n>1?.6:1)*(1+level(1)*.05)*(sly?4:1),s*(W.kb||4),c*(W.kb||4),false);blood(z.x-dx/d*.3,z.y+1.2,z.z-dz/d*.3,9)}if(!animalSwing(W,s,c)&&!n&&!me.w)chop()},440/(W.sw||2.6));return}
+      for(const z of[...zeds.values()].filter(z=>z.st!==3).sort((a,b)=>Math.hypot(a.x-me.x,a.z-me.z)-Math.hypot(b.x-me.x,b.z-me.z))){const dx=z.x-me.x,dz=z.z-me.z,d=Math.hypot(dx,dz)||.1;if(d>W.range+TYPES[z.t].r-.4||(dx*s+dz*c)/d<(W.cone||.5)||Math.abs(z.y-me.y)>2||n>=many)continue;n++;const back=me.w===4&&(Math.sin(z.yaw)*dx+Math.cos(z.yaw)*dz)/d>.35,sly=me.w===4&&(back||z.st===0);if(sly)log(back?'Silent kill':'Silent hit');deal(z,back?200:W.d*hard*(n>1?.6:1)*(1+level(1)*.05)*(sly?4:1),s*(W.kb||4),c*(W.kb||4),false);blood(z.x-dx/d*.3,z.y+1.2,z.z-dz/d*.3,9)}if(!animalSwing(W,s,c)&&!n&&!me.w)chop()},440/(W.sw||2.6));return}
   if(!me.mag[me.w]){if(!fired){sfx('dry');fired=true}reload();return}
   me.bino=false;me.cd=W.rate;me.lastShot=performance.now();me.mag[me.w]--;me.sh++;fired=true;const quiet=me.mods[me.w]&1;me.nz=Math.round(W.ns*(quiet?.3:1));gunSound(me.w,null,quiet);
   const f=fwd(),o=cam.position.clone(),skip=camD+.2;o.addScaledVector(f,skip);let t=ray(o.x,o.y,o.z,f.x,f.y,f.z,140);const zh=zedRay(o,f,t);if(zh)t=zh.t;{const q=animalRay(o,f,t);if(q)t=q.t}const aim=o.addScaledVector(f,Math.max(t,1.2));
@@ -5242,10 +5251,10 @@ function simMe(dt){
   if(me.st){me.v=0;me.rv=null;me.use=null;searching=null;if(me.st===1&&![...mates.values()].some(m=>m.st===0))me.bleed=Math.min(me.bleed,5);const helped=me.st===1&&[...mates.values()].some(m=>m.rv===net.id);if(!helped)me.bleed-=dt;if(me.st===1&&me.bleed<=0)die();else if(me.st===2&&me.bleed<=0)fresh(!hm.h)}
   else{
     const on=k=>playing&&!ui&&keys.has(k);if(!me.safe){live(dt);if(!me.st)bodyLive(dt)}if(me.st)return;let f=on('KeyW')+0-on('KeyS')||on('ArrowUp')-on('ArrowDown'),s=on('KeyD')-on('KeyA')||on('ArrowRight')-on('ArrowLeft');
-    const C=me.car>=0;if(C)me.cr=0;if(me.rv||searching||me.skin||me.bed||patT||C)f=s=0;const l=Math.hypot(f,s),run=l&&f>=0&&!me.cr&&!me.leg&&!me.aim&&!me.heal&&!me.use&&(on('ShiftLeft')||on('ShiftRight'))&&me.stam>(me.tired?25:0);me.tired=me.stam<1||(me.tired&&me.stam<25);
+    const C=me.car>=0;if(C)me.cr=0;if(me.rv||searching||me.skin||me.bed||patT||C)f=s=0;const l=Math.hypot(f,s),run=l&&f>=0&&!me.cr&&!lame()&&!me.aim&&!me.heal&&!me.use&&(on('ShiftLeft')||on('ShiftRight'))&&me.stam>(me.tired?25:0);me.tired=me.stam<1||(me.tired&&me.stam<25);
     const sp=l?(run?(weak()?5.8:6.6):me.aim||me.heal||me.use?2.2:me.cr?2.3:4.1)*wade()*legK():0;if(l&&me.items.length>room()*.6)learn(2,dt*(run?.5:.3));me.stam=clamp(me.stam+(run?-15:(l?11:18)*(weak()?.5:1))*dt,0,100);
     const sy=Math.sin(me.yaw),cy=Math.cos(me.yaw),k=1-Math.exp(-12*dt);me.vx=lerp(me.vx||0,l?(sy*f-cy*s)/l*sp:0,k);me.vz=lerp(me.vz||0,l?(cy*f+sy*s)/l*sp:0,k);
-    if(!C){const gy=height(me.x,me.z);if(on('Space')&&me.y<=gy+.05&&me.stam>8&&!me.leg){me.cr=0;me.vy=5.4;me.stam-=8}
+    if(!C){const gy=height(me.x,me.z);if(on('Space')&&me.y<=gy+.05&&me.stam>8&&!lame()){me.cr=0;me.vy=5.4;me.stam-=8}
     me.vy-=15*dt;me.y+=me.vy*dt;me.x+=me.vx*dt;me.z+=me.vz*dt;push(me,.34,me.y);const g2=height(me.x,me.z);if(me.y<g2||(me.vy<0&&me.y<g2+.25&&gy-me.y<.3&&me.vy>-3)){if(me.vy<-10.5)breakLeg();me.y=g2;me.vy=0}
     me.v=Math.hypot(me.vx,me.vz);const act=me.aim||fire||me.swing||me.cd>0;me.face=act?turn(me.face,me.yaw,dt*16):l?turn(me.face,Math.atan2(me.vx,me.vz),dt*11):me.face;}
     if(me.reN&&!me.re)me.reN=0;simFill(dt,l,run);
@@ -5279,7 +5288,7 @@ const corpses=new Map(),BODY_T=180,BODY_N=22,poolGeo=new THREE.CircleGeometry(1,
 function bodyLoot(z){if(TYPES[z.t].gun)return banditLoot(z);const L=[],q=Math.random,sol=z.t===0&&z.id%8===4,cop=z.t===0&&z.id%8===5,add=(k,n,p=1)=>{if(q()<p)L.push(ITEMS[k].w?{k,n:1,mag:WEP[ITEMS[k].w].mag}:{k,n})};
   if(z.t===5){add('am5',15);add('am9',15,.6);add('silencer',1,.1);add('light',1,.12);add('scope',1,.08);add('band',1,.4)}else if(z.t===3){add('cloth',2,.6);add('band',1,.3)}
   else if(z.t===2){add('am5',20);add('shell',6);add('band',1,.5);if(me.cap<24)add('bag3',1,.15)}else if(sol){add('am5',12+(q()*14|0));add('rifle',1,.12);add('water',1,.2)}else if(cop){add('am9',12);add('shell',4,.35);add('shotgun',1,.08)}
-  else{add('am9',4+(q()*7|0),.42);add('band',1,.2);add('shell',2+(q()*3|0),.12);add('bar',1,.12);add('crack',1,.07);add('soda',1,.08);add('empty',1,.08);add('cloth',1,.15);add('knife',1,.02);add('am7',3,.05);add('phone',1,.07);add('watch',1,.035);add('ring',1,.025)}return L}
+  else{add('am9',4+(q()*7|0),.42);add('band',1,.2);add('shell',2+(q()*3|0),.12);add('bar',1,.12);add('cereal',1,.07);add('soda',1,.08);add('empty',1,.08);add('cloth',1,.15);add('knife',1,.02);add('am7',3,.05);add('phone',1,.07);add('watch',1,.035);add('ring',1,.025)}return L}
 function fell(z){let m=models.get(z.id);if(m)models.delete(z.id);else{m=enemyModel(z);scene.add(m.g);m.g.position.set(z.x,z.y,z.z);m.g.rotation.set(0,z.yaw,0);walk(m,0,.01)}if(m.wm)m.wm.forEach(w=>w.visible=false);
   m.g.visible=true;const k=z.t===2?.6:1,dx=F(z.dx),dz=F(z.dz),l=Math.hypot(dx,dz)||1,f=(1.3+Math.min(3.4,l*.42))*k;
   corpses.set(z.id,{id:z.id,m,rag:new Ragdoll(m,dx/l*f+Math.sin(z.yaw)*z.v*.6,dz/l*f+Math.cos(z.yaw)*z.v*.6,z.hd,k),t:0,loot:bodyLoot(z),done:false,pool:null});

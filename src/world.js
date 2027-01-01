@@ -432,7 +432,7 @@ function buildWorld(scene,mat){
   buildHospital({scene,mat,tint});                  // last: it adds search boxes, and saves remember those by number
   // bathroom cabinets get the very last box numbers: saved worlds count boxes, so anything added by other buildings goes above this
   for(const c of cabs){box(c.x,c.z,c.e?.24:.64,c.e?.64:.24,'bathcab');fitDoors(c.x,1.3,c.z,c.ry,.64,.24,.62,'#c9d2d0')}
-  buildLocked({at,tint});                            // safes and chests: after everything, so nothing ends up inside them
+  buildLocked({at,tint});                            // safes and chests: after everything, so nothing ends up inside them and saves keep their box numbers
   for(const q of station)boxes.push(...boxes.splice(boxes.indexOf(q),1));
   for(const q of loot)push(q,.3,height(q.x,q.z));      // floor finds never lie inside furniture
   closePockets();
