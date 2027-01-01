@@ -16,7 +16,7 @@ function spawnZeds(n,min,max,pl,open){let last=null;for(let i=0;i<n;i++){const p
     const c=L[Math.random()*L.length|0];let ok=false;
     for(let j=0;j<24;j++){const x=areaX(c)+rand(-.5,.5)*ASIDE,z=areaZ(c)+rand(-.5,.5)*ASIDE,d=Math.hypot(x-p.x,z-p.z);
       if(d>max||Math.abs(x)>LIM-12||Math.abs(z)>LIM-12||!inFree(x,z)||inHome(x,z,1)||inPost(x,z,16)||pl.some(q=>{const e=Math.hypot(q.x-x,q.z-z);return e<min||!open&&e<50&&inView(q,x,z)})||[...zeds.values()].some(o=>Math.hypot(o.x-x,o.z-z)<1))continue;
-      addZed(x,z,pickType());last=zeds.get(zid-1);last.hc=c;ok=true;break}
+      addZed(x,z,pickType(x,z));last=zeds.get(zid-1);last.hc=c;ok=true;break}
     if(!ok)badArea.set(c,g.t+6)}
   return last}
 // says so once, when a group has really emptied the place

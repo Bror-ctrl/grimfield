@@ -32,7 +32,7 @@ function finish(){const n=everyone().length,W=[...PRIZE[Math.random()*PRIZE.leng
   hm.job=null;hm.done++;makeOffers();dropCase();showBeacon();jobDoneSnd();tell('Job done. The reward is '+(full?'on the floor at home':'in the storage chest'));homeT=0;bagDirty=true}
 function jobKill(z){const j=hm.job;if(!j||j.k!=='clear')return;j.left--;homeT=0;if(j.left<=0)finish()}
 let jobT=0;
-function zedAt(x,z,r0,r1_,pl,tag){for(let i=0;i<24;i++){const a=rand(0,6.28),d=rand(r0,r1_),X=x+Math.cos(a)*d,Z=z+Math.sin(a)*d;if(Math.abs(X)>LIM-8||Math.abs(Z)>LIM-8||!inFree(X,Z)||inHome(X,Z,1)||inPost(X,Z,12)||pl.some(q=>Math.hypot(q.x-X,q.z-Z)<9))continue;addZed(X,Z,pickType());const q=zeds.get(zid-1);if(tag)q.j=1;return q}return null}
+function zedAt(x,z,r0,r1_,pl,tag){for(let i=0;i<24;i++){const a=rand(0,6.28),d=rand(r0,r1_),X=x+Math.cos(a)*d,Z=z+Math.sin(a)*d;if(Math.abs(X)>LIM-8||Math.abs(Z)>LIM-8||!inFree(X,Z)||inHome(X,Z,1)||inPost(X,Z,12)||pl.some(q=>Math.hypot(q.x-X,q.z-Z)<9))continue;addZed(X,Z,pickType(X,Z));const q=zeds.get(zid-1);if(tag)q.j=1;return q}return null}
 function simJobs(dt,pl,up){
   // supply drops also come by themselves, but rarely: about one in two weeks of game time, or two hours of play
   if(!hm.drop)hm.drop=g.t+rand(420,600);if(g.t>hm.drop&&up.length){hm.drop=g.t+rand(620,900);const h=hourOf(g.t);if(h>7&&h<20&&!crates.size&&!hordeOn.on&&Math.random()<DROP_P)callDrop()}
