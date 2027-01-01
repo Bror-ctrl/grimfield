@@ -20,7 +20,7 @@ const ITEMS={
   spikes:{n:'spike barrier',max:2,t:'Zombies that walk into it are slowed and hurt. It wears out.'},
   bag2:{n:'hiking backpack',cap:18},bag3:{n:'army backpack',cap:24},
   pistol:{n:'pistol',w:1},shotgun:{n:'shotgun',w:2},rifle:{n:'rifle',w:3},
-  knife:{n:'knife',w:4},bat:{n:'baseball bat',w:5},bow:{n:'bow',w:6},smg:{n:'submachine gun',w:7},hunt:{n:'hunting rifle',w:8},
+  knife:{n:'knife',w:4,t:'From behind, it kills without a sound.'},bat:{n:'baseball bat',w:5},bow:{n:'bow',w:6},smg:{n:'submachine gun',w:7},hunt:{n:'hunting rifle',w:8},
   silencer:{n:'silencer',mod:1,t:'Shots from a gun with a silencer are only heard nearby.'},scope:{n:'scope',mod:2,t:'Aim far away with the right mouse button.'},light:{n:'gun light',mod:4,t:'A stronger flashlight while you hold the gun.'},
   machete:{n:'machete',w:10,val:35,t:'Quick, wide cuts. Easy on the breath.'},sledge:{n:'sledgehammer',w:11,val:50,t:'Slow and heavy. One swing comes down on one zombie, the next sweeps across several.'},
   spear:{n:'spear',w:12,val:30,t:'Reaches further than anything else you swing. Aim it straight.'},
@@ -37,14 +37,14 @@ function okItem(i){if(!i||!own(i.k))return null;const d=ITEMS[i.k],n=Math.min(d.
 const okItems=(a,max)=>(Array.isArray(a)?a:[]).slice(0,max).map(okItem).filter(Boolean);
 // [item, how many, how likely]
 const FIND={
-  town:[['am9',18,4],['shell',8,2],['band',1,2.5],['shotgun',1,1.1],['am5',20,.5],['beans',1,1.6],['water',1,1.6],['crack',1,1],['soda',1,1],['wood',3,.8],['scrap',2,.9],['cloth',2,.9],['knife',1,.5],['bat',1,.5]],
+  town:[['am9',18,4],['shell',8,2],['band',1,2.5],['shotgun',1,1.1],['am5',20,.5],['beans',1,1.6],['water',1,1.6],['cereal',1,1],['soda',1,1],['wood',3,.8],['scrap',2,.9],['cloth',2,.9],['knife',1,.5],['bat',1,.5]],
   mil:[['rifle',1,2],['am5',45,4],['shell',10,1.5],['shotgun',1,1],['band',1,1],['bag3',1,.5],['water',1,.6],['smg',1,.9],['silencer',1,.6],['scope',1,.5],['light',1,.5],['am7',8,.7]],
   med:[['band',2,5],['am9',18,1],['water',1,1]],
   fridge:[['water',1,3],['soda',1,2.5],['peach',1,1],['bar',1,1],['soup',1,1],['empty',1,1]],
-  cupboard:[['beans',1,3],['soup',1,3],['crack',1,2.2],['peach',1,1.6],['bar',2,1],['empty',1,1],['band',1,.5],['cloth',1,.6],['scrap',1,.6],['knife',1,.7]],
+  cupboard:[['beans',1,3],['soup',1,3],['cereal',1,2.2],['peach',1,1.6],['bar',2,1],['empty',1,1],['band',1,.5],['cloth',1,.6],['scrap',1,.6],['knife',1,.7]],
   wardrobe:[['am9',12,1.6],['band',1,1.2],['bag2',1,1.1],['bar',1,1],['shell',4,.8],['empty',1,.6],['cloth',3,2.4],['bat',1,.5],['bow',1,.35],['am7',5,.4]],
   trunk:[['wood',3,2],['water',1,1.4],['am9',12,1],['shell',6,1],['bag2',1,.7],['beans',1,1],['band',1,1],['empty',2,.7],['scrap',4,2.6],['bat',1,.5],['hunt',1,.25],['am7',6,.6],['arrow',4,.6]],
-  shelf:[['beans',2,2],['soup',1,2],['crack',1,2],['bar',2,2],['soda',2,2],['water',1,2],['peach',1,1.3]],
+  shelf:[['beans',2,2],['soup',1,2],['cereal',1,2],['bar',2,2],['soda',2,2],['water',1,2],['peach',1,1.3]],
   medbox:[['band',2,5],['water',1,1.5],['bar',1,.6]],
   locker:[['am9',18,2],['shell',8,1.6],['band',1,1.4],['am5',20,.8],['bag2',1,.6],['bag3',1,.25],['scrap',3,1.2],['smg',1,.4],['hunt',1,.25],['silencer',1,.4],['scope',1,.35],['light',1,.5]],
   crate:[['am5',30,3],['shell',8,1.4],['band',2,1.2],['beans',2,1.5],['water',1,1.4],['bag3',1,.6],['scrap',4,1.2],['am7',10,1],['light',1,.3]],
