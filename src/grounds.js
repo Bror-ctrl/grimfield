@@ -30,9 +30,9 @@ function buildGrounds({scene,mat,at,tint}){
 
   // ---------- paths: a ribbon that lies on the ground ----------
   function path(pts,w,col,o={}){let s=0;
-    for(let i=0;i<pts.length-1;i++){const[ax,az]=pts[i],[bx,bz]=pts[i+1],l=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.round(l/1.1)),px=-(bz-az)/l,pz=(bx-ax)/l;
-      for(let k=0;k<n;k++,s++){const q=t=>{const x=lerp(ax,bx,t/n),z=lerp(az,bz,t/n),wob=o.wob??.16,e=(side,j)=>{const W=w/2*(1+(hash(s+j,side*3+i)-.5)*wob*2),X=x+px*W*side,Z=z+pz*W*side;return[X,Math.max(height(X,Z),floorAt(X,Z)-.2)+(o.y??.035),Z]};return[e(-1,t-k),e(1,t-k)]};
-        const[a,d]=q(k),[e,f]=q(k+1),mx=lerp(ax,bx,(k+.5)/n),mz=lerp(az,bz,(k+.5)/n);if(roadGap(mx,mz)<.1||floorAt(mx,mz)>height(mx,mz)+.1)continue;
+    for(let i=0;i<pts.length-1;i++){const[ax,az]=pts[i],[bx,bz]=pts[i+1],l=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.round(l/(o.flat?6:1.1))),px=-(bz-az)/l,pz=(bx-ax)/l;
+      for(let k=0;k<n;k++,s++){const q=t=>{const x=lerp(ax,bx,t/n),z=lerp(az,bz,t/n),wob=o.wob??.16,e=(side,j)=>{const W=w/2*(1+(hash(s+j,side*3+i)-.5)*wob*2),X=x+px*W*side,Z=z+pz*W*side;return[X,height(X,Z)+(o.y??.035),Z]};return[e(-1,t-k),e(1,t-k)]};
+        const[a,d]=q(k),[e,f]=q(k+1),mx=lerp(ax,bx,(k+.5)/n),mz=lerp(az,bz,(k+.5)/n);if(!o.flat&&(roadGap(mx,mz)<.1||floorAt(mx,mz)>height(mx,mz)+.1))continue;   // flat: paving on level ground, laid under whatever stands there
         B(mx,mz).add(tri([...a,...d,...f,...a,...f,...e]),ID,tint(col,.93+hash(s,i)*.14));grounds.paths++}}}
   const GRAVEL='#8a7c62',DIRT='#76603f',CONCRETE='#9b9890';
 
@@ -161,7 +161,7 @@ function buildGrounds({scene,mat,at,tint}){
   // ================= Blackgate Prison: paths, a yard with lines on it, weights and beds of beans =================
   path([[549,-632],[580,-632],[607,-640],[607,-665]],3.4,CONCRETE,{wob:0});path([[607,-640],[634,-622],[651,-610]],2.6,CONCRETE,{wob:0});path([[580,-632],[577,-601]],2.2,CONCRETE,{wob:0});
   // grey paving instead of bare earth, and lines painted where men were counted
-  for(let z=-694;z<-570;z+=6)path([[550,z+3],[698,z+3]],6,'#6f6e69',{wob:0,y:.016});
+  for(let z=-694;z<-570;z+=6)path([[550,z+3],[698,z+3]],6,'#6f6e69',{wob:0,y:.016,flat:1});
   for(let i=0;i<6;i++)for(let j=0;j<3;j++){const x=601+i*4.4,z=-660+j*3.6;for(const[a,c]of[[[x,z],[x+2,z]],[[x,z+2],[x+2,z+2]],[[x,z],[x,z+2]],[[x+2,z],[x+2,z+2]]])path([a,c],.12,'#c9a13a',{wob:0,y:.05})}
   path([[555,-627],[604,-636]],.18,'#c9a13a',{wob:0,y:.05});path([[555,-637],[604,-645]],.18,'#c9a13a',{wob:0,y:.05});
   // a second fence inside the wall, topped with razor wire, with the strip between them where nobody was allowed
