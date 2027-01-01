@@ -21,7 +21,8 @@ Object.assign(SFX,{
   hiss:[{ref:4,max:45,len:1.6},(q,t)=>nz(q,t,.16,1.5,5200,{q:.7,a:.2})],
   burn:[{ref:4,max:50,len:.8},(q,t)=>{nz(q,t,.3,.7,500,{type:'lowpass',a:.1});crackle(q,t,.25,7,2200,.6)}]});
 const throwGlow=new THREE.PointLight(0xff5030,0,16,1.5);scene.add(throwGlow);   // one light for flares and fires: the number of lights never changes
-const flameG=new THREE.ConeGeometry(.16,.6,5),flameM=['#ff7a1e','#ffb52e','#e2451a'].map(c=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.85,depthWrite:false}));
+const flameG=new THREE.ConeGeometry(.16,.6,5),flameM=['#d8420a','#f58a00','#a81e04'].map(c=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.92,depthWrite:false,fog:false})),
+  sparkM=new THREE.MeshBasicMaterial({color:'#ff2a12',fog:false}),sparkG=new THREE.IcosahedronGeometry(.13,0);
 const cf=lin('#ff8a24'),cr=lin('#ff3b22'),cs=lin('#8b877e');
 let thk='grenade',thrWait=null,thrId=0;
 const thrPick=()=>count(thk)?thk:THR.find(k=>count(k));
@@ -29,7 +30,7 @@ function nextThrow(){const have=THR.filter(k=>count(k));if(!have.length){log('No
 function startThrow(){const k=thrPick();if(!k){log('Nothing to throw');return}if(me.st||me.car>=0||me.bed||me.use||me.heal||me.cd||thrWait)return;thk=k;me.cd=.8;me.re=0;thrWait={k,t:.28};gesture('throw');sfx('swing')}
 function release(){const k=thrWait.k;thrWait=null;if(me.st||me.car>=0||!count(k))return;lose(k,1);const a=Math.min(1.2,me.pitch+.16),c=Math.cos(a),e={k:'thr',t:k,p:[me.x,me.y+1.55,me.z],v:[Math.sin(me.yaw)*c*14,Math.sin(a)*14,Math.cos(me.yaw)*c*14]};addThrow(e,net.id);net.event(e)}
 function addThrow(e,by){if(!THR.includes(e.t)||!Array.isArray(e.p)||!Array.isArray(e.v)||thrown.length>40)return;
-  const p=e.p.map((v,i)=>clamp(F(v),i===1?-50:-LIM,i===1?200:LIM)),v=e.v.map(v=>clamp(F(v),-20,20)),m=itemModel(e.t);m.position.set(...p);scene.add(m);
+  const p=e.p.map((v,i)=>clamp(F(v),i===1?-50:-LIM,i===1?200:LIM)),v=e.v.map(v=>clamp(F(v),-20,20)),m=itemModel(e.t);m.position.set(...p);if(e.t==='flare'){const f=new THREE.Mesh(sparkG,sparkM);f.position.y=.14;m.add(f)}scene.add(m);
   thrown.push({id:thrId++,k:e.t,by,x:p[0],y:p[1],z:p[2],vx:v[0],vy:v[1],vz:v[2],m,t:0,acc:0,next:0,lit:0,rest:false})}
 function thrEvent(e,from){if(e.k!=='thr')return;addThrow(e,from);if(net.host)net.relay(from,e)}
 function endThrow(o){scene.remove(o.m);if(o.k==='flare')marks.delete('flare'+o.id)}
@@ -65,7 +66,7 @@ function simThrows(dt){if(thrWait&&(thrWait.t-=dt)<=0)release();let lx=null,li=0
       if(net.host&&o.t>.6)for(const z of zeds.values()){if(z.st===3||TYPES[z.t].gun||Math.hypot(z.x-o.x,z.z-o.z)>32)continue;if(everyone().some(p=>Math.hypot(p.x-z.x,p.z-z.z)<3))continue;z.lure=.5;z.inv={x:o.x,z:o.z,t:3}}
       if(o.t>=15){endThrow(o);thrown.splice(n,1)}continue}
     if(o.k==='flare'){if((o.next-=dt)<=0){o.next=1.5;sfx('hiss',o.x,o.y+.1,o.z)}if(!o.lit&&(o.rest||o.t>3)){o.lit=1;marks.set('flare'+o.id,{x:o.x,z:o.z,n:'Flare',c:'#ff5030'})}
-      bit(o.x,o.y+.1,o.z,rand(-.6,.6),rand(8.5,10),rand(-.6,.6),rand(.03,.08),rand(.15,.4),cr);if(Math.random()<dt*8)bit(o.x,o.y+.3,o.z,rand(-.3,.3),9.4,rand(-.3,.3),rand(.1,.2),1.6,cs);
+      for(let i=0;i<2;i++)bit(o.x,o.y+.15,o.z,rand(-1,1),rand(8.5,11),rand(-1,1),rand(.05,.11),rand(.2,.6),cr);o.m.children[o.m.children.length-1].scale.setScalar(.7+Math.random()*.8);if(Math.random()<dt*8)bit(o.x,o.y+.3,o.z,rand(-.3,.3),9.4,rand(-.3,.3),rand(.1,.2),1.6,cs);
       lx=o;li=2.6*Math.min(1,(60-o.t)/5)*(.85+Math.random()*.3);if(o.t>=60){endThrow(o);thrown.splice(n,1)}continue}}
   if(lx){throwGlow.position.set(lx.x,lx.y+.5,lx.z);throwGlow.color.set(lx.k==='flare'?0xff4020:0xff8a30);throwGlow.intensity=li}else throwGlow.intensity=0}
 // what is ready to throw, under the weapons
