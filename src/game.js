@@ -134,8 +134,8 @@ function simZeds(dt){
   for(const z of zeds.values()){
     const T=TYPES[z.t];if(z.st===3){if(!z.cnt){z.cnt=1;areaKill(z)}if(T.gun&&!z.bd){z.bd=1;banditDied(z)}if(z.j&&!z.jd){z.jd=1;jobKill(z)}z.dt+=dt;if(z.dt>2.5){if(!corpses.has(z.id))fell(z);zeds.delete(z.id)}continue}
     let near=null,nd=1e9;for(const p of up){const d=Math.hypot(p.x-z.x,p.z-z.z);if(d<nd){nd=d;near=p}}
-    if(!pl.some(p=>Math.hypot(p.x-z.x,p.z-z.z)<95)){zeds.delete(z.id);continue}
-    if(T.gun){simBandit(z,T,dt,up);continue}
+    if(!pl.some(p=>Math.hypot(p.x-z.x,p.z-z.z)<(T.own?WFAR:95))){zeds.delete(z.id);continue}
+    if(T.own){simPerson(z,T,dt,up);continue}if(T.gun){simBandit(z,T,dt,up);continue}
     let p=null;if(z.lure>0&&!(nd<3)){z.lure-=dt;z.tg=z.lx=undefined;z.al=z.pal=z.grace=z.bt=0;z.sees=false}else p=zedThink(z,T,dt,up,near,nd,gunmen);   // a noise lure has its ear
     if(!p||!(z.sees||z.grace||Math.hypot(p.x-z.x,p.z-z.z)<2.5))p=null;             // out of sight: it only has the last place
     if(z.t===3){z.scr=(z.scr??rand(0,2))-dt;if(z.sc){z.sc-=dt;z.v=0;if(z.sc<=0){z.sc=0;z.st=1}else continue}else if(p&&nd<20&&z.scr<0){z.scr=14;z.sc=1.7;z.st=5;z.v=0;z.cl=null;for(const o of zeds.values())if(o.st===0&&!TYPES[o.t].gun&&Math.hypot(o.x-z.x,o.z-z.z)<45){o.tg=p.id;o.al=14;o.pal=0}if(zeds.size<44)spawnZeds(2,32,60,pl);continue}}
@@ -323,6 +323,7 @@ addEventListener('pagehide',store);document.addEventListener('visibilitychange',
 //#include storytext.js
 //#include story.js
 //#include brains.js
+//#include wanderers.js
 //#include farjobs.js
 //#include hunt.js
 //#include forage.js
@@ -479,7 +480,7 @@ function view(dt,now){
     z.up=lerp(z.up||0,z.st===4?.82:0,1-Math.exp(-dt*9));if(z.st===3){if(!corpses.has(z.id))fell(z);continue}
     let m=models.get(z.id);if(!m){m=enemyModel(z);scene.add(m.g);models.set(z.id,m)}
     m.g.visible=Math.hypot(z.x-cam.position.x,z.z-cam.position.z)<Math.min(150,scene.fog.far);m.g.position.set(z.x,Math.max(z.y,floorAt(z.x,z.z))+z.up,z.z);m.g.rotation.set(z.up*.5,z.yaw,0,'YXZ');if(!m.g.visible)continue;
-    TYPES[z.t].gun?banditPose(m,z,dt):zedPose(m,z,dt,now);if(!isDown(z))wallTuck(m,z,dt);
+    TYPES[z.t].own?wanderPose(m,z,dt):TYPES[z.t].gun?banditPose(m,z,dt):zedPose(m,z,dt,now);if(!isDown(z))wallTuck(m,z,dt);
   }
   // camera over the right shoulder, pulled in by walls
   if(mode==='menu'){if(creator){creatorView(dt);return}const a=now/26000;cam.position.set(Math.sin(a)*30+4,3.4+Math.sin(a*2)*.8,Math.cos(a)*34);cam.position.y+=height(cam.position.x,cam.position.z);cam.lookAt(Math.sin(a+2.2)*40,3,Math.cos(a+2.2)*40);torch.intensity=0;sky.position.copy(cam.position);peaks.position.set(cam.position.x,0,cam.position.z);cliffHz.value=Math.min(1,skyU.hz.value*1.7);return}
@@ -515,6 +516,7 @@ function hud(dt,now){
   if(key!==teamKey){teamKey=key;$('team').replaceChildren(...team.map(m=>{const d=document.createElement('div');d.style.setProperty('--c',PCOL[m.c]);d.textContent=`${m.n}: ${m.st===1?'down':m.st===2?'dead':m.safe?'getting ready':(g.k[m.id]||0)+(g.k[m.id]===1?' kill':' kills')}`;const u=document.createElement('u'),i=document.createElement('i');i.style.width=clamp(m.hp,0,100)+'%';u.append(i);d.append(u);return d}))}
   for(const e of tags.values())e.live=false;
   for(const m of mates.values())if(m.st<2){const d=Math.round(Math.hypot(m.x-me.x,m.z-me.z));tag(m.id,m.x,m.y+(m.st?1.1:2.15),m.z,m.n+(m.st?' needs help, '+m.bl+' s':d>12?' '+d+' m':''),m.st?'#ff8b6e':'#fff')}
+  wanderTags(now);chatTick(now);
   me.bags.forEach((b,i)=>tag('bag'+i,b.x,b.y+.9,b.z,'Your backpack '+Math.round(Math.hypot(b.x-me.x,b.z-me.z))+' m','#ffe08a'));
   jobTags();
   if(hm.h){const d=Math.round(Math.hypot(hm.h.x-me.x,hm.h.z-me.z));if(d>14)tag('home',hm.h.x,3.2,hm.h.z,'Home '+d+' m','#b9d6a4')}
@@ -568,13 +570,14 @@ if(save('worlds')===null){const o=readSave();if(o&&o.t>20)putWorlds([{v:1,id:new
 showWorlds();
 window.GF={walk,climb:{near:()=>near.use,useLad,floorMap,towerAt,upSpot},acts,gasUse,gasKey,get choices(){return[actL,actNow,actRows()]},SV,bodyL,lootId,lootList,lootReady,takeFrom,putInto,wreckGlass,opened,openers,wild:{animals,burrows,crows,flocks,atHome,SLOT,plants:plantsWild,picked,spawnDeer,newAnimal,hitAnimal,spook,castSpot,strike,wildKey,everyone},hitZed,broken,glassList,streetLamps,smash,breakAlong,impact,paneIn,noise,lose,crates,callDrop,level,learn,room,job:()=>hm.job,offers:()=>hm.offers,body,sim,cars,askCar,leaveCar,simCars,carSave,inHome,hourOf,dayOf,hm,homes,traps,worlds,ask,hostHome,hordeOn,storeWorld,get wd(){return wd},near,placeSpikes,drops,fires,boxes,pumps,count,give,openBag,closeBag,takeAll,putDown,buildFire,store,readSave,trees:plants.trees,ITEMS,icons,get ui(){return ui},corpses,fell,three:ren,cam,light,tune:v=>{pinned=true;lv=low?3:v<.5?2:v<.9?1:0;quality()},level2:n=>{pinned=true;lv=n;quality()},get gfx(){return[gfx,lv]},me,zeds,mates,net,spots,get g(){return g},set play(v){playing=v},keys,info:ren.info,hurt,addZed,swap,view:()=>[mode,playing]};
 //#include together.js
+//#include chat.js
 //#include app.js
 makeIcons();drawSlots();
 // draw one of everything once, so nothing has to be prepared in the middle of a fight
 {const tmp=new THREE.Group(),show=[bits,fm,...lines,...bodyShow],on=show.map(o=>o.visible);show.forEach(o=>o.visible=true);scene.add(tmp);view(0,0);eye.value.copy(cam.position);updatePlants(scene,cam.position.x,cam.position.z,0);cullTrees(cam,240);light(18.6,0,0);shadowTurn();
  const f=new THREE.Vector3();cam.getWorldDirection(f);const put=(o,i)=>{o.position.set(cam.position.x+f.x*9+(i%6-3)*.8,cam.position.y-1,cam.position.z+f.z*9+(i/6|0)*.8);tmp.add(o)};let i=0;
  for(let c=0;c<4;c++)put(playerModel(c).g,i++);for(let k=0;k<8;k++)put(zombieModel(0,k).g,i++);for(let k=0;k<4;k++){put(zombieModel(1,k).g,i++);put(zombieModel(2,k).g,i++)}
- for(const k in ITEMS)if(!ITEMS[k].wear||k==='hat')put(itemModel(k),i++);put(deerModel(true),i++);put(rabbitModel(),i++);put(rodMesh(),i++);put(fireModel(),i++);put(spikeModel(),i++);put(chestModel(),i++);put(toolModel(),i++);put(lampModel(),i++);for(const q of[carSpots[0]].filter(Boolean)){const m=carModel(q,0);m.lamps.visible=true;put(m.g,i++)}put(radioModel(),i++);put(gasHose(),i++);put(beaconModel(),i++);put(supplyModel(),i++);put(planeModel(),i++);for(let k=0;k<3;k++)put(partModel(k),i++);for(let t=3;t<6;t++)for(let k=0;k<4;k++)put(zombieModel(t,k).g,i++);put(weaponModel(AXE),i++);for(let t=6;t<TYPES.length;t++)put(banditModel(t,1).g,i++);put(traderModel().g,i++);{const p=new THREE.Mesh(poolGeo,poolMat);p.receiveShadow=true;put(p,i++)}
+ for(const k in ITEMS)if(!ITEMS[k].wear||k==='hat')put(itemModel(k),i++);put(deerModel(true),i++);put(rabbitModel(),i++);put(rodMesh(),i++);put(fireModel(),i++);put(spikeModel(),i++);put(chestModel(),i++);put(toolModel(),i++);put(lampModel(),i++);for(const q of[carSpots[0]].filter(Boolean)){const m=carModel(q,0);m.lamps.visible=true;put(m.g,i++)}put(radioModel(),i++);put(gasHose(),i++);put(beaconModel(),i++);put(supplyModel(),i++);put(planeModel(),i++);for(let k=0;k<3;k++)put(partModel(k),i++);for(let t=3;t<6;t++)for(let k=0;k<4;k++)put(zombieModel(t,k).g,i++);put(weaponModel(AXE),i++);for(let t=6;t<TYPES.length;t++)put(enemyModel({t,id:1,k:1}).g,i++);put(traderModel().g,i++);{const p=new THREE.Mesh(poolGeo,poolMat);p.receiveShadow=true;put(p,i++)}
  put(new THREE.Mesh(new THREE.ConeGeometry(1,1,8,1,true),new THREE.MeshBasicMaterial({color:'#fff0c0',transparent:true,opacity:.1,depthWrite:false,side:THREE.DoubleSide,fog:false})),i++);
  for(const p of tmp.children)p.traverse(o=>o.frustumCulled=false);ren.render(scene,cam);scene.remove(tmp);show.forEach((o,k)=>o.visible=on[k])}
 if($('msg').textContent==='Loading the world…')$('msg').textContent='';busy(false);last=performance.now();requestAnimationFrame(frame);

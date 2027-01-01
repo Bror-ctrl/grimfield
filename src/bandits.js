@@ -7,7 +7,7 @@ TYPES.push({hp:75,v:3.4,idle:1,d:9,r:.4,s:1,gun:1,w:1,gap:.45,burst:2,mag:12,dmg
 const BLOOK=[{skin:'#c08e6b',shirt:'#6b3a32',pants:'#3a3f44',mask:'#5a2420',cap:'#26262a',longs:1,seed:61},{skin:'#8a5a3c',shirt:'#3d3f42',hood:1,pants:'#4a4636',mask:'#26262a',rig:'#3a342a',seed:67,longs:1},
   {skin:'#b98461',shirt:'#57493a',vest:'#3d3a2e',pants:'#33352d',helmet:'#4a4436',mask:'#5a2420',pad:'#332c24',knee:'#2e3030',longs:1,seed:71,pack:'#4a3f2c'},{skin:'#c98f68',shirt:'#2b2826',jacket:'#5a2a22',vest:'#221f1c',pad:'#171514',pants:'#26262a',beard:'#3a2418',hair:'#3a2418',goggles:.2,scarf:'#8f2f24',seed:73,boot:'#181513',big:1.15}];
 function banditModel(t,id){const T=TYPES[t],m=human({...BLOOK[t-B0],seed:BLOOK[t-B0].seed+id%3,gear:'#3a342a',size:T.s});m.wm=[];m.back=[];const w=weaponModel(T.w);m.up.add(w);m.wm[T.w]=w;return m}
-const enemyModel=z=>TYPES[z.t].gun?banditModel(z.t,z.id):zombieModel(z.t,z.id);
+const enemyModel=z=>TYPES[z.t].own?wanderModel(z):TYPES[z.t].gun?banditModel(z.t,z.id):zombieModel(z.t,z.id);
 function banditPose(m,z,dt){const T=TYPES[z.t],s=m.s??={x:z.x,y:z.y,z:z.z,face:z.yaw,v:0,w:T.w,st:0,sh:z.sh||0,ml:0,pitch:0,re:0,act:false,cr:0,hp:100,c:0,hv:0,md:0,job:0,car:-1};
   let p=null,bd=60;for(const q of[me,...mates.values()]){const d=Math.hypot(q.x-z.x,q.z-z.z);if(d<bd&&!q.st){bd=d;p=q}}
   Object.assign(s,{x:z.x,y:z.y,z:z.z,face:z.yaw,v:z.v,sh:z.sh||0,re:z.st===5?1:0,act:z.st===4||z.st===2,cr:z.st===2||z.st===5||noLegs(z)?1:0,pitch:p&&z.st===4?clamp(Math.atan2(p.y-z.y-.2,bd),-.6,.6):0});
@@ -22,12 +22,12 @@ function simCamps(dt,pl,up){if((campT-=dt)>0)return;campT=1;
   camps.forEach((c,ci)=>{const d=up.reduce((b,p)=>Math.min(b,Math.hypot(p.x-c.x,p.z-c.z)),1e9),here=[...zeds.values()].filter(z=>z.cp===ci&&z.st!==3);
     if(c.out){if(!here.length){if(c.dead.length>=c.who.length){c.at=g.t+900;c.dead=[];tell('The '+c.n.toLowerCase()+' is cleared')}c.out=false}return}
     if(g.t<c.at||d>92||d<34)return;c.out=true;c.who.forEach((t,s)=>{if(!c.dead.includes(s))addBandit(ci,s,t)})})}
-function banditDied(z){const c=camps[z.cp];if(c&&!c.dead.includes(z.slot))c.dead.push(z.slot);storyKill(z);const j=hm.job;
+function banditDied(z){if(z.cp>=100)return wanderDied(z);const c=camps[z.cp];if(c&&!c.dead.includes(z.slot))c.dead.push(z.slot);storyKill(z);const j=hm.job;
   if(j?.k==='final'&&!j.got&&z.t===B0+3){hostDrop({k:'radiopart',n:1},z.x,z.z);Object.assign(j,{got:1,c:oid-1,x:MAST.x,z:MAST.z,p:MASTP,left:FINAL_HOLD});showBeacon();tell('The leader is down. Take the radio part to the mast');homeT=0}}
 
 // gentle: they miss a lot, more when you are far, crouched or running, and at night
 function banditFire(z,T,p){const d=Math.hypot(p.x-z.x,p.z-z.z),clear=sight(z.x,z.y+1.45,z.z,p.x,p.y+eyeH(p)-.25,p.z);
-  const speed=p.v||0,odds=clamp(.52-d*.009,.06,.42)*(p.cr?.7:1)*(speed>5?.55:speed>2?.8:1)*(nightK>.5?.65:1)*(z.t===B0+3?1.15:1)*((z.wd||0)&3?.55:1);
+  const speed=p.v||0,odds=clamp(.52-d*.009,.06,.42)*(p.cr?.7:1)*(speed>5?.55:speed>2?.8:1)*(nightK>.5?.65:1)*(z.t===B0+3||T.own?1.15:1)*((z.wd||0)&3?.55:1);
   const e={k:'bshot',i:z.id,to:p.id,h:clear&&Math.random()<odds?1:0};net.event(e);banditShot(e);
   for(const o of zeds.values())if(o.st===0&&!TYPES[o.t].gun&&Math.hypot(o.x-z.x,o.z-z.z)<35)o.inv={x:z.x,z:z.z,t:25}}
 function banditShot(e){const z=zeds.get(e.i);if(!z)return;const T=TYPES[z.t];if(!T?.gun)return;z.sh=(z.sh||0)+1;
@@ -36,7 +36,7 @@ function banditShot(e){const z=zeds.get(e.i);if(!z)return;const T=TYPES[z.t];if(
   const d=to.clone().sub(src),L=d.length()||1;d.divideScalar(L);const hit=ray(src.x,src.y,src.z,d.x,d.y,d.z,e.h?L:L+14),end=src.clone().addScaledVector(d,hit);
   gunSound(T.w,{x:z.x,y:z.y,z:z.z});tracer(src.clone().addScaledVector(d,.8),end);flash(src.clone().addScaledVector(d,.7));if(net.host)breakAlong(src,d,hit,'bandit');if(!e.h&&hit<L+13)impact(src,d,hit);
   if(e.h&&e.to===net.id&&!me.st&&!me.safe){const car=cars[me.car];if(car){sfx('bump');if(drives(car))car.hp=Math.max(0,car.hp-T.dmg*.6)}blood(me.x,me.y+1.2,me.z,car?0:5);hurt(T.dmg*(car?.4:1));if(!car&&!me.st&&!me.cut&&Math.random()<.14){me.cut=80;log('You are bleeding. Press H to use a bandage')}}}
-function banditLoot(z){const L=[],q=Math.random,T=TYPES[z.t],boss=z.t===B0+3,add=(k,n,p=1)=>{if(q()<p)L.push(ITEMS[k].w?{k,n:1,mag:q()*WEP[ITEMS[k].w].mag*.6|0}:ITEMS[k].mg?{k,n:1,r:q()*ITEMS[k].mcap*.6|0}:{k,n})};
+function banditLoot(z){if(TYPES[z.t].own)return wanderLoot(z);const L=[],q=Math.random,T=TYPES[z.t],boss=z.t===B0+3,add=(k,n,p=1)=>{if(q()<p)L.push(ITEMS[k].w?{k,n:1,mag:q()*WEP[ITEMS[k].w].mag*.6|0}:ITEMS[k].mg?{k,n:1,r:q()*ITEMS[k].mcap*.6|0}:{k,n})};
   add('coin',boss?90+(q()*50|0):6+(q()*18|0));add(AMK[T.w],T.w===1?6+(q()*8|0):8+(q()*12|0),.85);add('band',1,.35);add(['bar','cereal','water','beans'][q()*4|0],1,.4);add(WPK[T.w],1,boss?1:.1);add('mag'+T.w,1,.3);   // the gun they fired still has its magazine in it
 
   if(boss){add('scope',1);add('bag3',1,.6);add('pills',2,.7)}return viceLoot(L,1)}
@@ -60,7 +60,7 @@ function simFinal(j,st,pl,up){
 let endT=0;
 
 // ---------- what the host runs and what everyone hears ----------
-function simOutposts(dt,pl,up){simCamps(dt,pl,up);simGuard(dt)}
+function simOutposts(dt,pl,up){simCamps(dt,pl,up);simWander(dt,pl,up);simGuard(dt)}
 function outEvent(e,from){if(e.k==='deal'){if(Math.hypot(me.x-POST.x,me.z-POST.z)<40)traderDeal();if(net.host)net.relay(from,e);return}
   if(net.host)return;if(e.k==='bshot')banditShot(e);else if(e.k==='guard')guardShot(e.i);else if(e.k==='won'){endK='';endT=performance.now()+14000;jobDoneSnd()}else if(e.k==='howl')howl()}
 function outLook(dt,now){postLook(dt,now)}
