@@ -275,7 +275,7 @@ function consumeAnim(m,k,t,jt){
 function lockPoint(b){
   if(!b||b.k!=='safe'&&b.k!=='strong'&&b.k!=='bonnet')return null;const L=lockOf(b);if(!L||!L.t)return null;
   if(b.k==='bonnet'){          // work from whichever side of the nose I am on, over the wing
-    const{M,truck,up}=b.bay,e=M.elements,ax=V(e[0],e[1],e[2]).normalize(),sd=(me.x-e[12])*ax.x+(me.z-e[14])*ax.z<0?-1:1,P=(truck?V(sd*.74,1.52,2.62):up?V(sd*.4,.93,1.42):V(sd*.52,.93,1.45)).applyMatrix4(M);
+    const{M,truck}=b.bay,e=M.elements,ax=V(e[0],e[1],e[2]).normalize(),sd=(me.x-e[12])*ax.x+(me.z-e[14])*ax.z<0?-1:1,P=(truck?V(sd*.74,1.52,2.72):V(sd*.48,.85,1.43)).applyMatrix4(M);
     return[P.x,P.y,P.z,Math.atan2(ax.x*sd,ax.z*sd),3,boxId(b),lockDone(b)].map(v=>Math.round(v*100)/100)}
   const F=b.k==='safe'?b.fr:b.lid;if(!F)return null;
   const[u,y]=b.k==='safe'?[F.w/2-(L.pry?.04:.1),F.y+F.h*.56]:[L.pry?.14:0,F.y-(L.pry?.035:.07)],f=F.d/2+(b.k==='safe'||L.pry?.012:.04),c=Math.cos(F.ry),s=Math.sin(F.ry);
