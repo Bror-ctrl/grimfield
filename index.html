@@ -237,15 +237,15 @@ function push(p,r,foot){                    // slide a circle out of everything 
     const cx=clamp(p.x,o.x0,o.x1),cz=clamp(p.z,o.z0,o.z1),dx=p.x-cx,dz=p.z-cz,d=Math.hypot(dx,dz);
     if(d>=r)continue;
     if(d>1e-6){p.x=cx+dx/d*r;p.z=cz+dz/d*r}
-    else{const a=p.x-o.x0,b=o.x1-p.x,c=p.z-o.z0,e=o.z1-p.z,m=Math.min(a,b,c,e);if(m===a)p.x=o.x0-r;else if(m===b)p.x=o.x1+r;else if(m===c)p.z=o.z0-r;else p.z=o.z1+r}
+    else{const a=o.sx0?1e9:p.x-o.x0,b=o.sx1?1e9:o.x1-p.x,c=o.sz0?1e9:p.z-o.z0,e=o.sz1?1e9:o.z1-p.z,m=Math.min(a,b,c,e);if(m===a)p.x=o.x0-r;else if(m===b)p.x=o.x1+r;else if(m===c)p.z=o.z0-r;else p.z=o.z1+r}
   }
   p.x=clamp(p.x,-LIM,LIM);p.z=clamp(p.z,-LIM,LIM);if(p.x<-220&&p.z<0)shore(p);
 }
 // furniture standing a little way off a wall left a slot nobody fits in, and walking into it put them half inside both
-function closePockets(){const walls=cols.filter(o=>!o.r&&o.y1-o.y0>=2);
+function closePockets(){const walls=cols.filter(o=>!o.r&&o.y1-o.y0>=2&&o.y0<1);
   for(const f of cols){if(f.r||f.y1-f.y0>=2||f.y0>.5)continue;
     for(const[lo,hi,a0,a1]of[['x0','x1','z0','z1'],['z0','z1','x0','x1']])for(const w of walls){if(w.y0>f.y1||w[a1]<=f[a0]||w[a0]>=f[a1])continue;
-      const l=f[lo]-w[hi],h=w[lo]-f[hi];if(l>.01&&l<.68)f[lo]=w[hi];if(h>.01&&h<.68)f[hi]=w[lo]}}
+      const l=f[lo]-w[hi],h=w[lo]-f[hi];if(l>-.01&&l<.68){f[lo]=Math.min(f[lo],w[hi]);f['s'+lo]=1}if(h>-.01&&h<.68){f[hi]=Math.max(f[hi],w[lo]);f['s'+hi]=1}}}      // s…: that side is against a wall, never push out through it
   for(const o of cols)if(!o.r)for(let i=gi(o.x0);i<=gi(o.x1);i++)for(let j=gi(o.z0);j<=gi(o.z1);j++)if(!grid[j*GN+i].includes(o))grid[j*GN+i].push(o)}      // wider now, maybe into a new cell
 let stamp=0;
 function ray(x,y,z,dx,dy,dz,max,ground=true){   // distance to the first wall, tree or hill
@@ -367,6 +367,21 @@ function buildWorld(scene,mat){
 
   // houses. face: side the front door is on. Even sizes keep doors on the path grid.
   const cabs=[];                  // bathroom cabinets, made into boxes when all the others have their numbers
+  // inside a barn (14 x 10 along its front): stalls, troughs, tools, a barrow, feed sacks. Nothing to search; the doorway stays clear
+  function barn(b,x,z,ns,bs,farm){
+    const W=(a,t)=>ns?[x+a,z+bs*t]:[x+bs*t,z+a],wood='#6e4c30',straw='#c9a64c';
+    const at2=(a,t,la,lt,y0,y1,col,solid_)=>{const[X,Z]=W(a,t),wx=ns?la:lt,wz=ns?lt:la;b.box(X,(y0+y1)/2,Z,wx,y1-y0,wz,col);if(solid_)solidBox(X,Z,wx,wz,0,y1)};
+    // stalls along one end, each open towards the middle, with straw and a trough. The farm's round hay bales lie in the rest of its end
+    for(const t of farm?[-2.4,0]:[-2.4,0,2.4,4.6]){for(const y of[.55,.95,1.3])at2(-5.75,t,1.9,.08,y,y+.14,tint(wood,.85+hash(t,y)*.3));at2(-4.85,t,.14,.14,0,1.5,wood);const[X,Z]=W(-5.75,t);solidBox(X,Z,ns?1.9:.14,ns?.14:1.9,0,1.44)}
+    for(const t of farm?[-3.5,-1.2]:[-1.2,1.2,3.5]){for(let i=0;i<14;i++)at2(-5.9+hash(i,t)*1.2,t-.8+hash(t,i)*1.6,.35,.05,.135+i*.001,.15+i*.001,tint(straw,.75+hash(i,i)*.4));at2(-6.45,t,.45,1.3,.35,.6,'#5a4129',true);at2(-6.45,t,.33,1.18,.6,.605,'#8f7f45')}
+    // pitchforks and a shovel hung on the back wall
+    at2(-2.6,4.68,1.4,.05,1.75,1.83,wood);
+    for(const[a,head]of[[-3,'fork'],[-2.6,'shovel'],[-2.2,'fork']]){at2(a,4.64,.05,.04,.5,1.9,'#8d6a45');if(head==='fork'){at2(a,4.64,.26,.03,.48,.52,'#5b6064');for(const u of[-.12,0,.12])at2(a+u,4.64,.025,.025,.2,.5,'#5b6064')}else at2(a,4.64,.24,.03,.22,.52,'#5b6064')}
+    // a wheelbarrow, and sacks of feed
+    {const[X,Z]=W(2.4,3.6);b.M=mat4(X,0,Z,1,1,1,ns?.25:Math.PI/2+.25);b.box(0,.5,0,.95,.3,.62,'#4d6a74');b.box(0,.655,0,.85,.012,.52,'#2f3f45');b.cyl(.55,.28,0,.19,.19,.1,'#26282a',12,1,Math.PI/2);for(const e of[-1,1]){b.box(-.2,.42,e*.24,1.5,.045,.045,wood,0,0,.06);b.box(-.35,.2,e*.24,.05,.4,.05,wood)}b.M=null;solidBox(X,Z,ns?1.3:.7,ns?.7:1.3,0,.7)}
+    for(const[a,t,y]of[[3.6,4.35,0],[4.3,4.35,0],[3.95,4.35,.34]]){const[X,Z]=W(a,t);b.bev(X,.3+y,Z,ns?.66:.52,.34,ns?.52:.66,tint('#b0a07c',.85+hash(a,y)*.25))}
+    {const[X,Z]=W(3.95,4.35);solidBox(X,Z,ns?1.4:.55,ns?.55:1.4,0,.85)}
+  }
   function house(x,z,w,d,face,wall,top,o={}){
     const b=at(x,z),H=o.h||3,T=.24,flat=o.flat,ns=face==='n'||face==='s',trim=o.trim||'#ddd6c4',rowH=flat?.6:.27;
     b.box(x,.0,z,w+.3,.22,d+.3,'#7b776d');b.box(x,.09,z,w-.1,.08,d-.1,o.floor||'#7d5d3e');
@@ -406,7 +421,7 @@ function buildWorld(scene,mat){
       b.box(0,rh+.12,0,l,.1,.34,tint(top,.7));b.M=null;solidBox(x,z,w,d,H,H+rh*.6);
       if(!o.nochim){const cx=x+w*.25,cz=z+(ns?-d*.18:d*.25);for(let i=0;i<7;i++)b.box(cx,H+.4+i*.36,cz,.72+(i>5?.14:0),.35,.72+(i>5?.14:0),tint('#80463a',.8+hash(i,x)*.35))}
       if(!o.empty){const v=out[face],px=x+v[0]*(w/2+.9),pz=z+v[1]*(d/2+.9);b.M=mat4(px,0,pz,1,1,1,ns?0:Math.PI/2);const g=ns?v[1]:v[0];b.box(0,.05,0,3.8,.16,1.9,'#8a6a48');decks.push(ns?[px-1.9,px+1.9,pz-.95,pz+.95]:[px-.95,px+.95,pz-1.9,pz+1.9]);for(let i=-4;i<=4;i++)b.box(i*.42,.135,0,.02,.012,1.9,'#5b432c');b.box(0,.0,g*1.15,1.8,.1,.5,'#8d897e');for(const e of[-1,1]){b.box(e*1.75,1.25,g*.8,.13,2.5,.13,trim);b.box(e*1.75,.8,-g*.05,.06,.07,1.6,trim);for(let i=0;i<5;i++)b.box(e*1.75,.45,-g*.75+g*i*.33,.05,.7,.05,trim)}b.box(0,2.62,g*.05,4.1,.1,2.2,tint(top,.95),0,g*.2);b.M=null;for(const e of[-1,1])solid({x:px+(ns?e*1.75:v[0]*.8),z:pz+(ns?v[1]*.8:e*1.75),r:.1,y0:0,y1:2.5})}}
-    if(o.empty)return;
+    if(o.empty){barn(b,x,z,ns,bs,x===-85);return}
     const med=o.loot==='med',mil=o.loot==='mil',IW=.16,plaster=med?'#ced6d2':mil?'#a9ad9a':['#cfc6ae','#c3c9bd','#d3c3ac','#c6c6c2'][no%4];
     // floors of the wet rooms and kitchens are tiled
     dw.rooms=P.rooms.map(([k,a0,a1,t0,t1])=>{const[X0,Z0]=W(a0,t0),[X1,Z1]=W(a1,t1),r=[Math.min(X0,X1),Math.max(X0,X1),Math.min(Z0,Z1),Math.max(Z0,Z1)];
@@ -520,7 +535,7 @@ function buildWorld(scene,mat){
       b.box(0,.935,.93,W*.76,.012,.02,dk);                       // boot and bonnet seams
       for(let i=0;i<8;i++){const s=i%2?1:-1,Z=-1.9+hash(i,x+z)*3.8,Y=.48+hash(i+9,x-z)*.26;if(Math.abs(Z-1.36)<.6||Math.abs(Z+1.34)<.6)continue;b.cyl(s*(lerp(W,W*.9,(Y-.34)/.6)/2+.004),Y,Z,.1+hash(i,z)*.12,.1+hash(i,z)*.12,.008,tint('#5a3524',.8+hash(i,3)*.5),6,.55+hash(i,5),0,Math.PI/2)}
       for(let i=0;i<3;i++)b.cyl((hash(i,z+1)-.5)*1.2,.9-i*.01,1.2+hash(i,x+2)*.5,.12+hash(i,x)*.13,.12,.012,tint('#5a3524',1),7,.7,.13);
-      if(seed<.3){b.box(0,.86,1.42,W*.7,.08,.95,dark);b.box(0,.93,1.4,.6,.12,.55,'#4b4f50');b.cyl(.25,.98,1.55,.09,.09,.1,'#6d7071',8);b.box(-.4,.95,1.2,.22,.14,.16,'#2f3233');b.M.multiply(mat4(0,.96,.9,1,1,1,0,-1.0));b.box(0,.02,.58,W*.78,.035,1.14,c);b.box(0,-.01,.58,W*.6,.03,.9,md);b.M=mat4(x,y,z,1,1,1,ry,0,flat?.035:0)}}   // bonnet up, hinged at the windscreen
+      if(seed<.3){b.box(0,.86,1.42,W*.7,.08,.95,dark);carEngine(b,.9,1.36,1,.7);b.box(-.45,.95,1.2,.18,.14,.2,'#2f3233');b.M.multiply(mat4(0,.96,.9,1,1,1,0,-1.0));b.box(0,.02,.58,W*.78,.035,1.14,c);b.box(0,-.01,.58,W*.6,.03,.9,md);b.M=mat4(x,y,z,1,1,1,ry,0,flat?.035:0)}}   // bonnet up, hinged at the windscreen
     for(const s of[-1,1])for(const q of truck?[2,-1.15,-2.15]:[1.36,-1.34]){const rr=truck?.47:.335,low=flat&&s<0&&!truck,X=s*(W*.5-.13);if(truck)b.cyl(X,rr+.06,q,rr*1.22,rr*1.22,.2,dark,12,1,0,Math.PI/2);
       b.cyl(X,rr-(low?.03:0),q,rr,rr,.22,'#222425',14,1,0,Math.PI/2);b.cyl(X+s*.1,rr-(low?.03:0),q,rr*.62,rr*.58,.04,'#777b7a',9,1,0,Math.PI/2);b.cyl(X+s*.125,rr-(low?.03:0),q,rr*.2,rr*.16,.03,'#4c4f4f',7,1,0,Math.PI/2);if(low)b.bev(X,.045,q,.27,.09,.42,'#1b1c1d')}
     for(let i=0;i<9;i++)b.box((R()-.5)*3.4,.075,(R()-.5)*5,.05+R()*.08,.02,.05+R()*.08,'#a9bdc2',R()*3);b.M=null;
@@ -2003,18 +2018,28 @@ function hinged(body,at,b,glass){const g=new THREE.Group(),in_=new THREE.Group()
 function sidePlate(b,pts,s,th,col,x0,x1,y0,y1){const n=b.p.length;b.extr(pts,th,col);const w=b.p;for(let k=n;k<w.length;k+=3)w[k]+=s*(lerp(x0,x1,(w[k+1]-y0)/(y1-y0))-th/2)}
 // a sheet along [z,y] points, wd wide: bonnet, boot lid
 function sheet(b,pts,wd,col,th=.022){for(let k=0;k<pts.length-1;k++){const[z0,y0]=pts[k],[z1,y1]=pts[k+1];beamCar(b,[0,y0,z0],[0,y1,z1],th,wd,col)}}
-function carEngine(b,y,z,k){b.box(0,y-.16,z,.72*k,.1,.86,'#17191a');b.bev(0,y,z-.08,.42*k,.24,.52,'#3b3f41');b.bev(0,y+.14,z-.08,.26*k,.07,.46,'#6d2a20');for(let i=0;i<4;i++)b.cyl(0,y+.19,z-.26+i*.12,.022,.022,.04,'#9a9d9e',6);
-  b.cyl(-.22*k,y+.17,z+.02,.11,.11,.09,'#222425',10);b.box(0,y,z+.42,.6*k,.26,.06,'#2c3032');for(let i=0;i<7;i++)b.box((i-3)*.075*k,y,z+.455,.012,.22,.008,'#5b6163');
-  beamCar(b,[-.18*k,y+.1,z+.18],[-.24*k,y+.04,z+.4],.055,.055,'#111213');beamCar(b,[.14*k,y+.1,z-.3],[.4*k,y+.06,z-.42],.04,.04,'#111213');b.cyl(-.42*k,y+.02,z-.3,.065,.065,.18,'#c9cfd0',8)}
+// the engine: cast block, red rocker cover with its leads, air filter, manifold, belt and radiator. y is the middle of the block;
+// it is .24*h tall above that, k widens it and l lengthens it
+function carEngine(b,y,z,k,h=1,l=1){const X=v=>v*k,Y=v=>y+v*h,Z=v=>z+v*l,box=(x,u,v,w,t,d,col,rx=0)=>b.box(X(x),Y(u),Z(v),w*k,t*h,d*l,col,0,rx),
+  rod=(a,c,th,col)=>beamCar(b,[X(a[0]),Y(a[1]),Z(a[2])],[X(c[0]),Y(c[1]),Z(c[2])],th,th,col),wheel=(x,u,v,r,col)=>b.cyl(X(x),Y(u),Z(v),r*h,r*h,.035*l,col,12,1,Math.PI/2);
+  box(0,-.14,0,.76,.04,.84,'#17191a');for(const s of[-1,1])box(s*.3,-.1,-.02,.07,.07,.5,'#2c3032');
+  box(0,-.01,-.04,.42,.25,.54,'#8a9094');for(let i=0;i<3;i++)box(0,-.07+i*.06,-.04,.435,.016,.54,'#5d6367');
+  box(0,.135,-.04,.36,.06,.52,'#b9bfc2');box(0,.19,-.04,.24,.07,.48,'#c23a28');for(const s of[-1,1])box(s*.07,.23,-.04,.035,.014,.42,'#e06a4c');
+  b.cyl(X(.03),Y(.235),Z(-.2),.04*k,.04*k,.03*h,'#e0b13c',8);for(let i=0;i<4;i++){const v=-.22+i*.12;b.cyl(X(.165),Y(.185),Z(v),.022*k,.022*k,.05*h,'#e8e4d8',6);rod([.165,.2,v],[.25,.17,v+.05],.02,'#16171a');rod([.25,.17,v+.05],[.17,.08,.24],.018,'#16171a')}
+  for(let i=0;i<4;i++){const v=-.22+i*.12;rod([-.2,.08,v],[-.29,.05,v],.045,'#8a4a2c');rod([-.29,.05,v],[-.31,-.11,-.08],.045,'#8a4a2c')}
+  b.cyl(X(-.27),Y(.17),Z(-.18),.12*k,.12*k,.085*h,'#26292b',14);b.cyl(X(-.27),Y(.22),Z(-.18),.125*k,.125*k,.018*h,'#cdd3d6',14);b.cyl(X(-.27),Y(.235),Z(-.18),.02*k,.02*k,.02*h,'#26292b',6);rod([-.27,.17,-.07],[-.1,.14,.02],.06,'#1c1e20');
+  wheel(0,-.03,.255,.085,'#3a3f42');wheel(.17,.09,.25,.055,'#c9cfd0');wheel(-.14,.08,.25,.045,'#c9cfd0');for(const[a,c]of[[[0,-.11],[.22,.09]],[[.17,.145],[-.14,.125]],[[-.18,.07],[-.05,-.1]]])rod([a[0],a[1],.275],[c[0],c[1],.275],.022,'#101112');
+  box(0,0,.5,.62,.24,.06,'#33383b');box(0,.14,.5,.64,.05,.08,'#c9cfd0');for(let i=0;i<9;i++)box((i-4)*.062,-.005,.465,.012,.2,.008,'#6d7477');b.cyl(X(.18),Y(.175),Z(.5),.03*k,.03*k,.025*h,'#17191a',8);
+  rod([.08,.14,.22],[.2,.13,.47],.06,'#151618');rod([-.12,-.06,.24],[-.24,-.08,.47],.06,'#151618')}
 function carModel(q,i){
   const T=q.truck,K=CARK[T?'truck':'sedan'],W=K.W,c=q.c,b=new Build(),g=new THREE.Group(),body=new THREE.Group(),dark='#1a1c1e',dk=shade(c,.5),md=shade(c,.8),trim='#3a342d',H=k=>hash(i*7+k,k*3+1),glass=[],doors=[];let hood,lid,filler;
   const arch=(z,r=.44,y=.36,h=.42)=>Array.from({length:7},(_,k)=>{const t=k/6*Math.PI;return[z+Math.cos(t)*r,y+Math.sin(t)*h]});
-  const batt=mesh(CARITEM.battery());
+  const batt=mesh(CARITEM.battery()),engine=new THREE.Vector3();
   if(!T){
     const fx=W*.5,tx=W*.45;
     // front wings, nose and engine bay, open under the bonnet
     for(const s of[-1,1])sidePlate(b,[[.8,.34],[.8,.93],[1.7,.84],[2.06,.76],[2.18,.6],[2.16,.34],...arch(1.36)],s,.14,c,fx,tx,.34,.93);
-    b.box(0,.5,2.12,W*.82,.34,.09,c);beamCar(b,[0,.76,2.055],[0,.62,2.165],.04,W*.74,c);carEngine(b,.57,1.45,1);batt.position.set(.47,.62,1.9);
+    b.box(0,.5,2.12,W*.82,.34,.09,c);beamCar(b,[0,.76,2.055],[0,.62,2.165],.04,W*.74,c);carEngine(b,.595,1.4,1);engine.set(0,.83,1.34);batt.position.set(.47,.62,1.9);
     // rear wings, boot tub and shelf behind the back seat
     for(const s of[-1,1])sidePlate(b,[[-2.16,.34],[-2.2,.56],[-2.17,.8],[-2.02,.9],[-1.3,.94],[-1.22,.84],[-.86,.5],[-.86,.34],...arch(-1.34)],s,.14,c,fx,tx,.34,.94);
     b.box(0,.54,-1.68,W*.72,.06,1.02,'#2e2b26');b.box(0,.56,-2.17,W*.84,.46,.06,c);b.box(0,.76,-1.13,W*.78,.38,.06,trim);b.box(0,.915,-1.35,W*.78,.03,.44,'#25241f');b.box(0,.94,-1.55,W*.8,.025,.06,c);
@@ -2050,7 +2075,7 @@ function carModel(q,i){
     for(const z of[-.75,-.1])b.box(0,1.49,z,rw*.98,.035,.05,'#2d3032');for(const s of[-1,1])b.box(s*rw*.45,1.51,-.42,.035,.03,.72,'#2d3032');
   }else{
     b.extr([[-2.9,.55],[-2.9,.8],[1.15,.8],[1.15,.55]],1.2,'#2c2f2c');
-    for(const s of[-1,1])sidePlate(b,[[2.3,.6],[2.3,1.6],[2.95,1.45],[3,.6]],s,.22,c,W*.5,W*.45,.6,1.6);b.box(0,1.0,2.93,W*.72,.82,.1,c);b.box(0,.66,2.62,W*.72,.1,.66,dark);carEngine(b,.98,2.5,1.25);batt.position.set(.55,1.06,2.62);
+    for(const s of[-1,1])sidePlate(b,[[2.3,.6],[2.3,1.6],[2.95,1.45],[3,.6]],s,.22,c,W*.5,W*.45,.6,1.6);b.box(0,1.0,2.93,W*.72,.82,.1,c);b.box(0,.66,2.62,W*.72,.1,.66,dark);carEngine(b,1.08,2.5,1.3,1.35,.74);engine.set(0,1.4,2.46);batt.position.set(.55,1.06,2.62);
     b.extr([[1.15,.6],[1.15,1.0],[2.35,1.0],[2.35,.6]],W,c);b.box(0,1.012,1.76,W*.9,.02,1.1,'#2b2a24');
     b.box(0,1.68,1.17,W*.96,1.42,.06,c);b.box(0,1.62,1.21,W*.9,1.2,.02,'#4a5034');b.extr([[1.12,2.35],[1.15,2.42],[1.9,2.44],[2.1,2.36]],W*.93,c,W*.86);b.box(0,.72,3.04,W*.98,.3,.14,'#3b3f38');for(let k=0;k<4;k++)b.box(0,1+k*.09,2.99,.9,.03,.05,dark);
     for(const s of[-1,1]){b.bev(s*(W/2-.08),.98,2,.3,.1,1.15,md);b.box(s*K.lx,1.05,3,.3,.24,.08,'#d9d3b4');b.box(s*.95,.86,-2.95,.2,.12,.05,'#5a1712')}
@@ -2083,7 +2108,7 @@ function carModel(q,i){
   // lit lamps and a soft cone of light, shown when the lights are on
   const lb=new Build();for(const s of[-1,1]){lb.box(s*K.lx,K.ly,K.front+.02,.27,.11,.04,'#fff3cf');lb.box(s*(T?.95:W*.36),T?.86:.74,-K.half-(T?.03:0),.22,.1,.05,'#ff3a22')}
   const lamps=new THREE.Group();lamps.add(new THREE.Mesh(lb.geo(),carMats.l??=new THREE.MeshBasicMaterial({vertexColors:true})));for(const s of[-1,1]){const k=new THREE.Mesh(carGeo.cone??=new THREE.ConeGeometry(2.4,11,10,1,true).rotateX(-Math.PI/2).translate(0,0,5.5),carMats.c??=new THREE.MeshBasicMaterial({color:'#fff0c0',transparent:true,opacity:.07,depthWrite:false,side:THREE.DoubleSide,fog:false}));k.position.set(s*K.lx,K.ly,K.front+.05);k.rotation.x=.05;lamps.add(k)}
-  lamps.visible=false;body.add(lamps);g.add(body);g.rotation.order='YXZ';return{g,body,sw,wheels,lamps,doors,hood,lid,batt,dead,flap,cargo,filler}}
+  lamps.visible=false;body.add(lamps);g.add(body);g.rotation.order='YXZ';return{g,body,sw,wheels,lamps,doors,hood,lid,batt,engine,dead,flap,cargo,filler}}
 function quadGeo(Q){const g=tri(Q.flatMap(([a,b,c,d])=>[...a,...b,...c,...a,...c,...d]));g.computeVertexNormals();return g}
 // things in the backpack
 const CARITEM={
@@ -3575,7 +3600,7 @@ function caSound(a){const c=cars[a.c],s={openhood:'cardoor',opentrunk:'cardoor',
 
 // ---------- where to stand for a job, and doing it ----------
 function carSpot(c,k,j){const K=c.K,w=c.m.wheels[clamp(j,0,c.m.wheels.length-1)],F=c.m.filler;
-  const[lx,lz,ax,az]=k==='tyre'||k==='xtyre'?[w.s*(K.wx+.62),w.z,w.s*K.wx,w.z]:k==='fuel'||k==='pump'?[F[0]-.62,F[2],F[0],F[2]]:k==='bat'||k==='xbat'?[K.W/2+.3,c.m.batt.position.z,0,c.m.batt.position.z]:/trunk|rummage/.test(k)?[0,-K.half-.42,0,-K.half]:[0,K.half+.42,0,K.half-.4];
+  const[lx,lz,ax,az]=k==='tyre'||k==='xtyre'?[w.s*(K.wx+.62),w.z,w.s*K.wx,w.z]:k==='fuel'||k==='pump'?[F[0]-.62,F[2],F[0],F[2]]:k==='bat'||k==='xbat'||k==='hp'?[K.W/2+(k==='hp'?.14:.3),(k==='hp'?c.m.engine:c.m.batt.position).z,0,(k==='hp'?c.m.engine:c.m.batt.position).z]:/trunk|rummage/.test(k)?[0,-K.half-.42,0,-K.half]:[0,K.half+.42,0,K.half-.4];
   const s=Math.sin(c.yaw),q=Math.cos(c.yaw),at=(x,z)=>[c.x+q*x+s*z,c.z-s*x+q*z],[x,z]=at(lx,lz),[tx,tz]=at(ax,az);return{x,z,face:Math.atan2(tx-x,tz-z)}}
 function carWork(k,c,o={}){const a=act(net.id,k,c.i,o),p=carSpot(c,k,a.j|0),t={x:p.x,z:p.z};push(t,.34,floorAt(p.x,p.z));const free=Math.hypot(t.x-p.x,t.z-p.z)<.25;
   Object.assign(a,{x0:me.x,z0:me.z,x1:free?t.x:me.x,z1:free?t.z:me.z,face:free?p.face:Math.atan2(p.x-me.x,p.z-me.z),hp0:me.hp});me.vx=me.vz=0;caSound(a);return a}
@@ -3668,6 +3693,18 @@ function caBattery(m,s,a,c,u){
   m.hips.position.y=.95-low*.5;m.LR.rotation.x=m.LL.rotation.x=-low*.9;m.LRk.rotation.x=m.LLk.rotation.x=low*1.6;m.up.rotation.set(.18+low*.55+far*.75,side,0);m.head.rotation.set(.25,0,0);
   if(wrench){const w=caTool(m,a,'tool'),y=Math.sin(a.t*11)*.06,P=caOnCar(m,c,_cw.set(T.x+.14,T.y+.17,T.z+.05));hand(m,'R',P.clone().add(V(y,.02,-.08)));hand(m,'L',caOnCar(m,c,V(T.x,T.y+.08,T.z-.2)));w.visible=true;w.position.copy(P).add(V(y,.01,-.06));w.rotation.y=y*5}
   else{if(a.tool)a.tool.visible=false;for(const[S,dz]of[['R',-.18],['L',.18]])hand(m,S,caOnCar(m,c,V(at.x,at.y+.04,at.z+dz)))}}
+// repairs: a piece of scrap is fitted on the engine, then the bolts on the rocker cover are tightened one by one
+function caRepair(m,s,a,c,u){
+  const E=c.m.engine,me_=_ca.set(s.x,s.y,s.z);c.g.worldToLocal(me_);const px=me_.x,pz=me_.z;
+  const plate=caThing(c,a,'prop2',()=>{const b=new Build();b.box(0,0,0,.18,.025,.13,'#a9aeb0');for(const x of[-.065,.065])b.cyl(x,.018,0,.018,.018,.02,'#5a3524',6);return mesh(b,false)}),fit=ease(.08,.3,u);
+  const bolt=Math.min(2,Math.floor(Math.max(0,u-.34)/.2)),at=V(E.x+.17,E.y+.02,E.z+.17-bolt*.15);
+  plate.position.set(lerp(px-.3,E.x+.14,fit),lerp(1.05,E.y+.005,fit)+Math.sin(fit*Math.PI)*.22,lerp(pz,E.z,fit));plate.visible=true;
+  const reach=u<.34?plate.position:at,low=clamp(.95-reach.y,0,.85),far=clamp(px-reach.x-.35,0,.6),side=clamp(Math.atan2(reach.z-pz,Math.max(.15,px-reach.x)),-.85,.85);
+  // well over the wing: the engine is further in than the battery
+  m.hips.position.y=.95-low*.5;m.LR.rotation.x=m.LL.rotation.x=-low*.9;m.LRk.rotation.x=m.LLk.rotation.x=low*1.6;m.up.rotation.set(.45+low*.55+far*.9,side,0);m.head.rotation.set(-.15,0,0);
+  const w=caTool(m,a,'tool');w.visible=u>=.34;
+  if(u<.34){hand(m,'R',caOnCar(m,c,V(plate.position.x,plate.position.y+.04,plate.position.z-.08)));hand(m,'L',caOnCar(m,c,V(plate.position.x,plate.position.y+.04,plate.position.z+.08)))}
+  else{const y=Math.sin(a.t*11)*.07,P=caOnCar(m,c,_cw.set(at.x,at.y+.05,at.z));hand(m,'R',P.clone().add(V(y,.02,-.08)));hand(m,'L',caOnCar(m,c,V(E.x+.16,E.y+.05,E.z+.22)));w.position.copy(P).add(V(y,.01,-.06));w.rotation.y=y*5}}
 // a can, lifted to the filler and tipped in
 function caPour(m,a,c,u){const F=c.m.filler,can=caThing(c,a,'prop',()=>itemModel('fuel')),up=pulse(0,.22,.86,1,u),tip=pulse(.24,.4,.74,.86,u);
   can.position.set(lerp(F[0]-.42,F[0]-.23,up),lerp(.2,F[1]+.01,up),F[2]+(1-up)*.38);can.rotation.set(0,0,-tip*(1.1+Math.sin(a.t*6)*.05));can.updateMatrix();
@@ -3685,9 +3722,9 @@ function caPump(m,a,c,u){const F=c.m.filler,noz=caThing(c,a,'prop',()=>{const b=
 let caK=0;const caView={at:new THREE.Vector3(),from:new THREE.Vector3()},_cm=new THREE.Matrix4(),_cat=new THREE.Vector3(),_cfr=new THREE.Vector3();
 function caCam(dt){const a=acts.get(net.id),c=a&&cars[a.c],fuel=a&&(a.k==='fuel'||a.k==='pump'),bay=a&&/^(openhood|shuthood|lean|bat|xbat|hp)$/.test(a.k),on=(fuel||bay)&&!me.st;
   if(on){const K=c.K,big=K.half>2.5,F=c.m.filler,L=v=>c.g.localToWorld(v);
-    // the battery is seen from the front of the other wing, so the one working does not stand in the way
-    const batt=/bat/.test(a.k),at=_cat.set(0,0,0),from=_cfr.set(0,0,0);
-    if(fuel){at.set(F[0]-.15,F[1]+.12,F[2]);from.set(F[0]-.8,F[1]+1.05,F[2]-2.1)}else if(batt){at.set(big?.75:.6,big?1.05:.72,K.half-(big?.35:.35));from.set(big?-1.1:-.85,big?3:2.25,K.half+(big?1.7:1.35))}else{at.set(.25,big?1.25:.8,K.half-(big?.4:.45));from.set(big?3:2.25,big?3:2.15,K.half+(big?1.7:1.5))}
+    // the battery and engine are seen from the front of the other wing, so the one working does not stand in the way
+    const batt=/bat|hp/.test(a.k),at=_cat.set(0,0,0),from=_cfr.set(0,0,0);
+    if(fuel){at.set(F[0]-.15,F[1]+.12,F[2]);from.set(F[0]-.8,F[1]+1.05,F[2]-2.1)}else if(batt){const hp=a.k==='hp';at.set(hp?.15:big?.75:.6,hp?c.m.engine.y:big?1.05:.72,hp?c.m.engine.z:K.half-.35);from.set(big?-1.1:-.85,big?3:2.25,K.half+(big?1.7:1.35))}else{at.set(.25,big?1.25:.8,K.half-(big?.4:.45));from.set(big?3:2.25,big?3:2.15,K.half+(big?1.7:1.5))}
     L(at);L(from);const D=_cw.copy(from).sub(at),d=D.length();D.divideScalar(d);const free=carFree(c.i,()=>ray(at.x,at.y,at.z,D.x,D.y,D.z,d+.25));from.copy(at).addScaledVector(D,Math.max(.8,Math.min(d,free-.25)));
     const q=caK?1-Math.exp(-dt*5):1;caView.at.lerp(at,q);caView.from.lerp(from,q)}
   caK=clamp(caK+(on?dt*2.8:-dt*3.5),0,1);if(!caK)return;const k=smooth(caK);
@@ -3716,7 +3753,7 @@ function carAct(m,s,dt){                      // called from dress(). True while
     const e=k==='tyre'?ease(.12,.55,u):1-ease(.45,.88,u),spin=pulse(.55,.65,.86,.94,k==='tyre'?u:1-u),y=lerp(.06,-.12,e),z=lerp(.34,.56,e);m.up.rotation.x=.18+e*.2;m.head.rotation.x=.25;
     const p=caProp(m,a,'tyre');p.position.set(0,y,z+.08);p.visible=k==='tyre'?u<.6:u>.4;
     if(spin>.5){hand(m,'R',V(-.02+Math.cos(t*9)*.12,-.14+Math.sin(t*9)*.12,.55));hand(m,'L',V(.18,-.1,.5))}else{hand(m,'R',V(-.22,y,z));hand(m,'L',V(.22,y,z))}}
-  else if(k==='hp'){const b=Math.sin(t*9);m.up.rotation.x=.55+Math.sin(t*2.3)*.04;m.head.rotation.set(.3,.08*Math.sin(t*1.7),0);const y=-.06+b*.03,z=.5+Math.cos(t*9)*.05;hand(m,'R',V(-.1+b*.07,y,z));hand(m,'L',V(.2,-.12,.44));const p=caTool(m,a);p.position.set(-.1+b*.07,y-.05,z);p.rotation.y=b*.5}
+  else if(k==='hp')caRepair(m,s,a,c,u)
   return done()}
 
 
