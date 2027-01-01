@@ -50,11 +50,11 @@ const SOLES=[['LRk',0,-SHIN-.07,-.06],['LRk',0,-SHIN-.07,.17],['LLk',0,-SHIN-.07
 function onGround(m){
   m.g.updateMatrixWorld(true);const k=m.g.scale.y;let low=0;
   // a foot that would go under first folds its leg out of the way, whichever way lifts it, before the whole body is raised
-  const under=(L,K)=>{let u=0;for(const z of[-.06,.17]){K.localToWorld(_og.set(0,-SHIN-.07,z));u=Math.max(u,floorAt(_og.x,_og.z)-_og.y)}K.localToWorld(_og.set(0,0,0));return Math.max(u,floorAt(_og.x,_og.z)+.08*k-_og.y)};
+  const under=(L,K)=>{let u=0;for(const z of[-.06,.17]){K.localToWorld(_og.set(0,-SHIN-.07,z));u=Math.max(u,floorAt(_og.x,_og.z,m.g.position.y)-_og.y)}K.localToWorld(_og.set(0,0,0));return Math.max(u,floorAt(_og.x,_og.z,m.g.position.y)+.08*k-_og.y)};
   for(const[L,K]of[[m.LR,m.LRk],[m.LL,m.LLk]]){
     let u=under(L,K);for(let i=0;i<14&&u>.01;i++){let best=null;for(const[a,b]of[[-.14,0],[.14,0],[0,.2],[0,-.2],[-.14,.25]]){const ka=K.rotation.x+b;if(ka<0||ka>2.4)continue;L.rotation.x+=a;K.rotation.x+=b;L.updateMatrixWorld(true);const v=under(L,K);if(v<u-.003){u=v;best=[a,b]}L.rotation.x-=a;K.rotation.x-=b}
       if(!best)break;L.rotation.x+=best[0];K.rotation.x+=best[1];L.updateMatrixWorld(true)}}
-  for(const[n,x,y,z,r=0]of SOLES.concat(JOINTS)){m[n].localToWorld(_og.set(x,y,z));low=Math.max(low,floorAt(_og.x,_og.z)+r*k-_og.y)}
+  for(const[n,x,y,z,r=0]of SOLES.concat(JOINTS)){m[n].localToWorld(_og.set(x,y,z));low=Math.max(low,floorAt(_og.x,_og.z,m.g.position.y)+r*k-_og.y)}
   if(low>0&&low<1.2)m.hips.position.y+=low/k}
 // what the blow does to them, over the top of whatever they were doing
 function hitPose(m,z,gun){

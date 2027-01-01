@@ -25,5 +25,5 @@ function settle(dt,pl){const A=[...zeds.values()].filter(upright),all=[...pl.fil
     if(z.jt>0&&z.st!==2&&want){z.jt-=dt;const s=z.js;[dx,dz]=[-dz*s-dx*.25,dx*s-dz*.25]}      // stuck behind someone: try round the side
     z.x=ox+dx;z.z=oz+dz;if(z.jt>0)push(z,.32,z.y);const o=apart(z,ox,oz,all,dt,.32),made=Math.hypot(z.x-ox,z.z-oz);
     if(o){z.v=Math.min(z.v,made/dt);if(want>.3*dt&&made<want*.35&&(z.jam=(z.jam||0)+dt)>.35){z.jam=0;z.jt=rand(.3,.8);z.js=Math.random()<.5?1:-1}}else z.jam=0;
-    z.y=height(z.x,z.z)}}
+    z.y=standAt(z.x,z.z,z.y)}}
 setTimeout(()=>Object.assign(GF,{apart,settle,bodyR}),0);

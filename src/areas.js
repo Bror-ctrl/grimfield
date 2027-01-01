@@ -13,7 +13,7 @@ function areasNear(p){const L=[],R=Math.ceil(68/ASIDE);const i=Math.floor((p.x+H
 const inView=(p,x,z)=>{const y=p.y+1.6,d=Math.hypot(x-p.x,z-p.z)||1;return ray(p.x,y,p.z,(x-p.x)/d,(height(x,z)+1.5-y)/d,(z-p.z)/d,d)>=d-.2};
 // puts up to n of those who are left around the players, out of sight or far off. Returns the last one, or null when nobody is left
 function spawnZeds(n,min,max,pl,open){let last=null;for(let i=0;i<n;i++){const p=spawnNear(pl),L=areasNear(p).filter(c=>!(badArea.get(c)>g.t)&&areaLeft(c,pl.length)>0);if(!L.length)continue;
-    const c=L[Math.random()*L.length|0];let ok=false;
+    const c=L[Math.random()*L.length|0];let ok=false;const s=upSpot(c,pl);if(s){addZed(s[0],s[2],pickType(s[0],s[2]));last=zeds.get(zid-1);last.y=s[1];last.hc=c;continue}
     for(let j=0;j<24;j++){const x=areaX(c)+rand(-.5,.5)*ASIDE,z=areaZ(c)+rand(-.5,.5)*ASIDE,d=Math.hypot(x-p.x,z-p.z);
       if(d>max||Math.abs(x)>LIM-12||Math.abs(z)>LIM-12||!inFree(x,z)||inHome(x,z,1)||inPost(x,z,16)||pl.some(q=>{const e=Math.hypot(q.x-x,q.z-z);return e<min||!open&&e<50&&inView(q,x,z)})||[...zeds.values()].some(o=>Math.hypot(o.x-x,o.z-z)<1))continue;
       addZed(x,z,pickType(x,z));last=zeds.get(zid-1);last.hc=c;ok=true;break}
