@@ -1238,7 +1238,7 @@ function planeModel(){const b=new Build();b.loft([[-7,.25,.3,.5],[-4,.7,.8,.2],[
 </script>
 <script>
 // Network: the host's browser runs the world; friends connect straight to it with a room code (WebRTC through PeerJS).
-const PROTO=13,PFX='grimfield-'+PROTO+'-';
+const PROTO=14,PFX='grimfield-'+PROTO+'-';
 const net={peer:null,host:true,code:'',id:'host',slot:0,conns:new Map(),up:null,last:0,on:{},
   opts(){return{debug:0,...(window.GF_PEER||{})}},
   makeCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ';return Array.from(crypto.getRandomValues(new Uint8Array(5)),v=>a[v%a.length]).join('')},
@@ -1988,21 +1988,20 @@ function route(z,p){                          // next step towards player p, aro
   for(let k=0;k<3;k++){let bx=cx,bz=cz;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){if(!a&&!b)continue;if(a&&b&&(at(cx+a,cz)===65535||at(cx,cz+b)===65535))continue;const v=at(cx+a,cz+b);if(v<best){best=v;bx=cx+a;bz=cz+b}}if(bx===cx&&bz===cz)break;cx=bx;cz=bz}
   if(best===65535)return straight;const ax=f.x0+cx+.5-z.x,az=f.z0+cz+.5-z.z,m=Math.hypot(ax,az);return m<.05?straight:[ax/m,az/m];
 }
-const everyone=()=>[{id:net.id,x:me.x,y:me.y,z:me.z,st:me.st,sh:me.sh,w:me.w,safe:me.safe,bed:me.bed,cr:me.cr,nz:me.nz,car:me.car},...mates.values()];
+const everyone=()=>[{id:net.id,x:me.x,y:me.y,z:me.z,st:me.st,sh:me.sh,w:me.w,safe:me.safe,bed:me.bed,cr:me.cr,nz:me.nz,car:me.car,v:me.v},...mates.values()];
 function addZed(x,z,t){const T=TYPES[t];zeds.set(zid,{id:zid,t,x,z,y:height(x,z),yaw:rand(0,6.28),hp:T.hp,st:0,k:0,tg:null,at:0,kx:0,kz:0,stg:0,wa:rand(0,6),wt:0,v:0});zid++}
 function spawnZeds(n,min,max,pl){for(let i=0;i<n;i++)for(let j=0;j<20;j++){
   const p=spawnNear(pl),a=rand(0,6.28),d=rand(min,max),x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d;
   if(Math.abs(x)>LIM-12||Math.abs(z)>LIM-12||!inFree(x,z)||inHome(x,z,1)||inPost(x,z,16)||pl.some(q=>Math.hypot(q.x-x,q.z-z)<min))continue;
   addZed(x,z,pickType());break}}
 function hitZed(i,d,kx,kz,by,hd){
-  const z=zeds.get(i);if(!z||z.st===3)return;z.hp-=z.t===5?d*(hd?.6:.5):d;z.hit=1;z.kx+=kx;z.kz+=kz;z.stg=z.t===2?.08:.28;z.tg=by;z.al=8;
+  const z=zeds.get(i);if(!z||z.st===3)return;z.hp-=z.t===5?d*(hd?.6:.5):d;z.hit=1;z.kx+=kx;z.kz+=kz;z.stg=z.t===2?.08:.28;if(by!=='zed'&&by!=='bandit'){z.tg=by;z.al=Math.max(8,z.al||0);z.pal=0;z.shot=1}
   if(z.hp<=0){z.st=3;z.dt=0;z.dx=clamp(kx,-14,14);z.dz=clamp(kz,-14,14);z.hd=hd?1:0;g.k[by]=(g.k[by]||0)+1}
 }
-const heardShots=new Map();
 function simZeds(dt){
   const pl=everyone(),up=pl.filter(p=>p.st===0&&!p.safe&&!inPost(p.x,p.z));
   flowT-=dt;if(flowT<0){flowT=.35;gateCosts();for(const p of up)flow(p);for(const id of flows.keys())if(!up.some(p=>p.id===id))flows.delete(id)}
-  for(const p of pl){const o=heardShots.get(p.id);if(o!==undefined&&o!==p.sh)for(const z of zeds.values())if(z.st===0&&Math.hypot(z.x-p.x,z.z-p.z)<(p.nz||38)){z.tg=p.id;z.al=10}heardShots.set(p.id,p.sh)}
+  hearing(dt,pl);const gunmen=bandits();
   simHorde(dt,up);simSleep(dt,pl);simPower(dt);
   spawnT-=dt;simOutposts(dt,pl,up);const alive=[...zeds.values()].filter(z=>z.st!==3&&!TYPES[z.t].gun).length,want=wantZeds(pl);
   if(spawnT<0&&alive<want&&!hordeOn.on){spawnT=spawnWait(pl);spawnZeds(1,32,58,pl)}
@@ -2012,24 +2011,23 @@ function simZeds(dt){
     let near=null,nd=1e9;for(const p of up){const d=Math.hypot(p.x-z.x,p.z-z.z);if(d<nd){nd=d;near=p}}
     if(!pl.some(p=>Math.hypot(p.x-z.x,p.z-z.z)<95)){zeds.delete(z.id);continue}
     if(T.gun){simBandit(z,T,dt,up);continue}
-    let p=up.find(q=>q.id===z.tg);z.al=Math.max(0,(z.al||0)-dt);
-    z.lk=(z.lk||rand(0,.5))-dt;
-    if(near&&z.lk<0){z.lk=.4;const fwd=Math.cos(Math.atan2(near.x-z.x,near.z-z.z)-z.yaw),see=nd<(inHome(near.x,near.z)&&!inHome(z.x,z.z)?6:fwd>.2?26:9)*(near.cr?.5:1);   // quiet people indoors are hard to notice
-     
-      if(see&&(nd<5||ray(z.x,z.y+1.5,z.z,(near.x-z.x)/nd,(near.y-z.y)/nd,(near.z-z.z)/nd,nd,false)>=nd-(near.car>=0?3.2:.1))){if(!p||nd<Math.hypot(p.x-z.x,p.z-z.z)-3)z.tg=near.id;p=up.find(q=>q.id===z.tg);z.al=9}}
-    if(!p||(!z.al&&Math.hypot(p.x-z.x,p.z-z.z)>14)){p=null;z.tg=null}
-    if(z.h){p=near;z.tg=near?.id??null}
-    if(z.t===3){z.scr=(z.scr??rand(0,2))-dt;if(z.sc){z.sc-=dt;z.v=0;if(z.sc<=0){z.sc=0;z.st=1}else continue}else if(p&&nd<20&&z.scr<0){z.scr=14;z.sc=1.7;z.st=5;z.v=0;z.cl=null;for(const o of zeds.values())if(o.st===0&&Math.hypot(o.x-z.x,o.z-z.z)<45){o.tg=p.id;o.al=14}if(zeds.size<44)spawnZeds(2,32,46,pl);continue}}
+    let p=zedThink(z,T,dt,up,near,nd,gunmen);
+    if(!p||!(z.sees||z.grace||Math.hypot(p.x-z.x,p.z-z.z)<2.5))p=null;             // out of sight: it only has the last place
+    if(z.t===3){z.scr=(z.scr??rand(0,2))-dt;if(z.sc){z.sc-=dt;z.v=0;if(z.sc<=0){z.sc=0;z.st=1}else continue}else if(p&&nd<20&&z.scr<0){z.scr=14;z.sc=1.7;z.st=5;z.v=0;z.cl=null;for(const o of zeds.values())if(o.st===0&&!TYPES[o.t].gun&&Math.hypot(o.x-z.x,o.z-z.z)<45){o.tg=p.id;o.al=14;o.pal=0}if(zeds.size<44)spawnZeds(2,32,46,pl);continue}}
     let mx=0,mz=0,v=0;z.stg=Math.max(0,z.stg-dt);z.at=Math.max(0,z.at-dt);
     if(z.cl){const c=z.cl;c.t+=dt/((z.t===1?.5:.8)+Math.hypot(c.X-c.x,c.Z-c.z)*.35);const q=Math.min(1,c.t);z.st=4;z.x=lerp(c.x,c.X,q);z.z=lerp(c.z,c.Z,q);z.yaw=turn(z.yaw,Math.atan2(c.X-c.x,c.Z-c.z),dt*8);z.v=0;if(q>=1){z.cl=null;z.st=1}continue}   // climbing through a window
-    if(p){const d=Math.hypot(p.x-z.x,p.z-z.z),reach=1.35*T.s+(p.car>=0?.75:.1);
-      if(z.st===2){if(z.at<=.65&&!z.done){z.done=1;if(z.op){if(shut(z.op)&&z.op.h===hm.h)opHit(z.op,[5,4,18,3,3,7][z.t])}else z.k++}if(z.at<=0){z.st=1;z.op=null}}
-      if(z.st!==2){z.st=1;if(d<reach&&Math.abs(p.y-z.y)<1.6&&!z.stg&&ray(z.x,z.y+1.3,z.z,(p.x-z.x)/(d||1),0,(p.z-z.z)/(d||1),d,false)>=d-(p.car>=0?2.6:.05)){z.st=2;z.at=1.15;z.done=0;z.op=null}
-        else if(d>.9){[mx,mz]=route(z,p);v=T.v*(nightK>.5?1.15:1);z.inv=null;const o=hm.h&&!z.stg?barrier(z,mx,mz):null;
-          if(o&&shut(o)){z.st=2;z.at=1.15;z.done=0;z.op=o;v=0;z.yaw=turn(z.yaw,Math.atan2(-o.nx*Math.sign((z.x-o.x)*o.nx+(z.z-o.z)*o.nz),-o.nz*Math.sign((z.x-o.x)*o.nx+(z.z-o.z)*o.nz)),.6)}
-          else if(o){const s=Math.sign((z.x-o.x)*o.nx+(z.z-o.z)*o.nz),al=clamp((z.x-o.x)*o.ax+(z.z-o.z)*o.az,-o.w/2+.4,o.w/2-.4);if(![...zeds.values()].some(q=>q.cl&&q.cl.o===o)){const[X,Z]=s>0?landing(o,al):[o.x+o.ax*al+o.nx*.6,o.z+o.az*al+o.nz*.6];z.cl={o,t:0,x:z.x,z:z.z,X,Z}}v=0}}}
+    const seek=p?null:(z.bt?zedBite(z,T,dt):null)||zedSeek(z,T,dt);
+    const atDoor=(o)=>{const sd=Math.sign((z.x-o.x)*o.nx+(z.z-o.z)*o.nz);
+      if(shut(o)){z.st=2;z.at=1.15;z.done=0;z.op=o;v=0;z.yaw=turn(z.yaw,Math.atan2(-o.nx*sd,-o.nz*sd),.6)}
+      else{const al=clamp((z.x-o.x)*o.ax+(z.z-o.z)*o.az,-o.w/2+.4,o.w/2-.4);if(![...zeds.values()].some(q=>q.cl&&q.cl.o===o)){const[X,Z]=sd>0?landing(o,al):[o.x+o.ax*al+o.nx*.6,o.z+o.az*al+o.nz*.6];z.cl={o,t:0,x:z.x,z:z.z,X,Z}}v=0}};
+    if(z.st===2){if(z.at<=.65&&!z.done){z.done=1;if(z.op){if(shut(z.op)&&z.op.h===hm.h)opHit(z.op,[5,4,18,3,3,7][z.t])}else z.k++}if(z.at<=0){z.st=1;z.op=null}}
+    else if(p){const d=Math.hypot(p.x-z.x,p.z-z.z),reach=1.35*T.s+(p.car>=0?.75:.1);
+      z.st=1;if(d<reach&&Math.abs(p.y-z.y)<1.6&&!z.stg&&ray(z.x,z.y+1.3,z.z,(p.x-z.x)/(d||1),0,(p.z-z.z)/(d||1),d,false)>=d-(p.car>=0?2.6:.05)){z.st=2;z.at=1.15;z.done=0;z.op=null}
+      else if(d>.9){[mx,mz]=flank(z,p)||route(z,p);v=T.v*(nightK>.5?1.15:1);z.inv=null;const o=hm.h&&!z.stg?barrier(z,mx,mz):null;if(o)atDoor(o)}
       if(!v&&!z.op&&!z.cl)z.yaw=turn(z.yaw,Math.atan2(p.x-z.x,p.z-z.z),dt*6);
-    }else if(z.inv){z.st=0;const dx=z.inv.x-z.x,dz=z.inv.z-z.z,d=Math.hypot(dx,dz);z.inv.t-=dt;if(d<3||z.inv.t<0)z.inv=null;else{mx=dx/d;mz=dz/d;v=T.v*.55}}else{z.st=0;z.wt-=dt;if(z.wt<0){z.wt=rand(2,6);z.wa=Math.random()<.35?null:rand(0,6.28)}if(z.wa!==null){mx=Math.sin(z.wa);mz=Math.cos(z.wa);v=T.idle}}
+    }else if(seek){z.st=z.bt||z.grace?1:0;z.inv=null;if(seek.v){[mx,mz]=steer(z,seek.x,seek.z,dt);v=seek.v;const o=hm.h&&!z.stg?barrier(z,mx,mz):null;if(o)atDoor(o)}}
+    else if(z.inv){z.st=0;const d=Math.hypot(z.inv.x-z.x,z.inv.z-z.z);z.inv.t-=dt;if(d<3||z.inv.t<0)z.inv=null;else{[mx,mz]=steer(z,z.inv.x,z.inv.z,dt);v=T.v*.55}}
+    else{z.st=0;z.wt-=dt;if(z.wt<0){z.wt=rand(2,6);z.wa=Math.random()<.35?null:rand(0,6.28)}if(z.wa!==null){mx=Math.sin(z.wa);mz=Math.cos(z.wa);v=T.idle}}
     if(z.stg)v*=.15;if(traps.size){v*=onSpikes(z,dt);if(z.st===3)continue}
     if(v)z.yaw=turn(z.yaw,Math.atan2(mx,mz),dt*5);
     for(const o of zeds.values())if(o!==z&&o.st!==3){const dx=z.x-o.x,dz=z.z-o.z,d=dx*dx+dz*dz;if(d<.7&&d>0){const l=Math.sqrt(d);z.x+=dx/l*dt*1.3;z.z+=dz/l*dt*1.3}}
@@ -3158,50 +3156,13 @@ function simCamps(dt,pl,up){if((campT-=dt)>0)return;campT=1;
 function banditDied(z){const c=camps[z.cp];if(c&&!c.dead.includes(z.slot))c.dead.push(z.slot);const j=hm.job;
   if(j?.k==='final'&&!j.got&&z.t===B0+3){hostDrop({k:'radiopart',n:1},z.x,z.z);Object.assign(j,{got:1,c:oid-1,x:MAST.x,z:MAST.z,p:MASTP,left:FINAL_HOLD});showBeacon();tell('The leader is down. Take the radio part to the mast');homeT=0}}
 
-// ---- thinking ----
-const eyeH=p=>p.car>=0?1.1:p.cr?1.0:1.45;
-const sight=(x,y,z,px,py,pz)=>{const dx=px-x,dy=py-y,dz=pz-z,d=Math.hypot(dx,dy,dz)||1;return ray(x,y,z,dx/d,dy/d,dz/d,d,false)>=d-.15};
-// a spot where something hides me when I duck, and that I can shoot over when I stand up
-function coverSpot(z,p){const c=camps[z.cp];let best=null,bs=1e9;for(let i=0;i<36;i++){const a=rand(0,6.28),d=rand(.5,11),x=z.x+Math.cos(a)*d,y=z.z+Math.sin(a)*d;if(!inFree(x,y)||Math.hypot(x-c.x,y-c.z)>24)continue;
-    const h=height(x,y),r=Math.hypot(p.x-x,p.z-y);if(r<6||sight(x,h+1.0,y,p.x,p.y+eyeH(p),p.z)||!sight(x,h+1.6,y,p.x,p.y+eyeH(p),p.z))continue;
-    const s=d+Math.abs(r-16)*.4+([...zeds.values()].some(q=>q!==z&&q.cp===z.cp&&q.go&&Math.hypot(q.go[0]-x,q.go[1]-y)<1.5)?9:0);if(s<bs){bs=s;best=[x,y]}}return best}
-function wander(z,x,y,v,dt){const dx=x-z.x,dz=y-z.z,d=Math.hypot(dx,dz);if(d<.35)return true;const ox=z.x,oz=z.z;let mx=dx/d,mz=dz/d;
-  if(z.side>0){z.side-=dt;[mx,mz]=[mx*.3-mz*z.sd,mz*.3+mx*z.sd]}
-  z.x+=mx*v*dt;z.z+=mz*v*dt;push(z,.32,z.y);z.v=Math.hypot(z.x-ox,z.z-oz)/dt;z.yaw=turn(z.yaw,Math.atan2(mx,mz),dt*7);
-  if(z.v<v*.4){if((z.stuck=(z.stuck||0)+dt)>.35){z.stuck=0;z.side=.7;z.sd=Math.random()<.5?1:-1}}else z.stuck=0;return false}
-function simBandit(z,T,dt,up){
-  const c=camps[z.cp];if(!c){zeds.delete(z.id);return}
-  z.kx*=Math.exp(-7*dt);z.kz*=Math.exp(-7*dt);z.x+=z.kx*dt*.4;z.z+=z.kz*dt*.4;z.stg=Math.max(0,z.stg-dt);z.v=0;z.tm-=dt;z.al=Math.max(0,(z.al||0)-dt);
-  const night=nightK>.5;
-  if((z.lk=(z.lk||0)-dt)<0){z.lk=.25;let seen=null,bd=1e9;
-    for(const p of up){const d=Math.hypot(p.x-z.x,p.z-z.z),range=(z.al?60:night?20:38)*(p.cr?.55:1),front=Math.cos(Math.atan2(p.x-z.x,p.z-z.z)-z.yaw)>(z.al?-1:.1)||d<7;if(d<range&&d<bd&&front&&sight(z.x,z.y+1.6,z.z,p.x,p.y+eyeH(p),p.z)){bd=d;seen=p}}
-    z.sees=!!seen;if(seen){if(!z.al){z.react=night?1.3:.9;for(const o of zeds.values())if(o!==z&&o.cp===z.cp&&o.st!==3&&!o.al){o.al=10;o.tg=seen.id;o.lx=seen.x;o.lz=seen.z;o.react=1.2}}z.al=14;z.tg=seen.id;z.lx=seen.x;z.lz=seen.z}}
-  const p=up.find(q=>q.id===z.tg);if(p&&z.al&&z.lx===undefined){z.lx=p.x;z.lz=p.z}
-  if(!p||!z.al){z.tg=null;z.lx=undefined;z.mag=T.mag;z.go=null;        // nobody about: walk the camp
-    if(z.m!=='idle'&&z.m!=='stroll'){z.m='idle';z.tm=1}
-    if(z.m==='stroll'){z.st=1;if(wander(z,z.wx,z.wz,T.idle,dt)||z.tm<0){z.m='idle';z.tm=rand(3,8)}}
-    else{z.st=0;if(z.tm<0){const[x,y]=campSpot(c);z.wx=x;z.wz=y;z.m='stroll';z.tm=6}}
-    z.y=height(z.x,z.z);return}
-  const face=()=>z.yaw=turn(z.yaw,Math.atan2((z.sees?p.x:z.lx)-z.x,(z.sees?p.z:z.lz)-z.z),dt*8);
-  if(z.react>0){z.react-=dt;face();z.st=4;return}
-  if(z.stg>.15){z.st=2;z.y=height(z.x,z.z);return}
-  if(z.m==='idle'||z.m==='stroll'){z.go=coverSpot(z,p);z.m='go';z.tm=3.5;z.n=0}
-  if(z.m==='go'){z.st=1;if(!z.go||wander(z,z.go[0],z.go[1],T.v,dt)||z.tm<0){z.m='hide';z.tm=rand(.5,1.4)}}
-  else if(z.m==='hide'){z.st=2;face();if(z.tm<0){if(z.mag<=0){z.m='load';z.tm=WEP[T.w].re+.4}else{z.m='aim';z.tm=rand(.55,.95)*(night?1.3:1);z.left=T.burst}}}
-  else if(z.m==='load'){z.st=5;face();if(z.tm<0){z.mag=T.mag;z.m='hide';z.tm=rand(.3,.8)}}
-  else if(z.m==='aim'){z.st=4;face();if(z.tm<0){if(z.sees){z.m='fire';z.tm=0}
-      else{z.m='go';z.tm=3;const far=Math.hypot(z.lx-c.x,z.lz-c.z),k=Math.min(1,22/(far||1));z.go=coverSpot(z,p)||[c.x+(z.lx-c.x)*k*.8,c.z+(z.lz-c.z)*k*.8]}}}     // lost sight: move up
-  else if(z.m==='fire'){z.st=4;face();if(z.tm<0){z.tm=T.gap;z.mag--;z.left--;banditFire(z,T,p);
-      if(z.left<=0||z.mag<=0){z.m='hide';z.tm=rand(1.3,2.8);if(++z.n>=2+(z.id%2)){z.n=0;z.go=coverSpot(z,p);if(z.go){z.m='go';z.tm=3}}}}}
-  z.y=height(z.x,z.z);
-  for(const o of zeds.values())if(o!==z&&o.st!==3){const dx=z.x-o.x,dz=z.z-o.z,d=dx*dx+dz*dz;if(d<.6&&d>0){const l=Math.sqrt(d);z.x+=dx/l*dt*1.2;z.z+=dz/l*dt*1.2}}
-}
 // gentle: they miss a lot, more when you are far, crouched or running, and at night
 function banditFire(z,T,p){const d=Math.hypot(p.x-z.x,p.z-z.z),clear=sight(z.x,z.y+1.45,z.z,p.x,p.y+eyeH(p)-.25,p.z);
-  const speed=p.id===net.id?me.v:p.v||0,odds=clamp(.38-d*.0075,.04,.3)*(p.cr?.7:1)*(speed>5?.55:speed>2?.8:1)*(nightK>.5?.65:1)*(z.t===B0+3?1.15:1);
+  const speed=p.v||0,odds=clamp(.38-d*.0075,.04,.3)*(p.cr?.7:1)*(speed>5?.55:speed>2?.8:1)*(nightK>.5?.65:1)*(z.t===B0+3?1.15:1);
   const e={k:'bshot',i:z.id,to:p.id,h:clear&&Math.random()<odds?1:0};net.event(e);banditShot(e);
   for(const o of zeds.values())if(o.st===0&&!TYPES[o.t].gun&&Math.hypot(o.x-z.x,o.z-z.z)<35)o.inv={x:z.x,z:z.z,t:25}}
 function banditShot(e){const z=zeds.get(e.i);if(!z)return;const T=TYPES[z.t];if(!T?.gun)return;z.sh=(z.sh||0)+1;
+  if(e.zi!==undefined){const q=zeds.get(e.zi);if(!q)return;const src=v3(z.x,z.y+1.42,z.z),to=v3(q.x,q.y+1.2,q.z);if(!e.h)to.x+=rand(-.9,.9),to.z+=rand(-.9,.9);gunSound(T.w,{x:z.x,y:z.y,z:z.z});tracer(src.clone().lerp(to,.08),to);flash(src.clone().lerp(to,.06));if(e.h)blood(to.x,to.y,to.z,5);return}
   const p=e.to===net.id?me:mates.get(e.to);if(!p)return;const src=v3(z.x,z.y+(z.st===2?1.15:1.42),z.z),to=v3(p.x,p.y+1.15,p.z);if(!e.h)to.x+=rand(-1.1,1.1),to.y+=rand(-.5,.8),to.z+=rand(-1.1,1.1);
   const d=to.clone().sub(src),L=d.length()||1;d.divideScalar(L);const hit=ray(src.x,src.y,src.z,d.x,d.y,d.z,e.h?L:L+14),end=src.clone().addScaledVector(d,hit);
   gunSound(T.w,{x:z.x,y:z.y,z:z.z});tracer(src.clone().addScaledVector(d,.8),end);flash(src.clone().addScaledVector(d,.7));if(!e.h&&hit<L+13)puff(end.x,end.y,end.z,4);
@@ -3234,6 +3195,172 @@ function outEvent(e,from){if(e.k==='deal'){if(Math.hypot(me.x-POST.x,me.z-POST.z
   if(net.host)return;if(e.k==='bshot')banditShot(e);else if(e.k==='guard')guardShot(e.i);else if(e.k==='won'){endT=performance.now()+14000;jobDoneSnd()}else if(e.k==='howl')howl()}
 function outLook(dt,now){postLook(dt,now)}
 setTimeout(()=>Object.assign(GF,{camps,CAMPS,POST,TYPES,openTrade,buy,sell,worth,payFor,dayStock,addBandit,banditModel,finalOffer,people:()=>({trader,guard})}),0);
+
+// ---------- brains: how the dead and the bandits sense, decide and find their way. Only the host runs this ----------
+// Nothing here is sent over the network: the others only see where everyone is and what st they are in.
+
+// ---- paths on the 1 m grid, for going to a place (chasing someone in sight still uses the flow field) ----
+const PW=72,PN=PW*PW,pCost=new Float32Array(PN),pFrom=new Int32Array(PN),pMark=new Uint32Array(PN),pDone=new Uint32Array(PN),heapI=new Int32Array(PN*8),heapK=new Float32Array(PN*8);
+const NEAR8=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.41],[1,-1,1.41],[-1,1,1.41],[-1,-1,1.41]];
+let pStamp=0,heapN=0,pBudget=0;
+function heapPush(i,k){let c=heapN++;while(c){const p=c-1>>1;if(heapK[p]<=k)break;heapI[c]=heapI[p];heapK[c]=heapK[p];c=p}heapI[c]=i;heapK[c]=k}
+function heapPop(){const out=heapI[0],i=heapI[--heapN],k=heapK[heapN];let c=0;for(;;){let d=c*2+1;if(d>=heapN)break;if(d+1<heapN&&heapK[d+1]<heapK[d])d++;if(heapK[d]>=k)break;heapI[c]=heapI[d];heapK[c]=heapK[d];c=d}heapI[c]=i;heapK[c]=k;return out}
+const gateAt=(x,z)=>x<-HALF||z<-HALF||x>=HALF||z>=HALF?0:gate[(Math.floor(z)+HALF)*HALF*2+Math.floor(x)+HALF];
+function cellCost(x,z){const G=gateAt(x,z);if(G){const c=gateC[G-1];if(c)return 1+c}else if(Math.abs(x)>LIM||Math.abs(z)>LIM||!inFree(x,z))return -1;return 1}
+function clearWalk(x,z,X,Z){const d=Math.hypot(X-x,Z-z),n=Math.ceil(d/.4),sx=-(Z-z)/(d||1)*.28,sz=(X-x)/(d||1)*.28;
+  for(let i=1;i<=n;i++){const a=x+(X-x)*i/n,b=z+(Z-z)*i/n;for(const s of[-1,1]){const u=a+sx*s,v=b+sz*s;if(!inFree(u,v)||gateAt(u,v))return false}}return true}
+function findPath(x,z,X,Z){                  // A*. A far goal gives the way to the closest cell inside the window
+  const x0=Math.floor(x)-PW/2,z0=Math.floor(z)-PW/2,gx=clamp(Math.floor(X)-x0,0,PW-1),gz=clamp(Math.floor(Z)-z0,0,PW-1),h=(a,b)=>{const u=Math.abs(a-gx),v=Math.abs(b-gz);return u+v-.59*Math.min(u,v)};
+  const s=PW/2*PW+PW/2;pStamp++;heapN=0;pMark[s]=pStamp;pCost[s]=0;pFrom[s]=-1;heapPush(s,h(PW/2,PW/2));let best=s,bh=h(PW/2,PW/2),left=1800;
+  while(heapN&&left){const i=heapPop();if(pDone[i]===pStamp)continue;pDone[i]=pStamp;left--;const cx=i%PW,cz=i/PW|0,e=h(cx,cz);if(e<bh){bh=e;best=i}if(cx===gx&&cz===gz)break;
+    for(const[a,b,w]of NEAR8){const u=cx+a,v=cz+b;if(u<0||v<0||u>=PW||v>=PW)continue;const j=v*PW+u;if(pDone[j]===pStamp)continue;const k=cellCost(x0+u+.5,z0+v+.5);if(k<0)continue;
+      if(a&&b&&(cellCost(x0+cx+a+.5,z0+cz+.5)!==1||cellCost(x0+cx+.5,z0+cz+b+.5)!==1))continue;const g2=pCost[i]+w*k;if(pMark[j]===pStamp&&pCost[j]<=g2)continue;pMark[j]=pStamp;pCost[j]=g2;pFrom[j]=i;heapPush(j,g2+h(u,v))}}
+  const out=[];for(let i=best;i!==s&&i>=0;i=pFrom[i])out.push([x0+i%PW+.5,z0+(i/PW|0)+.5]);return out.reverse()}
+// the direction to walk to get to (X,Z). Paths are remembered and only a few are worked out each tick
+function steer(e,X,Z,dt){
+  const straight=()=>{const d=Math.hypot(X-e.x,Z-e.z)||1;return[(X-e.x)/d,(Z-e.z)/d]};
+  let P=e.path;e.pt=(e.pt||0)-dt;
+  if(!P||Math.hypot(P.X-X,P.Z-Z)>1.5||e.pt<0){
+    if(clearWalk(e.x,e.z,X,Z)){P=e.path={X,Z,w:[]};e.pt=.5}
+    else if(pBudget>0){pBudget--;P=e.path={X,Z,w:findPath(e.x,e.z,X,Z)};e.pt=2+Math.random()}
+    else if(!P)return straight()}
+  const w=P.w;while(w.length&&(Math.hypot(w[0][0]-e.x,w[0][1]-e.z)<.6||w.length>1&&Math.hypot(w[1][0]-e.x,w[1][1]-e.z)<2.2&&clearWalk(e.x,e.z,w[1][0],w[1][1])))w.shift();
+  if(!w.length)return straight();const d=Math.hypot(w[0][0]-e.x,w[0][1]-e.z)||1;return[(w[0][0]-e.x)/d,(w[0][1]-e.z)/d]}
+
+// ---- hearing ----
+// something made a noise at (x,z). Whoever is near enough, and is not already looking at someone, goes to see
+function noise(x,z,r,by){for(const q of zeds.values()){if(q.st===3||q.sees||q.h)continue;const d=Math.hypot(q.x-x,q.z-z);
+    if(d>=(TYPES[q.t].gun?r*1.3:r)||inPost(x,z))continue;const err=d*.08,X=x+rand(-err,err),Z=z+rand(-err,err);
+    if(TYPES[q.t].gun){if(!q.al){q.react=rand(.7,1.3);q.tg=by;q.al=16;q.lx=X;q.lz=Z;q.heard=1}continue}
+    if(q.al>20)continue;q.tg=by;q.al=Math.max(q.al||0,10);q.pal=q.al;q.lx=X;q.lz=Z;q.srch=0;q.lost=0;q.bt=0}}
+let stepT=0;const heardShots=new Map();
+function hearing(dt,pl){
+  pBudget=4;
+  for(const p of pl){const o=heardShots.get(p.id);if(o!==undefined&&o!==p.sh)noise(p.x,p.z,p.nz||38,p.id);heardShots.set(p.id,p.sh)}
+  if((stepT-=dt)>0)return;stepT=.5;
+  for(const p of pl){if(p.st||p.safe||p.car>=0)continue;const v=p.v||0,r=v>5?15:v>1.5?(p.cr?2:6):0;if(r)noise(p.x,p.z,inHome(p.x,p.z)?r*.5:r,p.id)}}
+
+// ---- the dead ----
+const bandits=()=>[...zeds.values()].filter(q=>TYPES[q.t].gun&&q.st!==3);
+// what this one knows. Afterwards z.tg/z.al say who it is after, z.sees if it can see them and z.lx/z.lz where it last knew them to be
+function zedThink(z,T,dt,up,near,nd,gunmen){
+  let p=up.find(q=>q.id===z.tg);
+  if(z.al>(z.pal||0)+.01&&p){z.lx=p.x;z.lz=p.z;z.srch=0;z.lost=0;z.bt=0}   // hit, horn, engine, scream: now it knows where to go
+  z.al=Math.max(0,(z.al||0)-dt);z.grace=Math.max(0,(z.grace||0)-dt);
+  z.lk=(z.lk??rand(0,.5))-dt;
+  if(z.lk<0){z.lk=.35+Math.random()*.1;z.sees=false;
+    if(near){const fwd=Math.cos(Math.atan2(near.x-z.x,near.z-z.z)-z.yaw),see=nd<(inHome(near.x,near.z)&&!inHome(z.x,z.z)?6:fwd>.2?26:9)*(near.cr?.5:1);   // quiet people indoors are hard to notice
+      if(see&&(nd<4||ray(z.x,z.y+1.5,z.z,(near.x-z.x)/nd,(near.y-z.y)/nd,(near.z-z.z)/nd,nd,false)>=nd-(near.car>=0?3.2:.1))){
+        const first=!p||!z.grace;if(!p||near===p||nd<Math.hypot(p.x-z.x,p.z-z.z)-3)z.tg=near.id;p=up.find(q=>q.id===z.tg);
+        if(p===near){z.sees=true;z.al=Math.max(z.al,9);z.grace=2.5;z.lx=p.x;z.lz=p.z;z.srch=0;z.lost=0;z.bt=0;
+          if(first)for(const o of zeds.values())if(o!==z&&o.st===0&&!o.al&&!TYPES[o.t].gun&&Math.hypot(o.x-z.x,o.z-z.z)<10){o.tg=p.id;o.al=o.pal=7;o.lx=p.x;o.lz=p.z;o.srch=0}}}}        // the ones beside it notice too
+    if(!z.sees&&!z.al&&gunmen.length){let b=null,bd=12;for(const q of gunmen){const d=Math.hypot(q.x-z.x,q.z-z.z);if(d<bd&&ray(z.x,z.y+1.5,z.z,(q.x-z.x)/(d||1),0,(q.z-z.z)/(d||1),d,false)>=d-.1){bd=d;b=q}}if(b)z.bt=b.id}}
+  if(z.h&&near){z.tg=near.id;p=near;z.grace=1}                           // the horde always knows
+  if(z.al>20&&p)z.grace=1;                                              // and so do those sent after someone
+  if((z.sees||z.grace)&&p){z.lx=p.x;z.lz=p.z}
+  z.pal=z.al;return p}
+// where to walk when nobody is in sight: to the last place, search around it, then give up
+function zedSeek(z,T,dt){
+  if(z.lx===undefined)return null;
+  const calm=()=>{z.lx=undefined;z.tg=null;z.al=z.pal=0;z.path=null;z.wt=0;return null};
+  if((z.lost=(z.lost||0)+dt)>40)return calm();
+  if(!z.srch){if(Math.hypot(z.lx-z.x,z.lz-z.z)>1.6&&z.lost<22)return{x:z.lx,z:z.lz,v:T.v*(z.lost<8?.85:.6)};z.srch=rand(9,16);z.sx=undefined;z.wait=rand(.6,1.4)}
+  if((z.srch-=dt)<=0)return calm();
+  if(z.wait>0){z.wait-=dt;z.yaw+=Math.sin(z.srch*1.7+z.id)*dt*1.8;return{v:0}}            // stand and look about
+  if(z.sx===undefined){for(let i=0;i<12;i++){const a=rand(0,6.28),d=rand(2,7),x=z.lx+Math.cos(a)*d,y=z.lz+Math.sin(a)*d;if(inFree(x,y)){z.sx=x;z.sz=y;z.legT=5;break}}if(z.sx===undefined){z.wait=1;return{v:0}}}
+  if(Math.hypot(z.sx-z.x,z.sz-z.z)<.9||(z.legT-=dt)<0){z.sx=undefined;z.wait=rand(.5,1.8);return{v:0}}
+  return{x:z.sx,z:z.sz,v:Math.max(T.idle,T.v*.4)}}
+// the dead fall on bandits too
+function zedBite(z,T,dt){const b=zeds.get(z.bt);if(!b||b.st===3||!TYPES[b.t].gun){z.bt=0;return null}const d=Math.hypot(b.x-z.x,b.z-z.z);if(d>20){z.bt=0;return null}
+  if(d<1.4*T.s){z.yaw=turn(z.yaw,Math.atan2(b.x-z.x,b.z-z.z),dt*8);if(z.st!==2&&!z.at){z.st=2;z.at=1.15;z.done=1;z.op=null;hitZed(b.id,12,(b.x-z.x)*.4,(b.z-z.z)*.4,'zed')}return{v:0}}
+  return{x:b.x,z:b.z,v:T.v*.9}}
+// chasers that are close spread out a little, so that a group comes from several sides
+function flank(z,p){const d=Math.hypot(p.x-z.x,p.z-z.z);if(d<2.5||d>12)return null;const s=((z.id%5)-2)*.28*Math.min(1,(d-2.5)/3);if(!s)return null;
+  const a=Math.atan2(z.x-p.x,z.z-p.z)+s,X=p.x+Math.sin(a)*d*.55,Z=p.z+Math.cos(a)*d*.55;return clearWalk(z.x,z.z,X,Z)&&clearWalk(X,Z,p.x,p.z)?[(X-z.x)/Math.hypot(X-z.x,Z-z.z),(Z-z.z)/Math.hypot(X-z.x,Z-z.z)]:null}
+
+// ---- bandits ----
+const eyeH=p=>p.car>=0?1.1:p.cr?1.0:1.45;
+const sight=(x,y,z,px,py,pz)=>{const dx=px-x,dy=py-y,dz=pz-z,d=Math.hypot(dx,dy,dz)||1;return ray(x,y,z,dx/d,dy/d,dz/d,d,false)>=d-.15};
+const mates_=(z)=>[...zeds.values()].filter(q=>q!==z&&q.cp===z.cp&&q.st!==3);
+// a spot where something hides me when I duck, and that I can shoot over when I stand up. want says which spots I like
+function coverSpot(z,t,want){const c=camps[z.cp],others=mates_(z);let best=null,bs=1e9;
+  for(let i=0;i<40;i++){const a=rand(0,6.28),d=rand(.5,13),x=z.x+Math.cos(a)*d,y=z.z+Math.sin(a)*d;if(!inFree(x,y)||Math.hypot(x-c.x,y-c.z)>30)continue;
+    const h=height(x,y),r=Math.hypot(t.x-x,t.z-y);if(r<6)continue;let s=d*.6+(want?want(x,y,r):Math.abs(r-16)*.4);
+    if(s>=bs)continue;if(others.some(q=>q.go&&Math.hypot(q.go[0]-x,q.go[1]-y)<2))s+=9;
+    if(sight(x,h+1.0,y,t.x,t.y,t.z))continue;if(!sight(x,h+1.6,y,t.x,t.y,t.z))s+=7;if(s<bs){bs=s;best=[x,y]}}
+  return best}
+function walkTo(z,x,y,v,dt,face){const d=Math.hypot(x-z.x,y-z.z);if(d<.45)return true;const ox=z.x,oz=z.z;let[mx,mz]=steer(z,x,y,dt);
+  if(z.side>0){z.side-=dt;[mx,mz]=[mx*.3-mz*z.sd,mz*.3+mx*z.sd]}
+  z.x+=mx*v*dt;z.z+=mz*v*dt;push(z,.32,z.y);z.v=Math.hypot(z.x-ox,z.z-oz)/dt;z.yaw=turn(z.yaw,face??Math.atan2(mx,mz),dt*7);
+  if(z.v<v*.4){if((z.stuck=(z.stuck||0)+dt)>.35){z.stuck=0;z.side=.6;z.sd=Math.random()<.5?1:-1;z.path=null}}else z.stuck=0;return false}
+const set=(z,m,tm)=>{z.m=m;z.tm=tm;z.go=z.m==='go'||z.m==='post'?z.go:null};
+function moveTo(z,spot,then,tm=6){if(!spot){z.m=then;z.tm=.6;return false}z.go=spot;z.m='go';z.then=then;z.tm=tm;z.path=null;return true}
+// unaware: sentries walk the edge of the camp and stop to look out, the rest move about inside
+function calmBandit(z,T,c,dt){
+  if(z.m!=='post'&&z.m!=='stroll'){z.m='post';z.tm=rand(.5,2);z.go=null;z.path=null;z.heard=0;z.role=0;z.look=z.yaw}
+  if(z.m==='stroll'){z.st=1;if(walkTo(z,z.wx,z.wz,T.idle*1.25,dt)||z.tm<0){z.m='post';z.tm=rand(3,8);z.look=Math.atan2(z.x-c.x,z.z-c.z)}return}
+  z.st=0;z.yaw=turn(z.yaw,z.look+Math.sin(z.tm*.9+z.id)*.9,dt*2);
+  if(z.tm<0){let x,y;if(z.slot%3!==2){z.beat=((z.beat??z.slot*3)+1)%8;const a=z.beat/8*6.283;x=c.x+Math.sin(a)*13;y=c.z+Math.cos(a)*13;if(!inFree(x,y))[x,y]=campSpot(c)}else[x,y]=campSpot(c);z.wx=x;z.wz=y;z.m='stroll';z.tm=13;z.path=null}}
+// bandits do not mind the dead until they come close
+function shootDead(z,T,dt,range){let q=null,bd=range;for(const o of zeds.values())if(o.st!==3&&!TYPES[o.t].gun){const d=Math.hypot(o.x-z.x,o.z-z.z);if(d<bd&&sight(z.x,z.y+1.45,z.z,o.x,o.y+1.2,o.z)){bd=d;q=o}}
+  if(!q)return false;z.yaw=turn(z.yaw,Math.atan2(q.x-z.x,q.z-z.z),dt*9);
+  if(z.m==='load'){z.st=5;if(z.tm<0){z.mag=T.mag;z.m='post';z.tm=1}return true}
+  z.st=4;if((z.zt=(z.zt||.5)-dt)<0){if(z.mag<=0){set(z,'load',WEP[T.w].re+.4);return true}z.zt=T.gap*3;z.mag--;const h=Math.random()<clamp(.8-bd*.04,.25,.75)?1:0,e={k:'bshot',i:z.id,zi:q.id,h};net.event(e);banditShot(e);
+    if(h)hitZed(q.id,T.dmg*5,(q.x-z.x)/bd,(q.z-z.z)/bd,'bandit',Math.random()<.2)}
+  return true}
+function simBandit(z,T,dt,up){
+  const c=camps[z.cp];if(!c){zeds.delete(z.id);return}
+  z.kx*=Math.exp(-7*dt);z.kz*=Math.exp(-7*dt);z.x+=z.kx*dt*.4;z.z+=z.kz*dt*.4;z.stg=Math.max(0,z.stg-dt);z.v=0;z.tm-=dt;z.al=Math.max(0,(z.al||0)-dt);
+  const night=nightK>.5,was=z.al;
+  // ---- look ----
+  if((z.lk=(z.lk||0)-dt)<0){z.lk=.25;let seen=null,bd=1e9;
+    for(const p of up){const d=Math.hypot(p.x-z.x,p.z-z.z),range=(z.al?60:night?20:38)*(p.cr?.55:1),front=Math.cos(Math.atan2(p.x-z.x,p.z-z.z)-z.yaw)>(z.al?-1:.1)||d<7;if(d<range&&d<bd&&front&&sight(z.x,z.y+1.6,z.z,p.x,p.y+eyeH(p),p.z)){bd=d;seen=p}}
+    z.sees=!!seen;if(seen){if(!z.al)z.react=night?1.3:.9;z.al=14;z.tg=seen.id;z.lx=seen.x;z.lz=seen.z;z.heard=0;c.seen=g.t;
+      for(const o of mates_(z))if(!o.sees){if(!o.al){o.react=rand(.9,1.6);o.al=10;o.tg=seen.id}if(o.tg===seen.id){o.al=Math.max(o.al,10);o.lx=seen.x;o.lz=seen.z;o.heard=0}}}}     // a shout: the others learn where
+  // ---- being hit ----
+  if(z.shot){z.shot=0;const p=up.find(q=>q.id===z.tg);if(p){if(!was||z.lx===undefined||!z.sees){z.lx=p.x+rand(-2,2);z.lz=p.z+rand(-2,2)}z.al=16;z.react=Math.min(z.react||0,.25);
+        if(z.m!=='heal'&&z.m!=='back'&&(z.flinch||0)<g.t){z.flinch=g.t+4;moveTo(z,coverSpot(z,{x:z.lx,y:height(z.lx,z.lz)+1.4,z:z.lz}),'hide',3)}
+        for(const o of mates_(z))if(!o.al&&Math.hypot(o.x-z.x,o.z-z.z)<30){o.al=14;o.tg=p.id;o.lx=z.lx;o.lz=z.lz;o.react=rand(.6,1.2);o.heard=1}}}
+  const p=up.find(q=>q.id===z.tg);
+  if(!p||!z.al){z.tg=null;z.lx=undefined;z.sees=false;z.react=0;                    // nobody about
+    if(shootDead(z,T,dt,14))return void(z.y=height(z.x,z.z));
+    if(z.mag<T.mag){if(z.m!=='load')set(z,'load',WEP[T.w].re+.4);z.st=5;if(z.tm<0){z.mag=T.mag;z.m='post';z.tm=1}}
+    else calmBandit(z,T,c,dt);z.y=height(z.x,z.z);return}
+  if(z.lx===undefined){z.lx=p.x;z.lz=p.z}
+  const t=z.sees?p:{x:z.lx,z:z.lz,y:height(z.lx,z.lz),cr:0},tEye={x:t.x,y:t.y+eyeH(t),z:t.z},toT=()=>Math.atan2(t.x-z.x,t.z-z.z),face=()=>z.yaw=turn(z.yaw,toT(),dt*8);
+  if(z.react>0){z.react-=dt;face();z.st=4;return}
+  if(z.stg>.15){z.st=2;z.y=height(z.x,z.z);return}
+  if(!z.sees&&shootDead(z,T,dt,6))return void(z.y=height(z.x,z.z));
+  if(z.m==='post'||z.m==='stroll'){z.n=0;z.role=z.t!==B0+3&&z.slot%3===1?1:0;z.side=0;moveTo(z,coverSpot(z,tEye),'hide',3.5)}
+  // badly hurt: get out of the line of fire and patch up, once
+  if(!z.healed&&z.hp<T.hp*.4&&z.m!=='back'&&z.m!=='heal'){z.healed=1;moveTo(z,coverSpot(z,tEye,(x,y,r)=>-r*.9),'heal',4)}
+  if(z.m==='go'){z.st=1;const running=z.then==='hide'||z.then==='heal';if(!z.go||walkTo(z,z.go[0],z.go[1],T.v*(z.then==='search'?.7:1),dt,!running&&z.sees?toT():null)||z.tm<0){z.m=z.then;z.go=null;z.tm=z.m==='heal'?4.5:z.m==='search'?rand(2,4):rand(.5,1.4)}}
+  else if(z.m==='heal'){z.st=5;if(z.tm<0){z.hp=Math.min(T.hp,z.hp+T.hp*.45);set(z,'hide',rand(.5,1.5))}}
+  else if(z.m==='search'){z.st=4;z.yaw+=Math.sin(z.tm*2.1+z.id)*dt*2;if(z.tm<0){if(z.mag<T.mag)set(z,'load',WEP[T.w].re+.4);else{const a=rand(0,6.28),x=z.lx+Math.cos(a)*5,y=z.lz+Math.sin(a)*5;
+        if(Math.hypot(x-c.x,y-c.z)<30&&inFree(x,y))moveTo(z,[x,y],'search',6);else set(z,'hide',2)}}}
+  else if(z.m==='hide'){z.st=2;face();if(z.tm<0){
+      const lost=!z.sees&&g.t-(c.seen||0)>3.5,left=mates_(z).length;
+      if(z.mag<=0||z.mag<T.mag*.3)set(z,'load',WEP[T.w].re+.4);
+      else if(z.role===1&&left&&!(z.flanked>g.t)){z.flanked=g.t+rand(9,15);const base=Math.atan2(c.x-z.lx,c.z-z.lz),sd=z.id%2?1:-1;   // come round the side while the others keep them busy
+        moveTo(z,coverSpot(z,tEye,(x,y,r)=>{const a=wrap(Math.atan2(x-z.lx,y-z.lz)-base);return Math.abs(a-sd*1.35)*7+Math.abs(r-13)*.5}),'hide',6)}
+      else if(lost&&(z.slot%2===0||!left||g.t-(c.seen||0)>8)&&z.t!==B0+3){const far=Math.hypot(z.lx-c.x,z.lz-c.z),k=Math.min(1,26/(far||1)),x=c.x+(z.lx-c.x)*k,y=c.z+(z.lz-c.z)*k;    // go and look
+        moveTo(z,Math.hypot(x-z.x,y-z.z)>8?coverSpot(z,tEye,(a,b)=>Math.hypot(a-x,b-y)*.8)||[x,y]:inFree(x,y)?[x,y]:null,'search',7)}
+      else{set(z,'aim',rand(.55,.95)*(night?1.3:1));z.left=T.burst}}}
+  else if(z.m==='load'){z.st=5;face();if(z.tm<0){z.mag=T.mag;set(z,'hide',rand(.3,.8))}}
+  else if(z.m==='aim'){z.st=4;face();if(z.tm<0){
+      const busy=mates_(z).filter(q=>q.m==='fire').length,inWay=mates_(z).some(q=>{const ax=q.x-z.x,az=q.z-z.z,bx=t.x-z.x,bz=t.z-z.z,L=Math.hypot(bx,bz)||1,u=(ax*bx+az*bz)/L;return u>.5&&u<L&&Math.abs(ax*bz-az*bx)/L<.6});
+      if(inWay)moveTo(z,coverSpot(z,tEye),'hide',3);                     // a friend is in the way
+      else if(busy>=3)set(z,'hide',rand(.4,1));                          // enough guns going already
+      else if(z.sees){z.m='fire';z.tm=0}
+      else if(z.heard){z.heard=0;set(z,'hide',rand(1,2.5))}
+      else if(z.id%2&&g.t-(c.seen||0)<3){z.m='fire';z.tm=0;z.left=2}     // a burst or two at where they ducked
+      else set(z,'hide',rand(.6,1.6))}}
+  else if(z.m==='fire'){z.st=4;face();if(z.tm<0){z.tm=T.gap;z.mag--;z.left--;banditFire(z,T,p);
+      if(z.left<=0||z.mag<=0){set(z,'hide',rand(1.3,2.8));if(++z.n>=2+(z.id%2)){z.n=0;moveTo(z,coverSpot(z,tEye),'hide',3)}}}}
+  else set(z,'hide',.5);
+  z.y=height(z.x,z.z);
+  for(const o of zeds.values())if(o!==z&&o.st!==3){const dx=z.x-o.x,dz=z.z-o.z,d=dx*dx+dz*dz;if(d<.6&&d>0){const l=Math.sqrt(d);z.x+=dx/l*dt*1.2;z.z+=dz/l*dt*1.2}}
+}
 
 
 // ---------- input ----------
