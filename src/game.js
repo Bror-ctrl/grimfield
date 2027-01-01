@@ -528,7 +528,7 @@ $('sens').oninput=e=>save('sens',sens=+e.target.value);$('vol').oninput=e=>{save
 function begin(m){
   mode=m;name=clean($('name').value);save('name',name);g={t:0,k:{}};zeds.clear();mates.clear();heardShots.clear();for(const c of[...corpses.values()])bury(c);clearObjs();wildReset();if(m==='join'){clearHome();wd={id:'',n:''}}else loadWorld($('world').value);if(mine.m)scene.remove(mine.m.g);closeCreator(false);mine.m=outfit(net.slot,undefined,me.lk);wakeUp();arrive=m==='join';me.safe=true;saveT=8;restock();   // nobody is attacked until they press Play
  
-  if(net.host){nightK=0;spawnZeds(9,24,72,everyone(),true)}
+  if(net.host){nightK=0;spawnZeds(5,24,72,everyone(),true)}
   $('menu').hidden=true;$('hud').hidden=false;$('invite').hidden=m==='solo';$('pcode').textContent=net.code;$('ptitle').textContent=m==='host'?'Your room is open':m==='join'?'You are in':'Paused';$('pmsg').textContent='';
 }
 function quit(){store();closeBag(false);clearObjs();clearThrows();wildReset();clearHome();wd={id:'',n:''};fireL.intensity=0;playing=false;if(document.pointerLockElement)document.exitPointerLock();mode='menu';net.close();for(const m of mates.values())scene.remove(m.m.g);mates.clear();zeds.clear();for(const c of[...corpses.values()])bury(c);for(const s of spots)stock(s,null);for(const b of me.bags)scene.remove(b.m);me.bags=[];if(mine.m){scene.remove(mine.m.g);mine.m=null}for(const e of tags.values())e.remove();tags.clear();g.t=0;$('menu').hidden=false;$('pause').hidden=true;$('hud').hidden=true;showSaved();showWorlds()}

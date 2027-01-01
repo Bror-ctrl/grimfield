@@ -11,10 +11,12 @@ const jobDoneSnd=()=>sfx('jobdone');
 const beaconM=beaconModel();beaconM.visible=false;scene.add(beaconM);
 function showBeacon(){const j=hm.fin||hm.job;beaconM.visible=j?.k==='hold'||(j?.k==='final'&&j.got>0);if(beaconM.visible)beaconM.position.set(j.x,height(j.x,j.z),j.z)}
 function openSpot(p,far0=0){for(let i=0;i<200;i++){const a=rand(0,6.28),d=rand(far0,p.r+4+i*.05),x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d;if(inFree(x,z)&&FREE(x,z))return[r1(x),r1(z)]}return[p.x,p.z]}
+const DROP_JOB=.15,DROP_P=.2;      // how often the radio offers a supply drop, and how often a plane that could come does
 // three different jobs to choose from, new ones after each job
-function makeOffers(){const n=everyone().length,ks=['clear','find','hold','reach'].sort(()=>Math.random()-.5).slice(0,3),ps=JOBP.map((_,i)=>i).filter(i=>!JOBP[i].fin&&(!hm.h||Math.hypot(JOBP[i].x-hm.h.x,JOBP[i].z-hm.h.z)>22)).sort(()=>Math.random()-.5);
+function makeOffers(){const n=everyone().length,ks=['clear','find','hold'].sort(()=>Math.random()-.5),ps=JOBP.map((_,i)=>i).filter(i=>!JOBP[i].fin&&(!hm.h||Math.hypot(JOBP[i].x-hm.h.x,JOBP[i].z-hm.h.z)>22)).sort(()=>Math.random()-.5);
+  if(Math.random()<DROP_JOB)ks[Math.random()*3|0]='reach';
   {const H=hm.h||me,d=i=>Math.hypot(JOBP[i].x-H.x,JOBP[i].z-H.z),c=ps.slice().sort((a,b)=>d(a)-d(b)).slice(0,5),a=c[Math.random()*c.length|0];ps.splice(ps.indexOf(a),1);ps.unshift(a)}   // one job is always close to home
-  hm.offers=ks.map((k,i)=>{const p=ps[i];return{k,p,x:JOBP[p].x,z:JOBP[p].z,left:k==='clear'?8+n*3+Math.min(8,hm.done):k==='hold'?60:0,got:0,c:0}});if(finalReady())hm.offers[2]=finalOffer()}
+  hm.offers=ks.map((k,i)=>{const p=ps[i];return{k,p,x:JOBP[p].x,z:JOBP[p].z,left:k==='clear'?5+n*2+Math.min(5,hm.done):k==='hold'?60:0,got:0,c:0}});if(finalReady())hm.offers[2]=finalOffer()}
 function hostJob(e,by){
   if(e.k==='job'){if(!hm.h)return;if(!hm.offers.length)makeOffers();if(e.i>=0&&!hm.job&&hm.offers[e.i]){const j=hm.job={...hm.offers[e.i]},p=JOBP[j.p];
       if(j.k==='hold')[j.x,j.z]=openSpot(p,2);if(j.k==='find'){const L=loot.filter(l=>Math.hypot(l.x-p.x,l.z-p.z)<p.r+4),s=L[Math.random()*L.length|0];[j.x,j.z]=s?[r1(s.x+.12),r1(s.z+.12)]:openSpot(p);hostDrop({k:'case',n:1},j.x,j.z);j.c=oid-1}
@@ -32,13 +34,13 @@ function jobKill(z){const j=hm.job;if(!j||j.k!=='clear')return;j.left--;homeT=0;
 let jobT=0;
 function zedAt(x,z,r0,r1_,pl,tag){for(let i=0;i<24;i++){const a=rand(0,6.28),d=rand(r0,r1_),X=x+Math.cos(a)*d,Z=z+Math.sin(a)*d;if(Math.abs(X)>LIM-8||Math.abs(Z)>LIM-8||!inFree(X,Z)||inHome(X,Z,1)||inPost(X,Z,12)||pl.some(q=>Math.hypot(q.x-X,q.z-Z)<9))continue;addZed(X,Z,pickType());const q=zeds.get(zid-1);if(tag)q.j=1;return q}return null}
 function simJobs(dt,pl,up){
-  // supply drops also come by themselves, about one every day and a half
-  if(!hm.drop)hm.drop=g.t+rand(420,600);if(g.t>hm.drop&&up.length){hm.drop=g.t+rand(620,900);const h=hourOf(g.t);if(h>7&&h<20&&!crates.size&&!hordeOn.on)callDrop()}
+  // supply drops also come by themselves, but rarely: about one in two weeks of game time, or two hours of play
+  if(!hm.drop)hm.drop=g.t+rand(420,600);if(g.t>hm.drop&&up.length){hm.drop=g.t+rand(620,900);const h=hourOf(g.t);if(h>7&&h<20&&!crates.size&&!hordeOn.on&&Math.random()<DROP_P)callDrop()}
   hostStoryTick(dt,pl,up);
   const j=hm.job;if(!j||(jobT-=dt)>0)return;const st=.5;jobT=st;if(j.k==='final')return simFinal(j,st,pl,up);const near=up.filter(p=>Math.hypot(p.x-j.x,p.z-j.z)<55);
-  if(j.k==='clear'&&near.length){let a=0;for(const z of zeds.values())if(z.j&&z.st!==3)a++;const P=JOBP[j.p];for(let i=0;i<3&&a<Math.min(j.left,14);i++)if(zedAt(P.x,P.z,0,P.r+3,pl,1))a++}
-  if(j.k==='find'){const d=drops.get(j.c),got=d?0:1;if(d)d.t=0;if(got!==j.got){j.got=got;homeT=0;if(got)tell('The case was picked up. Bring it home')}if(d&&near.length&&!j.gd){j.gd=1;for(let i=0;i<5;i++)zedAt(j.x,j.z,4,13,pl)}}
-  if(j.k==='hold'){const c=up.filter(p=>Math.hypot(p.x-j.x,p.z-j.z)<11);if(c.length){j.left-=st;homeT=Math.min(homeT,performance.now()+900);let a=0;for(const z of zeds.values())if(z.st!==3)a++;if(a<16+c.length*4&&Math.random()<.42){const q=zedAt(j.x,j.z,20,32,pl);if(q){q.tg=c[0].id;q.al=25}}if(j.left<=0)finish()}}
+  if(j.k==='clear'&&near.length){let a=0;for(const z of zeds.values())if(z.j&&z.st!==3)a++;const P=JOBP[j.p];for(let i=0;i<3&&a<Math.min(j.left,9);i++)if(zedAt(P.x,P.z,0,P.r+3,pl,1))a++}
+  if(j.k==='find'){const d=drops.get(j.c),got=d?0:1;if(d)d.t=0;if(got!==j.got){j.got=got;homeT=0;if(got)tell('The case was picked up. Bring it home')}if(d&&near.length&&!j.gd){j.gd=1;for(let i=0;i<3;i++)zedAt(j.x,j.z,4,13,pl)}}
+  if(j.k==='hold'){const c=up.filter(p=>Math.hypot(p.x-j.x,p.z-j.z)<11);if(c.length){j.left-=st;homeT=Math.min(homeT,performance.now()+900);let a=0;for(const z of zeds.values())if(z.st!==3)a++;if(a<9+c.length*3&&Math.random()<.42){const q=zedAt(j.x,j.z,20,32,pl);if(q){q.tg=c[0].id;q.al=25}}if(j.left<=0)finish()}}
   if(j.k==='reach'){const c=crates.get(j.c);if(!c){hm.job=null;makeOffers();homeT=0;tell('The supply drop is gone')}}}
 
 // ---------- supply drops: a plane, a parachute, a crate. ----------
@@ -53,7 +55,7 @@ function simCrates(dt,now){planeM.visible=false;beaconM.lamp.visible=now%900<450
     const q=clamp((c.age-7)/(FALL-7),0,1),h=(1-q)*62;c.m.visible=c.age>6.6;c.m.position.y=c.y+h;c.m.rotation.z=Math.sin(now/700)*.07*Math.min(1,h/8);c.m.chute.visible=q<1;
     if(c.age<14){const d=(c.age-6.8)*34,s=Math.sin(c.a),k=Math.cos(c.a);planeM.visible=true;planeM.position.set(c.x+s*d,c.y+72,c.z+k*d);planeM.rotation.set(0,c.a,0);planeSound(planeM.position.x,planeM.position.z)}
     if(q>=1&&!c.down){c.down=true;c.sol={x0:c.x-.62,x1:c.x+.62,z0:c.z-.5,z1:c.z+.5,y0:c.y-1,y1:c.y+.95};solid(c.sol);sfx('thump',c.x,c.y+.5,c.z);puff(c.x,c.y+.3,c.z,16);if(net.host){const pl=everyone();for(const z of zeds.values())if(z.st===0&&Math.hypot(z.x-c.x,z.z-c.z)<75)z.inv={x:c.x+rand(-3,3),z:c.z+rand(-3,3),t:60}}}
-    if(c.down&&net.host&&!c.gd&&everyone().some(p=>Math.hypot(p.x-c.x,p.z-c.z)<50)){c.gd=1;const pl=everyone();for(let i=0;i<6;i++)zedAt(c.x,c.z,3,14,pl)}
+    if(c.down&&net.host&&!c.gd&&everyone().some(p=>Math.hypot(p.x-c.x,p.z-c.z)<50)){c.gd=1;const pl=everyone();for(let i=0;i<4;i++)zedAt(c.x,c.z,3,14,pl)}
     const cd=Math.hypot(c.x-cam.position.x,c.z-cam.position.z);if(c.down&&cd>7&&cd<130&&(smokeT-=dt)<0){smokeT=.09;bit(c.x+rand(-.2,.2),c.y+1,c.z+rand(-.2,.2),rand(-.2,.5),rand(3.5,5.5),rand(-.2,.3),rand(.1,.22),rand(1.2,2),cFlare)}}}
 
 // ---------- what the players see ----------
