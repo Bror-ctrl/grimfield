@@ -25,50 +25,13 @@ function simCamps(dt,pl,up){if((campT-=dt)>0)return;campT=1;
 function banditDied(z){const c=camps[z.cp];if(c&&!c.dead.includes(z.slot))c.dead.push(z.slot);const j=hm.job;
   if(j?.k==='final'&&!j.got&&z.t===B0+3){hostDrop({k:'radiopart',n:1},z.x,z.z);Object.assign(j,{got:1,c:oid-1,x:MAST.x,z:MAST.z,p:MASTP,left:FINAL_HOLD});showBeacon();tell('The leader is down. Take the radio part to the mast');homeT=0}}
 
-// ---- thinking ----
-const eyeH=p=>p.car>=0?1.1:p.cr?1.0:1.45;
-const sight=(x,y,z,px,py,pz)=>{const dx=px-x,dy=py-y,dz=pz-z,d=Math.hypot(dx,dy,dz)||1;return ray(x,y,z,dx/d,dy/d,dz/d,d,false)>=d-.15};
-// a spot where something hides me when I duck, and that I can shoot over when I stand up
-function coverSpot(z,p){const c=camps[z.cp];let best=null,bs=1e9;for(let i=0;i<36;i++){const a=rand(0,6.28),d=rand(.5,11),x=z.x+Math.cos(a)*d,y=z.z+Math.sin(a)*d;if(!inFree(x,y)||Math.hypot(x-c.x,y-c.z)>24)continue;
-    const h=height(x,y),r=Math.hypot(p.x-x,p.z-y);if(r<6||sight(x,h+1.0,y,p.x,p.y+eyeH(p),p.z)||!sight(x,h+1.6,y,p.x,p.y+eyeH(p),p.z))continue;
-    const s=d+Math.abs(r-16)*.4+([...zeds.values()].some(q=>q!==z&&q.cp===z.cp&&q.go&&Math.hypot(q.go[0]-x,q.go[1]-y)<1.5)?9:0);if(s<bs){bs=s;best=[x,y]}}return best}
-function wander(z,x,y,v,dt){const dx=x-z.x,dz=y-z.z,d=Math.hypot(dx,dz);if(d<.35)return true;const ox=z.x,oz=z.z;let mx=dx/d,mz=dz/d;
-  if(z.side>0){z.side-=dt;[mx,mz]=[mx*.3-mz*z.sd,mz*.3+mx*z.sd]}
-  z.x+=mx*v*dt;z.z+=mz*v*dt;push(z,.32,z.y);z.v=Math.hypot(z.x-ox,z.z-oz)/dt;z.yaw=turn(z.yaw,Math.atan2(mx,mz),dt*7);
-  if(z.v<v*.4){if((z.stuck=(z.stuck||0)+dt)>.35){z.stuck=0;z.side=.7;z.sd=Math.random()<.5?1:-1}}else z.stuck=0;return false}
-function simBandit(z,T,dt,up){
-  const c=camps[z.cp];if(!c){zeds.delete(z.id);return}
-  z.kx*=Math.exp(-7*dt);z.kz*=Math.exp(-7*dt);z.x+=z.kx*dt*.4;z.z+=z.kz*dt*.4;z.stg=Math.max(0,z.stg-dt);z.v=0;z.tm-=dt;z.al=Math.max(0,(z.al||0)-dt);
-  const night=nightK>.5;
-  if((z.lk=(z.lk||0)-dt)<0){z.lk=.25;let seen=null,bd=1e9;
-    for(const p of up){const d=Math.hypot(p.x-z.x,p.z-z.z),range=(z.al?60:night?20:38)*(p.cr?.55:1),front=Math.cos(Math.atan2(p.x-z.x,p.z-z.z)-z.yaw)>(z.al?-1:.1)||d<7;if(d<range&&d<bd&&front&&sight(z.x,z.y+1.6,z.z,p.x,p.y+eyeH(p),p.z)){bd=d;seen=p}}
-    z.sees=!!seen;if(seen){if(!z.al){z.react=night?1.3:.9;for(const o of zeds.values())if(o!==z&&o.cp===z.cp&&o.st!==3&&!o.al){o.al=10;o.tg=seen.id;o.lx=seen.x;o.lz=seen.z;o.react=1.2}}z.al=14;z.tg=seen.id;z.lx=seen.x;z.lz=seen.z}}
-  const p=up.find(q=>q.id===z.tg);if(p&&z.al&&z.lx===undefined){z.lx=p.x;z.lz=p.z}
-  if(!p||!z.al){z.tg=null;z.lx=undefined;z.mag=T.mag;z.go=null;        // nobody about: walk the camp
-    if(z.m!=='idle'&&z.m!=='stroll'){z.m='idle';z.tm=1}
-    if(z.m==='stroll'){z.st=1;if(wander(z,z.wx,z.wz,T.idle,dt)||z.tm<0){z.m='idle';z.tm=rand(3,8)}}
-    else{z.st=0;if(z.tm<0){const[x,y]=campSpot(c);z.wx=x;z.wz=y;z.m='stroll';z.tm=6}}
-    z.y=height(z.x,z.z);return}
-  const face=()=>z.yaw=turn(z.yaw,Math.atan2((z.sees?p.x:z.lx)-z.x,(z.sees?p.z:z.lz)-z.z),dt*8);
-  if(z.react>0){z.react-=dt;face();z.st=4;return}
-  if(z.stg>.15){z.st=2;z.y=height(z.x,z.z);return}
-  if(z.m==='idle'||z.m==='stroll'){z.go=coverSpot(z,p);z.m='go';z.tm=3.5;z.n=0}
-  if(z.m==='go'){z.st=1;if(!z.go||wander(z,z.go[0],z.go[1],T.v,dt)||z.tm<0){z.m='hide';z.tm=rand(.5,1.4)}}
-  else if(z.m==='hide'){z.st=2;face();if(z.tm<0){if(z.mag<=0){z.m='load';z.tm=WEP[T.w].re+.4}else{z.m='aim';z.tm=rand(.55,.95)*(night?1.3:1);z.left=T.burst}}}
-  else if(z.m==='load'){z.st=5;face();if(z.tm<0){z.mag=T.mag;z.m='hide';z.tm=rand(.3,.8)}}
-  else if(z.m==='aim'){z.st=4;face();if(z.tm<0){if(z.sees){z.m='fire';z.tm=0}
-      else{z.m='go';z.tm=3;const far=Math.hypot(z.lx-c.x,z.lz-c.z),k=Math.min(1,22/(far||1));z.go=coverSpot(z,p)||[c.x+(z.lx-c.x)*k*.8,c.z+(z.lz-c.z)*k*.8]}}}     // lost sight: move up
-  else if(z.m==='fire'){z.st=4;face();if(z.tm<0){z.tm=T.gap;z.mag--;z.left--;banditFire(z,T,p);
-      if(z.left<=0||z.mag<=0){z.m='hide';z.tm=rand(1.3,2.8);if(++z.n>=2+(z.id%2)){z.n=0;z.go=coverSpot(z,p);if(z.go){z.m='go';z.tm=3}}}}}
-  z.y=height(z.x,z.z);
-  for(const o of zeds.values())if(o!==z&&o.st!==3){const dx=z.x-o.x,dz=z.z-o.z,d=dx*dx+dz*dz;if(d<.6&&d>0){const l=Math.sqrt(d);z.x+=dx/l*dt*1.2;z.z+=dz/l*dt*1.2}}
-}
 // gentle: they miss a lot, more when you are far, crouched or running, and at night
 function banditFire(z,T,p){const d=Math.hypot(p.x-z.x,p.z-z.z),clear=sight(z.x,z.y+1.45,z.z,p.x,p.y+eyeH(p)-.25,p.z);
-  const speed=p.id===net.id?me.v:p.v||0,odds=clamp(.38-d*.0075,.04,.3)*(p.cr?.7:1)*(speed>5?.55:speed>2?.8:1)*(nightK>.5?.65:1)*(z.t===B0+3?1.15:1);
+  const speed=p.v||0,odds=clamp(.38-d*.0075,.04,.3)*(p.cr?.7:1)*(speed>5?.55:speed>2?.8:1)*(nightK>.5?.65:1)*(z.t===B0+3?1.15:1);
   const e={k:'bshot',i:z.id,to:p.id,h:clear&&Math.random()<odds?1:0};net.event(e);banditShot(e);
   for(const o of zeds.values())if(o.st===0&&!TYPES[o.t].gun&&Math.hypot(o.x-z.x,o.z-z.z)<35)o.inv={x:z.x,z:z.z,t:25}}
 function banditShot(e){const z=zeds.get(e.i);if(!z)return;const T=TYPES[z.t];if(!T?.gun)return;z.sh=(z.sh||0)+1;
+  if(e.zi!==undefined){const q=zeds.get(e.zi);if(!q)return;const src=v3(z.x,z.y+1.42,z.z),to=v3(q.x,q.y+1.2,q.z);if(!e.h)to.x+=rand(-.9,.9),to.z+=rand(-.9,.9);gunSound(T.w,{x:z.x,y:z.y,z:z.z});tracer(src.clone().lerp(to,.08),to);flash(src.clone().lerp(to,.06));if(e.h)blood(to.x,to.y,to.z,5);return}
   const p=e.to===net.id?me:mates.get(e.to);if(!p)return;const src=v3(z.x,z.y+(z.st===2?1.15:1.42),z.z),to=v3(p.x,p.y+1.15,p.z);if(!e.h)to.x+=rand(-1.1,1.1),to.y+=rand(-.5,.8),to.z+=rand(-1.1,1.1);
   const d=to.clone().sub(src),L=d.length()||1;d.divideScalar(L);const hit=ray(src.x,src.y,src.z,d.x,d.y,d.z,e.h?L:L+14),end=src.clone().addScaledVector(d,hit);
   gunSound(T.w,{x:z.x,y:z.y,z:z.z});tracer(src.clone().addScaledVector(d,.8),end);flash(src.clone().addScaledVector(d,.7));if(!e.h&&hit<L+13)puff(end.x,end.y,end.z,4);
