@@ -301,8 +301,9 @@ function buildWorld(scene,mat){
    crate=(x,z,s,y=0,ry=.3)=>{const b=at(x,z);b.M=mat4(x,y+s/2,z,1,1,1,ry);b.box(0,0,0,s*.94,s*.94,s*.94,'#755a3b');for(const a of[-1,1])for(const c of[-1,1]){b.box(a*s*.47,0,c*s*.47,s*.1,s,s*.1,'#8d7150');b.box(0,a*s*.47,c*s*.47,s,s*.1,s*.1,'#8d7150');b.box(a*s*.47,c*s*.47,0,s*.1,s*.1,s,'#8d7150')}b.M=null;if(!y)solidBox(x,z,s*1.05,s*1.05,0,s)};
   barrel(33.2,9.3,'#8a3a2c');barrel(33.9,9.9,'#3f5a66');barrel(34.9,20.6,'#7a7d3a',1);tyres(46.8,19.6,4);tyres(46,20.4,2);tyres(47.6,18.8,1);barrel(104.6,-83,'#4f5a38');barrel(105.4,-83.4,'#4f5a38');barrel(86,-72.6,'#4f5a38');barrel(-79,-59,'#6d4a35');tyres(-77.5,-58.6,3);
   crate(-18.6,-25,1);crate(-17.5,-25.3,.8,0,.1);crate(-18.3,-25.1,.7,1,.7);crate(100.5,-96,1);crate(101.7,-96.2,1,0,.05);crate(101,-96,.8,1,.5);crate(-91,-59.5,1);crate(26.8,24.4,.9);
-  // roadblock on the eastern road
-  for(const[x,z,ry]of[[72,-2.6,.2],[72.6,.4,-.15],[70.4,2.8,.5]]){const b=at(x,z);b.M=mat4(x,.04,z,1,1,1,ry+Math.PI/2);for(const s of[-.8,.8]){b.box(s,.45,.18,.07,1,.07,'#8d8a7e',0,.35);b.box(s,.45,-.18,.07,1,.07,'#8d8a7e',0,-.35)}for(const y of[.55,.85])for(let i=0;i<6;i++)b.box(-.83+i*.333,y,0,.333,.17,.05,i%2?'#a34a2c':'#d3cdbd');b.M=null;solidBox(x,z,.7,1.9,0,1)}
+  // roadblock on the eastern road, pushed aside so that a car fits through on the south side. The old places stay reserved (off), or everything random after this would move
+  const aside=[[72,-2.6],[72.6,-.9],[75.4,5.3]];for(const[x0,z0]of[[72,-2.6],[72.6,.4],[70.4,2.8]])solid({x0:x0-.35,x1:x0+.35,z0:z0-.95,z1:z0+.95,y0:0,y1:1,off:true});
+  for(const[x,z,ry]of[[...aside[0],.2],[...aside[1],-.15],[...aside[2],1.3]]){const b=at(x,z);b.M=mat4(x,.04,z,1,1,1,ry+Math.PI/2);for(const s of[-.8,.8]){b.box(s,.45,.18,.07,1,.07,'#8d8a7e',0,.35);b.box(s,.45,-.18,.07,1,.07,'#8d8a7e',0,-.35)}for(const y of[.55,.85])for(let i=0;i<6;i++)b.box(-.83+i*.333,y,0,.333,.17,.05,i%2?'#a34a2c':'#d3cdbd');b.M=null}
   for(let i=0;i<9;i++){const x=66+hash(i,4)*9,z=(hash(i,8)-.5)*7,b=at(x,z),dn=hash(i,2)>.6;b.M=mat4(x,.05+(dn?.13:0),z,1,1,1,i,dn?1.45:0);b.box(0,.02,0,.34,.04,.34,'#2a2b2c');b.cyl(0,.27,0,.035,.13,.5,'#b2532c',8);b.cyl(0,.3,0,.075,.095,.09,'#d6d1c2',8);b.M=null}
   for(let k=0;k<3;k++)for(let i=0;i<5-k;i++)for(const s of[-1,1])at(66,s*5.5).bev(66+(i-2+k/2)*.78,.2+k*.3,s*5.4,.8,.32,.46,tint('#9c8d66',.85+hash(i,k)*.25));for(const s of[-1,1])solidBox(66,s*5.4,4,.5,0,1);
   // litter and leaves
@@ -321,7 +322,7 @@ function buildWorld(scene,mat){
   put(210,bush,(x,z)=>!keep(x,z,1)&&dirtAt(x,z)<.5,[.8,.8],['#7f9450','#8f9a55','#6c8547'],true);put(520,fern,(x,z)=>woodAt(x,z)>.5&&!keep(x,z,2),[.8,.7],['#87a04c','#76944a'],false);
   for(let i=0;i<150;i++){const x=(R()-.5)*304,z=(R()-.5)*304;if(keep(x,z,3)||!FREE(x,z))continue;const s=.3+R()*R()*1.7,y=height(x,z),g=new THREE.IcosahedronGeometry(s,1),p=g.attributes.position;for(let k=0;k<p.count;k++){const q=.78+hash(Math.round(p.getX(k)*50)+i,Math.round(p.getZ(k)*50)+Math.round(p.getY(k)*50))*.36;p.setXYZ(k,p.getX(k)*q,p.getY(k)*q*.72,p.getZ(k)*q)}at(x,z).add(g,mat4(x,y+s*.22,z,1,1,1,R()*6),tint('#858880',.85+R()*.25),.08);if(s>.6)solid({x,z,r:s*.8,y0:y-1,y1:y+s*.7})}
   for(let i=0;i<60;i++){const x=(R()-.5)*280,z=(R()-.5)*280;if(woodAt(x,z)<.4||keep(x,z,4)||!FREE(x,z))continue;const y=height(x,z),b=at(x,z);if(R()<.5){b.cyl(x,y+.25,z,.27,.36,.6,'#54402f',9);b.cyl(x,y+.555,z,.25,.26,.03,'#b08a5a',9);solid({x,z,r:.32,y0:y-1,y1:y+.55})}else{const a=R()*3;b.cyl(x,y+.2,z,.2,.26,3.4,'#584433',8,1,Math.PI/2,0,a);b.cyl(x,y+.2,z,.17,.17,3.44,'#a37f54',8,1,Math.PI/2,0,a)}}
-  bakeBlock();
+  aside.forEach(([x,z],i)=>i<2?solidBox(x,z,.7,1.9,0,1):solidBox(x,z,1.9,.9,0,1));bakeBlock();
   for(const b of chunks.values()){const m=new THREE.Mesh(b.geo(),mat);m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;scene.add(m)}
   for(let v=0;v<3;v++){for(const[k,f]of[['near',true],['far',false]]){const m=new THREE.InstancedMesh(pineGeo(41+v*13,f),plants.mats.pine,plants.trees.length);m.count=0;m.frustumCulled=false;m.castShadow=f;m.receiveShadow=true;plants[k].push(m);scene.add(m)}}
 }
