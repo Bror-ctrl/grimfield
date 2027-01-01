@@ -14,7 +14,7 @@ function lootReady(id){const b=boxAt(id);if(net.host){hostLook(id,net.id);return
 // the host makes sure that there is something to look at
 function hostLook(id,by){const b=boxAt(id),n=numOf(id);if(!b&&by===net.id&&lootList(id))return;
   if(b){if(b.items&&b.rack&&stale(b)&&someNear(b,18))b.at=Date.now()-REFILL+6e4;                                 // shelves don't fill up in front of anybody
-    if(stale(b)){b.items=rollBox(b.k,groupCap());b.at=Date.now()}else if(by===net.id)return}
+    if(stale(b)){b.items=dressBox(b,rollBox(b.k,groupCap()));b.at=Date.now()}else if(by===net.id)return}
   else if(id[0]==='z'){if(!bodyL.has(n)&&zeds.get(n)?.st===3)fell(zeds.get(n));if(!bodyL.has(n))bodyL.set(n,[])}
   else if(id[0]==='a'){const a=animals.get(n);if(a)carcassLoot(a,by===net.id?me.have[4]:mates.get(by)?.hv>>4&1)}
   dirtyL.add(id)}

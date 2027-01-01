@@ -356,7 +356,7 @@ function bedSit(m,s,dt){const B=hm.h.bed,z=B.z+B.hd-.08;walk(m,0,dt);m.g.positio
 
 // ---------- one thing at a time: a short move for everything else I do ----------
 // seconds each one takes. gesture() starts one; friends see it through pack()
-const GEST={build:1.3,unbuild:1.2,give:1,pick:.6,drop:.55,door:.5,torch:.4,wear:1,mod:.9,pill:1,fire:1.5,feed:.9,spikes:1.3,craft:1.1,chest:.65,radio:1,pump:1.4,cord:1,pour:1.5,throw:.7};
+const GEST={build:1.3,unbuild:1.2,give:1,pick:.6,drop:.55,door:.5,torch:.4,wear:1,wearh:.9,wearg:1,wearl:1.3,wears:1.5,mod:.9,pill:1,fire:1.5,feed:.9,spikes:1.3,craft:1.1,chest:.65,radio:1,pump:1.4,cord:1,pour:1.5,throw:.7};
 function gesture(k){me.gk=k;me.gn=(me.gn||0)+1}
 // the thing in my right hand while I use it
 function holdProp(m,k,sc=.5){for(const n in m.pr)m.pr[n].visible=n===k;if(!k)return;m.pr??={};let o=m.pr[k];if(!o){o=m.pr[k]=itemModel(k);o.scale.setScalar(sc);o.position.set(0,-.085,.045);m.Rh.add(o)}o.visible=true}
@@ -381,6 +381,10 @@ function gesturePose(m,k,p,t,v){
   if(k==='door'){const f=pulse(.25,.5,.6,.85,p);m.up.rotation.x+=.1*e+.06*f;m.up.rotation.y+=.1*e-.24*f;m.LL.rotation.x-=.18*e*still;m.LLk.rotation.x+=.18*e*still;h('R',-.12,.3,.38+.14*f)}
   if(k==='torch'){m.head.rotation.x=.2*e;h('L',.07,.34,.2+.04*pulse(.3,.45,.5,.65,p))}
   if(k==='wear'){m.head.rotation.x=.14;const y=lerp(.66,.4,ease(.35,.8,p));h('R',-.14,y,.1);h('L',.14,y,.1);m.Rh.rotation.set(-1,1,0);m.Lh.rotation.set(-1,-1,0)}
+  if(k==='wearh'){const u=ease(.15,.6,p);m.head.rotation.x=lerp(.3,.05,u);h('R',-.12,lerp(.3,.72,u),lerp(.28,.1,u));h('L',.12,lerp(.3,.72,u),lerp(.28,.1,u));m.Rh.rotation.set(-.5,.6,0);m.Lh.rotation.set(-.5,-.6,0)}
+  if(k==='wearg'){const a=p<.5?1:-1,f=pulse(0,.2,.3,.5,p%.5);m.head.rotation.x=.35;h('R',-.06-a*.02+(a<0?-.07*f:0),.22,.32);h('L',.06-a*.02+(a>0?.07*f:0),.22,.32);m.Rh.rotation.set(-.9,.7,0);m.Lh.rotation.set(-.9,-.7,0)}
+  if(k==='wearl'){const u=ease(.35,.8,p),d=pulse(0,.25,.4,.85,p);squat(m,d*still*.55,.75);m.up.rotation.x+=d*(1-still)*.25;m.head.rotation.x=.3;h('R',-.19,lerp(-.34,.0,u),lerp(.3,.14,u));h('L',.19,lerp(-.34,.0,u),lerp(.3,.14,u))}
+  if(k==='wears'){squat(m,e*still,.75);m.head.rotation.x=.35*e;const a=Math.sin(t*9)*.03*e;h('R',.02+a,-.3,.4);h('L',.18-a,-.3,.4)}
   if(k==='mod'){m.head.rotation.x=.38;h('R',-.09,.18,.34);h('L',.08+Math.sin(t*13)*.015,.2+Math.cos(t*11)*.02,.36)}
   if(k==='pill'){handJob(m,3,t);holdProp(m,'pills',.6)}
   if(k==='fire'||k==='spikes'){squat(m,still,.4);m.head.rotation.x=.25;const a=Math.sin(t*9)*.07;h('R',-.12+a*.4,.0+a,.44);h('L',.12-a*.4,.0-a,.44);holdProp(m,k==='fire'?'wood':'')}

@@ -6,8 +6,10 @@ const worth=k=>ITEMS[k].val??VAL[k]??(ITEMS[k].w?60:15);                      //
 const payFor=(k,n)=>worth(k)?Math.max(n>1||worth(k)>1?1:0,Math.floor(worth(k)*n*.4)):0;   // what the trader pays
 const SHELF=[['band',1],['splint',1],['pills',1],['water',1],['beans',1],['am9',12],['shell',4],['am5',10],['am7',5],['arrow',4],['cereal',1],['meat',1],['medkit',1],['mag1',1],['mag3',1],['mag7',1]];
 // a few rarer things, different every day. Anything new in ITEMS turns up here by itself
-function dayStock(){const R=rng(dayOf(g.t)*7919+wseed()),always=new Set([...SHELF.map(s=>s[0]),'meath']),pool=Object.keys(ITEMS).filter(k=>!always.has(k)&&worth(k)>=12&&k!=='case'&&!ITEMS[k].gem);
+function dayStock(){const R=rng(dayOf(g.t)*7919+wseed()),always=new Set([...SHELF.map(s=>s[0]),'meath']),pool=Object.keys(ITEMS).filter(k=>!always.has(k)&&worth(k)>=12&&k!=='case'&&!ITEMS[k].gem&&!ITEMS[k].wear);
   const out=[];while(out.length<5&&pool.length)out.push([pool.splice(R()*pool.length|0,1)[0],1]);return out}
+// and six pieces of clothing
+function dayClothes(){const R=rng(dayOf(g.t)*6271+wseed()),L=[];for(let i=0;L.length<6&&i<60;i++){const G=WGROUP[['shop','out','mil','shop','work','home'][i%6]],k=G[R()*G.length|0][0];if(!L.some(e=>e[0]===k||ITEMS[e[0]].wear===ITEMS[k].wear))L.push([k,1])}return L}
 SFX.coins=[{ref:2,max:20,len:.5},(q,t)=>{for(let i=0;i<5;i++){const a=t+i*.045+Math.random()*.02;os(q,a,.07,.09,rand(2600,4200),{type:'triangle'});nz(q,a,.08,.02,5000,{q:4})}}];
 const pay=n=>{lose('coin',n)};
 function deal_(){sfx('coins');traderDeal();net.event({k:'deal'});bagDirty=true;drawBag()}
@@ -25,7 +27,7 @@ function openTrade(){openBag({trade:1,n:'Trader',items:[]})}
 function drawTrade(){const box=$('recs');box.hidden=false;$('lootg').hidden=true;$('lall').hidden=true;$('lootn').textContent='Trader';const coins=count('coin');
   const row=([k,n])=>{const d=ITEMS[k],price=worth(k)*n,have=d.w&&me.have[d.w]||d.cap&&d.cap<=me.cap,e=el('div','rec'),m=el('img');m.src=icons[k];m.alt='';const t=el('div');
     t.append(el('b','',cap1(itemName(k,n))),el('span','',price+(price===1?' coin':' coins')+(have?', you have one':'')));e.append(m,t,btn('Buy',()=>buy(k,n),have||coins<price));return e};
-  box.replaceChildren(el('p','','You have '+(coins?itemName('coin',coins):'no coins')+'. Pick a thing in your backpack to sell it.'),...dayStock().map(row),el('p','','Always in stock'),...SHELF.filter(s=>ITEMS[s[0]]).map(row))}
+  box.replaceChildren(el('p','','You have '+(coins?itemName('coin',coins):'no coins')+'. Pick a thing in your backpack to sell it.'),...dayStock().map(row),el('p','','Clothes today'),...dayClothes().map(row),el('p','','Always in stock'),...SHELF.filter(s=>ITEMS[s[0]]).map(row))}
 
 // ---------- the two people at the post ----------
 function traderModel(){return human({skin:'#b98461',shirt:'#6f5a3a',jacket:'#5a4a36',pants:'#43413a',hair:'#8d8a80',beard:'#8d8a80',beanie:'#3f4a36',glasses:1,seed:41,boot:'#3a2d22'})}

@@ -21,7 +21,8 @@ function lookBody(a,w){const v=k=>a[LI[k]],c=(k,L)=>L[v(k)],top=v('top'),ex=v('e
   if(v('head')===1)o.cap=c('headc',CLOTHC);if(v('head')===2)o.beanie=c('headc',CLOTHC);
   if(ex===1)o.glasses=1;if(ex===6)o.mask='#26262a';
   if(w?.h){delete o.cap;delete o.beanie}
-  if(w?.b){delete o.jacket;delete o.hood;delete o.bare;delete o.plaid}
+  if(w?.e&&(ex===1||ex===2)){delete o.glasses;o.ex=0}
+  if(w?.f){delete o.mask;if(ex>4)o.ex=0}
   const W=wearLook(w);delete W.hair;return{...o,...W}}              // your own hair stays under a hat or helmet
 // hair, beard and face details, built on the head. Used by buildBody for survivors that were made in the creator
 function creatorHead(b,o,{hr,shell,front,lock,covered,sk,sd}){
@@ -39,7 +40,7 @@ function creatorHead(b,o,{hr,shell,front,lock,covered,sk,sd}){
     if(s===6){b.cyl(0,.15,-.112,.028,.028,.026,'#2a2623',8,1,1.15);b.loft([[-.07,.006,.006,-.135],[-.02,.028,.022,-.148],[.06,.04,.032,-.15],[.13,.03,.027,-.13],[.155,.02,.02,-.108]],tone(h,9),9)}
     if(s===7){b.ball(0,covered?.085:.2,covered?-.105:-.108,.048,h,.92,.95);b.cyl(0,covered?.09:.197,covered?-.085:-.09,.036,.036,.016,'#2a2623',9,1,1.2)}}
   const muzzle=()=>{for(const q of[-1,1])b.bev(q*.017,.087,.099,.036,.013,.014,shade(B,.95),q*.3,0,q*-.25)},chin=(g,y1,c,wide)=>shell(g,-.02,y1,c,(r,i)=>i>wide&&i<12-wide);
-  if(!o.mask&&o.ex!==5){
+  if(!o.mask&&o.ex!==5&&!o.fk){
     if(o.bs===1)shell(.0018,-.02,.083,tone(mix(.5),8),(r,i)=>i>4&&i<8);
     if(o.bs===2){muzzle();for(const q of[-1,1])b.bev(q*.034,.074,.093,.013,.03,.012,shade(B,.9),q*.4,0,q*.2)}
     if(o.bs===3){muzzle();b.bev(0,.04,.09,.046,.036,.02,shade(B,.95));b.bev(0,.014,.08,.038,.028,.028,shade(B,.85));for(const q of[-1,1])b.box(q*.03,.066,.092,.008,.04,.008,shade(B,.9),0,0,q*.15)}

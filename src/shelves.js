@@ -3,7 +3,7 @@
 // Loot is shared, so everyone sees the same things. rack: boards as {x,y,z,len,ax}, ax is the way the board runs.
 const racks=boxes.filter(b=>b.rack),protos={},where=new WeakMap(),_bb=new THREE.Box3();
 // one of a kind, lying or standing on a board that runs along ax. off: how to move it so that it stands on the spot
-function proto(k,ax){const id=k+ax;if(!protos[id]){const m=itemModel(k),g=new THREE.Group();m.traverse(o=>o.castShadow=false);g.add(m);
+function proto(k,ax){const id=k+ax;if(!protos[id]){const W=ITEMS[k].wear,m=W==='b'||W==='l'?foldModel(k):W?wearPart(k):itemModel(k),g=new THREE.Group();m.traverse(o=>o.castShadow=false);g.add(m);
     const w=ITEMS[k].w;if(w===6)m.rotation.z=Math.PI/2;else if(w)m.rotation.set(0,Math.PI/2,Math.PI/2);if(ax==='z')g.rotation.y=Math.PI/2;else if(!w)g.rotation.y=Math.PI;     // cabinets face -z
     const o=new THREE.Group();o.add(g);o.updateMatrixWorld(true);_bb.setFromObject(o);g.position.set(-(_bb.min.x+_bb.max.x)/2,-_bb.min.y,-(_bb.min.z+_bb.max.z)/2);
     protos[id]={o,w:ax==='z'?_bb.max.z-_bb.min.z:_bb.max.x-_bb.min.x}}return protos[id]}
