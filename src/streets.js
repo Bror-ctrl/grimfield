@@ -16,6 +16,9 @@ const kerbGap=(x,z)=>{if(!kerbCells){kerbCells=new Map();for(const r of ROADS){i
 const along=(P,d)=>{for(let i=1;i<P.length;i++){const[ax,az]=P[i-1],[bx,bz]=P[i],l=Math.hypot(bx-ax,bz-az);if(d<=l||i===P.length-1){const t=clamp(d/(l||1),0,1);return[lerp(ax,bx,t),lerp(az,bz,t),(bx-ax)/(l||1),(bz-az)/(l||1)]}d-=l}};
 const lengthOf=P=>P.reduce((s,p,i)=>i?s+Math.hypot(p[0]-P[i-1][0],p[1]-P[i-1][1]):0,0);
 
+// the ground as it is drawn: flat triangles on a 2 m grid (groundTile in valley.js), which can stand a little above height()
+const drawnH=(x,z)=>{const i=Math.floor(x/2)*2,j=Math.floor(z/2)*2,u=(x-i)/2,v=(z-j)/2;return u+v<=1?ground(i,j)*(1-u-v)+ground(i+2,j)*u+ground(i,j+2)*v:ground(i+2,j+2)*(u+v-1)+ground(i,j+2)*(1-u)+ground(i+2,j)*(1-v)};
+
 function buildStreets({car,at,tint,scene}){
   const Q=Math.PI/2;
   const blocked=(x,z,r)=>{for(let i=gi(x-r-2);i<=gi(x+r+2);i++)for(let j=gi(z-r-2);j<=gi(z+r+2);j++)for(const c of grid[j*GN+i])if(c.r?Math.hypot(c.x-x,c.z-z)<c.r+r:x>c.x0-r&&x<c.x1+r&&z>c.z0-r&&z<c.z1+r)return true;return false};
@@ -77,8 +80,8 @@ function buildStreets({car,at,tint,scene}){
         if(!ok||hi-lo>.7)continue;
         for(let o=.1;o<off;o+=.6)for(const a of[-3,0,3]){const[x,z]=W(a,o);if(blocked(x,z,.4)||inYard(x,z,.4))ok=false}
         if(!ok||streets.lots.some(q=>Math.hypot(q.x-px,q.z-pz)<40)||streets.stops.some(q=>Math.hypot(q.x-px,q.z-pz)<A/2+5))continue;
-        const ground=(a0,a1,o0,o1,y,col)=>{const na=Math.max(1,Math.ceil((a1-a0)/1.5)),no=Math.max(1,Math.ceil((o1-o0)/1.5));
-          for(let i=0;i<na;i++)for(let j=0;j<no;j++){const P=(u,v)=>{const[x,z]=W(lerp(a0,a1,u/na),lerp(o0,o1,v/no));return[x,height(x,z)+y,z]},p=P(i,j),q=P(i+1,j),r=P(i+1,j+1),t=P(i,j+1),b=at(p[0],p[2]);b.M=null;
+        const ground=(a0,a1,o0,o1,y,col)=>{const na=Math.max(1,Math.ceil(a1-a0)),no=Math.max(1,Math.ceil(o1-o0));
+          for(let i=0;i<na;i++)for(let j=0;j<no;j++){const P=(u,v)=>{const[x,z]=W(lerp(a0,a1,u/na),lerp(o0,o1,v/no));return[x,drawnH(x,z)+y,z]},p=P(i,j),q=P(i+1,j),r=P(i+1,j+1),t=P(i,j+1),b=at(p[0],p[2]);b.M=null;
             b.add(tri(s>0?[...p,...q,...r,...p,...r,...t]:[...p,...r,...q,...p,...t,...r]),ID,typeof col==='function'?col(i,j):col)}};
         ground(-A/2,A/2,off,off+DEEP,.045,(i,j)=>tint('#4a4c4f',.94+hash(i+px,j)*.12));
         ground(-3,3,-.1,off,.046,tar);
