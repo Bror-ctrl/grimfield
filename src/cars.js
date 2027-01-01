@@ -119,7 +119,7 @@ function carMe(dt){                           // what you can do in a seat
   for(const k in near)near[k]=null;const c=cars[me.car];me.rv=null;if(me.seat===0){if(playing&&fire&&!fired){fired=true;if(performance.now()>horned&&c.bat){horned=performance.now()+500;askCar({k:'carhorn',c:c.i});if(!net.host)horn(c);act(net.id,'horn',c.i)}}return}
   me.face=me.aim||fire||me.cd>0?me.yaw:c.yaw;me.v=.6;if(playing&&fire&&!ui&&!carGetting(net.id)&&me.w&&(WEP[me.w].auto||!fired))carFree(me.car,attack)}
 function carKey(e){                           // true when a key was used
-  if(me.car<0||me.st)return false;if(e.code==='KeyE'){leaveCar();return true}if(e.code==='KeyC'){const c=cars[me.car];askCar({k:'carin',c:c.i,s:me.seat?undefined:sample(c)});return true}return me.seat===0&&(/^Digit|^KeyR$/.test(e.code))}
+  if(me.car<0||me.st)return false;me.bino=false;if(e.code==='KeyE'){leaveCar();return true}if(e.code==='KeyC'){const c=cars[me.car];askCar({k:'carin',c:c.i,s:me.seat?undefined:sample(c)});return true}return me.seat===0&&(/^Digit|^KeyR$/.test(e.code))}
 addEventListener('mousemove',e=>{if(playing&&!ui&&Math.abs(e.movementX)+Math.abs(e.movementY)>1)me.looked=performance.now()});
 
 // ---------- what you see ----------
