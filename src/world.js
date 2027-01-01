@@ -300,7 +300,7 @@ function buildWorld(scene,mat){
       b.box(0,.935,.93,W*.76,.012,.02,dk);                       // boot and bonnet seams
       for(let i=0;i<8;i++){const s=i%2?1:-1,Z=-1.9+hash(i,x+z)*3.8,Y=.48+hash(i+9,x-z)*.26;if(Math.abs(Z-1.36)<.6||Math.abs(Z+1.34)<.6)continue;b.cyl(s*(lerp(W,W*.9,(Y-.34)/.6)/2+.004),Y,Z,.1+hash(i,z)*.12,.1+hash(i,z)*.12,.008,tint('#5a3524',.8+hash(i,3)*.5),6,.55+hash(i,5),0,Math.PI/2)}
       for(let i=0;i<3;i++)b.cyl((hash(i,z+1)-.5)*1.2,.9-i*.01,1.2+hash(i,x+2)*.5,.12+hash(i,x)*.13,.12,.012,tint('#5a3524',1),7,.7,.13);
-      if(seed<.3){b.box(0,.86,1.42,W*.7,.08,.95,dark);carEngine(b,.96,1.36,1,.7);b.box(-.45,.95,1.2,.18,.14,.2,'#2f3233');b.M.multiply(mat4(0,.96,.9,1,1,1,0,-1.0));b.box(0,.02,.58,W*.78,.035,1.14,c);b.box(0,-.01,.58,W*.6,.03,.9,md);b.M=mat4(x,y,z,1,1,1,ry,0,flat?.035:0)}}   // bonnet up, hinged at the windscreen
+      if(seed<.3){b.box(0,.86,1.42,W*.7,.08,.95,dark);carEngine(b,.9,1.36,1,.7);b.box(-.45,.95,1.2,.18,.14,.2,'#2f3233');b.M.multiply(mat4(0,.96,.9,1,1,1,0,-1.0));b.box(0,.02,.58,W*.78,.035,1.14,c);b.box(0,-.01,.58,W*.6,.03,.9,md);b.M=mat4(x,y,z,1,1,1,ry,0,flat?.035:0)}}   // bonnet up, hinged at the windscreen
     for(const s of[-1,1])for(const q of truck?[2,-1.15,-2.15]:[1.36,-1.34]){const rr=truck?.47:.335,low=flat&&s<0&&!truck,X=s*(W*.5-.13);if(truck)b.cyl(X,rr+.06,q,rr*1.22,rr*1.22,.2,dark,12,1,0,Math.PI/2);
       b.cyl(X,rr-(low?.03:0),q,rr,rr,.22,'#222425',14,1,0,Math.PI/2);b.cyl(X+s*.1,rr-(low?.03:0),q,rr*.62,rr*.58,.04,'#777b7a',9,1,0,Math.PI/2);b.cyl(X+s*.125,rr-(low?.03:0),q,rr*.2,rr*.16,.03,'#4c4f4f',7,1,0,Math.PI/2);if(low)b.bev(X,.045,q,.27,.09,.42,'#1b1c1d')}
     for(let i=0;i<9;i++)b.box((R()-.5)*3.4,.075,(R()-.5)*5,.05+R()*.08,.02,.05+R()*.08,'#a9bdc2',R()*3);b.M=null;

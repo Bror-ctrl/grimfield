@@ -13,7 +13,7 @@ function caSound(a){const c=cars[a.c],s={openhood:'cardoor',opentrunk:'cardoor',
 
 // ---------- where to stand for a job, and doing it ----------
 function carSpot(c,k,j){const K=c.K,w=c.m.wheels[clamp(j,0,c.m.wheels.length-1)],F=c.m.filler;
-  const[lx,lz,ax,az]=k==='tyre'||k==='xtyre'?[w.s*(K.wx+.62),w.z,w.s*K.wx,w.z]:k==='fuel'||k==='pump'?[F[0]-.62,F[2],F[0],F[2]]:k==='bat'||k==='xbat'||k==='hp'?[K.W/2+.3,(k==='hp'?c.m.engine:c.m.batt.position).z,0,(k==='hp'?c.m.engine:c.m.batt.position).z]:/trunk|rummage/.test(k)?[0,-K.half-.42,0,-K.half]:[0,K.half+.42,0,K.half-.4];
+  const[lx,lz,ax,az]=k==='tyre'||k==='xtyre'?[w.s*(K.wx+.62),w.z,w.s*K.wx,w.z]:k==='fuel'||k==='pump'?[F[0]-.62,F[2],F[0],F[2]]:k==='bat'||k==='xbat'||k==='hp'?[K.W/2+(k==='hp'?.14:.3),(k==='hp'?c.m.engine:c.m.batt.position).z,0,(k==='hp'?c.m.engine:c.m.batt.position).z]:/trunk|rummage/.test(k)?[0,-K.half-.42,0,-K.half]:[0,K.half+.42,0,K.half-.4];
   const s=Math.sin(c.yaw),q=Math.cos(c.yaw),at=(x,z)=>[c.x+q*x+s*z,c.z-s*x+q*z],[x,z]=at(lx,lz),[tx,tz]=at(ax,az);return{x,z,face:Math.atan2(tx-x,tz-z)}}
 function carWork(k,c,o={}){const a=act(net.id,k,c.i,o),p=carSpot(c,k,a.j|0),t={x:p.x,z:p.z};push(t,.34,floorAt(p.x,p.z));const free=Math.hypot(t.x-p.x,t.z-p.z)<.25;
   Object.assign(a,{x0:me.x,z0:me.z,x1:free?t.x:me.x,z1:free?t.z:me.z,face:free?p.face:Math.atan2(p.x-me.x,p.z-me.z),hp0:me.hp});me.vx=me.vz=0;caSound(a);return a}
@@ -110,13 +110,14 @@ function caBattery(m,s,a,c,u){
 function caRepair(m,s,a,c,u){
   const E=c.m.engine,me_=_ca.set(s.x,s.y,s.z);c.g.worldToLocal(me_);const px=me_.x,pz=me_.z;
   const plate=caThing(c,a,'prop2',()=>{const b=new Build();b.box(0,0,0,.18,.025,.13,'#a9aeb0');for(const x of[-.065,.065])b.cyl(x,.018,0,.018,.018,.02,'#5a3524',6);return mesh(b,false)}),fit=ease(.08,.3,u);
-  const bolt=Math.min(2,Math.floor(Math.max(0,u-.34)/.2)),at=V(E.x+.08,E.y+.02,E.z+.17-bolt*.15);
-  plate.position.set(lerp(px-.3,E.x,fit),lerp(1.05,E.y+.005,fit)+Math.sin(fit*Math.PI)*.22,lerp(pz,E.z,fit));plate.visible=true;
+  const bolt=Math.min(2,Math.floor(Math.max(0,u-.34)/.2)),at=V(E.x+.17,E.y+.02,E.z+.17-bolt*.15);
+  plate.position.set(lerp(px-.3,E.x+.14,fit),lerp(1.05,E.y+.005,fit)+Math.sin(fit*Math.PI)*.22,lerp(pz,E.z,fit));plate.visible=true;
   const reach=u<.34?plate.position:at,low=clamp(.95-reach.y,0,.85),far=clamp(px-reach.x-.35,0,.6),side=clamp(Math.atan2(reach.z-pz,Math.max(.15,px-reach.x)),-.85,.85);
-  m.hips.position.y=.95-low*.5;m.LR.rotation.x=m.LL.rotation.x=-low*.9;m.LRk.rotation.x=m.LLk.rotation.x=low*1.6;m.up.rotation.set(.18+low*.55+far*.75,side,0);m.head.rotation.set(.3,0,0);
+  // well over the wing: the engine is further in than the battery
+  m.hips.position.y=.95-low*.5;m.LR.rotation.x=m.LL.rotation.x=-low*.9;m.LRk.rotation.x=m.LLk.rotation.x=low*1.6;m.up.rotation.set(.45+low*.55+far*.9,side,0);m.head.rotation.set(-.15,0,0);
   const w=caTool(m,a,'tool');w.visible=u>=.34;
   if(u<.34){hand(m,'R',caOnCar(m,c,V(plate.position.x,plate.position.y+.04,plate.position.z-.08)));hand(m,'L',caOnCar(m,c,V(plate.position.x,plate.position.y+.04,plate.position.z+.08)))}
-  else{const y=Math.sin(a.t*11)*.07,P=caOnCar(m,c,_cw.set(at.x,at.y+.05,at.z));hand(m,'R',P.clone().add(V(y,.02,-.08)));hand(m,'L',caOnCar(m,c,V(E.x-.08,E.y+.04,E.z-.12)));w.position.copy(P).add(V(y,.01,-.06));w.rotation.y=y*5}}
+  else{const y=Math.sin(a.t*11)*.07,P=caOnCar(m,c,_cw.set(at.x,at.y+.05,at.z));hand(m,'R',P.clone().add(V(y,.02,-.08)));hand(m,'L',caOnCar(m,c,V(E.x+.16,E.y+.05,E.z+.22)));w.position.copy(P).add(V(y,.01,-.06));w.rotation.y=y*5}}
 // a can, lifted to the filler and tipped in
 function caPour(m,a,c,u){const F=c.m.filler,can=caThing(c,a,'prop',()=>itemModel('fuel')),up=pulse(0,.22,.86,1,u),tip=pulse(.24,.4,.74,.86,u);
   can.position.set(lerp(F[0]-.42,F[0]-.23,up),lerp(.2,F[1]+.01,up),F[2]+(1-up)*.38);can.rotation.set(0,0,-tip*(1.1+Math.sin(a.t*6)*.05));can.updateMatrix();
