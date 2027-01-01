@@ -436,26 +436,27 @@ function myJob(){
 
 // ---------- zombies ----------
 function zedPose(m,z,dt,now){
-  const id=z.id,low=z.t===4;z.hit=Math.max(0,(z.hit||0)-dt*3.2);
-  walk(m,z.v,dt,z.t===0?[.45,.1,.75][id%3]:0);const s=Math.sin(now/420+id),c2=Math.cos(now/560+id*2),ph=m.ph,mv=Math.min(1,z.v),hit=Math.sin(z.hit*Math.PI);
+  const id=z.id,low=z.t===4;z.hit=Math.max(0,(z.hit||0)-dt*3.2);const crawl=low||noLegs(z);
+  walk(m,z.v,dt,z.t===0?[.45,.1,.75][id%3]:0);const s=Math.sin(now/420+id),c2=Math.cos(now/560+id*2),ph=m.ph,mv=Math.min(1,z.v);
   m.up.rotation.z=s*.09;m.up.rotation.x+=z.t===1?.28:.2;m.head.rotation.set(-.12+c2*.06,m.head.rotation.y+c2*.15,.16*s+(id%3-1)*.14);
   if(z.st===4){const k=clamp((m.cl=(m.cl||0)+dt)/.9,0,1),l=pulse(0,.35,.55,.85,k),r=pulse(.35,.65,.8,1,k);m.LL.rotation.set(-1.7*l-.2,0,.3*l);m.LLk.rotation.x=1.6*l+.3;m.LR.rotation.set(-1.7*r-.2,0,-.3*r);m.LRk.rotation.x=1.7*r+.3;
     m.up.rotation.x=.35+l*.35;m.up.rotation.z=-.2*l+.2*r;m.R.rotation.set(-1.5+r*.5,0,-.3);m.L.rotation.set(-1.3+l*.4,0,.3);m.Re.rotation.x=m.Le.rotation.x=-.35;m.head.rotation.x=-.4;return}
   m.cl=0;
-  if(low){const w=Math.sin(ph*.9),on=z.v>.1?1:.15;m.hips.position.set(0,.2,-.35);m.hips.rotation.set(1.42,w*.12*on,0);m.up.rotation.set(-.12-hit*.2,0,w*.1*on);m.head.rotation.set(-.95-hit*.3,0,w*.15);m.R.rotation.set(-2.7+w*.45*on,0,-.25);m.L.rotation.set(-2.7-w*.45*on,0,.25);m.Re.rotation.x=-.5-w*.3*on;m.Le.rotation.x=-.5+w*.3*on;m.LR.rotation.set(.12,0,-.12);m.LL.rotation.set(.05,0,.16);m.LRk.rotation.set(.25,0,0);m.LLk.rotation.set(.5,0,0);
-    if(z.st===2){m.atk=(m.atk||0)+dt;const q=(m.atk%1.15)/1.15,u=pulse(0,.3,.34,.48,q),d=pulse(.34,.48,.6,.9,q);m.R.rotation.x=-2.7-u*.7+d*1.1;m.L.rotation.x=-2.7+d*.3;m.Re.rotation.x=-.5-u*.6+d*.3;m.up.rotation.x-=u*.25;m.head.rotation.x+=u*.3-d*.25}else m.atk=0;return}
+  if(crawl){const w=Math.sin(ph*.9),on=z.v>.1?1:.15;m.hips.position.set(0,.2,-.35);m.hips.rotation.set(1.42,w*.12*on,0);m.up.rotation.set(-.12,0,w*.1*on);m.head.rotation.set(-.95,0,w*.15);m.R.rotation.set(-2.7+w*.45*on,0,-.25);m.L.rotation.set(-2.7-w*.45*on,0,.25);m.Re.rotation.x=-.5-w*.3*on;m.Le.rotation.x=-.5+w*.3*on;m.LR.rotation.set(.12,0,-.12);m.LL.rotation.set(.05,0,.16);m.LRk.rotation.set(.25,0,0);m.LLk.rotation.set(.5,0,0);
+    if(z.st===2){m.atk=(m.atk||0)+dt;const q=(m.atk%1.15)/1.15,u=pulse(0,.3,.34,.48,q),d=pulse(.34,.48,.6,.9,q);m.R.rotation.x=-2.7-u*.7+d*1.1;m.L.rotation.x=-2.7+d*.3;m.Re.rotation.x=-.5-u*.6+d*.3;m.up.rotation.x-=u*.25;m.head.rotation.x+=u*.3-d*.25}else m.atk=0;hitPose(m,z);return}
   // every kind carries itself differently
   if(z.t===2){m.hips.rotation.z=Math.cos(ph)*.11*mv;m.hips.position.y-=Math.abs(Math.sin(ph))*.07*mv;m.up.rotation.z=-Math.cos(ph)*.14*mv+s*.04;m.LR.rotation.z=-.12;m.LL.rotation.z=.12;m.head.rotation.z*=.4;m.head.rotation.x+=.12}
   if(z.t===3){const j=Math.pow(Math.sin(now/130+id*3),9);m.head.rotation.z+=j*.45;m.head.rotation.y+=Math.pow(Math.sin(now/190+id),11)*.6;m.up.rotation.y+=j*.15}
-  if(z.st===5){const j=Math.sin(now/40)*.05;m.up.rotation.x=-.3;m.head.rotation.set(-.55+j,0,0);m.R.rotation.set(.35+j,0,-.75);m.L.rotation.set(.35-j,0,.75);m.Re.rotation.x=m.Le.rotation.x=-.9;m.LR.rotation.z=-.15;m.LL.rotation.z=.15;return}
+  if(z.st===5){const j=Math.sin(now/40)*.05;m.up.rotation.x=-.3;m.head.rotation.set(-.55+j,0,0);m.R.rotation.set(.35+j,0,-.75);m.L.rotation.set(.35-j,0,.75);m.Re.rotation.x=m.Le.rotation.x=-.9;m.LR.rotation.z=-.15;m.LL.rotation.z=.15;woundPose(m,z);hitPose(m,z);return}
   if(z.st===0){m.R.rotation.x-=.15;m.Re.rotation.x=-.5;if(z.v<.1){m.up.rotation.x+=.08+s*.05;m.up.rotation.y+=c2*.18;m.head.rotation.x+=.22+s*.12;m.hips.rotation.z+=s*.03}
     else if(id%4===1){m.R.rotation.set(.1,0,-.1);m.Re.rotation.x=-.1;m.up.rotation.z+=.12}else if(id%4===2){m.L.rotation.set(-1.2+s*.15,0,.05);m.Le.rotation.x=-.3}}
   if(z.st===1){
     if(z.t===1){const w=Math.sin(ph),sp=Math.min(1,z.v/4);m.up.rotation.x+=.2*sp;m.head.rotation.x-=.35*sp;m.R.rotation.set(-.5+w*1.5*sp,0,-.35);m.L.rotation.set(-.5-w*1.5*sp,0,.35);m.Re.rotation.x=-.7-w*.4;m.Le.rotation.x=-.7+w*.4}
     else if(z.t===2){const w=Math.sin(ph);m.R.rotation.set(-.35+w*.3,0,-.42);m.L.rotation.set(-.35-w*.3,0,.42);m.Re.rotation.x=m.Le.rotation.x=-.75}
     else{const one=z.t===0&&id%5===2;m.R.rotation.set(-1.32+s*.14,.12,0);m.L.rotation.set(one?.15:-1.48-s*.12,-.12,one?.18:0);m.Re.rotation.x=-.32-c2*.12;m.Le.rotation.x=-.2+s*.12;m.Rh.rotation.x=.35;m.Lh.rotation.x=.45}}
-  if(z.st===2){m.atk=(m.atk||0)+dt;const n=m.atk/1.15|0,q=m.atk%1.15/1.15,u=pulse(0,.3,.34,.48,q),d=pulse(.34,.48,.62,.95,q),kind=z.t===2?0:(id+n)%3;      // the hit lands at .43
-    if(kind===0){m.R.rotation.set(-1.2-u*1.7+d*.55,0,.1-u*.35);m.L.rotation.set(-1.3-u*1.5+d*.55,0,-.1+u*.35);m.Re.rotation.x=m.Le.rotation.x=-.3-u*.8;m.up.rotation.x=.25-u*.4+d*.35;m.head.rotation.x=-.25+u*.15-d*.15;if(z.t===2){m.hips.position.y-=d*.2;m.LR.rotation.x-=d*.5;m.LL.rotation.x-=d*.5;m.LRk.rotation.x+=d;m.LLk.rotation.x+=d}}
+  if(z.st===2){m.atk=(m.atk||0)+dt;const n=m.atk/1.15|0,q=m.atk%1.15/1.15,u=pulse(0,.3,.34,.48,q),d=pulse(.34,.48,.62,.95,q),arms=(z.wd||0)&3,kind=arms===1?1:arms===2?2:z.t===2?0:(id+n)%3;      // the hit lands at .43
+    if(arms===3){m.up.rotation.x=.2-u*.45+d*.6;m.head.rotation.x=-u*.25+d*.45;m.hips.position.z+=d*.14}   // no arms left: it bites
+    else if(kind===0){m.R.rotation.set(-1.2-u*1.7+d*.55,0,.1-u*.35);m.L.rotation.set(-1.3-u*1.5+d*.55,0,-.1+u*.35);m.Re.rotation.x=m.Le.rotation.x=-.3-u*.8;m.up.rotation.x=.25-u*.4+d*.35;m.head.rotation.x=-.25+u*.15-d*.15;if(z.t===2){m.hips.position.y-=d*.2;m.LR.rotation.x-=d*.5;m.LL.rotation.x-=d*.5;m.LRk.rotation.x+=d;m.LLk.rotation.x+=d}}
     else{const S=kind===1?'R':'L',O=kind===1?'L':'R',g=kind===1?-1:1;m[S].rotation.set(-1.1-u*.6,0,g*(u*1.15-d*.75));m[S+'e'].rotation.x=-.3-u*.5;m[O].rotation.set(-1.35,0,-g*.1);m[O+'e'].rotation.x=-.25;m.up.rotation.y+=g*u*.55-g*d*.65;m.up.rotation.x+=d*.2;m.head.rotation.y-=g*u*.35-g*d*.4}
     m.LL.rotation.x-=d*.35;m.LLk.rotation.x+=d*.25}else m.atk=0;
-  if(hit){m.up.rotation.x-=hit*(z.t===2?.18:.42);m.up.rotation.y+=hit*(id%2?.35:-.35);m.head.rotation.x-=hit*.45;m.R.rotation.z-=hit*.4;m.L.rotation.z+=hit*.4;m.hips.position.z=-hit*.07}}
+  woundPose(m,z);hitPose(m,z)}
