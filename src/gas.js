@@ -31,7 +31,7 @@ function gasFill(c){const q=carSpot(c,'pump',0),t={x:q.x,z:q.z};carFree(c.i,()=>
 
 // ---- what I can do here ----
 function gasCarAt(p){let b=null,bd=1e9;for(const c of cars){if(!gasReach(p,c))continue;const d=Math.hypot(p.x-c.x,p.z-c.z)+(gasFull(c)?50:0);if(d<bd){bd=d;b=c}}return b}
-function gasNear(){near.gas=null;if(near.mate||near.item||near.body||near.use||near.box||near.pat)return;let bd=near.car?near.carD:1.3;for(const p of GASP){const d=gasDist(p,me.x,me.z);if(d<bd){bd=d;near.gas=p}}if(near.gas){near.car=near.pump=near.fire=null}}
+function gasNear(){near.gas=null;const shy=near.mate||near.item||near.body||near.use||near.box||near.pat;let bd=near.car?near.carD:1.3;for(const p of GASP){const d=gasDist(p,me.x,me.z);if(d<1.3)act1('gas',p.i,d,{gas:p},p.x,gasBase(p)+1.3,p.z);if(!shy&&d<bd){bd=d;near.gas=p}}if(near.gas){near.car=near.pump=near.fire=null}}
 function gasOffer(p){const c=gasCarAt(p),n=c?'the '+c.K.n:'';
   if(c&&!gasFull(c))return c.seats[0]?'The driver has to get out before you can fill up':'E: fill up '+n+'. '+Math.floor(c.fuel)+' of '+c.K.tank+' litres';
   if(count('ecan'))return'E: fill your empty fuel can';return c?'The tank is full. Empty fuel cans can be filled here too':'Gas pump. Park a car next to it, or bring an empty fuel can'}

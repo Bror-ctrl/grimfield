@@ -84,8 +84,10 @@ function bodyLive(dt){viceLive(dt);const W=warmK(),rain=rainAt(g.t),dry=Math.min
 // ---------- treating a friend ----------
 const needs=m=>m.cd&1&&me.band?'band':m.cd&2&&count('splint')?'splint':m.cd&4&&count('pills')?'pills':m.hp<70&&me.band?'band':'';
 let patT=0;
-function bodyNear(dt,on){const old=near.pat?.id,s=Math.sin(me.face),c=Math.cos(me.face);near.pat=null;
-  if(!near.mate)for(const m of mates.values())if(m.st===0&&!m.safe){const dx=m.x-me.x,dz=m.z-me.z,d=Math.hypot(dx,dz);if(d<1.7&&(patT>0||(dx*s+dz*c)/(d||1)>.5)&&needs(m)){near.pat=m;near.item=near.body=near.box=near.use=near.op=near.pump=near.fire=null;break}}
+let patOld;
+function patNear(){const s=Math.sin(me.face),c=Math.cos(me.face);near.pat=null;
+  for(const m of mates.values())if(m.st===0&&!m.safe){const dx=m.x-me.x,dz=m.z-me.z,d=Math.hypot(dx,dz);if(d>=1.7||!needs(m))continue;act1('pat',m.id,d,{pat:m},m.x,m.y+1.3,m.z);if(!near.mate&&!near.pat&&(patT>0||(dx*s+dz*c)/(d||1)>.5)){near.pat=m;near.item=near.body=near.box=near.use=near.op=near.pump=near.fire=null}}}
+function patHold(dt,on){const old=patOld;patOld=near.pat?.id;
   if(near.pat&&near.pat.id===(old??near.pat.id)&&on('KeyE')){if((patT+=dt)>1.8){const w=needs(near.pat),e={k:'cure',to:near.pat.id,w};lose(w,1);net.event(e,net.host?e.to:undefined);log('You treated '+near.pat.n);learn(3,15);near.pat.cd&=w==='band'?~1:w==='splint'?~2:~4;patT=0;keys.delete('KeyE')}}else patT=0}
 function bodyEvent(e,from){if(e.k!=='cure'||!['band','splint','pills'].includes(e.w))return;if(e.to===net.id){if(me.st===0){cure(e.w);log((mates.get(from)?.n||'A friend')+' treated you')}}else if(net.host)net.event(e,e.to)}
 const bodyPack=()=>({cd:(me.cut?1:0)|(me.leg&&!me.spl?2:0)|(me.sick?4:0)|(lame()?8:0)|viceBits(),wr:[me.wear.b,me.wear.h,me.wear.v]});

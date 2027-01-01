@@ -87,11 +87,11 @@ let skinT=0,skinning=null;
 function wildNear(dt,on){
   fishing(dt,on);near.wild=null;me.skin=false;
   const free=!me.fi&&!near.mate&&!near.pat&&!near.item&&!near.body&&!near.box&&!near.use&&!near.car&&!near.trader&&!near.op;
-  if(free){let bd=1.6;for(const a of animals.values())if(a.st===4&&!a.done){const d=carcassDist(a);if(d<bd){bd=d;near.wild={t:'carcass',a}}}
-    if(!near.wild){bd=PICK_R;for(let i=0;i<plantsWild.length;i++){const p=plantsWild[i];if(Math.abs(p.x-me.x)>2||Math.abs(p.z-me.z)>2||pickedNow(i))continue;const d=Math.hypot(p.x-me.x,p.z-me.z);if(d<bd){bd=d;near.wild={t:p.t,i}}}}
-    if(!near.wild&&count('rod')&&!count('empty')){const q=castSpot();if(q)near.wild={t:'fish',q}}}
-  if(near.wild)near.pump=near.fire=null;
-  const a=near.wild?.t==='carcass'?near.wild.a:null;
+  if(!me.fi){let bd=1.6;for(const a of animals.values())if(a.st===4&&!a.done){const d=carcassDist(a);if(d<1.6)act1('wild','a'+a.id,d,{wild:{t:'carcass',a}},a.x,a.y+.6,a.z);if(d<bd){bd=d;near.wild={t:'carcass',a}}}
+    {const was=near.wild;bd=PICK_R;for(let i=0;i<plantsWild.length;i++){const p=plantsWild[i];if(Math.abs(p.x-me.x)>2||Math.abs(p.z-me.z)>2||pickedNow(i))continue;const d=Math.hypot(p.x-me.x,p.z-me.z);if(d<PICK_R)act1('wild',p.t,d,{wild:{t:p.t,i}},p.x,p.y+.5,p.z);if(d<bd){bd=d;near.wild=was||{t:p.t,i}}}}
+    if(count('rod')){const q=castSpot();if(q){const w={t:'fish',q};act1('wild','fish',1.45,{wild:w},me.x+Math.sin(me.yaw)*1.5,me.y+.8,me.z+Math.cos(me.yaw)*1.5);if(!near.wild&&!count('empty'))near.wild=w}}if(!free)near.wild=null}
+  if(near.wild)near.pump=near.fire=null}
+function wildHold(dt,on){const a=near.wild?.t==='carcass'?near.wild.a:null;
   if(a&&on('KeyE')&&!ui){const T=a.k===2?1:1.7;if(skinning!==a){skinning=a;skinT=0;lootReady('a'+a.id);me.face=Math.atan2(a.x-me.x,a.z-me.z);gesture('skin');sfx('skin')}me.skin=true;me.face=Math.atan2(a.x-me.x,a.z-me.z);
     if((skinT+=dt)>T&&lootReady('a'+a.id)){keys.delete('KeyE');skinning=null;me.skin=false;const id='a'+a.id,L=lootList(id)||[];if(!L.length){a.done=true;log('Nothing left on it')}else openBag({n:a.k===2?'Rabbit':a.k===1?'Stag':'Deer',id,get items(){return lootList(id)||[]}})}}
   else{if(skinning&&me.gk==='skin')gesture('');skinning=null}}

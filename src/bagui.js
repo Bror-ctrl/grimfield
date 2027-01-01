@@ -129,9 +129,12 @@ $('bag').addEventListener('pointermove',e=>{const t=!ivDrag&&e.target.closest?.(
 $('bag').addEventListener('pointerleave',ivTipOff);
 
 // ---- hints under the crosshair: keys look like keys, and a percentage is a bar
-function setTip(s){const t=$('tip');if(t.k===s)return;t.k=s;const m=/ (\d+)%$/.exec(s),p=m?s.slice(0,m.index):s,out=[];let at=0;
+function setTip(s,R){const t=$('tip'),rk=R?R.L.join('|')+R.i+R.up+R.down:'';if(t.k===s&&t.rk===rk)return;t.k=s;t.rk=rk;t.className=R?'many':'';const m=/ (\d+)%$/.exec(s),p=m?s.slice(0,m.index):s,out=[];let at=0;
   for(const q of p.matchAll(/(^|[.,] )([A-Z0-9])(?=: )|((?:[Hh]old|[Pp]ress) )([A-Z0-9])\b/g)){out.push(p.slice(at,q.index)+(q[1]||q[3]||''),el('kbd','',q[2]||q[4]));at=q.index+q[0].length+(q[2]?2:0)}
-  {const r=p.slice(at);out.push(out.length===2&&!out[0]?cap1(r||' '):r)}if(m){const b=el('div','bar'),i=el('i');i.style.width=m[1]+'%';b.append(i);out.push(b)}t.replaceChildren(...out)}
+  {const r=p.slice(at);out.push(out.length===2&&!out[0]?cap1(r||' '):r)}if(m){const b=el('div','bar'),i=el('i');i.style.width=m[1]+'%';b.append(i);out.push(b)}
+  // more than one thing in reach: a list, with what E does now among the others (choose.js)
+  if(!R)return t.replaceChildren(...out);const row=(c,...q)=>{const d=el('div',c);d.append(...q);return d};
+  t.replaceChildren(row('more',R.up?'…':'\u00a0'),...R.L.map((n,i)=>i===R.i?row('on',...out):row('',n)),row('more',R.down?'…':'\u00a0'),row('how',el('kbd','','Scroll'),'to choose'))}
 // the weapons you carry, as pictures with their key
 function drawSlots(){$('slots').replaceChildren(...WEP.map((w,i)=>{const e=el('span');if(i<10)e.append(el('b','',String((i+1)%10)));if(i){const m=el('img');m.alt=w.n;m.src=icons[WPK[i]];e.append(m)}else e.append(w.n);return e}))}
 // the Esc menu: controls or settings
