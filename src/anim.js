@@ -49,6 +49,7 @@ function hand(m,S,t,w,q){reach(m,S,t,...(S==='R'?PR:PL));if(!w)return;_hq.copy(w
 function track(p,K){let i=0;while(i<K.length-2&&p>K[i+1][0])i++;return K[i][1].clone().lerp(K[i+1][1],ease(K[i][0],K[i+1][0],p))}
 
 // ---------- guns: holding, recoil, pumping and reloading ----------
+const BUTT={2:.38,3:.35,6:.02,7:.31,8:.42,9:.445};      // how far behind its own origin each one ends
 const KICK=[0,.8,1.7,.55,0,0,.3,.4,1.9,2.4],WELL={1:[0,-.1,-.01],3:[0,-.11,.11],7:[0,-.18,.095]};
 const setPart=(w,n,ax,v,vis=true)=>{const p=w.parts?.[n];if(p){p.position[ax]=v;p.visible=vis}};
 function magMid(p){p.geometry.boundingBox||p.geometry.computeBoundingBox();const b=p.geometry.boundingBox;return[(b.min.x+b.max.x)/2,(b.min.y+b.max.y)/2,(b.min.z+b.max.z)/2]}
@@ -61,15 +62,23 @@ function gunPose(m,s,dt,v){
   const yaw=pis?lerp(.25,0,q):lerp(.95+run*.2,-.42,q),pt=pis?lerp(.95,-p*.25,q):lerp(.36-run*.6,-p*.28,q);
   w.position.set(pis?lerp(-.07,-.03,q):lerp(-.1,-.09,q),(pis?lerp(.2,.43,q):lerp(.27+run*.04,.4,q))-draw*.16,(pis?lerp(.3,.46,q):lerp(.17,.2,q))-kick*.05);
   w.position.y=lerp(w.position.y,pis?.3:.28,up);w.position.z=lerp(w.position.z,pis?.32:.22,up);
-  // down the sights: up to the eye, cheek to the stock
-  const eye=a.eye=(a.eye||0)+((s.ads&&!s.re?1:0)-(a.eye||0))*(1-Math.exp(-dt*12));w.position.y+=eye*(pis?.15:.13);m.head.rotation.z+=eye*(pis?0:.28);m.head.rotation.x+=eye*(pis?.02:.08);
+  const eye=a.eye=(a.eye||0)+((s.ads&&!s.re?1:0)-(a.eye||0))*(1-Math.exp(-dt*12));
   // the weapon rides with the step when it is not being aimed
   const G0=m.gait,loose=(1-q*.85)*(1-up)*G0.k;w.position.y+=G0.c2*(.008+G0.run*.022)*loose;w.position.x+=G0.s*(.008+G0.run*.022)*loose;w.position.z+=G0.s*.012*loose;
-  w.rotation.set(lerp(pt,pis?-.2:-.05,up)-kick*.11+draw*.7+G0.c2*G0.run*.07*loose,lerp(yaw,pis?.15:-.3,up),(pis?0:lerp(.25,0,q))+(i===6?0:up*.55),'YXZ');w.updateMatrix();
+  w.rotation.set(lerp(pt,pis?-.2:-.05,up)-kick*.11+draw*.7+G0.c2*G0.run*.07*loose,lerp(yaw,pis?.15:-.3,up),(pis?0:lerp(.25,0,q))+(i===6?0:up*.55),'YXZ');
+  // long guns and the bow: stand bladed, with the butt in the right shoulder (the bow hand drawn to the cheek)
+  const sh=pis?0:q*(1-up);
+  if(sh>0){const bow=i===6,psi=bow?.8:.62,L=BUTT[i],el=p*.28,sx=Math.sin(psi),sz=Math.cos(psi),push=L-kick*.04;
+    w.position.lerp(_wq.set((bow?-.12:-.165)+sx*push,(bow?.53:.455)+eye*(bow?.02:.035)+el*L-draw*.16,.06+sz*push),sh);
+    w.rotation.x=lerp(w.rotation.x,-el-kick*.11+draw*.7,sh);w.rotation.y=lerp(w.rotation.y,psi,sh);w.rotation.z=lerp(w.rotation.z,bow?.25*(1-eye):0,sh);
+    m.up.rotation.y=lerp(m.up.rotation.y,-psi,sh);m.head.rotation.y=lerp(m.head.rotation.y,psi*.95,sh)}
+  // down the sights: the gun up to the eye, the head down to meet it
+  w.position.y+=eye*(pis?.15:0);m.head.rotation.z+=eye*(pis?0:.42);m.head.rotation.x+=eye*(pis?.02:.24);w.updateMatrix();
   const G=GRIP[i];let gr=G[0],gl=G[1];const ql=pis?HOLD.LP:HOLD.L;
   if(i===6){const pull=q*(a.shot<.3?0:1);gr=[0,0,lerp(.15,.02,pull)];if(a.shot<.18)gr=[0,.02,-.04]}
   if(i===2&&!s.re){const pp=pulse(.16,.3,.34,.5,a.shot)*.1;gl=[G[1][0],G[1][1],G[1][2]-pp];setPart(w,'pump','z',-pp)}else if(i===2)setPart(w,'pump','z',0);
   if(i===1)setPart(w,'slide','z',a.shot<.09||(s.re&&rl>.86&&rl<.94)?-.04:0);
+  if(sh>0&&i!==6)gl=[gl[0],gl[1],lerp(gl[2],Math.min(gl[2],.25),sh)];
   let tr=onGun(w,gr,HOLD.R),tl=onGun(w,gl,ql);
   const mag=w.parts?.mag,bolt=i===8||i===9;
   // working the bolt after a shot
