@@ -2,6 +2,9 @@
 <html lang="en"><head><meta charset="utf-8"><title>Grimfield</title>
 <meta name="description" content="Co-op zombie survival for 1 to 4 players in the browser.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1d2420">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<script>const early={p:null,on:null};addEventListener('beforeinstallprompt',e=>{e.preventDefault();early.p=e;early.on?.()})</script>
 <style>
 *{box-sizing:border-box;min-width:0}html,body{height:100%}
 body{margin:0;background:#1d2420;color:#f3f0e6;font:500 16px/1.4 "Barlow Condensed","Bahnschrift","Arial Narrow",Arial,sans-serif;overflow:hidden;user-select:none}
@@ -90,6 +93,8 @@ select{font:inherit;color:inherit;height:46px;width:100%;border:2px solid #66736
  <div class="row small"><button id="wsave">Save to file</button><button id="wload">Load file</button><button id="wdel">Delete</button><input type="file" id="wfile" accept=".json,application/json" hidden></div>
  <div class="row"><button id="host" class="hot" disabled>Host a game</button><button id="solo" disabled>Play alone</button></div>
  <div class="row"><input type="text" id="code" maxlength="5" placeholder="Room code" aria-label="Room code" autocomplete="off" spellcheck="false"><button id="join" class="fit" disabled>Join friends</button></div>
+ <div class="row small" id="app" hidden><button type="button">Install as an app</button></div>
+ <div class="row" id="newer" hidden><button id="renew" type="button" class="hot">Update Grimfield</button></div>
  <p id="msg" role="status">Loading the world…</p>
 </section>
 <section id="creator" class="card" hidden>
@@ -108,6 +113,7 @@ select{font:inherit;color:inherit;height:46px;width:100%;border:2px solid #66736
  <div class="keys"><b>W A S D</b><span>Move</span><b>Mouse</b><span>Look</span><b>Shift</b><span>Sprint</span><b>Left click</b><span>Attack</span><b>Space</b><span>Jump</span><b>Right click</b><span>Aim</span><b>1 to 9, 0</b><span>Weapons (1 again or scroll: next hand weapon)</span><b>R</b><span>Reload</span><b>E</b><span>Use, search, revive</span><b>Q</b><span>Close what you searched</span><b>Tab</b><span>Backpack</span><b>M</b><span>Map</span><b>O</b><span>Notebook</span><b>V</b><span>Binoculars</span><b>G</b><span>Throw</span><b>T</b><span>Next throwable</span><b>H</b><span>Bandage</span><b>Z</b><span>Eat</span><b>X</b><span>Drink</span><b>F</b><span>Flashlight</span><b>B</b><span>Board up, repair</span><b>C</b><span>Crouch</span><b>Esc</b><span>This menu</span></div>
  <label for="sens">Mouse speed<input type="range" id="sens" min="0.3" max="2.5" step="0.1" value="1"></label>
  <label for="vol">Sound<input type="range" id="vol" min="0" max="1" step="0.05" value="0.6"></label>
+ <label for="full"><input type="checkbox" id="full"> Full screen</label>
  <label for="low"><input type="checkbox" id="low"> Faster graphics (no shadows, less grass and small details)</label>
 </section>
 <script>
@@ -8049,7 +8055,7 @@ function begin(m){
 function quit(){store();closeBag(false);clearObjs();clearThrows();wildReset();clearHome();wd={id:'',n:''};fireL.intensity=0;playing=false;if(document.pointerLockElement)document.exitPointerLock();mode='menu';net.close();for(const m of mates.values())scene.remove(m.m.g);mates.clear();zeds.clear();for(const c of[...corpses.values()])bury(c);for(const s of spots)stock(s,null);for(const b of me.bags)scene.remove(b.m);me.bags=[];if(mine.m){scene.remove(mine.m.g);mine.m=null}for(const e of tags.values())e.remove();tags.clear();g.t=0;$('menu').hidden=false;$('pause').hidden=true;$('hud').hidden=true;showSaved();showWorlds()}
 function pause(){closeBag(false);playing=false;keys.clear();fire=me.aim=false;if(mode!=='menu')$('pause').hidden=false}
 function play(){wake();$('pmsg').textContent='';const go=()=>{playing=true;$('pause').hidden=true};if(nolock)return go();
-  const bad=()=>{if(hadLock)$('pmsg').textContent='Click Play again in a second.';else{nolock=true;go()}};try{const p=$('c').requestPointerLock();if(p?.catch)p.catch(bad)}catch{bad()}}
+  const bad=()=>{if(hadLock)$('pmsg').textContent='Click Play again in a second.';else{nolock=true;go()}};try{const p=$('c').requestPointerLock();if(p?.catch)p.catch(bad)}catch{bad()}goFull()}
 document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement){hadLock=true;playing=true;$('pause').hidden=true}else if(!nolock&&!ui)pause()});
 const busy=b=>{for(const i of['host','solo','join'])$(i).disabled=b};
 $('solo').onclick=()=>{begin('solo');$('pause').hidden=false;play()};
@@ -8270,6 +8276,35 @@ function togetherFrame(now){requestAnimationFrame(togetherFrame);try{
   drawPings(performance.now());placePing(now);talkers();micHud()}catch(e){console.error(e)}}
 requestAnimationFrame(togetherFrame);setInterval(()=>{try{voiceTick()}catch(e){console.error(e)}},400);
 Object.assign(window.GF,{TG,showPing,aimPing,sendPing,mapPing,micStart,micStop,showMap});
+
+// ---------- Grimfield as an installed app: the install button, full screen, updates and invite links ----------
+// The other half is sw.js and manifest.webmanifest, next to index.html. early.p is set in page.html, because the browser can offer the install before this runs.
+const appStart=matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches;
+const showInstall=()=>$('app').hidden=appStart||!early.p;
+early.on=showInstall;showInstall();
+$('app').firstElementChild.onclick=async()=>{const p=early.p;if(!p)return;early.p=null;try{p.prompt();const r=await p.userChoice;if(r.outcome==='accepted')$('msg').textContent='Installed. You find Grimfield on your PC like any other app.'}catch{}showInstall()};
+addEventListener('appinstalled',()=>{early.p=null;showInstall()});
+// worlds and survivors live in the browser's storage: ask it never to clear them to make room
+if(appStart)navigator.storage?.persist?.().catch(()=>{});
+
+// full screen: on by default in the app, off in a browser tab. Esc is kept for the game's own menu there; holding Esc leaves full screen
+let full=(save('full')??(appStart?'1':'0'))==='1';$('full').checked=full;
+function goFull(){if(!full||document.fullscreenElement||!document.documentElement.requestFullscreen)return;
+  document.documentElement.requestFullscreen({navigationUI:'hide'}).then(()=>navigator.keyboard?.lock?.(['Escape'])).catch(()=>{})}
+$('full').onchange=e=>{full=e.target.checked;save('full',full?'1':'0');if(full)goFull();else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})};
+addEventListener('keydown',e=>{if(e.code==='Escape'&&!e.repeat&&!ui&&playing&&document.fullscreenElement&&document.pointerLockElement)document.exitPointerLock()});
+
+// updates: every start gets the newest page (sw.js). If a newer one goes online while the menu is open, offer it, since friends need the same version
+const pageAge=Date.parse(document.lastModified),online=location.protocol==='https:'||location.hostname==='localhost';let lookAt=0;
+async function lookNew(){if(!online||mode!=='menu'||document.hidden||Date.now()-lookAt<60000)return;lookAt=Date.now();
+  try{const r=await fetch(location.pathname,{method:'HEAD',cache:'no-cache'}),t=Date.parse(r.headers.get('last-modified'));if(r.ok&&t>pageAge+1000)$('newer').hidden=false}catch{}}
+$('renew').onclick=()=>location.reload();
+addEventListener('focus',lookNew);addEventListener('visibilitychange',lookNew);setInterval(lookNew,300000);
+if(online&&navigator.serviceWorker)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
+
+// an invite link opened while the app is running lands here instead of restarting the game
+window.launchQueue?.setConsumer(l=>{const c=(l.targetURL?new URL(l.targetURL).hash:'').slice(1).toUpperCase();if(!/^[A-Z]{5}$/.test(c))return;
+  if(mode==='menu'){$('code').value=c;$('msg').textContent='Invited to room '+c+'. Type your name and press Join friends.'}else if(c!==net.code)$('pmsg').textContent='You have an invite to room '+c+'. Leave this game first, then join with that code.',$('code').value=c});
 
 makeIcons();
 // draw one of everything once, so nothing has to be prepared in the middle of a fight
