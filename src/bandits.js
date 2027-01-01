@@ -55,7 +55,7 @@ function simFinal(j,st,pl,up){
   if(j.got===1){const d=[...drops.values()].find(d=>d.it.k==='radiopart');if(d)d.t=0;
     if(up.some(p=>Math.hypot(p.x-j.x,p.z-j.z)<7)){if(d){if((waveAt-=st)<0){waveAt=12;tell('Bring the radio part. It still lies at the stronghold')}}else{j.got=2;tell('The message is going out. Hold the mast');howl();net.event({k:'howl'});homeT=0}}}
   else if(j.got===2){const near=up.filter(p=>Math.hypot(p.x-j.x,p.z-j.z)<14);if(!near.length)return;j.left-=st;homeT=Math.min(homeT,performance.now()+900);
-    let a=0;for(const z of zeds.values())if(z.st!==3&&!TYPES[z.t].gun)a++;if(a<14+near.length*5&&Math.random()<.5){const q=zedAt(j.x,j.z,22,34,pl);if(q){q.tg=near[Math.random()*near.length|0].id;q.al=30}}
+    let a=0;for(const z of zeds.values())if(z.st!==3&&!TYPES[z.t].gun)a++;if(a<9+near.length*3&&Math.random()<.5){const q=zedAt(j.x,j.z,22,34,pl);if(q){q.tg=near[Math.random()*near.length|0].id;q.al=30}}
     if(j.left<=0){if(j===hm.fin)return storyWon();endK='';hm.won=true;finish();tell('The valley heard you');endT=performance.now()+14000;net.event({k:'won'});net.event({k:'say',s:'Help is on the way'});lose('radiopart',9)}}}
 let endT=0;
 

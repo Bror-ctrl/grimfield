@@ -5,7 +5,7 @@ const ASIDE=64,ACELLS=Math.ceil(HALF*2/ASIDE),AREA_QUIET=240,AREA_BACK=720;     
 const areas=new Map(),badArea=new Map();let areaKills=0,areaT=0,areaSend=0;
 const areaOf=(x,z)=>clamp(Math.floor((z+HALF)/ASIDE),0,ACELLS-1)*ACELLS+clamp(Math.floor((x+HALF)/ASIDE),0,ACELLS-1),areaX=c=>(c%ACELLS+.5)*ASIDE-HALF,areaZ=c=>((c/ACELLS|0)+.5)*ASIDE-HALF;
 const areaGone=c=>{const a=areas.get(c);if(!a)return 0;const v=a.gone-Math.max(0,g.t-a.at-AREA_QUIET*(.7+hash(c,7)*.7))/AREA_BACK;if(v<=0){areas.delete(c);return 0}return v};
-function areaCap(c,n){const night=nightK>.5;return Math.max(1,Math.round(((night?13:7)+n*(night?6:4)+dangerAt(areaX(c),areaZ(c))*4+Math.min(8,dayOf(g.t)*1.5))/3))}
+function areaCap(c,n){const night=nightK>.5;return Math.max(1,Math.round(ZEDS*((night?13:7)+n*(night?6:4)+dangerAt(areaX(c),areaZ(c))*4+Math.min(8,dayOf(g.t)*1.5))/3))}
 // how many of a square's own are still out there, not walking around yet
 function areaLeft(c,n){let live=0;for(const z of zeds.values())if(z.hc===c&&z.st!==3)live++;return Math.floor(areaCap(c,n)*(1-areaGone(c))+.01)-live}
 function areaKill(z){if(z.hc===undefined)return;const v=areaGone(z.hc);areas.set(z.hc,{gone:Math.min(1,v+1/areaCap(z.hc,everyone().length)),at:g.t});areaKills++}
