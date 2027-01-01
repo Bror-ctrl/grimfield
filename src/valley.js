@@ -15,6 +15,8 @@
 // far things melt into the haze at the foot of the mountains instead of turning into dark shapes
 // the decimals of fogFar say how bright the sky is next to the fog colour (half the factor), because rain and fog change that; weatherLook sets them
 THREE.ShaderChunk.fog_fragment=THREE.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );','gl_FragColor.rgb=mix(mix(gl_FragColor.rgb,fogColor,fogFactor),pow(fogColor*fract(fogFar)*2.,vec3(.4545)),smoothstep(.66,1.,(vFogDepth-fogNear)/(fogFar-fogNear)));');
+// lamps and flashes that are off at the moment cost nothing: every point of the picture used to work them all out
+THREE.ShaderChunk.lights_fragment_begin=THREE.ShaderChunk.lights_fragment_begin.replace(/(get(?:Point|Spot)LightInfo\( (\w+), geometry, directLight \);)([\s\S]*?)(RE_Direct\( directLight, geometry, material, reflectedLight \);)/g,'if($2.color!=vec3(0.)){$1$3if(directLight.visible)$4}');
 const OLD=160,MID=480,LIM=HALF-12;                     // OLD: edge of the first map, which stays as it was
 const LAKE={x:-322,z:-96,r:64,y:-.55,deep:1.25};
 const lakeR=a=>LAKE.r*(1+.13*Math.sin(a*2+.6)+.07*Math.sin(a*3+2)+.035*Math.sin(a*5));
