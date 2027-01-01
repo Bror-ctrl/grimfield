@@ -87,7 +87,7 @@ const eyeH=p=>p.car>=0?1.1:p.cr?1.0:1.45;
 const sight=(x,y,z,px,py,pz)=>{const dx=px-x,dy=py-y,dz=pz-z,d=Math.hypot(dx,dy,dz)||1;return ray(x,y,z,dx/d,dy/d,dz/d,d,false)>=d-.15};
 const mates_=(z)=>[...zeds.values()].filter(q=>q!==z&&q.cp===z.cp&&q.st!==3);
 // a spot where something hides me when I duck, and that I can shoot over when I stand up. want says which spots I like
-function coverSpot(z,t,want){const c=camps[z.cp],others=mates_(z);let best=null,bs=1e9;
+function coverSpot(z,t,want){const c=campOf(z),others=mates_(z);let best=null,bs=1e9;
   for(let i=0;i<40;i++){const a=rand(0,6.28),d=rand(.5,13),x=z.x+Math.cos(a)*d,y=z.z+Math.sin(a)*d;if(!inFree(x,y)||Math.hypot(x-c.x,y-c.z)>30)continue;
     const h=height(x,y),r=Math.hypot(t.x-x,t.z-y);if(r<6)continue;let s=d*.6+(want?want(x,y,r):Math.abs(r-16)*.4);
     if(s>=bs)continue;if(others.some(q=>q.go&&Math.hypot(q.go[0]-x,q.go[1]-y)<2))s+=9;
@@ -106,14 +106,14 @@ function calmBandit(z,T,c,dt){
   z.st=0;z.yaw=turn(z.yaw,z.look+Math.sin(z.tm*.9+z.id)*.9,dt*2);
   if(z.tm<0){let x,y;if(z.slot%3!==2){z.beat=((z.beat??z.slot*3)+1)%8;const a=z.beat/8*6.283;x=c.x+Math.sin(a)*13;y=c.z+Math.cos(a)*13;if(!inFree(x,y))[x,y]=campSpot(c)}else[x,y]=campSpot(c);z.wx=x;z.wz=y;z.m='stroll';z.tm=13;z.path=null}}
 // bandits do not mind the dead until they come close
-function shootDead(z,T,dt,range){let q=null,bd=range;for(const o of zeds.values())if(o.st!==3&&!TYPES[o.t].gun){const d=Math.hypot(o.x-z.x,o.z-z.z);if(d<bd&&sight(z.x,z.y+1.45,z.z,o.x,o.y+1.2,o.z)){bd=d;q=o}}
+function shootDead(z,T,dt,range){let q=null,bd=range;for(const o of zeds.values())if(o.st!==3&&foeW(z,o)){const d=Math.hypot(o.x-z.x,o.z-z.z);if(d<bd&&sight(z.x,z.y+1.45,z.z,o.x,o.y+1.2,o.z)){bd=d;q=o}}
   if(!q)return false;z.yaw=turn(z.yaw,Math.atan2(q.x-z.x,q.z-z.z),dt*9);
   if(z.m==='load'){z.st=5;if(z.tm<0){z.mag=T.mag;z.m='post';z.tm=1}return true}
   z.st=4;if((z.zt=(z.zt||.5)-dt)<0){if(z.mag<=0){set(z,'load',WEP[T.w].re+.4);return true}z.zt=T.gap*3;z.mag--;const h=Math.random()<clamp(.8-bd*.04,.25,.75)?1:0,e={k:'bshot',i:z.id,zi:q.id,h};net.event(e);banditShot(e);
-    if(h)hitZed(q.id,T.dmg*5,(q.x-z.x)/bd,(q.z-z.z)/bd,'bandit',Math.random()<.2,1,[0,0,2,3,4,5][Math.random()*6|0])}
+    if(h)hitZed(q.id,TYPES[q.t].gun?T.dmg*2:T.dmg*5,(q.x-z.x)/bd,(q.z-z.z)/bd,'bandit',Math.random()<.2,1,[0,0,2,3,4,5][Math.random()*6|0])}
   return true}
 function simBandit(z,T,dt,up){
-  const c=camps[z.cp];if(!c){zeds.delete(z.id);return}
+  const c=campOf(z);if(!c){zeds.delete(z.id);return}
   z.kx*=Math.exp(-7*dt);z.kz*=Math.exp(-7*dt);z.x+=z.kx*dt*.4;z.z+=z.kz*dt*.4;z.stg=Math.max(0,z.stg-dt);z.v=0;if(isDown(z)){z.st=0;z.y=height(z.x,z.z);return}z.tm-=dt;z.al=Math.max(0,(z.al||0)-dt);
   const night=nightK>.5,was=z.al;
   // ---- look ----
@@ -127,9 +127,9 @@ function simBandit(z,T,dt,up){
         for(const o of mates_(z))if(!o.al&&Math.hypot(o.x-z.x,o.z-z.z)<30){o.al=14;o.tg=p.id;o.lx=z.lx;o.lz=z.lz;o.react=rand(.6,1.2);o.heard=1}}}
   const p=up.find(q=>q.id===z.tg);
   if(!p||!z.al){z.tg=null;z.lx=undefined;z.sees=false;z.react=0;                    // nobody about
-    if(shootDead(z,T,dt,14))return void(z.y=height(z.x,z.z));
+    if(shootDead(z,T,dt,z.cp>=100?20:14))return void(z.y=height(z.x,z.z));
     if(z.mag<T.mag){if(z.m!=='load')set(z,'load',WEP[T.w].re+.4);z.st=5;if(z.tm<0){z.mag=T.mag;z.m='post';z.tm=1}}
-    else calmBandit(z,T,c,dt);z.y=height(z.x,z.z);return}
+    else if(z.cp>=100)calmW(z,T,c,dt);else calmBandit(z,T,c,dt);z.y=height(z.x,z.z);return}
   if(z.lx===undefined){z.lx=p.x;z.lz=p.z}
   const t=z.sees?p:{x:z.lx,z:z.lz,y:height(z.lx,z.lz),cr:0},tEye={x:t.x,y:t.y+eyeH(t),z:t.z},toT=()=>Math.atan2(t.x-z.x,t.z-z.z),face=()=>z.yaw=turn(z.yaw,toT(),dt*8);
   if(z.react>0){z.react-=dt;face();z.st=4;return}

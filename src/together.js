@@ -20,8 +20,8 @@ const micBox=el('div'),emoteBox=el('div'),mapCur=el('div'),pingBox=el('div');
 micBox.id='micbox';emoteBox.id='emotes';mapCur.id='mapcur';micBox.hidden=emoteBox.hidden=mapCur.hidden=true;document.body.append(pingBox,micBox,emoteBox,mapCur);
 
 // ----- pings -----
-const PINGC={zed:'#ff6a4a',bandit:'#ff6a4a',item:'#ffd24a',box:'#ffd24a',car:'#9fd0e6',friend:'#b9d6a4',here:'#ffffff'},PINGT=15000;
-const pingText=p=>p.w==='zed'?'Zombie':p.w==='bandit'?'Bandit':p.w==='item'?(Object.hasOwn(ITEMS,p.n)?ITEMS[p.n].n:'Loot'):p.w==='box'?(Object.hasOwn(BOXN,p.n)?p.n==='gas'?'Gas pump':'Search: '+BOXN[p.n]:'Search this'):p.w==='car'?'Car':p.w==='friend'?'Help here':'Here';
+const PINGC={person:'#e8dcb8',zed:'#ff6a4a',bandit:'#ff6a4a',item:'#ffd24a',box:'#ffd24a',car:'#9fd0e6',friend:'#b9d6a4',here:'#ffffff'},PINGT=15000;
+const pingText=p=>p.w==='zed'?'Zombie':p.w==='bandit'?'Bandit':p.w==='person'?'Survivor':p.w==='item'?(Object.hasOwn(ITEMS,p.n)?ITEMS[p.n].n:'Loot'):p.w==='box'?(Object.hasOwn(BOXN,p.n)?p.n==='gas'?'Gas pump':'Search: '+BOXN[p.n]:'Search this'):p.w==='car'?'Car':p.w==='friend'?'Help here':'Here';
 SFX.ping=[{len:.3,v:.6},(q,t)=>{os(q,t,.22,.12,880);os(q,t+.09,.22,.18,1320)}];
 function showPing(from,e){const mate=mates.get(from),mine=from===net.id,c=mine?net.slot:mate?.c??0,w=Object.hasOwn(PINGC,e.w)?e.w:'here';
   const p={from,x:clamp(F(e.x),-HALF,HALF),y:clamp(F(e.y),-10,80),z:clamp(F(e.z),-HALF,HALF),w,n:String(e.n||''),zed:e.i,who:mine?name:mate?.n||'Friend',c,until:performance.now()+PINGT};
@@ -35,7 +35,7 @@ function aimPing(){
   const skip=Math.hypot(me.x-o.x,me.y+1.4-o.y,me.z-o.z);     // nothing between the camera and my own back
   let best=wall+.6,hit=null;
   const see=(x,y,z,r,e)=>{const t=(x-o.x)*d.x+(y-o.y)*d.y+(z-o.z)*d.z;if(t<skip||t>best)return;if(Math.hypot(o.x+d.x*t-x,o.y+d.y*t-y,o.z+d.z*t-z)<r+t*.008){best=t;hit=e}};
-  for(const z of zeds.values())if(z.st!==3){const y=Math.max(z.y,floorAt(z.x,z.z));for(const h of[.5,1.1,1.6])see(z.x,y+h,z.z,.45,{w:TYPES[z.t].gun?'bandit':'zed',x:z.x,y:y+2,z:z.z,i:z.id})}
+  for(const z of zeds.values())if(z.st!==3){const y=Math.max(z.y,floorAt(z.x,z.z));for(const h of[.5,1.1,1.6])see(z.x,y+h,z.z,.45,{w:TYPES[z.t].own?'person':TYPES[z.t].gun?'bandit':'zed',x:z.x,y:y+2,z:z.z,i:z.id})}
   for(const q of drops.values())see(q.x,q.y+.1,q.z,.45,{w:'item',n:q.it.k,x:q.x,y:q.y+.4,z:q.z});
   for(const c of cars)see(c.x,c.y+.9,c.z,1.4,{w:'car',x:c.x,y:c.y+2,z:c.z});
   for(const m of mates.values())if(m.st===1)see(m.x,m.y+.5,m.z,.9,{w:'friend',x:m.x,y:m.y+1.2,z:m.z});
