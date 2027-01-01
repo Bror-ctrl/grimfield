@@ -457,6 +457,7 @@ function myJob(){
   if(me.heal)return 1;
   if(me.use){const k=me.use.k;return me.use.cook?4:k==='splint'?11:k==='medkit'?1:k==='pills'||k==='pain'?3:ITEMS[k].food>(ITEMS[k].water||0)?2:3}
   if(fixT||claimT)return 5;if(patT)return 7;if(searching)return lootTall?6:0;
+  const B=!me.st&&ui&&!ui.book&&ivThing();if(B){const q=ivXZ(B);lootTall=!B.rag&&(TALL.includes(B.k)||!!B.boot)&&!(B.fr?.h<1.1);me.face=Math.atan2(q.x-me.x,q.z-me.z);return lootTall?6:4}
   const L=ui?.loot;if(L?.trade){me.face=Math.atan2(POST.stand.x-me.x,POST.stand.z-me.z);return 14}if(L?.box)lootTall=(TALL.includes(L.box.k)||!!L.box.boot)&&!(L.box.fr?.h<1.1);if(ui)return!L?8:L.bench?(L.cid===undefined?9:0):L.chest?(L.cid===undefined?12:0):L.radio?13:lootTall?6:4;
   return 0}
 

@@ -145,15 +145,14 @@ function micHud(){
   micFill.style.width=live?Math.min(100,meter(TG.own)*500)+'%':'0'}
 
 // ----- the menu -----
-const vbox=el('div'),vmsg=el('p'),vmic=btn('',()=>TG.mic?micStop():micStart()),vmode=el('select'),vlist=el('div'),vvol=el('input'),vall=el('input');vbox.id='vbox';vmsg.setAttribute('role','status');
+const vbox=el('div'),vmsg=el('p'),vmic=btn('',()=>TG.mic?micStop():micStart()),vmode=el('select'),vlist=el('div'),vvol=el('input'),vall=el('input');vbox.id='vbox';vbox.hidden=true;vmsg.setAttribute('role','status');
 for(const[v,n]of[['open','Open mic (N mutes)'],['ptt','Push to talk (hold N)']]){const o=el('option','',n);o.value=v;vmode.append(o)}vmode.value=TG.mode;vmode.setAttribute('aria-label','How the microphone works');
 vmode.onchange=()=>{TG.mode=vmode.value;TG.held=false;save('voicemode',TG.mode);apply()};
 vvol.type='range';vvol.min=0;vvol.max=2;vvol.step=.05;vvol.value=TG.vol;vvol.oninput=()=>{TG.vol=+vvol.value;save('voicevol',TG.vol);if(TG.bus)TG.bus.gain.value=TG.vol};
 vall.type='checkbox';vall.checked=TG.everywhere;vall.onchange=()=>{TG.everywhere=vall.checked;save('voiceall',TG.everywhere?'1':'0')};
 {const row=el('div','row'),a=el('label','','Voice volume'),b=el('label');a.append(vvol);b.append(vall,document.createTextNode(' Hear friends at any distance'));row.append(vmic,vmode);
   vbox.append(el('h3','','Voice chat'),el('p','','Your microphone is off until you turn it on. Friends get quieter the further away they are. Headphones stop echo.'),row,vmsg,vlist,a,b);
-  $('pause').insertBefore(vbox,$('pause').querySelector('.keys'))}
-$('pause').querySelector('.keys').insertAdjacentHTML('beforeend','<b>Middle click, P</b><span>Ping (click the map too)</span><b>Y, then 1 to 7</b><span>Emotes</span><b>N</b><span>Microphone</span>');
+  $('psets').append(vbox)}
 let vkey='';
 function voiceUI(){
   vbox.hidden=!together();txt(vmic,TG.mic?'Turn microphone off':'Turn microphone on');

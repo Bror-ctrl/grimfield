@@ -25,4 +25,4 @@ if(online&&navigator.serviceWorker)navigator.serviceWorker.register('sw.js',{upd
 
 // an invite link opened while the app is running lands here instead of restarting the game
 window.launchQueue?.setConsumer(l=>{const c=(l.targetURL?new URL(l.targetURL).hash:'').slice(1).toUpperCase();if(!/^[A-Z]{5}$/.test(c))return;
-  if(mode==='menu'){$('code').value=c;$('msg').textContent='Invited to room '+c+'. Type your name and press Join friends.'}else if(c!==net.code)$('pmsg').textContent='You have an invite to room '+c+'. Leave this game first, then join with that code.',$('code').value=c});
+  if(mode==='menu'){$('code').value=c;$('msg').textContent='Invited to room '+c+'. Type your name and press Join.'}else if(c!==net.code)$('pmsg').textContent='You have an invite to room '+c+'. Leave this game first, then join with that code.',$('code').value=c});
