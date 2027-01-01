@@ -253,7 +253,7 @@ function ray(x,y,z,dx,dy,dz,max,ground=true){   // distance to the first wall, t
   for(let t=0;t<=best+CELL;t+=CELL*.5){
     const c=gi(z+dz*t)*GN+gi(x+dx*t);
     for(const o of grid[c]){
-      if(o.off||o.q===stamp)continue;o.q=stamp;let a,b;
+      if(o.off||o.thin||o.q===stamp)continue;o.q=stamp;let a,b;
       if(o.r){const ox=x-o.x,oz=z-o.z,A=dx*dx+dz*dz,B=ox*dx+oz*dz,C=ox*ox+oz*oz-o.r*o.r,D=B*B-A*C;if(D<0||A<1e-9)continue;const s=Math.sqrt(D);a=(-B-s)/A;b=(-B+s)/A}
       else{a=-1e9;b=1e9;for(const[p,v,l,h]of[[x,dx,o.x0,o.x1],[z,dz,o.z0,o.z1]]){if(Math.abs(v)<1e-9){if(p<l||p>h){b=-1e9}continue}let m=(l-p)/v,n=(h-p)/v;if(m>n)[m,n]=[n,m];a=Math.max(a,m);b=Math.min(b,n)}}
       if(Math.abs(dy)<1e-9){if(y<o.y0||y>o.y1)continue}else{let m=(o.y0-y)/dy,n=(o.y1-y)/dy;if(m>n)[m,n]=[n,m];a=Math.max(a,m);b=Math.min(b,n)}
@@ -2798,6 +2798,67 @@ let pryT=0;
 function prying(b,dt){if((pryT-=dt)>0)return;pryT=.8;gesture('door');sfx('pry',b.x,b.y+.5,b.z);net.host?noise(b.x,b.z,28,net.id):net.event({k:'din',x:r1(b.x),z:r1(b.z)})}
 function lockEvent(e,from){if(e.k==='din'&&net.host)noise(clamp(F(e.x),-LIM,LIM),clamp(F(e.z),-LIM,LIM),28,from)}
 
+// ---------- base building: wall panels, wire fences and trip alarms. Set up from the backpack. The host keeps them, everyone sees them ----------
+const builds=new Map(),BMAX=60,BUILD={w:{kit:'wallkit',n:'wall',L:2,T:.16,h:2.2,hp:400,mat:'wood'},f:{kit:'fencekit',n:'fence',L:2,T:.1,h:1.35,hp:180,mat:'scrap'},a:{kit:'alarm',n:'alarm',L:.3,T:.3,h:1,hp:40,mat:'scrap'}};
+let bid=1,nearB=null,bHold=0,bKey='',alarmSaid=0;
+Object.assign(ITEMS,{
+  wallkit:{n:'wall panel',max:4,val:8,build:'w',t:'A wooden wall two metres wide. Stops zombies and bullets until they break it down.'},
+  fencekit:{n:'fence section',max:4,val:7,build:'f',t:'Two metres of wire fence. You can see and shoot through it.'},
+  alarm:{n:'trip alarm',max:3,val:14,build:'a',t:'Rings when a zombie or bandit comes close, and wakes you.'}});
+RECIPES.splice(-1,0,{k:'wallkit',n:1,need:{wood:4,scrap:1}},{k:'fencekit',n:1,need:{scrap:3,wood:1}},{k:'alarm',n:1,need:{scrap:3,cloth:1}});
+for(const[k,L]of Object.entries({crate:[['fencekit',1,.25],['alarm',1,.15]],mil:[['alarm',1,.2]],trunk:[['alarm',1,.2]],woodbox:[['wallkit',1,.3]]}))if(FIND[k])FIND[k].push(...L);
+Object.assign(MORE_MODELS,{
+  wallkit:b=>{for(let i=0;i<4;i++)b.box(-.12+i*.08,0,0,.07,.28,.035,i%2?'#8d7150':'#7d6244');for(const y of[-.08,.08])b.box(0,y,.024,.34,.04,.014,'#55402c');return b},
+  fencekit:b=>{for(const s of[-1,1])b.box(s*.15,0,0,.03,.3,.03,'#6d7468');for(let i=0;i<5;i++)b.box(0,-.1+i*.05,0,.3,.008,.008,'#a9adab');for(let i=0;i<4;i++)b.box(-.09+i*.06,0,0,.008,.24,.008,'#a9adab');return b},
+  alarm:b=>{b.box(0,0,0,.035,.3,.035,'#55402c');b.cyl(0,.14,.04,.025,.065,.08,'#b8382a',10);b.cyl(0,.19,.04,.012,.012,.025,'#c3c7c4',8);b.box(0,.02,.03,.09,.07,.03,'#8a8f90');return b}});
+Object.assign(SFX,{alarm:[{ref:10,max:110,echo:.5,len:1.1},(q,t)=>{for(let i=0;i<6;i++)os(q,t+i*.16,.3,.14,i%2?1050:1400,{type:'square',lp:3500})}]});
+function buildMesh(k){const b=new Build(),B=BUILD[k];
+  if(k==='w'){for(let i=0;i<8;i++){const x=-.875+i*.25,s=.92+((i*37)%5)*.035;b.box(x,B.h/2,0,.235,B.h,.07,i%3===1?'#9c7a55':'#b08e64');b.box(x,B.h*s-.02,0,.23,.06,.072,'#b08e64')}for(const y of[.45,1.65])b.box(0,y,.06,1.96,.13,.05,'#6d5238');for(const x of[-.95,.95])b.box(x,B.h/2,-.06,.09,B.h,.06,'#4a3626');b.box(0,1.05,.065,2.2,.1,.04,'#6d5238',0,0,.55)}
+  else if(k==='f'){for(const x of[-.97,0,.97])b.cyl(x,B.h/2,0,.035,.035,B.h,'#6d7468',6);for(let i=0;i<6;i++)b.box(0,.15+i*.23,0,1.96,.014,.014,'#a9adab');for(let i=0;i<15;i++)b.box(-.875+i*.125,B.h/2,0,.01,B.h-.12,.01,'#8b9092')}
+  else{b.cyl(0,.5,0,.03,.04,1,'#55402c',7);b.cyl(0,1.04,0,.05,.13,.14,'#b8382a',12);b.cyl(0,1.13,0,.025,.025,.05,'#c3c7c4',8);b.box(0,.8,.05,.15,.12,.06,'#8a8f90');b.box(0,.8,.083,.03,.03,.01,'#c8402c')}
+  const m=mesh(b);m.castShadow=m.receiveShadow=true;return m}
+const foot=(k,x,z,r)=>{const B=BUILD[k],w=r&1?B.T:B.L,d=r&1?B.L:B.T;return{x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2}};
+function addBuild(id,k,x,z,r,hp){const B=BUILD[k];if(!B||builds.size>=BMAX)return;r&=1;const f=foot(k,x,z,r),y=Math.min(height(f.x0,f.z0),height(f.x1,f.z1)),m=buildMesh(k);m.position.set(x,y,z);m.rotation.y=r?Math.PI/2:0;scene.add(m);
+  const b={id,k,x,z,r,y,hp:clamp(hp,1,B.hp),m,bd:1,ring:0,sol:null};if(k!=='a'){b.sol={...f,y0:y,y1:y+B.h,thin:k==='f',built:1};solid(b.sol)}builds.set(id,b);return b}
+function gone1(id){const b=builds.get(id);if(!b)return;scene.remove(b.m);if(b.sol){for(const c of grid){const i=c.indexOf(b.sol);if(i>=0)c.splice(i,1)}const i=cols.indexOf(b.sol);if(i>=0)cols.splice(i,1)}marks.delete('alarm'+id);builds.delete(id)}
+function clearBuilds(){for(const id of[...builds.keys()])gone1(id);nearB=null}
+// is there room for one here. Nothing may stand in a doorway
+function roomFor(k,x,z,r){const f=foot(k,x,z,r),B=BUILD[k];if(Math.abs(x)>LIM-2||Math.abs(z)>LIM-2||!inFree(x,z)||inPost(x,z)||Math.abs(height(f.x0,f.z0)-height(f.x1,f.z1))>.45)return false;
+  const over=(o,m)=>Math.min(f.x1,o.x1)-Math.max(f.x0,o.x0)>m&&Math.min(f.z1,o.z1)-Math.max(f.z0,o.z0)>m,y=height(x,z);
+  for(let i=gi(f.x0);i<=gi(f.x1);i++)for(let j=gi(f.z0);j<=gi(f.z1);j++)for(const o of grid[j*GN+i])if(!o.off&&!o.built&&o.y0<y+B.h-.1&&o.y1>y+.3&&(o.r?Math.hypot(Math.max(f.x0-o.x,0,o.x-f.x1),Math.max(f.z0-o.z,0,o.z-f.z1))<o.r:over(o,.03)))return false;
+  for(const b of builds.values())if(over(foot(b.k,b.x,b.z,b.r),.2)||b.x===x&&b.z===z)return false;
+  const near=(p,m)=>Math.hypot(Math.max(f.x0-p.x,0,p.x-f.x1),Math.max(f.z0-p.z,0,p.z-f.z1))<m;
+  if(k==='a')return true;
+  for(const D of dwellings){if(Math.abs(D.x-x)>D.w||Math.abs(D.z-z)>D.d+3)continue;for(const o of D.ops)if(o.k==='d'&&near({x:o.side==='w'?D.x-D.w/2:o.side==='e'?D.x+D.w/2:D.x+o.c,z:o.side==='n'?D.z-D.d/2:o.side==='s'?D.z+D.d/2:D.z+o.c},1.2))return false;for(const o of D.doors||[])if(near(o,.9))return false}
+  return!everyone().some(p=>p.st<2&&near(p,.45))&&![...zeds.values()].some(z=>z.st!==3&&near(z,.4))}
+function placeBuild(kit){const k=ITEMS[kit]?.build;if(!k||me.st||me.car>=0||!count(kit))return;const q=Math.round(me.yaw/(Math.PI/2)),r=q&1,x=Math.round((me.x+Math.sin(q*Math.PI/2)*1.4)*2)/2,z=Math.round((me.z+Math.cos(q*Math.PI/2)*1.4)*2)/2;
+  if(builds.size>=BMAX){log('There is no room for more than '+BMAX+' of these');return}if(!roomFor(k,x,z,r)){log('No room for it here');return}lose(kit,1);gesture('spikes');sfx('place');askBuild({k:'bput',t:k,x,z,r})}
+const askBuild=e=>net.host?hostBuild(e,net.id):net.event(e);
+function hostBuild(e,by){const back=(k,n)=>{const it=okItem({k,n});if(it)by===net.id?receive(it,true):net.event({k:'got',it},by)};
+  if(e.k==='bput'){const B=BUILD[e.t],x=F(e.x),z=F(e.z);if(!B)return;if(!roomFor(e.t,x,z,e.r&1)){back(B.kit,1);tell('No room for it here',by);return}addBuild(bid++,e.t,x,z,e.r&1,B.hp)}
+  else{const b=builds.get(e.id),B=b&&BUILD[b.k];if(e.k==='bfix'){if(!b||b.hp>=B.hp){if(B)back(B.mat,1);return}b.hp=Math.min(B.hp,b.hp+B.hp*.35);chips({x:b.x,z:b.z,ax:b.r?0:1,az:b.r?1:0,nx:0,nz:0},3);sfx('hammer',b.x,b.y+1,b.z)}
+    else if(e.k==='btake'){if(!b)return;back(b.hp>B.hp*.85?B.kit:B.mat,1);gone1(b.id)}}
+  objT=0;homeT=0}
+function buildEvent(e,from){if(net.host&&(e.k==='bput'||e.k==='bfix'||e.k==='btake'))hostBuild(e,from)}
+// ---------- zombies come up against them ----------
+function blocking(z,mx,mz){const x=z.x+mx*.5,y=z.z+mz*.5;for(const b of builds.values()){const s=b.sol;if(s&&x>s.x0-.25&&x<s.x1+.25&&y>s.z0-.25&&y<s.z1+.25&&Math.abs(z.y-b.y)<1.5)return b}return null}
+function buildHit(b,d){if(!builds.has(b.id))return;b.hp-=d;sfx('bash',b.x,b.y+1,b.z);if(b.hp<=0){sfx('broke',b.x,b.y+1,b.z);puff(b.x,b.y+.8,b.z,14);tell('A '+BUILD[b.k].n+' was broken down');gone1(b.id)}objT=0}
+// ---------- the network and saved worlds ----------
+const buildsNet=()=>[...builds.values()].map(b=>[b.id,b.k,r1(b.x),r1(b.z),b.r,Math.round(b.hp)]);
+function buildObjs(e){if(!Array.isArray(e.b))return;const got=new Set();for(const a of e.b.slice(0,BMAX)){const id=a[0];got.add(id);const b=builds.get(id);if(b)b.hp=F(a[5]);else addBuild(id,a[1],F(a[2]),F(a[3]),a[4]|0,F(a[5]))}for(const id of[...builds.keys()])if(!got.has(id))gone1(id)}
+const buildsSave=()=>[...builds.values()].map(b=>[b.k,r1(b.x),r1(b.z),b.r,Math.round(b.hp)]);
+const okBuilds=a=>(Array.isArray(a)?a:[]).slice(0,BMAX).filter(q=>Array.isArray(q)&&BUILD[q[0]]).map(q=>[q[0],clamp(F(q[1]),-LIM,LIM),clamp(F(q[2]),-LIM,LIM),q[3]&1,F(q[4])]);
+function loadBuilds(a){for(const q of a||[])addBuild(bid++,...q)}
+// ---------- each frame: alarms ring, and what I can do with the one I stand at ----------
+function simBuilds(dt){for(const b of builds.values()){if(b.k!=='a')continue;b.ring-=dt;if(![...zeds.values()].some(z=>z.st!==3&&Math.abs(z.x-b.x)<5&&Math.abs(z.z-b.z)<5)){if(b.ring<-3)marks.delete('alarm'+b.id);continue}
+    if(b.ring>0)continue;b.ring=1.6;sfx('alarm',b.x,b.y+1,b.z);marks.set('alarm'+b.id,{x:b.x,z:b.z,n:'Alarm',c:'#ffd24a'});if(me.bed){me.bed=false;log('The alarm woke you')}else if(g.t-alarmSaid>20||g.t<alarmSaid){alarmSaid=g.t;log('An alarm is ringing')}}
+  nearB=null;if(me.st||me.car>=0||me.bed||ui){bHold=0;return}let bd=1.1;for(const b of builds.values()){const s=b.sol||foot(b.k,b.x,b.z,b.r),d=Math.hypot(Math.max(s.x0-me.x,0,me.x-s.x1),Math.max(s.z0-me.z,0,me.z-s.z1));if(d<bd){bd=d;nearB=b}}
+  if(near.item||near.use||near.box||near.body||near.car||near.mate||near.trader||near.pump||near.fire||near.op)nearB=null;
+  const B=nearB&&BUILD[nearB.k],key=!nearB?'':keys.has('KeyE')?'E':keys.has('KeyB')&&nearB.hp<B.hp&&count(B.mat)?'B':'';if(!key||key!==bKey){bKey=key;bHold=0;return}
+  if((bHold+=dt)<(key==='E'?1.5:.8))return;bHold=0;if(key==='E'){keys.delete('KeyE');gesture('chest');askBuild({k:'btake',id:nearB.id})}else{lose(B.mat,1);gesture('spikes');askBuild({k:'bfix',id:nearB.id})}}
+function buildTip(){const b=nearB,B=BUILD[b.k];if(bHold)return(bKey==='E'?'Taking it down ':'Repairing ')+Math.round(bHold/(bKey==='E'?1.5:.8)*100)+'%';
+  return'Hold E to take the '+B.n+' down'+(b.hp<B.hp*.99?'. '+(count(B.mat)?'Hold B to repair it':'It is damaged')+' ('+Math.round(b.hp/B.hp*100)+'%)':'')}
+
 
 // ---------- state ----------
 let mode='menu',playing=false,nolock=false,hadLock=false,name=save('name')||'Survivor';
@@ -2881,7 +2942,7 @@ function simZeds(dt){
     const atDoor=(o)=>{const sd=Math.sign((z.x-o.x)*o.nx+(z.z-o.z)*o.nz);
       if(shut(o)||paneIn(o)){z.st=2;z.at=1.15;z.done=0;z.op=o;v=0;z.yaw=turn(z.yaw,Math.atan2(-o.nx*sd,-o.nz*sd),.6)}
       else{const al=clamp((z.x-o.x)*o.ax+(z.z-o.z)*o.az,-o.w/2+.4,o.w/2-.4);if(![...zeds.values()].some(q=>q.cl&&q.cl.o===o)){const[X,Z]=sd>0?landing(o,al):[o.x+o.ax*al+o.nx*.6,o.z+o.az*al+o.nz*.6];z.cl={o,t:0,x:z.x,z:z.z,X,Z}}v=0}};
-    if(z.st===2){if(z.at<=.65&&!z.done){z.done=1;if(z.op){if(z.op.h===hm.h){if(paneIn(z.op))smash(paneAt(z.op).k,z.tg);if(shut(z.op))opHit(z.op,[5,4,18,3,3,7][z.t])}}else z.k++}if(z.at<=0){z.st=1;z.op=null}}
+    if(z.st===2){if(z.at<=.65&&!z.done){z.done=1;if(z.op){if(z.op.bd)buildHit(z.op,[5,4,18,3,3,7][z.t]);else if(z.op.h===hm.h){if(paneIn(z.op))smash(paneAt(z.op).k,z.tg);if(shut(z.op))opHit(z.op,[5,4,18,3,3,7][z.t])}}else z.k++}if(z.at<=0){z.st=1;z.op=null}}
     else if(p){const d=Math.hypot(p.x-z.x,p.z-z.z),reach=1.35*T.s+(p.car>=0?.75:.1);
       z.st=1;if(d<reach&&Math.abs(p.y-z.y)<1.6&&!z.stg&&ray(z.x,z.y+1.3,z.z,(p.x-z.x)/(d||1),0,(p.z-z.z)/(d||1),d,false)>=d-(p.car>=0?2.6:.05)){z.st=2;z.at=1.15;z.done=0;z.op=null}
       else if(d>.9){[mx,mz]=flank(z,p)||route(z,p);v=T.v*(nightK>.5?1.15:1);z.inv=null;const o=hm.h&&!z.stg?barrier(z,mx,mz):null;if(o)atDoor(o)}
@@ -2892,6 +2953,7 @@ function simZeds(dt){
     if(z.stg)v*=.15;if(traps.size){v*=onSpikes(z,dt);if(z.st===3)continue}
     if(v)z.yaw=turn(z.yaw,Math.atan2(mx,mz),dt*5);
     for(const o of zeds.values())if(o!==z&&o.st!==3){const dx=z.x-o.x,dz=z.z-o.z,d=dx*dx+dz*dz;if(d<.7&&d>0){const l=Math.sqrt(d);z.x+=dx/l*dt*1.3;z.z+=dz/l*dt*1.3}}
+    if(v&&builds.size&&z.st!==2){const b=blocking(z,mx,mz);if(b){z.st=2;z.at=1.15;z.done=0;z.op=b;z.yaw=Math.atan2(mx,mz);v=0}}
     const ox=z.x,oz=z.z;z.x+=(mx*v+z.kx)*dt;z.z+=(mz*v+z.kz)*dt;const kk=Math.exp(-7*dt);z.kx*=kk;z.kz*=kk;push(z,.32,z.y);z.y=height(z.x,z.z);
     z.v=v?Math.hypot(z.x-ox,z.z-oz)/dt:0;if(z.st===0&&v&&z.v<v*.3)z.wt=0;
   }
@@ -2914,7 +2976,7 @@ net.on={join:(id,slot,n)=>{log(n+' joined');objT=0;carsT=0;homeT=homeAt=0},leave
     if(e.k==='hit'&&net.host)hitZed(e.i,clamp(F(e.d),0,200),clamp(F(e.x),-9,9),clamp(F(e.z),-9,9),from,e.h);
     if(net.host){if(e.k==='drop')hostDrop(e.it,F(e.x),F(e.z));if(e.k==='take')hostTake(e.id,from);if(e.k==='fire')hostFire(F(e.x),F(e.z));if(e.k==='fuel')hostFuel(e.id);if(['claim','door','fix','put','tk','big','trap','job','nojob','hand','opened','gen','gsw','gfu','cont'].includes(e.k))hostHome(e,from);if(['carin','carout','carhorn','carfix'].includes(e.k))hostCar(e,from)}
     else if(e.k==='got'){const it=okItem(e.it);if(it)receive(it,true)}else if(e.k==='objs')objs(e);else if(e.k==='home')net.home(e);else if(e.k==='cars')takeCars(e);else if(e.k==='carhorn'){const c=cars[e.c];if(c&&!drives(c))horn(c)}else if(e.k==='say')log(String(e.s||'').slice(0,80));else if(e.k==='morn')morning();
-    bodyEvent(e,from);outEvent(e,from);thrEvent(e,from);lockEvent(e,from);if(e.k==='rev'){if(e.to===net.id)revived();else if(net.host)net.event(e,e.to)}},
+    bodyEvent(e,from);outEvent(e,from);thrEvent(e,from);lockEvent(e,from);buildEvent(e,from);if(e.k==='rev'){if(e.to===net.id)revived();else if(net.host)net.event(e,e.to)}},
   world:m=>{if(mode!=='join'||!m.g||!Array.isArray(m.z))return;g={t:F(m.g.t),k:m.g.k||{}};
     const got=new Set();for(const a of m.z){const id=a[0];got.add(id);let z=zeds.get(id);const x=F(a[2])/10,zz=F(a[3])/10;if(!z){z={id,t:clamp(a[1]|0,0,TYPES.length-1),x,z:zz,yaw:F(a[4])/10,k:a[6],y:0,v:0};zeds.set(id,z)}z.tx=x;z.tz=zz;z.tyaw=F(a[4])/10;z.st=a[5];z.k=a[6];z.v=F(a[7])/10;if(z.st===3){z.dx=F(a[8]);z.dz=F(a[9]);z.hd=a[10]}}
     for(const[id,z]of zeds)if(!got.has(id)){if(z.st===3&&!corpses.has(id))fell(z);zeds.delete(id)}   // a slow PC may not have drawn the fall yet
@@ -2923,7 +2985,7 @@ net.on={join:(id,slot,n)=>{log(n+' joined');objT=0;carsT=0;homeT=homeAt=0},leave
 let sendT=0,arrive=false;
 function netTick(now){
   if(mode==='menu'||mode==='solo'||now-sendT<62)return;sendT=now;net.check();
-  if(net.host){if(!net.conns.size)return;homeSend(now);carNet(now);if(now>objT){objT=now+4000;net.event({k:'objs',d:[...drops.values()].map(d=>[d.id,d.it,r1(d.x),r1(d.z)]),f:[...fires.values()].map(f=>[f.id,r1(f.x),r1(f.z),Math.round(f.t)]),t:[...traps.values()].map(t=>[t.id,r1(t.x),r1(t.z),r1(t.a),t.hp]),c:[...crates.values()].map(c=>[c.id,r1(c.x),r1(c.z),r1(c.age)]),o:[...opened],gn:broken.size})}const p={[net.id]:pack()};for(const[id,m]of mates)if(m.raw)p[id]=m.raw;
+  if(net.host){if(!net.conns.size)return;homeSend(now);carNet(now);if(now>objT){objT=now+4000;net.event({k:'objs',d:[...drops.values()].map(d=>[d.id,d.it,r1(d.x),r1(d.z)]),f:[...fires.values()].map(f=>[f.id,r1(f.x),r1(f.z),Math.round(f.t)]),t:[...traps.values()].map(t=>[t.id,r1(t.x),r1(t.z),r1(t.a),t.hp]),c:[...crates.values()].map(c=>[c.id,r1(c.x),r1(c.z),r1(c.age)]),o:[...opened],gn:broken.size,b:buildsNet()})}const p={[net.id]:pack()};for(const[id,m]of mates)if(m.raw)p[id]=m.raw;
     net.world({t:'w',g:{t:r1(g.t),k:g.k},p,c:carRoll(),z:[...zeds.values()].map(z=>[z.id,z.t,Math.round(z.x*10),Math.round(z.z*10),Math.round(z.yaw*10),z.st,z.k,Math.round(z.v*10),...(z.st===3?[r1(z.dx),r1(z.dz),z.hd]:[])])})}
   else net.state(pack());
 }
@@ -2959,7 +3021,7 @@ function hostTake(id,by){const d=drops.get(id);if(!d)return;gone(drops,id);objT=
 function showFire(id,x,z,t){const m=fireModel(),y=floorAt(x,z);m.position.set(x,y,z);scene.add(m);fires.set(id,{id,x,y,z,t,m})}
 function hostFire(x,z){x=clamp(x,-LIM,LIM);z=clamp(z,-LIM,LIM);showFire(oid++,x,z,FIRE_T);if(fires.size>10)gone(fires,fires.keys().next().value);objT=0}
 function hostFuel(id){const f=fires.get(id);if(f){f.t=Math.min(720,f.t+90);objT=0}}
-function objs(e){if(Number.isInteger(e.gn)&&e.gn!==broken.size)net.event({k:'brkq'});if(Array.isArray(e.o)){opened.clear();for(const id of e.o.slice(0,OPEN_MAX))if(okLid(id))opened.add(id)}
+function objs(e){buildObjs(e);if(Number.isInteger(e.gn)&&e.gn!==broken.size)net.event({k:'brkq'});if(Array.isArray(e.o)){opened.clear();for(const id of e.o.slice(0,OPEN_MAX))if(okLid(id))opened.add(id)}
   for(const[k,map,show]of[['d',drops,a=>{const it=okItem(a[1]);if(it)showDrop(a[0],it,F(a[2]),F(a[3]))}],['f',fires,a=>showFire(a[0],F(a[1]),F(a[2]),F(a[3]))],['t',traps,a=>showTrap(a[0],F(a[1]),F(a[2]),F(a[3]),F(a[4]))],['c',crates,a=>showCrate(a[0],F(a[1]),F(a[2]),F(a[3]))]]){const got=new Set();for(const a of(Array.isArray(e[k])?e[k]:[]).slice(0,99)){got.add(a[0]);if(!map.has(a[0]))show(a);else if(k==='f')map.get(a[0]).t=F(a[3])}for(const id of[...map.keys()])if(!got.has(id))gone(map,id)}}
 function clearObjs(){for(const id of[...crates.keys()])dropCrate(id);for(const id of[...drops.keys()])gone(drops,id);for(const id of[...fires.keys()])gone(fires,id)}
 const fireL=new THREE.PointLight(0xff9a45,0,13,1.5);scene.add(fireL);let crackT=0;
@@ -3007,7 +3069,7 @@ let drawnKey='';
 function drawBag(){if(!ui)return;const f=nearFire(),hot=f||stove(),key=[!!f,!!hot,!!me.use,!!me.heal,count('wood')].join();if(!bagDirty&&key===drawnKey)return;bagDirty=false;drawnKey=key;if(sel&&!me.items.includes(sel))sel=me.items.find(i=>i.k===sel.k)||null;
   $('bagc').textContent=me.items.length+' of '+room()+' spaces used';$('bagg').replaceChildren(...Array.from({length:room()},(_,n)=>{const i=me.items[n];return slot(i,()=>{sel=i;bagDirty=true;drawBag()},i&&i===sel)}));
   const I=$('info');I.replaceChildren();if(sel){const d=ITEMS[sel.k],k=sel.k,it=sel,p=[];if(d.food)p.push((d.food>0?'+':'')+d.food+' food');if(d.water)p.push((d.water>0?'+':'')+d.water+' water');if(d.ill)p.push('-'+d.ill+' health');I.append(el('h3','',cap1(itemName(k,sel.n))),el('p','',[p.join(', ')+(p.length?'.':''),d.t||(d.am?'Ammo for the '+WEP[d.am].n.toLowerCase()+'.':'')].filter(Boolean).join(' ')));
-    const A=el('div','acts');if(d.food||d.water)A.append(btn(d.food>(d.water||0)?'Eat':'Drink',()=>startUse(k),me.use));gearActs(A,k,it);if(d.mod)for(let w=1;w<NW;w++)if(me.have[w]&&fits(w,d.mod)&&!(me.mods[w]&d.mod))A.append(btn('Fit to the '+WEP[w].n.toLowerCase().replace('smg','SMG'),()=>{lose(k,1);fitPart(w,d.mod);gesture('mod');sfx('wrench');drawBag()}));if(k==='spikes')A.append(btn('Place in front of you',()=>{closeBag();placeSpikes()}));if(ui.loot?.chest){A.append(btn('Store',()=>store1(it,it.n)));if(it.n>1)A.append(btn('Store one',()=>store1(it,1)))}if(k==='band')A.append(btn('Use',()=>{if(canBand()&&!me.heal)me.heal=2,log('Bandaging')},!canBand()));bodyActs(A,k,it);if(d.cook)A.append(btn(hot?(k==='dirty'?'Boil':'Heat'):k==='dirty'?'Boil (needs a campfire)':'Heat (needs a campfire)',()=>startUse(k,true),!hot||me.use));
+    const A=el('div','acts');if(d.food||d.water)A.append(btn(d.food>(d.water||0)?'Eat':'Drink',()=>startUse(k),me.use));gearActs(A,k,it);if(d.mod)for(let w=1;w<NW;w++)if(me.have[w]&&fits(w,d.mod)&&!(me.mods[w]&d.mod))A.append(btn('Fit to the '+WEP[w].n.toLowerCase().replace('smg','SMG'),()=>{lose(k,1);fitPart(w,d.mod);gesture('mod');sfx('wrench');drawBag()}));if(d.build)A.append(btn('Set it up in front of you',()=>{closeBag();placeBuild(k)}));if(k==='spikes')A.append(btn('Place in front of you',()=>{closeBag();placeSpikes()}));if(ui.loot?.chest){A.append(btn('Store',()=>store1(it,it.n)));if(it.n>1)A.append(btn('Store one',()=>store1(it,1)))}if(k==='band')A.append(btn('Use',()=>{if(canBand()&&!me.heal)me.heal=2,log('Bandaging')},!canBand()));bodyActs(A,k,it);if(d.cook)A.append(btn(hot?(k==='dirty'?'Boil':'Heat'):k==='dirty'?'Boil (needs a campfire)':'Heat (needs a campfire)',()=>startUse(k,true),!hot||me.use));
     const dn=n=>{gesture('drop');it.n-=n;if(!it.n)me.items.splice(me.items.indexOf(it),1);putDown({...it,n});sfx('drop');bagDirty=true;drawBag()};if(ui.loot?.trade)sellActs(A,it);A.append(btn(sel.n>1?'Drop one':'Drop',()=>dn(1)));if(sel.n>1)A.append(btn('Drop all '+sel.n,()=>dn(it.n)));I.append(A)}
   else I.append(el('h3','',me.items.length?'Pick something to use or drop it':'Your backpack is empty'),el('p','','Friends can pick up what you drop. Hit trees with the axe to get wood.'));
   $('guns').replaceChildren(...WEP.map((w,i)=>{if(!me.have[i])return null;const e=el('div',i?'':'fix',w.n+(w.mag?' '+me.mag[i]+'/'+capOf(i,me.mods[i]):''));for(const k of[0,1,2,4,5,6,7])if(me.mods[i]>>k&1){const q=btn((ITEMS[MODN[k]].s||MODN[k])+' ×',()=>{if(give(MODN[k],1))return log('Backpack is full');me.mods[i]&=~(1<<k);bagDirty=true;gesture('mod');sfx('wrench');drawBag()});q.title='Take off';q.className='mod';e.append(q)}if(me.mods[i]&8)e.append(el('span','mod',ITEMS['mag'+i+'x'].s));if(i&&ui.loot?.chest)e.append(btn('Store',()=>{const q={k:WPK[i],n:1,mag:me.mag[i],m:me.mods[i]};me.have[i]=0;me.mods[i]=0;me.mag[i]=0;if(me.w===i){me.w=0;me.re=0}bagDirty=true;ask({k:'put',it:q});drawBag()}));else if(i&&ui.loot?.trade)e.append(sellGun(i));else if(i)e.append(btn('Drop',()=>{gesture('drop');me.have[i]=0;putDown({k:WPK[i],n:1,mag:me.mag[i],m:me.mods[i]});me.mods[i]=0;me.mag[i]=0;if(me.w===i){me.w=0;me.re=0}bagDirty=true;drawBag()}));return e}).filter(Boolean));
@@ -3323,17 +3385,17 @@ function simDoors(dt){if(hm.h)for(const o of hm.h.ops)if(o.k==='d'){const w=o.op
 // ---------- saved worlds. Everyone who plays in a world keeps a copy, so any of you can continue it ----------
 const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),v=>v.toString(36)).join('').slice(0,12);
 function okWorld(o){if(!o||typeof o!=='object'||o.v!==1||!/^[a-z0-9]{3,20}$/.test(o.id))return null;const A=a=>Array.isArray(a)?a:[],h=o.h&&homes[o.h.i]?o.h:null;return{v:1,id:o.id,n:clean(o.n),t:clampN(o.t,0,1e7,0),at:clampN(o.at,0,1e14,0),nx:clampN(o.nx,0,1e5,0)|0,od:(Array.isArray(o.od)?o.od:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<1e5).slice(0,300),
-    h:h&&{i:h.i,h:A(h.h).slice(0,12).map(F),o:A(h.o).slice(0,12).map(v=>v?1:0)},jb:okJob(o.jb),jd:clampN(o.jd,0,9999,0)|0,won:o.won?1:0,dt:clampN(o.dt,0,1e7,0),it:okItems(o.it,48),cap:o.cap===48?48:24,gen:Array.isArray(o.gen)?[o.gen[0]?1:0,clampN(o.gen[1],0,TANK,0)]:null,tr:A(o.tr).slice(0,20).filter(Array.isArray).map(a=>a.slice(0,4).map(F)),dr:A(o.dr).slice(0,70).filter(Array.isArray).map(a=>[okItem(a[0]),F(a[1]),F(a[2])]).filter(a=>a[0]),cr:okCars(o.cr),bk:okBroken(o.bk)}}
+    h:h&&{i:h.i,h:A(h.h).slice(0,12).map(F),o:A(h.o).slice(0,12).map(v=>v?1:0)},jb:okJob(o.jb),jd:clampN(o.jd,0,9999,0)|0,won:o.won?1:0,dt:clampN(o.dt,0,1e7,0),it:okItems(o.it,48),cap:o.cap===48?48:24,gen:Array.isArray(o.gen)?[o.gen[0]?1:0,clampN(o.gen[1],0,TANK,0)]:null,tr:A(o.tr).slice(0,20).filter(Array.isArray).map(a=>a.slice(0,4).map(F)),dr:A(o.dr).slice(0,70).filter(Array.isArray).map(a=>[okItem(a[0]),F(a[1]),F(a[2])]).filter(a=>a[0]),cr:okCars(o.cr),bk:okBroken(o.bk),bd:okBuilds(o.bd)}}
 function worlds(){try{return(JSON.parse(save('worlds')||'[]')).map(okWorld).filter(Boolean).sort((a,b)=>b.at-a.at)}catch{return[]}}
 const putWorlds=L=>save('worlds',JSON.stringify(L.sort((a,b)=>b.at-a.at).slice(0,8)));
-function snapshot(){return{v:1,id:wd.id,n:wd.n,t:Math.round(g.t),at:Date.now(),nx:hm.next,h:hm.h&&{i:hm.i,h:hm.h.ops.map(o=>Math.round(o.hp)),o:hm.h.ops.map(o=>o.open?1:0)},jb:hm.job,jd:hm.done,won:hm.won?1:0,dt:Math.round(hm.drop),it:hm.items,cap:hm.cap,gen:genPack(),od:[...opened].filter(Number.isInteger),tr:[...traps.values()].map(t=>[r1(t.x),r1(t.z),r1(t.a),t.hp]),dr:[...drops.values()].map(d=>[d.it,r1(d.x),r1(d.z)]),cr:carSave(),bk:[...broken]}}
+function snapshot(){return{v:1,id:wd.id,n:wd.n,t:Math.round(g.t),at:Date.now(),nx:hm.next,h:hm.h&&{i:hm.i,h:hm.h.ops.map(o=>Math.round(o.hp)),o:hm.h.ops.map(o=>o.open?1:0)},jb:hm.job,jd:hm.done,won:hm.won?1:0,dt:Math.round(hm.drop),it:hm.items,cap:hm.cap,gen:genPack(),od:[...opened].filter(Number.isInteger),tr:[...traps.values()].map(t=>[r1(t.x),r1(t.z),r1(t.a),t.hp]),dr:[...drops.values()].map(d=>[d.it,r1(d.x),r1(d.z)]),cr:carSave(),bk:[...broken],bd:buildsSave()}}
 function storeWorld(){if(!wd.id||(!net.host&&me.safe))return;putWorlds([snapshot(),...worlds().filter(w=>w.id!==wd.id)])}
 function keepNewer(o){const L=worlds().filter(w=>w.id!==o.id);putWorlds([...L,{...o,id:newId(),n:o.n}]);log('Your newer copy of this world was kept as well')}
 const opened=new Set();              // containers standing open
-function clearHome(){opened.clear();reactLoad();resetCars();setHome(-1);Object.assign(hm,{items:[],cap:24,next:3,left:0,job:null,offers:[],done:0,drop:0,gen:null,won:false});resetCamps();showBeacon();hordeOn.on=false;hordeKey='';me.bed=false;for(const id of[...traps.keys()])gone(traps,id)}
+function clearHome(){opened.clear();reactLoad();resetCars();setHome(-1);clearBuilds();Object.assign(hm,{items:[],cap:24,next:3,left:0,job:null,offers:[],done:0,drop:0,gen:null,won:false});resetCamps();showBeacon();hordeOn.on=false;hordeKey='';me.bed=false;for(const id of[...traps.keys()])gone(traps,id)}
 function loadWorld(id){clearHome();const o=worlds().find(w=>w.id===id);wd={id:o?o.id:newId(),n:o?o.n:name};if(!o)return;loadCars(o.cr);reactLoad(o.bk);g.t=o.t;hm.next=Math.max(o.nx,0)||Math.max(3,dayOf(o.t)+2);hm.cap=o.cap;hm.gen=okGen(o.gen);hm.items=o.it.slice(0,o.cap);hm.job=o.jb;hm.done=o.jd;hm.won=!!o.won;hm.drop=o.dt;for(const i of o.od)opened.add(i);showBeacon();
   if(o.h){setHome(o.h.i);hm.h.ops.forEach((q,n)=>{setOp(q,clamp(F(o.h.h[n]),0,OPMAX(q)),!!o.h.o[n]);if(q.k==='d')q.a=q.open?q.ang+.2:0;drawOp(q)})}
-  for(const t of o.tr)showTrap(oid++,...unwall(t[0],t[1],.3),t[2],clamp(t[3]|0,1,TRAPHP));for(const[it,x,z]of o.dr)showDrop(oid++,it,...unwall(x,z,.3))}
+  for(const t of o.tr)showTrap(oid++,...unwall(t[0],t[1],.3),t[2],clamp(t[3]|0,1,TRAPHP));for(const[it,x,z]of o.dr)showDrop(oid++,it,...unwall(x,z,.3));loadBuilds(o.bd)}
 const unwall=(x,z,r)=>{const q={x,z};if(dwellings.some(h=>Math.abs(x-h.x)<h.w/2&&Math.abs(z-h.z)<h.d/2))push(q,r,height(x,z));return[q.x,q.z]};
 const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<2?'just now':m<90?m+' min ago':m<2160?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'};
 function showWorlds(pickId){const L=worlds(),S=$('world');S.replaceChildren(...L.map(w=>{const o=el('option','','Continue '+w.n+'’s world, day '+dayOf(w.t)+' ('+ago(w.at)+')');o.value=w.id;return o}),(()=>{const o=el('option','','Start a new world');o.value='';return o})());S.value=pickId??(L[0]?.id||'');worldBtns()}
@@ -4827,7 +4889,7 @@ function hud(dt,now){
   if(hm.h){const d=Math.round(Math.hypot(hm.h.x-me.x,hm.h.z-me.z));if(d>14)tag('home',hm.h.x,3.2,hm.h.z,'Home '+d+' m','#b9d6a4')}
   for(const[k,e]of tags)if(!e.live){e.remove();tags.delete(k)}
   const helper=[...mates.values()].find(m=>m.rv===net.id);
-  txt($('tip'),me.st||ui?'':me.bed?(mates.size&&[...mates.values()].some(m=>!m.safe&&!m.bed)?'Waiting for your friends to go to bed. Move to get up':'Sleeping…'):me.rv?'Reviving '+(mates.get(me.rv)?.n||'')+' '+Math.min(100,Math.max(0,Math.round(me.rvT/reviveT()*100)))+'%':me.heal?'Bandaging…':me.use?(me.use.cook?'Cooking…':ITEMS[me.use.k].v?ITEMS[me.use.k].v:ITEMS[me.use.k].food>(ITEMS[me.use.k].water||0)?'Eating…':'Drinking…'):me.re?'Reloading…':near.mate?'Hold E to revive '+near.mate.n:near.pat?bodyTip():near.item?'E: take '+label(near.item.it):searching?'Searching '+Math.min(100,Math.round(searchT/searchNeed*100))+'%':near.body?'Hold E to search the body':near.box?(lockOf(near.box)?.say||'Hold E to search the '+BOXN[near.box.k])+(isOpen(boxId(near.box))?'. Q: close it':''):near.use||near.op?homeTip():near.car?carTip()+(nearOpen()?'. Q: close the '+nearOpen().name:''):near.trader?'E: trade':near.pump?(count('empty')?'E: fill your empty bottles':near.pump===LAKE?'E: drink from the lake':'E: drink from the pump'):near.fire?'E: cook at the campfire':nearOpen()?'Q: close the '+nearOpen().name:selfTip()?selfTip():me.hp<50&&me.band?'H: use a bandage':me.food<20&&me.items.some(i=>ITEMS[i.k].food>10)?'Z: eat something':me.water<20&&me.items.some(i=>ITEMS[i.k].water>10&&!ITEMS[i.k].ill)?'X: drink something':W.mag&&!me.mag[me.w]&&!me.ammo[me.w]?'Out of ammo. Press 1 for the axe':'');
+  txt($('tip'),me.st||ui?'':me.bed?(mates.size&&[...mates.values()].some(m=>!m.safe&&!m.bed)?'Waiting for your friends to go to bed. Move to get up':'Sleeping…'):me.rv?'Reviving '+(mates.get(me.rv)?.n||'')+' '+Math.min(100,Math.max(0,Math.round(me.rvT/reviveT()*100)))+'%':me.heal?'Bandaging…':me.use?(me.use.cook?'Cooking…':ITEMS[me.use.k].v?ITEMS[me.use.k].v:ITEMS[me.use.k].food>(ITEMS[me.use.k].water||0)?'Eating…':'Drinking…'):me.re?'Reloading…':near.mate?'Hold E to revive '+near.mate.n:near.pat?bodyTip():near.item?'E: take '+label(near.item.it):searching?'Searching '+Math.min(100,Math.round(searchT/searchNeed*100))+'%':near.body?'Hold E to search the body':near.box?(lockOf(near.box)?.say||'Hold E to search the '+BOXN[near.box.k])+(isOpen(boxId(near.box))?'. Q: close it':''):nearB?buildTip():near.use||near.op?homeTip():near.car?carTip()+(nearOpen()?'. Q: close the '+nearOpen().name:''):near.trader?'E: trade':near.pump?(count('empty')?'E: fill your empty bottles':near.pump===LAKE?'E: drink from the lake':'E: drink from the pump'):near.fire?'E: cook at the campfire':nearOpen()?'Q: close the '+nearOpen().name:selfTip()?selfTip():me.hp<50&&me.band?'H: use a bandage':me.food<20&&me.items.some(i=>ITEMS[i.k].food>10)?'Z: eat something':me.water<20&&me.items.some(i=>ITEMS[i.k].water>10&&!ITEMS[i.k].ill)?'X: drink something':W.mag&&!me.mag[me.w]&&!me.ammo[me.w]?'Out of ammo. Press 1 for the axe':'');
   const big=!me.st&&now<endT?['The valley heard you','Help is on the way. Grimfield is yours: play on as long as you like.']:me.st===1?['You are down',helper?helper.n+' is helping you':mates.size?'A friend can revive you. '+Math.ceil(me.bleed)+' s left':'']:me.st===2?['You died','Back in '+Math.ceil(me.bleed)+' s. Your backpack stays where you fell.']:['',''];
   const bk=big.join('|');if($('big').k!==bk){$('big').k=bk;$('big').textContent=big[0];if(big[1]){const s=document.createElement('small');s.textContent=big[1];$('big').append(s)}}
   while(logs[0]&&now-logs[0][1]>5000)logs.shift();const lt=logs.map(l=>l[0]).join('\n');if($('log').k!==lt){$('log').k=lt;$('log').replaceChildren(...logs.map(l=>{const d=document.createElement('div');d.textContent=l[0];return d}))}
@@ -4860,7 +4922,7 @@ addEventListener('beforeunload',()=>{store();net.close()});showSaved();
 
 // ---------- loop. A worker keeps the host's world running while its tab is in the background ----------
 let last=performance.now();
-function sim(dt){if(playing)me.safe=false;if(mode==='menu'||(mode==='solo'&&!playing))return;g.t+=dt;if(net.host)simZeds(dt);simMe(dt);simThrows(dt);thrHud()}
+function sim(dt){if(playing)me.safe=false;if(mode==='menu'||(mode==='solo'&&!playing))return;g.t+=dt;if(net.host)simZeds(dt);simMe(dt);simThrows(dt);thrHud();simBuilds(dt)}
 let slow=0,tuned=0;
 function tune(dt){if(document.hidden||dt>.2)return;tuned+=dt;if(tuned<6||auto<.4)return;slow+=((dt>1/38?1:0)-slow)*dt*.5;if(slow>.75){auto*=.6;slow=0;tuned=2;quality()}}
 function step(now){const dt=Math.min(.25,Math.max(0,(now-last)/1000));last=now;for(let r=dt;r>0;r-=.034)sim(Math.min(r,.034));simCars(dt);netTick(now);return dt}

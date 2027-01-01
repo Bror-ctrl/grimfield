@@ -83,7 +83,7 @@ function ray(x,y,z,dx,dy,dz,max,ground=true){   // distance to the first wall, t
   for(let t=0;t<=best+CELL;t+=CELL*.5){
     const c=gi(z+dz*t)*GN+gi(x+dx*t);
     for(const o of grid[c]){
-      if(o.off||o.q===stamp)continue;o.q=stamp;let a,b;
+      if(o.off||o.thin||o.q===stamp)continue;o.q=stamp;let a,b;
       if(o.r){const ox=x-o.x,oz=z-o.z,A=dx*dx+dz*dz,B=ox*dx+oz*dz,C=ox*ox+oz*oz-o.r*o.r,D=B*B-A*C;if(D<0||A<1e-9)continue;const s=Math.sqrt(D);a=(-B-s)/A;b=(-B+s)/A}
       else{a=-1e9;b=1e9;for(const[p,v,l,h]of[[x,dx,o.x0,o.x1],[z,dz,o.z0,o.z1]]){if(Math.abs(v)<1e-9){if(p<l||p>h){b=-1e9}continue}let m=(l-p)/v,n=(h-p)/v;if(m>n)[m,n]=[n,m];a=Math.max(a,m);b=Math.min(b,n)}}
       if(Math.abs(dy)<1e-9){if(y<o.y0||y>o.y1)continue}else{let m=(o.y0-y)/dy,n=(o.y1-y)/dy;if(m>n)[m,n]=[n,m];a=Math.max(a,m);b=Math.min(b,n)}
