@@ -140,10 +140,10 @@ function simZeds(dt){
     const atDoor=(o)=>{const sd=Math.sign((z.x-o.x)*o.nx+(z.z-o.z)*o.nz);
       if(shut(o)||paneIn(o)){z.st=2;z.at=1.15;z.done=0;z.op=o;v=0;z.yaw=turn(z.yaw,Math.atan2(-o.nx*sd,-o.nz*sd),.6)}
       else{const al=clamp((z.x-o.x)*o.ax+(z.z-o.z)*o.az,-o.w/2+.4,o.w/2-.4);if(![...zeds.values()].some(q=>q.cl&&q.cl.o===o)){const[X,Z]=sd>0?landing(o,al):[o.x+o.ax*al+o.nx*.6,o.z+o.az*al+o.nz*.6];z.cl={o,t:0,x:z.x,z:z.z,X,Z}}v=0}};
-    if(z.st===2){if(z.at<=.65&&!z.done){z.done=1;if(z.op){if(z.op.bd)buildHit(z.op,[5,4,18,3,3,7][z.t]);else if(z.op.h===hm.h){if(paneIn(z.op))smash(paneAt(z.op).k,z.tg);if(shut(z.op))opHit(z.op,[5,4,18,3,3,7][z.t])}}else z.k++}if(z.at<=0){z.st=1;z.op=null}}
-    else if(p){const d=Math.hypot(p.x-z.x,p.z-z.z),reach=1.35*T.s+(p.car>=0?.75:.1);
-      z.st=1;if(d<reach&&Math.abs(p.y-z.y)<1.6&&!z.stg&&ray(z.x,z.y+1.3,z.z,(p.x-z.x)/(d||1),0,(p.z-z.z)/(d||1),d,false)>=d-(p.car>=0?2.6:.05)){z.st=2;z.at=1.15;z.done=0;z.op=null}
-      else if(d>.9){[mx,mz]=flank(z,p)||route(z,p);v=T.v*(nightK>.5?1.15:1);z.inv=null;const o=hm.h&&!z.stg?barrier(z,mx,mz):null;if(o)atDoor(o)}
+    if(z.st===2){if(z.car&&!z.op)z.yaw=turn(z.yaw,z.cy,dt*10);if(z.at<=.65&&!z.done){z.done=1;if(z.op){if(z.op.bd)buildHit(z.op,[5,4,18,3,3,7][z.t]);else if(z.op.h===hm.h){if(paneIn(z.op))smash(paneAt(z.op).k,z.tg);if(shut(z.op))opHit(z.op,[5,4,18,3,3,7][z.t])}}else z.k++}if(z.at<=0){z.st=1;z.op=null}}
+    else if(p){const car=cars[p.car],q=car?carNear(car,z.x,z.z):p,d=Math.hypot(q.x-z.x,q.z-z.z),reach=car?.8*T.s:1.35*T.s+.1;      // someone in a car: it goes for the nearest bit of the car
+      z.st=1;z.car=!!car;z.cy=Math.atan2(q.x-z.x,q.z-z.z);if(d<reach&&Math.abs(p.y-z.y)<1.6&&!z.stg&&(car?d<.05||carFree(p.car,()=>ray(z.x,z.y+1,z.z,(q.x-z.x)/d,0,(q.z-z.z)/d,d,false))>=d-.05:ray(z.x,z.y+1.3,z.z,(p.x-z.x)/(d||1),0,(p.z-z.z)/(d||1),d,false)>=d-.05)){z.st=2;z.at=1.15;z.done=0;z.op=null}
+      else if(d>(car?.4:.9)){[mx,mz]=flank(z,p)||route(z,p);v=T.v*(nightK>.5?1.15:1);z.inv=null;const o=hm.h&&!z.stg?barrier(z,mx,mz):null;if(o)atDoor(o)}
       if(!v&&!z.op&&!z.cl)z.yaw=turn(z.yaw,Math.atan2(p.x-z.x,p.z-z.z),dt*6);
     }else if(seek){z.st=z.bt||z.grace?1:0;z.inv=null;if(seek.v){[mx,mz]=steer(z,seek.x,seek.z,dt);v=seek.v;const o=hm.h&&!z.stg?barrier(z,mx,mz):null;if(o)atDoor(o)}}
     else if(z.inv){z.st=0;const d=Math.hypot(z.inv.x-z.x,z.inv.z-z.z);z.inv.t-=dt;if(d<3||z.inv.t<0)z.inv=null;else{[mx,mz]=steer(z,z.inv.x,z.inv.z,dt);v=T.v*.55}}
@@ -429,7 +429,7 @@ function simMe(dt){
     wildHold(dt,on);if(ui?.loot&&me.hurt>.9)closeBag();
   }
   if(net.host)for(const q of spots)if(!q.it&&(q.t-=dt)<0){if(!someNear(q,18)){stock(q,roll(q.k));dirtyL.add('s'+q.si)}else q.t=15}
-  for(const z of zeds.values()){if(TYPES[z.t].gun)continue;if(z.sk===undefined)z.sk=z.k;if(z.k!==z.sk){z.sk=z.k;if(z.st!==3&&!me.st&&Math.hypot(z.x-me.x,z.z-me.z)<1.95*TYPES[z.t].s+(me.car>=0?.7:0)&&Math.abs(z.y-me.y)<1.5){const c=cars[me.car];hurt(TYPES[z.t].d*(c?.3:1));if(c){sfx('bump');if(drives(c))c.hp=Math.max(0,c.hp-TYPES[z.t].d*.22)}else bitten(TYPES[z.t])}}}
+  for(const z of zeds.values()){if(TYPES[z.t].gun)continue;if(z.sk===undefined)z.sk=z.k;if(z.k!==z.sk){z.sk=z.k;if(z.st!==3)carStruck(z);if(z.st!==3&&!me.st&&me.car<0&&Math.hypot(z.x-me.x,z.z-me.z)<1.95*TYPES[z.t].s&&Math.abs(z.y-me.y)<1.5){hurt(TYPES[z.t].d);bitten(TYPES[z.t])}}}
 }
 
 // ---------- view ----------
@@ -519,7 +519,7 @@ $('sens').oninput=e=>save('sens',sens=+e.target.value);$('vol').oninput=e=>{save
 function begin(m){
   mode=m;name=clean($('name').value);save('name',name);g={t:0,k:{}};zeds.clear();mates.clear();heardShots.clear();for(const c of[...corpses.values()])bury(c);clearObjs();wildReset();if(m==='join'){clearHome();wd={id:'',n:''}}else loadWorld($('world').value);if(mine.m)scene.remove(mine.m.g);closeCreator(false);mine.m=outfit(net.slot,undefined,me.lk);wakeUp();arrive=m==='join';me.safe=true;saveT=8;restock();   // nobody is attacked until they press Play
  
-  if(net.host){nightK=0;spawnZeds(9,24,72,everyone(),true)}
+  if(net.host){nightK=0;spawnZeds(5,24,72,everyone(),true)}
   $('menu').hidden=true;$('hud').hidden=false;$('invite').hidden=m==='solo';$('pcode').textContent=net.code;$('ptitle').textContent=m==='host'?'Your room is open':m==='join'?'You are in':'Paused';$('pmsg').textContent='';
 }
 function quit(){store();closeBag(false);clearObjs();clearThrows();wildReset();clearHome();wd={id:'',n:''};fireL.intensity=0;playing=false;if(document.pointerLockElement)document.exitPointerLock();mode='menu';net.close();for(const m of mates.values())scene.remove(m.m.g);mates.clear();zeds.clear();for(const c of[...corpses.values()])bury(c);for(const s of spots)stock(s,null);for(const b of me.bags)scene.remove(b.m);me.bags=[];if(mine.m){scene.remove(mine.m.g);mine.m=null}for(const e of tags.values())e.remove();tags.clear();g.t=0;$('menu').hidden=false;$('pause').hidden=true;$('hud').hidden=true;showSaved();showWorlds()}
