@@ -21,27 +21,42 @@ function buildLived({scene,mat,at,tint,splat}){
   function inside(h,n){
     const{x,z,w,d}=h,b=new Build(),R=rng(9000+n*53),pick=a=>a[R()*a.length|0],T=.265;          // T: clear of the planks and their edges
     const IN=[x-w/2+T,x+w/2-T,z-d/2+T,z+d/2-T],F=.13;
-    // the walls of this house, each with its openings. a runs along the wall from its middle
-    const walls=['n','s','e','w'].map(s=>{const hor=s==='n'||s==='s';return{s,hor,L:(hor?w:d),nx:-OUT[s][0],nz:-OUT[s][1],f:hor?z+OUT[s][1]*(d/2-T):x+OUT[s][0]*(w/2-T),ops:h.ops.filter(o=>o.side===s)}});
-    // a point on wall W: a along it, out from the wall. And the turn that makes +z of a thing face into the room
-    const P=(W,a,out=0)=>W.hor?[x+a,W.f+W.nz*out]:[W.f+W.nx*out,z+a],turn=W=>Math.atan2(W.nx,W.nz);
+    // the walls of each room, each with its openings: doorways inside, and the doors and windows of the house itself
+    const outer=h.ops.map(o=>{const hor=o.side==='n'||o.side==='s';return{x:hor?x+o.c:x+OUT[o.side][0]*(w/2-.12),z:hor?z+OUT[o.side][1]*(d/2-.12):z+o.c,hor,w:o.w,k:o.k}});
+    const ops=[...outer,...h.doors.map(o=>({...o,k:'d',inner:true}))];
+    const rooms=h.rooms.map(({k,r})=>{const R2=[Math.max(r[0],IN[0]),Math.min(r[1],IN[1]),Math.max(r[2],IN[2]),Math.min(r[3],IN[3])];
+      const walls=[[true,R2[2],0,1],[true,R2[3],0,-1],[false,R2[0],1,0],[false,R2[1],-1,0]].map(([hor,f,nx,nz])=>{const a0=R2[hor?0:2],a1=R2[hor?1:3];
+        return{hor,f,nx,nz,a0,a1,ops:ops.filter(o=>o.hor===hor&&Math.abs((hor?o.z:o.x)-f)<.32).map(o=>({c:hor?o.x:o.z,w:o.w,k:o.k})).filter(o=>o.c>a0-o.w/2&&o.c<a1+o.w/2)}});
+      return{k,r:R2,walls,x:(R2[0]+R2[1])/2,z:(R2[2]+R2[3])/2}});
+    const walls=rooms.flatMap(q=>q.walls);
+    // a point on wall W: a along it (a world coordinate), out from the wall. And the turn that makes +z of a thing face into the room
+    const P=(W,a,out=0)=>W.hor?[a,W.f+W.nz*out]:[W.f+W.nx*out,a],turn=W=>Math.atan2(W.nx,W.nz);
     const span=(W,a,len,dep,o0=0)=>{const[x0,z0]=P(W,a-len/2,o0),[x1,z1]=P(W,a+len/2,o0+dep);return[Math.min(x0,x1),Math.max(x0,x1),Math.min(z0,z1),Math.max(z0,z1)]};
-    // what already stands in the room (furniture, not the walls themselves)
-    const isWall=o=>!o.r&&((o.x1-o.x0<.26&&(Math.abs(o.x0+o.x1-2*x+w-.24)<.1||Math.abs(o.x0+o.x1-2*x-w+.24)<.1))||(o.z1-o.z0<.26&&(Math.abs(o.z0+o.z1-2*z+d-.24)<.1||Math.abs(o.z0+o.z1-2*z-d+.24)<.1)));
-    const things=()=>near(IN).filter(o=>!o.off&&o.y0<1.6&&o.y1>.15&&!isWall(o)&&over(rectOf(o),[x-w/2,x+w/2,z-d/2,z+d/2],-.05));
-    const doorZones=walls.flatMap(W=>W.ops.filter(o=>o.k==='d').map(o=>span(W,o.c,o.w+.9,1.9)));
-    const radio=(()=>{const W=walls.find(q=>q.s===h.face);return span(W,(W.ops.find(o=>o.k==='d')?.c||0)+1.8,1,.5)})();          // where the radio hangs if this is home
+    // what already stands in the house (furniture and fittings, not the walls themselves)
+    const things=()=>near(IN).filter(o=>!o.off&&!o.wall&&o.y0<1.6&&o.y1>.15&&over(rectOf(o),[x-w/2,x+w/2,z-d/2,z+d/2],-.05));
+    const doorZones=walls.flatMap(W=>W.ops.filter(o=>o.k==='d').map(o=>span(W,o.c,o.w+.3,1)));
+    const front=outer.find(o=>o.k==='d'),radio=(()=>{if(h.home?.radioAt===undefined)return[0,0,0,0];const hor=h.face==='n'||h.face==='s',X=front.x+(hor?h.home.radioAt:0),Z=front.z+(hor?0:h.home.radioAt);return[X-.5,X+.5,Z-.5,Z+.5]})();   // where the radio hangs if this is home
     const pts=loot.filter(l=>over([l.x,l.x,l.z,l.z],IN));
-    const ring=boxes.filter(q=>over([q.x-q.hw,q.x+q.hw,q.z-q.hd,q.z+q.hd],IN)).map(q=>[q.x-q.hw,q.x+q.hw,q.z-q.hd,q.z+q.hd]);
+    const mine=boxes.filter(q=>over([q.x-q.hw,q.x+q.hw,q.z-q.hd,q.z+q.hd],IN)),ring=mine.map(q=>[q.x-q.hw,q.x+q.hw,q.z-q.hd,q.z+q.hd]);
+    // can you still walk from the front door to every room, doorway and box? A grid a fifth of a metre wide, with room for a body
+    const G=.2,GX=Math.round(w/G),GZ=Math.round(d/G);
+    function reach(extra){const solidsNow=near([x-w/2,x+w/2,z-d/2,z+d/2]).filter(o=>!o.off&&o.y0<1.6&&o.y1>.35).map(rectOf);if(extra)solidsNow.push(extra);
+      const ok=new Uint8Array(GX*GZ),at2=(i,j)=>[x-w/2+(i+.5)*G,z-d/2+(j+.5)*G],free=(i,j)=>{const[X,Z]=at2(i,j);return!solidsNow.some(r=>ptD(X,Z,r)<.3)};
+      const i0=clamp(Math.floor((front.x-(x-w/2)+(x-front.x)*.25)/G),0,GX-1),j0=clamp(Math.floor((front.z-(z-d/2)+(z-front.z)*.25)/G),0,GZ-1),Q=[[i0,j0]],got=[];ok[j0*GX+i0]=1;
+      while(Q.length){const[i,j]=Q.pop();got.push(at2(i,j));for(const[u,v]of[[i+1,j],[i-1,j],[i,j+1],[i,j-1]])if(u>=0&&v>=0&&u<GX&&v<GZ&&!ok[v*GX+u]&&free(u,v)){ok[v*GX+u]=1;Q.push([u,v])}}
+      const hit=(r,m)=>got.some(([X,Z])=>ptD(X,Z,r)<m&&!walled(X,Z,clamp(X,r[0],r[1]),clamp(Z,r[2],r[3])));
+      return[...rooms.map(q=>got.some(([X,Z])=>X>q.r[0]&&X<q.r[1]&&Z>q.r[2]&&Z<q.r[3])),...ring.map(r=>hit(r,.9)),...ops.filter(o=>o.k==='d').map(o=>hit([o.x,o.x,o.z,o.z],.5)),...pts.map(l=>hit([l.x,l.x,l.z,l.z],1.5))]}
+    const before=reach(),open=r=>reach(r).every((v,i)=>v||!before[i]);
     const rugs=[];
-    // can something len x dep x tall stand against wall W at a? It must leave doors, loot and every box free
-    function fits(W,a,len,dep,tall){const r=span(W,a,len,dep);
-      if(r[0]<IN[0]-.01||r[1]>IN[1]+.01||r[2]<IN[2]-.01||r[3]>IN[3]+.01)return null;
-      if(doorZones.some(q=>over(r,q)))return null;if(things().some(o=>over(r,rectOf(o),.42)))return null;
-      if(ring.some(q=>over(r,q,.85))||pts.some(l=>ptD(l.x,l.z,r)<.6))return null;
-      if(tall>.9&&W.ops.some(o=>o.k==='w'&&Math.abs(o.c-a)<(o.w+len)/2+.1))return null;if(tall>1.2&&over(r,radio))return null;return r}
-    function place(len,dep,tall,build){const spots=[];for(const W of walls)for(let a=-W.L/2+len/2+.2;a<=W.L/2-len/2-.2;a+=.2)spots.push([R(),W,a]);
-      for(const[,W,a]of spots.sort((p,q)=>p[0]-q[0])){const r=fits(W,a,len,dep,tall);if(!r)continue;const[X,Z]=P(W,a,dep/2);b.M=mat4(X,0,Z,1,1,1,turn(W));build(len,dep);b.M=null;solidBox((r[0]+r[1])/2,(r[2]+r[3])/2,r[1]-r[0],r[3]-r[2],0,tall);lived.push({in:n,r,tall,len,dep});return{W,a,X,Z}}return null}
+    let room=rooms[0];
+    // can something len x dep x tall stand against wall W at a? It must leave doors, loot, every box and the way through free
+    function fits(W,a,len,dep,tall){const r=span(W,a,len,dep),q=room.r;
+      if(r[0]<q[0]-.01||r[1]>q[1]+.01||r[2]<q[2]-.01||r[3]>q[3]+.01)return null;
+      if(doorZones.some(q=>over(r,q)))return null;if(things().some(o=>over(r,rectOf(o),.06)))return null;
+      if(ring.some(q=>over(r,q,.5))||pts.some(l=>ptD(l.x,l.z,r)<.45))return null;
+      if(tall>.9&&W.ops.some(o=>o.k==='w'&&Math.abs(o.c-a)<(o.w+len)/2+.1))return null;if(tall>1.2&&over(r,radio))return null;return open(r)?r:null}
+    function place(len,dep,tall,build){const spots=[];for(const W of room.walls)for(let a=W.a0+len/2+.03;a<=W.a1-len/2-.02;a+=.2)spots.push([R(),W,a]);
+      for(const[,W,a]of spots.sort((p,q)=>p[0]-q[0])){const r=fits(W,a,len,dep,tall);if(!r)continue;const[X,Z]=P(W,a,dep/2);b.M=mat4(X,0,Z,1,1,1,turn(W));build(len,dep);b.M=null;solidBox((r[0]+r[1])/2,(r[2]+r[3])/2,r[1]-r[0],r[3]-r[2],0,tall);lived.push({in:n,r,tall,len,dep,room:room.k});return{W,a,X,Z}}return null}
     // ---- the furniture. Built facing +z, the back at -dep/2 ----
     const cloth=pick(['#6b4038','#44574f','#5a5346','#3f5266','#735f3a','#5b4660']),wood='#5f422b';
     const sofa=(len,sheet)=>place(len,.8,.85,(l,dp)=>{const c=sheet?'#b9b6a8':cloth;b.box(0,F+.24,0,l,.26,dp,tint(c,.8));b.bev(0,F+.5,-dp/2+.13,l,.52,.24,c);for(const s of[-1,1])b.bev(s*(l/2-.09),F+.42,0,.18,.3,dp,c);
@@ -72,31 +87,44 @@ function buildLived({scene,mat,at,tint,splat}){
     const baskets=()=>place(.6,.45,.6,()=>{const c=['#a8382a','#3e7a8c'][n%2];for(let i=0;i<4;i++){const y=F+.05+i*.1;b.box(0,y,0,.4,.02,.3,c);for(const s of[-1,1]){b.box(s*.22,y+.09,0,.025,.14,.34,c,0,0,-s*.14);b.box(0,y+.09,s*.17,.46,.14,.025,c,0,s*.14)}}});
     const wetSign=()=>place(.8,.8,.62,()=>{for(const s of[-1,1]){b.box(0,F+.3,s*.09,.32,.62,.02,'#d9b23a',0,-s*.28);b.box(0,F+.36,s*.09+s*.012,.16,.16,.004,'#2a2b2c',0,-s*.28,Q/2)}});
     // something to sit round, set down at a spot of its own rather than against a wall
-    const clear=r=>r[0]>=IN[0]&&r[1]<=IN[1]&&r[2]>=IN[2]&&r[3]<=IN[3]&&!doorZones.some(q=>over(r,q))&&!things().some(o=>over(r,rectOf(o),.05))&&!ring.some(q=>over(r,q,.5))&&!pts.some(l=>ptD(l.x,l.z,r)<.6);
+    const clear=r=>rooms.some(({r:q})=>r[0]>=q[0]&&r[1]<=q[1]&&r[2]>=q[2]&&r[3]<=q[3])&&!doorZones.some(q=>over(r,q))&&!things().some(o=>over(r,rectOf(o),.05))&&!ring.some(q=>over(r,q,.4))&&!pts.some(l=>ptD(l.x,l.z,r)<.45)&&open(r);
     const free1=(X,Z,lx,lz,tall,build,ry=0)=>{const r=[X-lx/2,X+lx/2,Z-lz/2,Z+lz/2];if(!clear(r))return false;b.M=mat4(X,0,Z,1,1,1,ry);build();b.M=null;solidBox(X,Z,lx,lz,0,tall);lived.push({in:n,r,tall});return true};
     const chair=(X,Z,ry)=>free1(X,Z,.46,.46,.95,()=>{const c='#6d4c30';b.box(0,F+.46,0,.42,.05,.42,c);for(const s of[-1,1]){for(const t of[-1,1])b.box(s*.17,F+.23,t*.17,.04,.46,.04,c);b.box(s*.18,F+.71,-.19,.04,.5,.04,c)}for(const y of[.72,.88])b.box(0,F+y,-.19,.4,.08,.03,c)},ry);
     // a low table in front of a sofa
     const coffee=p=>{if(!p)return;const{W,a}=p,[X,Z]=P(W,a,1.5);free1(X,Z,W.hor?.9:.5,W.hor?.5:.9,.45,()=>{b.box(0,F+.38,0,.9,.05,.5,'#6b4f33');for(const s of[-1,1])for(const t of[-1,1])b.box(s*.39,F+.18,t*.19,.05,.36,.05,'#4d3a2b');b.box(-.18,F+.41,.04,.26,.008,.34,'#c9c3ae',.3);b.box(.22,F+.41,-.05,.17,.012,.05,'#26292b',-.6)},turn(W))};
-    const dining=()=>{const t=h.home?.table;if(!t)return;chair(t.x-.92,t.z,Q);chair(t.x,t.z+(t.z<z?.92:-.92),t.z<z?Math.PI:0)};
+    const dining=()=>{const t=h.home?.table;if(!t)return;let k=0;for(const[dx,dz]of[[0,-.92],[0,.92],[.92,0],[-.92,0]])if(k<2&&chair(t.x+dx,t.z+dz,Math.atan2(-dx,-dz)))k++};
+    // shop, diner and police things
+    const till=()=>place(1.9,.6,1.25,()=>{b.box(0,F+.47,0,1.9,.94,.5,'#6b5a46');b.box(0,F+.96,.02,1.98,.05,.58,'#a59b86');for(let i=-2;i<=2;i++)b.box(i*.38,F+.47,.254,.02,.88,.008,'#4d3f30');b.box(-.5,F+1.06,0,.36,.15,.34,'#3a3f40');b.box(-.5,F+1.19,-.08,.3,.12,.1,'#3a3f40',0,-.35);b.box(-.5,F+1.22,-.04,.2,.06,.012,'#1c2a22',0,-.35);for(let i=0;i<9;i++)b.box(-.6+(i%3)*.08,F+1.14,.02+(i/3|0)*.05,.05,.014,.03,'#c9c6ba');b.box(.4,F+.99,.1,.3,.006,.22,'#c9c3ae',.4)});
+    const bin=()=>place(.5,.5,.8,()=>{b.cyl(0,F+.36,0,.21,.18,.72,'#5b6064',12);b.cyl(0,F+.74,0,.23,.23,.04,'#474d4c',12)});
+    const mop=()=>place(.5,.45,.6,()=>{b.cyl(-.04,F+.15,0,.17,.14,.3,'#c2a352',10);b.cyl(-.04,F+.3,0,.16,.16,.012,'#4d6a74',10);b.cyl(.1,F+.7,-.06,.014,.014,1.35,'#8d6a45',6,1,.08,-.16);b.ball(.2,F+.08,0,.08,'#a9a493',.6)});
+    const pallets=()=>place(1.1,.8,.5,()=>{for(let k=0;k<3;k++){for(let i=-2;i<=2;i++)b.box(i*.22,F+.03+k*.13,0,.16,.025,.78,tint('#8d7150',.85+hash(i,k)*.3));for(const s of[-1,0,1])b.box(0,F+.09+k*.13,s*.33,1.08,.09,.1,'#6b5239')}});
+    const booth=()=>place(1.5,1.05,.9,()=>{for(const s of[-1,1]){b.box(s*.55,F+.22,0,.38,.44,1,'#6d2a24');b.bev(s*.69,F+.66,0,.12,.52,1,'#8a352c')}b.box(0,F+.72,0,.56,.05,.9,'#c9ccc4');b.cyl(0,F+.36,0,.05,.12,.7,'#6a6f70',8);b.box(.06,F+.755,.2,.22,.008,.22,'#e8e4d4',.4);b.cyl(-.1,F+.78,-.2,.04,.032,.06,'#e6e1d0',9)});
+    const dcounter=()=>place(2.4,.62,1.15,()=>{b.box(0,F+.5,0,2.4,1,.5,'#3e7a8c');b.box(0,F+1.03,.03,2.48,.06,.6,'#d6d3c8');b.box(0,F+.16,.26,2.4,.05,.02,'#c9ccc4');b.box(-.8,F+1.14,0,.36,.16,.3,'#3a3f40');for(let i=0;i<3;i++)b.cyl(.2+i*.3,F+1.1,.1,.045,.035,.08,'#e6e1d0',9);b.cyl(.85,F+1.17,-.08,.09,.09,.22,'#9fb6bc',10)});
+    const desk2=()=>desk(),bench=()=>seats();
     // ---- which kind of home this was ----
-    let kind=h.shop?'shop':h.loot==='med'||h.loot==='mil'?'work':['living','family','camp','packing','living','family'][(n*7+3)%6];
-    if(kind==='living'){coffee(sofa(1.9));tv();armchair();piano();lamp();plant();dining()}
-    else if(kind==='family'){kidBed();toys();coffee(sofa(1.7));tv();rocker();pram();plant();dining()}
-    else if(kind==='camp'){mattress();mattress();toppled();suitcase();cot();rocker();dining()}
-    else if(kind==='packing'){sofa(1.9,true);suitcase();suitcase();toppled();piano();lamp();plant();dining()}
-    else if(kind==='work'){desk();seats();cot();toppled();plant()}
-    else{counter();baskets();wetSign();toppled();plant()}
+    const kind=h.shop?'shop':h.loot==='med'||h.loot==='mil'?'work':['living','family','camp','packing','living','family'][(n*7+3)%6];
+    const SETS={
+      living:kind==='family'?[()=>coffee(sofa(1.7)),tv,rocker,plant,pram,lamp]:kind==='camp'?[mattress,()=>coffee(sofa(1.5)),toppled,suitcase,rocker,plant]:kind==='packing'?[()=>sofa(1.9,true),suitcase,toppled,piano,lamp,plant]:[()=>coffee(sofa(1.9)),tv,armchair,piano,lamp,plant],
+      bedroom:kind==='family'?[kidBed,toys,plant]:kind==='camp'?[mattress,cot,suitcase]:kind==='packing'?[suitcase,suitcase,lamp]:[lamp,plant,armchair],
+      kitchen:[bin,kind==='camp'?toppled:null],bath:[bin],
+      shop:[till,baskets,wetSign,toppled],store:[pallets,pallets,mop,bin],
+      diner:[dcounter,booth,booth,booth,booth,plant],dkitchen:[bin,mop],pantry:[],
+      waiting:[seats,seats,desk,plant,toppled],exam:[desk,plant],stores:[pallets,bin],
+      office:[desk,desk,seats,plant,toppled],cells:[bin]};
+    for(const q of rooms){room=q;for(const fn of SETS[q.k]||[])fn?.()}
+    room=rooms[0];dining();
     // ---- rugs lie flat, walked over ----
     const flat=(X,Z,Y,lx,lz,col,ry=0)=>b.box(X,Y,Z,lx,.008,lz,col,ry);
-    if(!h.shop&&kind!=='work'){const main=pick(['#7a3b32','#3f5560','#6d6038','#5a4660']),ew=w>=d,lx=ew?3:2.1,lz=ew?2.1:3,X=x+(R()-.5)*.5,Z=z+(R()-.5)*.5;flat(X,Z,.141,lx,lz,main);flat(X,Z,.146,lx-.3,lz-.3,'#b9a884');flat(X,Z,.151,lx-.46,lz-.46,tint(main,1.15));flat(X,Z,.156,lx*.22,lz*.22,'#8a7a5a',Math.PI/4)}
+    for(const q of rooms)if(q.k==='living'||q.k==='bedroom'){const main=pick(['#7a3b32','#3f5560','#6d6038','#5a4660']),[x0,x1,z0,z1]=q.r,lx=Math.min(3,(x1-x0)*.6),lz=Math.min(2.4,(z1-z0)*.6),X=q.x,Z=q.z;flat(X,Z,.141,lx,lz,main);flat(X,Z,.146,lx-.3,lz-.3,'#b9a884');flat(X,Z,.151,lx-.46,lz-.46,tint(main,1.15));flat(X,Z,.156,lx*.22,lz*.22,'#8a7a5a',Math.PI/4)}
     // a mat inside each door
-    for(const W of walls)for(const o of W.ops)if(o.k==='d'){const[X,Z]=P(W,o.c,.42);flat(X,Z,.15,W.hor?1:.6,W.hor?.6:1,'#5b5436')}
+    for(const o of outer)if(o.k==='d')flat(o.x+(o.hor?0:Math.sign(x-o.x)*.5),o.z+(o.hor?Math.sign(z-o.z)*.5:0),.15,o.hor?1:.6,o.hor?.6:1,'#5b5436');
+    for(const q of rooms)if(q.k==='bath')flat(q.x,q.z,.146,.8,.5,'#7f8c86',.1)
     // ---- things on the walls ----
     // free stretch of wall for something wide hung with its top below 2.6
     const used=[];
-    const free=(W,a,wide,y)=>{if(Math.abs(a)>W.L/2-wide/2-.45)return false;if(W.ops.some(o=>Math.abs(o.c-a)<(o.w+wide)/2+.18))return false;if(used.some(u=>u[0]===W&&Math.abs(u[1]-a)<(u[2]+wide)/2+.12))return false;
-      const r=span(W,a,wide,.6);if(near(r).some(o=>!o.off&&o.y1>y-.35&&o.y0<2.3&&!isWall(o)&&over(rectOf(o),r)))return false;if(y<1.9&&over(r,radio))return false;return true};
-    const hang=(wide,y,build)=>{const spots=[];for(const W of walls)for(let a=-W.L/2;a<=W.L/2;a+=.25)spots.push([R(),W,a]);for(const[,W,a]of spots.sort((p,q)=>p[0]-q[0])){if(!free(W,a,wide,y))continue;used.push([W,a,wide]);const[X,Z]=P(W,a,.012);b.M=mat4(X,y,Z,1,1,1,turn(W));build(W,a,X,Z);b.M=null;return true}return false};
+    const free=(W,a,wide,y)=>{if(a<W.a0+wide/2+.15||a>W.a1-wide/2-.15)return false;if(W.ops.some(o=>Math.abs(o.c-a)<(o.w+wide)/2+.18))return false;if(used.some(u=>u[0]===W&&Math.abs(u[1]-a)<(u[2]+wide)/2+.12))return false;
+      const r=span(W,a,wide,.4);if(near(r).some(o=>!o.off&&o.y1>y-.35&&o.y0<2.3&&!o.wall&&over(rectOf(o),r)))return false;if(y<1.9&&over(r,radio))return false;return true};
+    const hang=(wide,y,build,into)=>{const spots=[];for(const W of into||walls)for(let a=W.a0;a<=W.a1;a+=.25)spots.push([R(),W,a]);for(const[,W,a]of spots.sort((p,q)=>p[0]-q[0])){if(!free(W,a,wide,y))continue;used.push([W,a,wide]);const[X,Z]=P(W,a,.012);b.M=mat4(X,y,Z,1,1,1,turn(W));build(W,a,X,Z);b.M=null;return true}return false};
     const picture=()=>{const wd=.38+R()*.34,ht=.3+R()*.28,kind=R()*3|0;hang(wd,1.6+R()*.25,()=>{const tilt=R()<.35?(R()-.5)*.35:0;b.M.multiply(mat4(0,0,0,1,1,1,0,0,tilt));b.box(0,0,.004,wd,ht,.02,wood);b.box(0,0,.016,wd-.07,ht-.07,.006,'#d9d2bc');
       if(kind===0){b.box(0,-ht*.18,.02,wd-.13,ht*.28,.002,'#5d6b44');b.box(0,ht*.12,.02,wd-.13,ht*.3,.002,'#8fa6b4');b.box(wd*.18,ht*.16,.022,.06,.06,.002,'#e0c050')}
       else if(kind===1){const k=2+(R()*2|0);for(let i=0;i<k;i++){const X=(i-(k-1)/2)*wd*.2,s=i===k-1&&k>2?.72:1;b.box(X,-ht*.17,.02,wd*.15,ht*.3*s,.002,['#3f5266','#7a3b32','#44574f','#5b4660'][(i+n)%4]);b.box(X,-ht*.17+ht*.23*s,.022,wd*.085,wd*.095,.002,'#c49a7a')}}
@@ -106,15 +134,22 @@ function buildLived({scene,mat,at,tint,splat}){
     const drawing=()=>hang(.36,1.35+R()*.2,()=>{b.box(0,0,.006,.34,.26,.006,'#e8e4d4');for(let i=0;i<3;i++){const X=-.09+i*.09,s=i===1?.7:1;b.box(X,-.02,.012,.012,.09*s,.002,'#31456a');b.box(X,.045*s,.012,.04,.04,.002,'#31456a');b.box(X,-.01,.012,.07*s,.01,.002,'#31456a')}b.box(.11,.08,.012,.05,.05,.002,'#d9a93a');b.box(0,-.095,.012,.3,.018,.002,'#5f8a3a');b.box(0,.14,.013,.07,.03,.004,'#b9ae8a')});
     const tally=()=>hang(.7,1.45,()=>{for(let i=0;i<4;i++){const X=-.27+i*.17;for(let k=0;k<(i<3?4:2);k++)b.box(X+k*.026,0,.004,.009,.16,.003,'#2a2522',0,0,(hash(i,k)-.5)*.15);if(i<3)b.box(X+.04,0,.006,.14,.009,.003,'#2a2522',0,0,.55)}});
     const mirror=()=>hang(.5,1.55,()=>{b.box(0,0,.008,.46,.74,.018,'#6b4f33');b.box(0,0,.02,.38,.66,.004,'#7f969c');b.box(-.06,.1,.024,.02,.4,.002,'#b9cbd0',0,0,-.6);b.box(.04,-.08,.024,.008,.3,.002,'#b9cbd0',0,0,-.6)});
-    if(h.shop){for(let i=0;i<3;i++)hang(.6,1.75,()=>{b.box(0,0,.006,.52,.7,.008,pick(['#c9a64c','#a8443a','#3e7a8c','#d9d2c0']));b.box(0,.22,.012,.4,.1,.002,'#2a2b2c');b.box(0,-.05,.012,.3,.24,.002,'#e6e1d3');b.box(0,-.27,.012,.38,.04,.002,'#2a2b2c')});clock()}
-    else{clock();picture();picture();picture();if(kind==='family'){drawing();drawing();drawing()}else if(kind==='camp'){tally();tally();calendar()}else{calendar();mirror()}picture()}
+    const poster=into=>hang(.6,1.75,()=>{b.box(0,0,.006,.52,.7,.008,pick(['#c9a64c','#a8443a','#3e7a8c','#d9d2c0']));b.box(0,.22,.012,.4,.1,.002,'#2a2b2c');b.box(0,-.05,.012,.3,.24,.002,'#e6e1d3');b.box(0,-.27,.012,.38,.04,.002,'#2a2b2c')},into);
+    const towel=into=>hang(.55,1.45,()=>{b.box(0,.22,.04,.55,.025,.025,'#8d9490');b.box(0,0,.045,.4,.44,.025,pick(['#7f9aa0','#b9a884','#a8584a']))},into);
+    for(const q of rooms){const at2=q.walls,k=q.k;
+      if(k==='living'){clock();picture();picture();if(kind==='family'){drawing();drawing()}else if(kind==='camp'){tally();tally()}else picture()}
+      else if(k==='bedroom'){mirror();if(kind==='family')drawing()}
+      else if(k==='kitchen'){hang(.4,1.6,()=>{b.box(0,0,.006,.36,.5,.008,'#e6e1d0');b.box(0,.17,.012,.32,.12,.004,'#a8443a');for(let r=0;r<4;r++)for(let c=0;c<6;c++)b.box(-.13+c*.052,.05-r*.07,.012,.032,.044,.002,'#c2bdac')},at2)}
+      else if(k==='bath')towel(at2);
+      else if(k==='shop'||k==='diner'){poster(at2);poster(at2);poster(at2);clock()}
+      else if(k==='waiting'||k==='office'){poster(at2);clock();calendar()}}
     // curtains, drawn back or hanging by one end. The rod sits above the window
-    if(kind!=='work'){const cc=pick(['#8a6a52','#5d7070','#8c8058','#704a4a','#c2bca8']);for(const W of walls)for(const o of W.ops)if(o.k==='w'){const[X,Z]=P(W,o.c,.09);b.M=mat4(X,0,Z,1,1,1,turn(W));b.box(0,2.38,0,o.w+.5,.03,.03,'#3a3c3c');
+    if(kind!=='work'){const cc=pick(['#8a6a52','#5d7070','#8c8058','#704a4a','#c2bca8']);for(const W of walls)for(const o of W.ops)if(o.k==='w'){const[X,Z]=P(W,o.c,.07);b.M=mat4(X,0,Z,1,1,1,turn(W));b.box(0,2.38,0,o.w+.5,.03,.03,'#3a3c3c');
         const fallen=hash(o.c+x,n)<.18;for(const s of[-1,1]){if(fallen&&s>0){b.box(o.w*.28,2.05,.005,o.w*.52,.26,.02,tint(cc,.85),0,0,-.5);continue}const wd=h.shop?.16:.24+hash(s+n,o.c)*.14;for(let i=0;i<4;i++)b.box(s*(o.w/2+.12-wd*(i+.5)/4),1.68,(i%2)*.022,wd/4+.004,1.36,.022,tint(cc,i%2?.86:1));b.box(s*(o.w/2+.12-wd/2),1.3,.035,wd+.02,.05,.02,tint(cc,.6))}b.M=null}}
     // ---- rubbish on the floor: paper, broken glass, a dead leaf. Nothing anyone would pick up ----
     const blocked=(X,Z)=>things().some(o=>ptD(X,Z,rectOf(o))<.1);
     for(let i=0;i<15;i++){const X=lerp(IN[0]+.1,IN[1]-.1,R()),Z=lerp(IN[2]+.1,IN[3]-.1,R()),p=R(),a=R()*3;if(blocked(X,Z))continue;if(p<.4)flat(X,Z,.163,.2,.27,pick(['#a9a391','#8f8a78']),a);else if(p<.7)flat(X,Z,.163,.04+R()*.06,.03+R()*.05,'#9fb6bc',a);else flat(X,Z,.163,.09,.06,pick(['#7c6431','#8a5a2c','#5e5a30']),a)}
-    if(kind==='camp'){const W=walls.find(q=>q.s!==h.face);for(let i=0;i<5;i++){const[X,Z]=P(W,-1+hash(i,n)*2,.15+hash(n,i)*.2);if(blocked(X,Z))continue;b.cyl(X,.17,Z,.03,.032,.04+hash(i,i)*.07,'#d9d2bc',7);b.cyl(X,.138,Z,.06,.065,.008,'#cfc6a8',8)}}
+    if(kind==='camp'){const W=rooms[0].walls[0];for(let i=0;i<5;i++){const[X,Z]=P(W,(W.a0+W.a1)/2-1+hash(i,n)*2,.15+hash(n,i)*.2);if(blocked(X,Z))continue;b.cyl(X,.17,Z,.03,.032,.04+hash(i,i)*.07,'#d9d2bc',7);b.cyl(X,.138,Z,.06,.065,.008,'#cfc6a8',8)}}
     if(!b.p.length)return;const m=new THREE.Mesh(b.geo(),mat);m.receiveShadow=true;m.matrixAutoUpdate=false;m.cx=x;m.cz=z;plants.rooms.push(m);scene.add(m)}
   dwellings.forEach((h,n)=>{if(!h.empty)inside(h,n)});
 

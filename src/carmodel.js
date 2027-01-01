@@ -31,18 +31,28 @@ function hinged(body,at,b,glass){const g=new THREE.Group(),in_=new THREE.Group()
 function sidePlate(b,pts,s,th,col,x0,x1,y0,y1){const n=b.p.length;b.extr(pts,th,col);const w=b.p;for(let k=n;k<w.length;k+=3)w[k]+=s*(lerp(x0,x1,(w[k+1]-y0)/(y1-y0))-th/2)}
 // a sheet along [z,y] points, wd wide: bonnet, boot lid
 function sheet(b,pts,wd,col,th=.022){for(let k=0;k<pts.length-1;k++){const[z0,y0]=pts[k],[z1,y1]=pts[k+1];beamCar(b,[0,y0,z0],[0,y1,z1],th,wd,col)}}
-function carEngine(b,y,z,k){b.box(0,y-.16,z,.72*k,.1,.86,'#17191a');b.bev(0,y,z-.08,.42*k,.24,.52,'#3b3f41');b.bev(0,y+.14,z-.08,.26*k,.07,.46,'#6d2a20');for(let i=0;i<4;i++)b.cyl(0,y+.19,z-.26+i*.12,.022,.022,.04,'#9a9d9e',6);
-  b.cyl(-.22*k,y+.17,z+.02,.11,.11,.09,'#222425',10);b.box(0,y,z+.42,.6*k,.26,.06,'#2c3032');for(let i=0;i<7;i++)b.box((i-3)*.075*k,y,z+.455,.012,.22,.008,'#5b6163');
-  beamCar(b,[-.18*k,y+.1,z+.18],[-.24*k,y+.04,z+.4],.055,.055,'#111213');beamCar(b,[.14*k,y+.1,z-.3],[.4*k,y+.06,z-.42],.04,.04,'#111213');b.cyl(-.42*k,y+.02,z-.3,.065,.065,.18,'#c9cfd0',8)}
+// the engine: cast block, red rocker cover with its leads, air filter, manifold, belt and radiator. y is the middle of the block;
+// it is .24*h tall above that, k widens it and l lengthens it
+function carEngine(b,y,z,k,h=1,l=1){const X=v=>v*k,Y=v=>y+v*h,Z=v=>z+v*l,box=(x,u,v,w,t,d,col,rx=0)=>b.box(X(x),Y(u),Z(v),w*k,t*h,d*l,col,0,rx),
+  rod=(a,c,th,col)=>beamCar(b,[X(a[0]),Y(a[1]),Z(a[2])],[X(c[0]),Y(c[1]),Z(c[2])],th,th,col),wheel=(x,u,v,r,col)=>b.cyl(X(x),Y(u),Z(v),r*h,r*h,.035*l,col,12,1,Math.PI/2);
+  box(0,-.14,0,.76,.04,.84,'#17191a');for(const s of[-1,1])box(s*.3,-.1,-.02,.07,.07,.5,'#2c3032');
+  box(0,-.01,-.04,.42,.25,.54,'#8a9094');for(let i=0;i<3;i++)box(0,-.07+i*.06,-.04,.435,.016,.54,'#5d6367');
+  box(0,.135,-.04,.36,.06,.52,'#b9bfc2');box(0,.19,-.04,.24,.07,.48,'#c23a28');for(const s of[-1,1])box(s*.07,.23,-.04,.035,.014,.42,'#e06a4c');
+  b.cyl(X(.03),Y(.235),Z(-.2),.04*k,.04*k,.03*h,'#e0b13c',8);for(let i=0;i<4;i++){const v=-.22+i*.12;b.cyl(X(.165),Y(.185),Z(v),.022*k,.022*k,.05*h,'#e8e4d8',6);rod([.165,.2,v],[.25,.17,v+.05],.02,'#16171a');rod([.25,.17,v+.05],[.17,.08,.24],.018,'#16171a')}
+  for(let i=0;i<4;i++){const v=-.22+i*.12;rod([-.2,.08,v],[-.29,.05,v],.045,'#8a4a2c');rod([-.29,.05,v],[-.31,-.11,-.08],.045,'#8a4a2c')}
+  b.cyl(X(-.27),Y(.17),Z(-.18),.12*k,.12*k,.085*h,'#26292b',14);b.cyl(X(-.27),Y(.22),Z(-.18),.125*k,.125*k,.018*h,'#cdd3d6',14);b.cyl(X(-.27),Y(.235),Z(-.18),.02*k,.02*k,.02*h,'#26292b',6);rod([-.27,.17,-.07],[-.1,.14,.02],.06,'#1c1e20');
+  wheel(0,-.03,.255,.085,'#3a3f42');wheel(.17,.09,.25,.055,'#c9cfd0');wheel(-.14,.08,.25,.045,'#c9cfd0');for(const[a,c]of[[[0,-.11],[.22,.09]],[[.17,.145],[-.14,.125]],[[-.18,.07],[-.05,-.1]]])rod([a[0],a[1],.275],[c[0],c[1],.275],.022,'#101112');
+  box(0,0,.5,.62,.24,.06,'#33383b');box(0,.14,.5,.64,.05,.08,'#c9cfd0');for(let i=0;i<9;i++)box((i-4)*.062,-.005,.465,.012,.2,.008,'#6d7477');b.cyl(X(.18),Y(.175),Z(.5),.03*k,.03*k,.025*h,'#17191a',8);
+  rod([.08,.14,.22],[.2,.13,.47],.06,'#151618');rod([-.12,-.06,.24],[-.24,-.08,.47],.06,'#151618')}
 function carModel(q,i){
   const T=q.truck,K=CARK[T?'truck':'sedan'],W=K.W,c=q.c,b=new Build(),g=new THREE.Group(),body=new THREE.Group(),dark='#1a1c1e',dk=shade(c,.5),md=shade(c,.8),trim='#3a342d',H=k=>hash(i*7+k,k*3+1),glass=[],doors=[];let hood,lid,filler;
   const arch=(z,r=.44,y=.36,h=.42)=>Array.from({length:7},(_,k)=>{const t=k/6*Math.PI;return[z+Math.cos(t)*r,y+Math.sin(t)*h]});
-  const batt=mesh(CARITEM.battery());
+  const batt=mesh(CARITEM.battery()),engine=new THREE.Vector3();
   if(!T){
     const fx=W*.5,tx=W*.45;
     // front wings, nose and engine bay, open under the bonnet
     for(const s of[-1,1])sidePlate(b,[[.8,.34],[.8,.93],[1.7,.84],[2.06,.76],[2.18,.6],[2.16,.34],...arch(1.36)],s,.14,c,fx,tx,.34,.93);
-    b.box(0,.5,2.12,W*.82,.34,.09,c);beamCar(b,[0,.76,2.055],[0,.62,2.165],.04,W*.74,c);carEngine(b,.57,1.45,1);batt.position.set(.47,.62,1.9);
+    b.box(0,.5,2.12,W*.82,.34,.09,c);beamCar(b,[0,.76,2.055],[0,.62,2.165],.04,W*.74,c);carEngine(b,.595,1.4,1);engine.set(0,.83,1.34);batt.position.set(.47,.62,1.9);
     // rear wings, boot tub and shelf behind the back seat
     for(const s of[-1,1])sidePlate(b,[[-2.16,.34],[-2.2,.56],[-2.17,.8],[-2.02,.9],[-1.3,.94],[-1.22,.84],[-.86,.5],[-.86,.34],...arch(-1.34)],s,.14,c,fx,tx,.34,.94);
     b.box(0,.54,-1.68,W*.72,.06,1.02,'#2e2b26');b.box(0,.56,-2.17,W*.84,.46,.06,c);b.box(0,.76,-1.13,W*.78,.38,.06,trim);b.box(0,.915,-1.35,W*.78,.03,.44,'#25241f');b.box(0,.94,-1.55,W*.8,.025,.06,c);
@@ -78,7 +88,7 @@ function carModel(q,i){
     for(const z of[-.75,-.1])b.box(0,1.49,z,rw*.98,.035,.05,'#2d3032');for(const s of[-1,1])b.box(s*rw*.45,1.51,-.42,.035,.03,.72,'#2d3032');
   }else{
     b.extr([[-2.9,.55],[-2.9,.8],[1.15,.8],[1.15,.55]],1.2,'#2c2f2c');
-    for(const s of[-1,1])sidePlate(b,[[2.3,.6],[2.3,1.6],[2.95,1.45],[3,.6]],s,.22,c,W*.5,W*.45,.6,1.6);b.box(0,1.0,2.93,W*.72,.82,.1,c);b.box(0,.66,2.62,W*.72,.1,.66,dark);carEngine(b,.98,2.5,1.25);batt.position.set(.55,1.06,2.62);
+    for(const s of[-1,1])sidePlate(b,[[2.3,.6],[2.3,1.6],[2.95,1.45],[3,.6]],s,.22,c,W*.5,W*.45,.6,1.6);b.box(0,1.0,2.93,W*.72,.82,.1,c);b.box(0,.66,2.62,W*.72,.1,.66,dark);carEngine(b,1.08,2.5,1.3,1.35,.74);engine.set(0,1.4,2.46);batt.position.set(.55,1.06,2.62);
     b.extr([[1.15,.6],[1.15,1.0],[2.35,1.0],[2.35,.6]],W,c);b.box(0,1.012,1.76,W*.9,.02,1.1,'#2b2a24');
     b.box(0,1.68,1.17,W*.96,1.42,.06,c);b.box(0,1.62,1.21,W*.9,1.2,.02,'#4a5034');b.extr([[1.12,2.35],[1.15,2.42],[1.9,2.44],[2.1,2.36]],W*.93,c,W*.86);b.box(0,.72,3.04,W*.98,.3,.14,'#3b3f38');for(let k=0;k<4;k++)b.box(0,1+k*.09,2.99,.9,.03,.05,dark);
     for(const s of[-1,1]){b.bev(s*(W/2-.08),.98,2,.3,.1,1.15,md);b.box(s*K.lx,1.05,3,.3,.24,.08,'#d9d3b4');b.box(s*.95,.86,-2.95,.2,.12,.05,'#5a1712')}
@@ -99,7 +109,11 @@ function carModel(q,i){
     for(let k=0;k<rib.length-1;k++)for(let j=0;j<4;j++){const z0=-2.85+j*.95,z1=z0+.95,A=rib[k],B=rib[k+1];b.add(quadT([A[0],A[1],z0],[B[0],B[1],z0],[B[0],B[1],z1],[A[0],A[1],z1]),ID,shade('#626c43',.84+((j+k)%2)*.1+H(k*4+j)*.08))}
     for(const z of[-2.85,-.95,.95])for(let k=0;k<rib.length-1;k++)beamCar(b,[rib[k][0]*1.005,rib[k][1],z],[rib[k+1][0]*1.005,rib[k+1][1],z],.07,.05,'#4a5234');b.add(quadT([-W*.51,1.4,.95],[-W*.42,2.4,.95],[W*.42,2.4,.95],[W*.51,1.4,.95]),ID,shade('#5d6740',.8));
     b.cyl(-(W/2-.22),.72,.35,.24,.24,.7,'#3b3f38',12,1,Math.PI/2);filler=[-(W/2-.02),.86,.35]}
-  b.cyl(filler[0],filler[1],filler[2],.06,.06,.035,'#1c1e20',10,1,0,Math.PI/2);
+  b.cyl(filler[0],filler[1],filler[2],.06,.06,.035,'#1c1e20',10,1,0,Math.PI/2);b.cyl(filler[0]-.012,filler[1],filler[2],.028,.028,.03,'#0a0b0c',8,1,0,Math.PI/2);
+  // the flap over the filler, and the battery tray with its two cables. A car found without a battery has a dead one in it
+  const fb=new Build();fb.box(filler[0]-.035,filler[1],filler[2],.015,.17,.17,c);fb.box(filler[0]-.044,filler[1],filler[2]-.05,.006,.03,.03,dark);const flap=hinged(body,[filler[0]-.035,filler[1],filler[2]+.085],fb);
+  {const p=batt.position;b.box(p.x,p.y-.122,p.z,.42,.024,.28,'#0d0e0f');for(const s of[-1,1])beamCar(b,[p.x+s*.11,p.y+.17,p.z+.04],[p.x+s*.17-.12,p.y+.03,p.z-.2],.028,.028,s>0?'#b8281f':'#101112')}
+  const db=new Build();db.bev(0,0,0,.34,.22,.2,'#5a4a38').box(0,.12,0,.345,.03,.205,'#6b5a44').box(.04,.0,.103,.14,.08,.008,'#7a3f22');for(const s of[-1,1])db.cyl(s*.11,.155,.04,.03,.032,.05,'#9db5a4',8);const dead=mesh(db);dead.position.copy(batt.position);body.add(dead);
   const main=mesh(b);body.add(main,batt);const cargo=new THREE.Group();body.add(cargo);
   const gl=new THREE.Mesh(quadGeo(glass),carGlass());gl.renderOrder=2;body.add(gl);
   const sb=new Build();sb.add(new THREE.TorusGeometry(T?.22:.17,.018,5,14),ID,'#1d1f20').box(0,0,0,T?.42:.32,.03,.02,'#26292a').box(0,-.08,0,.03,.15,.02,'#26292a').cyl(0,0,.1,.025,.025,.24,'#26292a',6,1,Math.PI/2);const sw=mesh(sb,false);sw.position.set(...K.wheel);sw.rotation.order='YXZ';sw.rotation.x=T?.75:.4;body.add(sw);
@@ -107,7 +121,7 @@ function carModel(q,i){
   // lit lamps and a soft cone of light, shown when the lights are on
   const lb=new Build();for(const s of[-1,1]){lb.box(s*K.lx,K.ly,K.front+.02,.27,.11,.04,'#fff3cf');lb.box(s*(T?.95:W*.36),T?.86:.74,-K.half-(T?.03:0),.22,.1,.05,'#ff3a22')}
   const lamps=new THREE.Group();lamps.add(new THREE.Mesh(lb.geo(),carMats.l??=new THREE.MeshBasicMaterial({vertexColors:true})));for(const s of[-1,1]){const k=new THREE.Mesh(carGeo.cone??=new THREE.ConeGeometry(2.4,11,10,1,true).rotateX(-Math.PI/2).translate(0,0,5.5),carMats.c??=new THREE.MeshBasicMaterial({color:'#fff0c0',transparent:true,opacity:.07,depthWrite:false,side:THREE.DoubleSide,fog:false}));k.position.set(s*K.lx,K.ly,K.front+.05);k.rotation.x=.05;lamps.add(k)}
-  lamps.visible=false;body.add(lamps);g.add(body);g.rotation.order='YXZ';return{g,body,sw,wheels,lamps,doors,hood,lid,batt,cargo,filler}}
+  lamps.visible=false;body.add(lamps);g.add(body);g.rotation.order='YXZ';return{g,body,sw,wheels,lamps,doors,hood,lid,batt,engine,dead,flap,cargo,filler}}
 function quadGeo(Q){const g=tri(Q.flatMap(([a,b,c,d])=>[...a,...b,...c,...a,...c,...d]));g.computeVertexNormals();return g}
 // things in the backpack
 const CARITEM={
