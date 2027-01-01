@@ -1,6 +1,6 @@
 // ---------- shelves show what is really in them ----------
 // A box with a rack (shop shelves, open cabinets) draws its own loot on its boards. What you take is gone from the shelf.
-// Each player has their own loot, so each player sees their own shelves. rack: boards as {x,y,z,len,ax}, ax is the way the board runs.
+// Loot is shared, so everyone sees the same things. rack: boards as {x,y,z,len,ax}, ax is the way the board runs.
 const racks=boxes.filter(b=>b.rack),protos={},where=new WeakMap(),_bb=new THREE.Box3();
 // one of a kind, lying or standing on a board that runs along ax. off: how to move it so that it stands on the spot
 function proto(k,ax){const id=k+ax;if(!protos[id]){const m=itemModel(k),g=new THREE.Group();m.traverse(o=>o.castShadow=false);g.add(m);
@@ -14,6 +14,6 @@ function fillRack(b){const R=b.shown??=new THREE.Group();if(!R.parent)scene.add(
   L.forEach((it,i)=>{const s0=b.rack[0],P=proto(it.k,s0.ax),n=units(it),step=P.w+.025;let p=where.get(it);if(!p){p=spotFor(b,step*n,i*7+it.k.length,used);where.set(it,p);used.push(p)}
     const s=b.rack[p.r];for(let j=0;j<n;j++){const m=P.o.clone(),a=p.at+(j-(n-1)/2)*step;m.position.set(s.x+(s.ax==='x'?a:0),s.y,s.z+(s.ax==='z'?a:0));R.add(m)}})}
 function showShelves(){for(const b of racks){const d=mode==='menu'?1e9:Math.hypot(me.x-b.x,me.z-b.z);
-    if(b.at&&d>25&&Date.now()-b.at>REFILL)b.items=null,b.at=0;
+    if(net.host&&b.at&&d>25&&Date.now()-b.at>REFILL&&!someNear(b,25))b.items=null,b.at=0;
     if(d>45){if(b.shown)b.shown.visible=false;continue}
-    if(!b.items)boxOpen(b);const key=b.items.map(i=>i.k+i.n).join();if(key!==b.key||!b.shown){b.key=key;fillRack(b)}b.shown.visible=true}}
+    if(stale(b))boxOpen(b);if(!b.items){if(b.shown)b.shown.visible=false;continue}const key=b.items.map(i=>i.k+i.n).join();if(key!==b.key||!b.shown){b.key=key;fillRack(b)}b.shown.visible=true}}

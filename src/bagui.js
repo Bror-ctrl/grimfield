@@ -11,13 +11,13 @@ const ivBodyD=c=>Math.min(...[0,1,8,14].map(k=>Math.hypot(c.rag.p[k].x-me.x,c.ra
 const ivPlain=L=>!!L&&!L.bench&&!L.chest&&!L.radio&&!L.trade;
 
 // everything within reach. Loose things in one list, then each container: open (its contents show), shut (search it) or locked
-function ivScan(){const L=ui?.loot,top=ivPlain(L)?L.id:null,R=[];if(top)R.push({id:top,n:L.n,b:L.box||null,st:'open',d:-1});
+function ivScan(){const L=ui?.loot,top=ivPlain(L)?L.id??null:null,R=[];if(top!==null)R.push({id:top,n:L.n,b:L.box||null,st:'open',d:-1});
   if(me.car>=0||me.st)return R;
   const G=[];for(const q of[...me.bags,...drops.values(),...spots])if(q.it){const d=Math.hypot(q.x-me.x,q.z-me.z);if(d<IV_ITEM&&ivFree(q.x,q.z))G.push([d,q])}
   const C=[];for(const b of[...boxes,...landed()])if(Math.abs(b.x-me.x)<8&&Math.abs(b.z-me.z)<8){const d=boxDist(b);if(d>IV_BOX||!ivFree(clamp(me.x,b.x-b.hw,b.x+b.hw),clamp(me.z,b.z-b.hd,b.z+b.hd)))continue;
       const id=lootId(b);if(id===top)continue;const lk=lockOf(b),open=!lk&&(isOpen(boxId(b))||b.rack&&!b.fr||ivSeen.has(id));if(!open&&!lk&&boxDone(b))continue;C.push({id,b,n:cap1(BOXN[b.k]),st:lk?'locked':open?'open':'shut',say:lk?.say,d})}
   for(const c of corpses.values())if(!c.done&&c.t>.8&&c.t<BODY_T){const d=ivBodyD(c),id=lootId(c);if(id!==top&&d<IV_BODY&&ivFree(c.rag.p[0].x,c.rag.p[0].z))C.push({id,b:c,n:'Body',st:ivSeen.has(id)?'open':'shut',d})}
-  C.sort((a,b)=>a.d-b.d);R.push(...C.slice(0,7));if(G.length)R.splice(top?1:0,0,{id:'ground',n:'On the ground',st:'ground',L:G.sort((a,b)=>a[0]-b[0]).slice(0,24).map(g=>g[1])});return R}
+  C.sort((a,b)=>a.d-b.d);R.push(...C.slice(0,7));if(G.length)R.splice(top!==null?1:0,0,{id:'ground',n:'On the ground',st:'ground',L:G.sort((a,b)=>a[0]-b[0]).slice(0,24).map(g=>g[1])});return R}
 const ivSee=s=>s.st==='open'&&lootReady(s.id)?lootList(s.id)||[]:null;
 
 // ---- search from here: the same time as holding E, and the door or lid opens the same way
@@ -63,7 +63,7 @@ function ivDoll(){const key=JSON.stringify([me.lk,me.wear,net.slot]);if(key===iv
   const auto=ren.shadowMap.autoUpdate,need=ren.shadowMap.needsUpdate;ren.shadowMap.autoUpdate=ren.shadowMap.needsUpdate=false;ren.getClearColor(cc);ren.setRenderTarget(rt);ren.setClearColor(0,0);ren.clear();ren.render(sc,c);ren.readRenderTargetPixels(rt,0,0,w,h,px);ren.setRenderTarget(null);ren.setClearColor(cc,ca);ren.shadowMap.autoUpdate=auto;ren.shadowMap.needsUpdate=need;rt.dispose();m.skin?.skeleton.dispose();
   const im=x.createImageData(w,h),G=new Uint8Array(256).map((_,i)=>255*Math.pow(i/255,1/2.2));for(let j=0;j<h;j++)for(let i=0;i<w;i++){const a=((h-1-j)*w+i)*4,o=(j*w+i)*4;for(let q=0;q<3;q++)im.data[o+q]=G[px[a+q]];im.data[o+3]=px[a+3]}x.putImageData(im,0,0)}
 // put a weapon away: into the open chest or container, to the trader, or on the ground
-function ivGun(i,to){const q={k:WPK[i],n:1,mag:me.mag[i],m:me.mods[i]};me.have[i]=0;me.mods[i]=0;me.mag[i]=0;if(me.w===i){me.w=0;me.re=0}bagDirty=true;if(to==='chest')ask({k:'put',it:q});else if(to)putInto(to,q);else{gesture('drop');putDown(q)}drawBag()}
+function ivGun(i,to){const q={k:WPK[i],n:1,mag:me.mag[i],m:me.mods[i]};me.have[i]=0;me.mods[i]=0;me.mag[i]=0;if(me.w===i){me.w=0;me.re=0}bagDirty=true;if(to==='chest')ask({k:'put',it:q});else if(to!=='')putInto(to,q);else{gesture('drop');putDown(q)}drawBag()}
 function drawYou(){txt($('youn'),name);ivDoll();
   $('worn').replaceChildren(...[['h','Head'],['b','Body'],['v','Vest']].map(([s,n])=>{const k=me.wear[s],d=el('div'),off=()=>{unwear(s);drawBag()};d.append(k?ivGrab(slot({k,n:1},off),{off,img:k}):slot(null),n);if(k)d.firstChild.dataset.tip='Take off the '+ITEMS[k].n;return d}));
   const L=ui.loot,own=WEP.map((_,i)=>i).filter(i=>i&&me.have[i]);
@@ -75,7 +75,7 @@ function drawYou(){txt($('youn'),name);ivDoll();
   $('skills').replaceChildren(...SKN.map((n,i)=>{const l=level(i),a=l?lvAt(l):0,b=lvAt(l+1),d=el('div'),u=el('u'),q=el('i');d.dataset.tip=['Steadier aim and faster reloading','Harder hits and less tiring','More spaces in your backpack','Bandages heal more, and you revive faster'][i];q.style.width=(l>9?100:(me.xp[i]-a)/(b-a)*100)+'%';u.append(q);d.append(el('span','',n+' '+l),u);return d}))}
 
 // ---- the backpack
-const ivTop=()=>ivPlain(ui?.loot)&&ui.loot.id?{id:ui.loot.id,n:ui.loot.n}:null;
+const ivTop=()=>ivPlain(ui?.loot)&&ui.loot.id!==undefined?{id:ui.loot.id,n:ui.loot.n}:null;
 function ivPut(it,id,n=it.n){const i=me.items.indexOf(it);if(i<0)return;const q={...it,n};it.n-=n;if(!it.n)me.items.splice(i,1);sfx('drop');ivHand={b:ivNear.find(s=>s.id===id)?.b||null,at:performance.now()};if(!ivHand.b)ivHand=null;putInto(id,q);bagDirty=true;drawBag()}
 function ivDrop(it,n){const i=me.items.indexOf(it);if(i<0)return;gesture('drop');it.n-=n;if(!it.n)me.items.splice(i,1);putDown({...it,n});sfx('drop');bagDirty=true;ivT=0;drawBag()}
 // what can be done with a thing. The first one that works is what a right click does
@@ -96,6 +96,12 @@ function drawPack(){const f=nearFire(),W=count('wood'),box=$('bagg');$('bagc').t
     I.append(el('h3','',cap1(itemName(sel.k,sel.n))),el('p','',[p.join(', ')+(p.length?'.':''),d.t||(d.am?'Ammo for the '+WEP[d.am].n.toLowerCase()+'.':'')].filter(Boolean).join(' ')),ivActs(sel))}
   else I.append(el('h3','',me.items.length?'Pick something to see what it does':'Your backpack is empty'),el('p','','Friends can pick up what you drop. Hit trees with an axe to get wood.'));
   $('craft').replaceChildren(f?btn('Add wood to the fire',()=>{fuel(nearFire());drawBag()},!W):btn('Build a campfire',()=>{buildFire();drawBag()},W<3),el('span','',f?'The fire burns '+(f.t>90?Math.round(f.t/60)+' more minutes':'a little longer')+'. You have '+W+' wood.':'Needs 3 wood. You have '+W+'.'))}
+
+// S: same things share a space again, and everything lies in order. Magazines keep their own rounds, so they only move
+const ivRank=i=>{const d=ITEMS[i.k];return d.mg?0:d.am?1:d.thr?2:i.k==='band'||d.heal||['pills','splint'].includes(i.k)?3:d.food>(d.water||0)?4:d.water?5:d.booze||d.sip?6:d.wear?7:d.mod?8:['wood','scrap','cloth'].includes(i.k)?10:9},ivAt=Object.keys(ITEMS);
+function ivTidy(){if(me.st)return;const was=me.items.map(i=>i.k+i.n).join(),out=[];for(const it of[...me.items].sort((a,b)=>b.n-a.n)){const d=ITEMS[it.k],mx=d.max||1;if(!d.mg&&!d.w&&mx>1)for(const o of out)if(o.k===it.k&&o.n<mx&&it.n){const n=Math.min(it.n,mx-o.n);o.n+=n;it.n-=n}if(it.n)out.push(it)}
+  out.sort((a,b)=>ivRank(a)-ivRank(b)||ivAt.indexOf(a.k)-ivAt.indexOf(b.k)||(b.r||0)-(a.r||0)||b.n-a.n);const free=me.items.length-out.length;me.items=out;if(was===out.map(i=>i.k+i.n).join())return log('Your backpack is already tidy');gesture('mod');sfx('wear');log(free?'Backpack stacked. '+free+(free>1?' spaces':' space')+' freed':'Backpack sorted');bagDirty=true;drawBag()}
+$('tidy').onclick=ivTidy;
 
 let drawnKey='';
 function drawBag(){if(!ui||ui.book||ivDrag||ivDown)return;const key=[!!nearFire(),!!stove(),!!me.use,!!me.heal,count('wood'),me.w,name].join();if(!bagDirty&&key===drawnKey)return;bagDirty=false;drawnKey=key;if(sel&&!me.items.includes(sel))sel=me.items.find(i=>i.k===sel.k)||null;
