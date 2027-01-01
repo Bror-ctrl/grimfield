@@ -17,7 +17,7 @@ function buildPlaces({scene,at,house,car,tint,sign,post,barrel,tyres,crate,rail,
       hit=(p,q,y0,y1)=>{if(q-p>.001&&y1-y0>.05)hor?solidBox((p+q)/2,f,q-p,T,y0,y1):solidBox(f,(p+q)/2,T,q-p,y0,y1)},rows=o.rows||.6,
       piece=(p,q,y0,y1)=>{for(let y=y0,i=0;y<y1-.01&&i<40;i++){const e=Math.min(y1,(Math.floor(y/rows+.001)+1)*rows);bar(p,q,y,e,tint(o.dado&&y<1.15&&y1>2?o.dado:col,.92+hash(Math.round(y*10),f+a0)*.12-(y<.5?.14:0)));y=e}};
     let p=a0;for(const[s,e,k,h]of[...ops].sort((a,b)=>a[0]-b[0])){piece(p,s,0,H);hit(p,s,0,H);const hi=h||(k==='w'?2.2:2.35);piece(s,e,hi,H);hit(s,e,hi,H);
-      if(k==='w'){piece(s,e,0,1);hit(s,e,0,1);bar(s-.08,e+.08,.94,1.02,trim,T+.16);if(R()<.75){bar(s,e,1.56,1.61,trim,.07);bar((s+e)/2-.025,(s+e)/2+.025,1,hi,trim,.07);if(R()<.7)bar(s+.04,lerp(s,e,.46),1.04,1.52,'#33444c',.02);if(R()<.5)bar(lerp(s,e,.54),e-.04,1.64,hi-.04,'#3b4d55',.02)}else for(let i=0;i<3;i++)bar(s-.15,e+.15,1.1+i*.37,1.28+i*.37,tint('#77583a',.8+R()*.35),T+.1)}
+      if(k==='w'){piece(s,e,0,1);hit(s,e,0,1);bar(s-.08,e+.08,.94,1.02,trim,T+.16);if(R()<.75){bar(s,e,1.56,1.61,trim,.07);bar((s+e)/2-.025,(s+e)/2+.025,1,hi,trim,.07);R();R();panes.push(hor?[(s+e)/2,f,1,e-s,1.02,hi]:[f,(s+e)/2,0,e-s,1.02,hi])}else for(let i=0;i<3;i++)bar(s-.15,e+.15,1.1+i*.37,1.28+i*.37,tint('#77583a',.8+R()*.35),T+.1)}
       for(const v of[s,e])bar(v-.06,v+.06,k==='w'?1:0,hi,trim,T+.1);if(k!=='w')bar(s-.06,e+.06,hi,hi+.1,trim,T+.1);p=e}
     piece(p,a1,0,H);hit(p,a1,0,H)}
   const slab=(x0,x1,z0,z1,col,o={})=>{const x=(x0+x1)/2,z=(z0+z1)/2,w=x1-x0,d=z1-z0,b=at(x,z);decks.push([x0-.15,x1+.15,z0-.15,z1+.15]);b.box(x,0,z,w+.3,.22,d+.3,'#7b776d');b.box(x,.09,z,w-.1,.08,d-.1,col);if(o.tiles)for(let i=x0+2;i<x1-.5;i+=2)b.box(i,.1315,z,.03,.005,d-.4,tint(col,.82))};

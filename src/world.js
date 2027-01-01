@@ -49,7 +49,7 @@ const _q=new THREE.Quaternion(),_e=new THREE.Euler();
 function mat4(x,y,z,w=1,h=1,d=1,ry=0,rx=0,rz=0){return new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),_q.setFromEuler(_e.set(rx,ry,rz,'YXZ')),new THREE.Vector3(w,h,d))}
 
 // ---- colliders ----
-const CELL=4,GN=HALF*2/CELL,grid=Array.from({length:GN*GN},()=>[]),cols=[],loot=[],boxes=[],pumps=[],homes=[],lamps=[],carSpots=[],decks=[];   // homes: houses the group can take over, with every door and window in h.ops
+const CELL=4,GN=HALF*2/CELL,grid=Array.from({length:GN*GN},()=>[]),cols=[],loot=[],boxes=[],pumps=[],homes=[],lamps=[],carSpots=[],decks=[],panes=[];   // panes: every window that has glass: x,z,along x,width,from,to   // homes: houses the group can take over, with every door and window in h.ops
 const box=(x,z,w,d,k)=>boxes.push({x,z,hw:w/2,hd:d/2,k});            // furniture and cars that can be searched
 function hollow(b,x,y,z,ry,w,d,h,col,vents){
   b.M=mat4(x,y,z,1,1,1,ry);const T=.045,c=lin(col),dk=c.clone().multiplyScalar(.5);b.box(0,h/2,-d/2+T/2,w,h,T,c);b.box(0,h/2,-d/2+T+.004,w-2*T,h-2*T,.008,dk);for(const s of[-1,1])b.box(s*(w/2-T/2),h/2,0,T,h,d,c);b.box(0,h-T/2,0,w,T,d,c);b.box(0,T/2,0,w,T,d,c);
@@ -109,14 +109,16 @@ function groundCol(x,z,c){                     // sRGB colour of the ground
 
 // ---- materials with world-space grain, wind and soft foliage light ----
 const wind={value:0},eye={value:new THREE.Vector3()};
+const grassPush=Array.from({length:12},()=>new THREE.Vector4());   // x, z, how far: who is pushing the grass aside
 const NOISE='float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}';
 function grainy(o={}){const m=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,...o});m.shadowSide=THREE.DoubleSide;
   m.onBeforeCompile=s=>{s.uniforms.uEye=eye;s.vertexShader='varying vec3 vWp;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.)).xyz;');
     s.fragmentShader='varying vec3 vWp;uniform vec3 uEye;\n'+NOISE+'\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat gA=n3(vWp*.8),gB=n3(vWp*vec3(5.,9.,5.)),gC=h3(floor(vWp*34.));float gF=1.-smoothstep(10.,45.,length(vWp-uEye));diffuseColor.rgb*=.8+.24*gA+(.16*gB+.1*gC)*gF;')};return m}
 function foliage(kind){const m=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});m.shadowSide=THREE.DoubleSide;
-  m.onBeforeCompile=s=>{s.uniforms.uT=wind;s.uniforms.uEye=eye;s.vertexShader='uniform float uT;uniform vec3 uEye;varying float vD;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  m.onBeforeCompile=s=>{s.uniforms.uT=wind;s.uniforms.uEye=eye;s.uniforms.uP={value:grassPush};s.vertexShader='uniform float uT;uniform vec3 uEye;uniform vec4 uP[12];varying float vD;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
     vec4 wo=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.);`+(kind==='grass'?`float dd=distance(wo.xz,uEye.xz);transformed*=1.-smoothstep(40.,58.,dd);
-    float ww=transformed.y*transformed.y*.35;transformed.x+=sin(uT*1.7+wo.x*.35+wo.z*.2)*ww+sin(uT*4.1+wo.x*2.)*ww*.25;transformed.z+=cos(uT*1.3+wo.z*.3)*ww*.7;`
+    float ww=transformed.y*transformed.y*.35;transformed.x+=sin(uT*1.7+wo.x*.35+wo.z*.2)*ww+sin(uT*4.1+wo.x*2.)*ww*.25;transformed.z+=cos(uT*1.3+wo.z*.3)*ww*.7;
+    if(dd<28.){vec3 c0=instanceMatrix[0].xyz,c2=instanceMatrix[2].xyz;float up=clamp(position.y*1.7,0.,1.);for(int i=0;i<12;i++){vec4 P=uP[i];vec2 v=wo.xz-P.xy;float l=length(v);if(l<P.z){float k=1.-l/P.z;k=sqrt(k);vec3 o=vec3(v.x,0.,v.y)/max(l,.05)*k*up*.8;transformed.x+=dot(o,c0)/dot(c0,c0);transformed.z+=dot(o,c2)/dot(c2,c2);transformed.y*=1.-k*.72*up;}}}`
     :`float ww=transformed.y*.0035;transformed.x+=sin(uT*.9+wo.x*.2+transformed.y*.4)*ww*4.;transformed.z+=cos(uT*.7+wo.z*.2)*ww*3.;`)+'\nvD=distance((modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz,uEye);');
     s.fragmentShader='varying float vD;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+(kind==='grass'?'':'if(vD<3.&&fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))))>(vD-2.2)/.8)discard;')).replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 geometryNormal=normal;')};
   m.customProgramCacheKey=()=>'fol-'+kind;return m}
@@ -201,7 +203,7 @@ function buildWorld(scene,mat){
       let p=-L/2;for(const q of[...ops].sort((a,b)=>a.c-b.c)){const a=q.c-q.w/2,e=q.c+q.w/2;piece(p,a,0,H);hit(p,a,0,H);
         const hi=q.k==='d'?(q.h||2.3):2.15;piece(a,e,hi,H);hit(a,e,hi,H);
         if(q.k==='w'){piece(a,e,0,1);hit(a,e,0,1);bar(a-.12,e+.12,.92,1.03,trim,T+.2);bar(a-.1,e+.1,2.12,2.26,trim,T+.12);const mode=hash(q.c+x,z+L);
-          if(home)home.ops.push({k:'w',hor,c:c+q.c,f,sg,w:q.w,b:mode<.45});if(mode<.45){if(!home)for(let k=0;k<3;k++){const y=1.2+k*.36,m=c+(a+e)/2,l=e-a+.35,rz=(hash(k+x,z+q.c)-.5)*.24;hor?b.box(m,y,f+sg*.17,l,.17,.04,tint('#77583a',.8+k*.15),0,0,rz):b.box(f+sg*.17,y,m,.04,.17,l,tint('#77583a',.8+k*.15),0,rz,0)}}
+          if(home)home.ops.push({k:'w',hor,c:c+q.c,f,sg,w:q.w,b:mode<.45});if(home||mode>=.45)panes.push(hor?[c+q.c,f,1,q.w,1.03,2.12]:[f,c+q.c,0,q.w,1.03,2.12]);if(mode<.45){if(!home)for(let k=0;k<3;k++){const y=1.2+k*.36,m=c+(a+e)/2,l=e-a+.35,rz=(hash(k+x,z+q.c)-.5)*.24;hor?b.box(m,y,f+sg*.17,l,.17,.04,tint('#77583a',.8+k*.15),0,0,rz):b.box(f+sg*.17,y,m,.04,.17,l,tint('#77583a',.8+k*.15),0,rz,0)}}
           else{bar((a+e)/2-.025,(a+e)/2+.025,1,2.15,trim,.07);bar(a,e,1.55,1.6,trim,.07);if(mode<.8){bar(a+.05,lerp(a,e,.42),1.05,1.5,'#33444c',.02);bar(lerp(a,e,.56),e-.05,1.65,2.1,'#3b4d55',.02)}}}
         for(const v of[a,e])bar(v-.07,v+.07,q.k==='d'?0:1,hi,trim,T+.12);
         if(q.k==='d'){bar(a-.1,e+.1,hi,hi+.14,trim,T+.12);if(home)home.ops.push({k:'d',hor,c:c+q.c,f,sg,w:q.w,ang:1.15+hash(x,q.c)*.4});else if(q.w<=2&&!o.nowin){const ang=1.15+hash(x,q.c)*.4,hx=c+a+.1,ln=q.w*.48,cc=tint(flat?'#54646b':'#6b3f2c',1);const dx=Math.cos(ang)*ln/2,dz=-sg*Math.sin(ang)*ln/2;hor?b.box(hx+dx,1.17,f+dz-sg*.1,ln,2.2,.07,cc,Math.atan2(-dz,dx)):b.box(f+dz-sg*.1,1.17,hx+dx,ln,2.2,.07,cc,Math.atan2(-dx,dz))}}

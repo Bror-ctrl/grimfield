@@ -123,7 +123,7 @@ const wins=homes.flatMap(h=>h.ops.filter(o=>o.k==='w')),lampI=[glow(rgba(new THR
 lamps.forEach(([x,z],i)=>{const y=height(x,z);putI(lampI[0],i,x,y+5.06,z,1,1,1,0,0);putI(lampI[1],i,x,y,z,1,1,1,0,0);putI(lampI[2],i,x,y+.17,z,1,1,1,0,0)});
 let winK='';
 function townLights(){const grid1=gridOn(),on=mode!=='menu'&&nightK>.2;for(const m of lampI){m.visible=on&&grid1;m.material.opacity=Math.min(1,nightK*1.2)}winI.visible=on&&(grid1||genOn());winI.material.opacity=Math.min(1,nightK*1.1);
-  const k=hm.i+','+grid1+','+homePower();if(k===winK)return;winK=k;wins.forEach((o,i)=>{const lit=o.h===hm.h?homePower():grid1&&hash(o.h.x,o.h.z)>.45;lit?putI(winI,i,o.x+o.nx*.03,1.575,o.z+o.nz*.03,o.w,1,1,o.hor?(o.nz>0?0:Math.PI):o.nx*Math.PI/2,0):hideI(winI,i)});winI.instanceMatrix.needsUpdate=true}
+  const k=hm.i+','+grid1+','+homePower()+','+reactVer;if(k===winK)return;winK=k;streetLamps.forEach((L,i)=>{const s=broken.has(L.k)?0:1;putI(lampI[0],i,L.x,L.y,L.z,s,s,s,0,0);putI(lampI[1],i,L.x,L.y-5.06,L.z,s,s,s,0,0);putI(lampI[2],i,L.x,L.y-4.89,L.z,s,s,s,0,0)});for(const m of lampI)m.instanceMatrix.needsUpdate=true;wins.forEach((o,i)=>{const lit=(o.h===hm.h?homePower()&&!lampOut():grid1&&hash(o.h.x,o.h.z)>.45)&&!(paneAt(o)&&broken.has(paneAt(o).k));lit?putI(winI,i,o.x+o.nx*.03,1.575,o.z+o.nz*.03,o.w,1,1,o.hor?(o.nz>0?0:Math.PI):o.nx*Math.PI/2,0):hideI(winI,i)});winI.instanceMatrix.needsUpdate=true}
 const bodyShow=[rainM,...lampI,winI,genM,heliM];
 let seenT=0,rainV=0,fogV=0;const greyA=C('#7d868c'),greyB=C('#a3a9ab'),_gc=new THREE.Color();
 // runs every frame, right after light()
