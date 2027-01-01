@@ -249,6 +249,33 @@ function consumeAnim(m,k,t,jt){
   const c=V(.02,.22,.31).lerp(V(-.02,MOUTH.y-.06,.22),b);setAt(o,c.x,c.y,c.z,V(0,1,-.5*b).normalize());grab(m,'R',c.x-.07,c.y,c.z);
   if(jt<.55){grab(m,'L',c.x+.07+tear*.1,c.y+tear*.04,c.z);m.head.rotation.set(.3*w,0,0)}else{reach(m,'L',V(.24,.02,.14),...PL);m.head.rotation.set(lerp(.15,-.05,b),0,0)}}
 
+// ---------- locks: kneeling square to them, with the tool on the metal ----------
+// the point the tool goes into, the way the front faces, and how: 0 crowbar, 1 key
+function lockPoint(b){
+  if(!b||b.k!=='safe'&&b.k!=='strong')return null;const L=lockOf(b);if(!L||!L.t)return null;const F=b.k==='safe'?b.fr:b.lid;if(!F)return null;
+  const[u,y]=b.k==='safe'?[F.w/2-(L.pry?.04:.1),F.y+F.h*.56]:[L.pry?.14:0,F.y-(L.pry?.035:.07)],f=F.d/2+(b.k==='safe'?.012:L.pry?.012:.04),c=Math.cos(F.ry),s=Math.sin(F.ry);
+  return[b.x+u*c+f*s,y,b.z-u*s+f*c,F.ry,L.pry?0:1].map(v=>Math.round(v*100)/100)}
+const _lw=V(0,0,0),_lu=V(0,0,0),_lq=new THREE.Quaternion();
+function lockPose(m,[x,y,z,ry,how],a,dt,s){
+  const f=V(Math.sin(ry),0,Math.cos(ry)),left=V(-f.z,0,f.x),key=how===1,dist=key?.6:.68;
+  a.lt=a.lk===how?a.lt+dt:0;a.lk=how;const ph=(a.lt%.8)/.8,pull=key?0:ease(.05,.6,ph)*(1-ease(.74,.98,ph));
+  // in front of it, a little to the left so the right hand is in line with the work
+  const px=x+f.x*dist+left.x*.1,pz=z+f.z*dist+left.z*.1;m.g.position.set(px,floorAt(px,pz),pz);m.g.rotation.set(0,ry+Math.PI,0,'YXZ');
+  walk(m,0,dt);hideArms(m);kneel(m,{},0);const high=clamp(y-m.g.position.y-.45,-.15,.4);m.hips.position.y+=high*.7;
+  m.up.rotation.set(.42-high*.3-pull*.16,key?0:.06+pull*.14,0);m.head.rotation.set(.16-high*.2+pull*.06,0,0);m.g.updateMatrixWorld(true);
+  m.up.getWorldQuaternion(_lq).invert();const local=v=>m.up.worldToLocal(v),tip=V(x,y,z);
+  if(key){                                     // the key goes in, is turned, and comes round again
+    const o=prop(m,'safekey','safekey',.55),turn=ease(.35,.75,(a.lt%1.1)/1.1),push=ease(0,.3,a.lt),at=local(tip.clone().addScaledVector(f,.075+.1*(1-push)));
+    o.position.copy(at);_lu.copy(f).applyQuaternion(_lq);o.quaternion.setFromUnitVectors(V(0,1,0),_lu);o.quaternion.premultiply(_q1.setFromAxisAngle(_lu,turn*1.5));
+    const G=local(tip.clone().addScaledVector(f,.15+.1*(1-push))),d=V(-left.x,.25+turn*.5,-left.z).normalize().applyQuaternion(_lq);gripHand(m,'R',G,d,PR);
+    reach(m,'L',local(tip.clone().addScaledVector(left,.2).addScaledVector(f,.06)).add(V(0,-.08,0)),...PL);return}
+  // crowbar: the flat end sits in the gap, both hands haul the bar round, then it springs back and is set again
+  m.hips.position.z-=pull*.07;m.g.updateMatrixWorld(true);m.up.getWorldQuaternion(_lq).invert();
+  const chest=y-m.g.position.y<.6,u=f.clone().multiplyScalar(.86).addScaledVector(left,chest?-.22:-.5+pull*.42);u.y=chest?.62-pull*.4:.3;u.normalize();
+  const o=prop(m,'crowbar','crowbar',1),mid=local(tip.clone().addScaledVector(u,.3));_lu.copy(u).applyQuaternion(_lq);
+  o.position.copy(mid);o.quaternion.setFromUnitVectors(V(0,1,0),_lu);
+  gripHand(m,'R',local(tip.clone().addScaledVector(u,.52)),_lu.clone(),PR);gripHand(m,'L',local(tip.clone().addScaledVector(u,.34)),_lu.clone(),PL)}
+
 // ---------- one thing at a time: a short move for everything else I do ----------
 // seconds each one takes. gesture() starts one; friends see it through pack()
 const GEST={pick:.6,drop:.55,door:.5,torch:.4,wear:1,mod:.9,pill:1,fire:1.5,feed:.9,spikes:1.3,craft:1.1,chest:.65,radio:1,pump:1.4,cord:1,pour:1.5,throw:.7};
@@ -312,6 +339,7 @@ function dress(m,s,dt){                       // pose for all survivors
   if(a.flinch){const k=Math.sin(a.flinch*Math.PI);m.up.rotation.x-=.25*k;m.up.rotation.z+=.12*k;m.head.rotation.x-=.2*k}
   if(!car&&!s.rv){const k=wildPose(m,s,t,a);if(k)return blend(m,k,dt)}
   if(!car&&a.g&&!s.rv){gesturePose(m,a.g,a.gt/GEST[a.g],t,v);return blend(m,'g'+a.gn,dt)}
+  const lk=!car&&!s.rv&&(s===me?me.lk:s.lk);if(lk){m.overCar=true;lockPose(m,lk,a,dt,s);return blend(m,'bed'+'lock',dt)}else a.lk=-1;   // 'bed…': glide into place instead of jumping
   if(!car&&(s===me?me.bino:s.bino)&&!s.rv&&!s.se&&!job){binoPose(m,s);return blend(m,'bino',dt)}
   if(!car&&s.fill&&!s.rv&&!s.se){fillPose(m,s,dt);return blend(m,'fill',dt)}
   if(!car&&(s.rv||job===4||(s.se&&!job))){kneel(m,s,t);if(s.se&&a.jt<.45){const f=ease(.2,.45,a.jt);hand(m,'R',V(lerp(-.08,-.28,f),lerp(.1,.22,f),lerp(.5,.3,f)))}return blend(m,'kneel',dt)}

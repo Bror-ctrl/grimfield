@@ -19,5 +19,5 @@ function lockOf(b){if(b.k!=='safe'&&b.k!=='strong'||isOpen(boxId(b))||b.un&&Date
   if(count('crowbar'))return{t:b.k==='safe'?8:3.5,pry:true,say:'Hold E to force the '+what+'. It is loud'};
   return{t:0,say:'The '+what+' is locked. You need '+(b.k==='safe'?'a safe key or a crowbar':'a crowbar')}}
 let pryT=0;
-function prying(b,dt){if((pryT-=dt)>0)return;pryT=.8;gesture('door');sfx('pry',b.x,b.y+.5,b.z);net.host?noise(b.x,b.z,28,net.id):net.event({k:'din',x:r1(b.x),z:r1(b.z)})}
+function prying(b,dt){if((pryT-=dt)>0)return;pryT=.8;sfx('pry',b.x,b.y+.5,b.z);net.host?noise(b.x,b.z,28,net.id):net.event({k:'din',x:r1(b.x),z:r1(b.z)})}
 function lockEvent(e,from){if(e.k==='din'&&net.host)noise(clamp(F(e.x),-LIM,LIM),clamp(F(e.z),-LIM,LIM),28,from)}
