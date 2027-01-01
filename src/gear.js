@@ -25,9 +25,9 @@ const spreadK=(m,aim)=>(aim?m&2?.25:m&16?.3:.45:m&64?.55:1)*(m&32?.88:1),kickK=m
 const armor=()=>Math.min(.45,(ITEMS[me.wear?.h]?.arm||0)+(ITEMS[me.wear?.v]?.arm||0));
 // ---------- magazines ----------
 // the spare to swap to when you press R: the fullest one, unless filling the magazine in the gun is clearly better
-function spareMag(w){let b=null;for(const i of me.items){const d=ITEMS[i.k];if(d.mg===w&&(i.r||0)>me.mag[w]&&(!b||i.r>b.r))b=i}return b&&(!me.ammo[w]||b.r*2>=ITEMS[b.k].mcap)?b:null}
+function spareMag(w){let b=null;for(const i of me.items){const d=ITEMS[i.k];if(d.mg===w&&((i.r||0)>me.mag[w]||me.mods[w]&NOMAG)&&(!b||(i.r||0)>(b.r||0)))b=i}return b&&(me.mods[w]&NOMAG||!me.ammo[w]||b.r*2>=ITEMS[b.k].mcap)?b:null}
 // the new one goes into the gun, and the one that was there goes into the backpack with what is left in it
-function swapMag(it){const d=ITEMS[it.k],w=d.mg,i=me.items.indexOf(it);if(i<0)return;me.items[i]={k:'mag'+w+(me.mods[w]&8?'x':''),n:1,r:me.mag[w]};me.mag[w]=it.r||0;me.mods[w]=d.big?me.mods[w]|8:me.mods[w]&~8;bagDirty=true}
+function swapMag(it){const d=ITEMS[it.k],w=d.mg,i=me.items.indexOf(it);if(i<0)return;if(me.mods[w]&NOMAG)me.items.splice(i,1);else me.items[i]={k:'mag'+w+(me.mods[w]&8?'x':''),n:1,r:me.mag[w]};me.mag[w]=it.r||0;me.mods[w]=(d.big?me.mods[w]|8:me.mods[w]&~8)&~NOMAG;bagDirty=true}
 // ---------- rounds go in one at a time ----------
 // the shotgun and the bolt-action rifles have no quick way: unless a spare magazine is swapped in, each round takes this long
 const ONEBY={2:.6,8:.75,9:.75},FILL=.35;
