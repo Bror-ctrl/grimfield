@@ -1,7 +1,7 @@
 // ---------- the ground between a door and the road: paths, drives, fences, gateways and what stands in the yards of the bigger places ----------
 // Nothing here is loot and no box or car is added, so saved worlds are not touched. Everything that stands up looks for room first, so it
 // keeps out of walls, roads and things that can be searched even when a building near it is redrawn.
-const grounds={paths:0,solid:0,items:0,signs:0,stall:null};           // what was placed, for the tests
+const grounds={paths:0,solid:0,items:0,signs:0,stall:null,heaps:0};           // what was placed, for the tests
 
 // a burnt patch with a ragged edge
 function scorch(b,x,y,z,r,seed=0){
@@ -15,7 +15,7 @@ function buildGrounds({scene,mat,at,tint}){
   const B=(x,z)=>{if(Math.max(Math.abs(x),Math.abs(z))<=MID){const b=at(x,z);b.M=null;return b}
     const i=Math.floor(x/TILE),j=Math.floor(z/TILE),k=i+','+j;let t=tiles.get(k);if(!t)tiles.set(k,t={x:(i+.5)*TILE,z:(j+.5)*TILE,n:new Notes()});t.n.M=null;return t.n};
   const roadGap=(x,z)=>{const q=roadAt(x,z);return Math.min(q?q.d-q.hw:99,roadD(x,z)-6)};
-  const blocked=(x,z,r)=>{for(let i=gi(x-r-2);i<=gi(x+r+2);i++)for(let j=gi(z-r-2);j<=gi(z+r+2);j++)for(const c of grid[j*GN+i])if(c.r?Math.hypot(c.x-x,c.z-z)<c.r+r:x>c.x0-r&&x<c.x1+r&&z>c.z0-r&&z<c.z1+r)return true;return false};
+  const blocked=(x,z,r,skip)=>{for(let i=gi(x-r-2);i<=gi(x+r+2);i++)for(let j=gi(z-r-2);j<=gi(z+r+2);j++)for(const c of grid[j*GN+i])if(!(skip&&c.fence)&&(c.r?Math.hypot(c.x-x,c.z-z)<c.r+r:x>c.x0-r&&x<c.x1+r&&z>c.z0-r&&z<c.z1+r))return true;return false};
   const taken=(L,x,z,m)=>L.some(q=>Math.abs(q.x-x)<m&&Math.abs(q.z-z)<m);
   // room for something r wide: no wall, tree, road, water, or anything to search or pick up
   const free=(x,z,r,o={})=>Math.max(Math.abs(x),Math.abs(z))<HALF-14&&!deepWater(x,z)&&lakeD(x,z)>r+1&&roadGap(x,z)>r+(o.verge??.6)&&!laneAt(x,z,r+.3)&&!blocked(x,z,r+(o.gap??.3))&&
@@ -35,16 +35,20 @@ function buildGrounds({scene,mat,at,tint}){
   const GRAVEL='#8a7c62',DIRT='#76603f',CONCRETE='#9b9890';
 
   // ---------- fences: posts and rails, left open wherever something is in the way ----------
-  function fence(x0,z0,x1,z1,kind='rail',gaps=[]){const L=Math.hypot(x1-x0,z1-z0),n=Math.max(1,Math.round(L/2.4)),l=L/n,ry=Math.atan2(x1-x0,z1-z0),H=kind==='chain'?2.1:kind==='picket'?.95:1.1;
+  // room for one panel of fence: it may run close past a parked car or a lamp, so that it stays one fence and not a row of stumps
+  const clear=(x,z)=>!deepWater(x,z)&&roadGap(x,z)>.6&&!laneAt(x,z,.4)&&!blocked(x,z,.3,true)&&!taken(boxes,x,z,1.2)&&!taken(loot,x,z,.7)&&!taken(pumps,x,z,1.5)&&!taken(carSpots,x,z,2.2);
+  function fence(x0,z0,x1,z1,kind='rail',gaps=[]){const L=Math.hypot(x1-x0,z1-z0),step=kind==='board'?1.2:2.4,n=Math.max(1,Math.round(L/step)),l=L/n,ry=Math.atan2(x1-x0,z1-z0),wire=kind==='chain'||kind==='razor',H={chain:2.1,razor:3.5,picket:.95,board:1.55,rail:1.1}[kind];
     for(let i=0;i<n;i++){const t=(i+.5)/n,x=lerp(x0,x1,t),z=lerp(z0,z1,t);if(gaps.some(([gx,gz,r])=>Math.hypot(x-gx,z-gz)<r+l/2))continue;
-      let ok=true;for(const e of[-.4,0,.4]){const X=x+Math.sin(ry)*l*e,Z=z+Math.cos(ry)*l*e;if(!free(X,Z,.15,{verge:.5,gap:.15})){ok=false;break}}if(!ok)continue;
+      if(![-.4,0,.4].every(e=>clear(x+Math.sin(ry)*l*e,z+Math.cos(ry)*l*e)))continue;
       const y=height(x,z),pitch=Math.atan2(height(x-Math.sin(ry)*l/2,z-Math.cos(ry)*l/2)-height(x+Math.sin(ry)*l/2,z+Math.cos(ry)*l/2),l),b=B(x,z);b.M=mat4(x,y,z,1,1,1,ry,pitch);
-      const fallen=hash(x,z)<.06;
-      for(const s of[-1,1])if(kind==='chain')b.cyl(0,H/2,s*(l/2-.04),.035,.035,H,'#6d7270',6);else b.box(0,H/2,s*(l/2-.05),.1,H+.06,.1,kind==='picket'?'#d6d2c4':'#6e5138');
-      if(kind==='chain'){for(const h of[.12,1.05,H-.04])b.box(0,h,0,.025,.025,l,'#7d8280');for(let k=1;k<l/.22;k++)b.box(0,H/2,-l/2+k*.22,.012,H-.14,.012,'#8d928c')}
+      const fallen=kind==='rail'&&hash(x,z)<.06;
+      for(const s of[-1,1])if(wire)b.cyl(0,H/2,s*(l/2-.04),.04,.04,H,'#6d7270',6);else b.box(0,H/2,s*(l/2-.05),.1,H+.08,.1,kind==='picket'?'#d6d2c4':'#5c432f');
+      if(wire){for(const h of[.12,H/2,H-.04])b.box(0,h,0,.025,.025,l,'#7d8280');const q=kind==='razor'?.3:.22;for(let k=1;k<l/q;k++)b.box(0,H/2,-l/2+k*q,.012,H-.14,.012,'#8d928c');
+        if(kind==='razor'){for(const h of[.9,2.4])b.box(0,h,0,.02,.02,l,'#7d8280');for(let k=0;k<l/.3;k++){const Z=-l/2+k*.3+.15;for(let m=0;m<6;m++){const a=m/6*6.283;b.box(Math.sin(a)*.24,H+.24+Math.cos(a)*.24,Z+m*.045,.27,.018,.018,m%2?'#c2c7c4':'#969c9a',0,0,-a)}}}}
       else if(kind==='picket'){for(const h of[.28,.68])b.box(0,h,0,.035,.07,l,'#d6d2c4');for(let k=1;k<l/.2;k++)if(hash(k,x)>.05)b.box(.03,.45,-l/2+k*.2,.025,.86,.09,tint('#d6d2c4',.88+hash(k,z)*.2))}
+      else if(kind==='board'){for(const h of[.3,1.25])b.box(-.04,h,0,.05,.09,l,'#5c432f');for(let k=0;k<6;k++){const Z=-l/2+(k+.5)*l/6,h=H-.06+(hash(k,x+z)-.5)*.08;if(hash(z,k+x)>.03)b.box(.01,h/2+.03,Z,.03,h,l/6-.015,tint('#8a6a4a',.8+hash(k,x*3+z)*.35))}b.box(0,H+.04,0,.09,.05,l,'#5c432f')}
       else{for(const h of[.5,.95])b.box(0,fallen&&h>.9?.6:h,0,.05,.11,l+.06,tint('#7d5f42',.85+hash(h,x+z)*.3),0,fallen&&h>.9?.28:0)}
-      b.M=null;const m=Math.ceil(l/.5);for(let k=0;k<m;k++){const e=(k+.5)/m-.5;solid({x:x+Math.sin(ry)*l*e,z:z+Math.cos(ry)*l*e,r:.14,y0:y-.5,y1:y+H})}grounds.solid++}}
+      b.M=null;const m=Math.ceil(l/.5);for(let k=0;k<m;k++){const e=(k+.5)/m-.5;solid({x:x+Math.sin(ry)*l*e,z:z+Math.cos(ry)*l*e,r:.14,y0:y-.5,y1:y+H,fence:1})}grounds.solid++}}
   const ring=(x0,x1,z0,z1,kind,gaps)=>{fence(x0,z0,x1,z0,kind,gaps);fence(x1,z0,x1,z1,kind,gaps);fence(x1,z1,x0,z1,kind,gaps);fence(x0,z1,x0,z0,kind,gaps)};
 
   // ---------- small things ----------
@@ -85,8 +89,9 @@ function buildGrounds({scene,mat,at,tint}){
   path([[-180,-238],[-189,-244],[-197,-248]],1,DIRT,{wob:.4});                              // the hunters' camp
   // Ashdown: tracks to the barns, and fields with fences round them
   for(const[x,z]of[[-322,296],[-290,306],[-306,340]])path([[-306,z-6],[x,z]],2.4,DIRT,{wob:.2});
-  ring(-375.5,-338,239,278.5,'rail',[[-338,260,2.5]]);ring(-272,-240,262,318,'rail',[[-272,290,2.5]]);
-  for(let i=0;i<14;i++){const x=-268+hash(i,61)*24,z=266+hash(i,62)*48;if(i<5)put(x,z,.75,hash(i,3)*6,1.35,b=>{b.cyl(0,.66,0,.7,.7,1.2,'#c2a352',11,1,0,Q);for(const s of[-1,1])b.cyl(s*.61,.66,0,.45,.45,.02,'#b09244',10,1,0,Q)});else put(x,z,.9,0,0,b=>{for(let k=0;k<12;k++)b.box((hash(k,i)-.5)*1.4,.02+k*.002,(hash(i,k)-.5)*1.4,.04,.015,.5,'#b9a055',k*1.3)})}
+  // the wheat is x -373..-340, z 242..276 and the maize x -274..-240, z 242..350 (places.js): the fences go round the outside of each
+  ring(-375.5,-338,239,278.5,'rail',[[-338,260,2.5]]);ring(-276.5,-237.5,239.5,352.5,'rail',[[-276.5,296,3],[-276.5,340,2.5]]);
+  for(let i=0;i<7;i++){const x=-330+hash(i,61)*9,z=312+hash(i,62)*16;put(x,z,.75,hash(i,3)*6,1.35,b=>{b.cyl(0,.66,0,.7,.7,1.2,'#c2a352',11,1,0,Q);for(const s of[-1,1])b.cyl(s*.61,.66,0,.45,.45,.02,'#b09244',10,1,0,Q)})}
   // the orchard: a drive, a fence, apples by the trees and a stall by the road
   path([[196,640],[186,640],[175,640]],2.2,DIRT);path([[196,606],[208,606],[219,606]],2.4,DIRT);
   ring(207,255,626.5,675,'rail',[[207,640,3],[207,660,2]]);
@@ -118,8 +123,18 @@ function buildGrounds({scene,mat,at,tint}){
     path([[x+s*1.1,dz],[x+s*5,dz],[s>0?-622:-602,dz+1.5]],1.2,GRAVEL,{wob:.3});mailbox(x+s*8.6,dz-.6,s>0?Q:-Q);
     gas(s>0?x-5.6:x+5.6,z+2.5);planter(x+s*1.4,dz-2.8,Q);
     put(x+s*3,z+9.8,.4,s*Q+hash(x,z)-.5,.9,b=>{b.box(0,.42,0,.5,.04,.48,pick(x,z,['#3f6a88','#55753f','#a8563a']));b.box(0,.7,-.24,.5,.5,.03,'#c9c6ba',0,-.22);for(const e of[-.23,.23])b.box(e,.3,0,.03,.6,.46,'#9aa0a0')});
-    fence(x+s*6.5,z-1,x+s*6.5,z+12,'picket',[[x+s*6.5,dz,1.6]]);
     if(hash(z,x)<.6)for(let k=0;k<2;k++)put(x+s*(4+k*.9),z+1+k*.7,.15,s*Q+k,0,b=>{for(const e of[-.06,.06])b.box(e,.2,0,.015,.4,.015,'#c9a13a');b.ball(0,.46,0,.14,'#d6788a',.8,1,0,1);b.box(0,.62,.1,.04,.32,.04,'#d6788a',0,.5);b.ball(0,.78,.2,.065,'#d6788a',1,0,0,2)})}
+
+  {const gate=(x,z,dir)=>{for(const e of[-3.4,3.4])put(x,z+e,.16,0,2,b=>{b.box(0,1,0,.22,2,.22,'#4a3626');b.box(0,2.06,0,.3,.1,.3,'#33261b')});
+      // one leaf of the gate, left standing open
+      draw(x+dir*1.5,z-3.4,0,b=>{for(const h of[.35,1.15])b.box(0,h,0,2.8,.1,.05,'#5c432f');b.box(0,.75,0,3,.08,.04,'#5c432f',0,0,.28);for(let i=0;i<12;i++)b.box(-1.32+i*.24,.78,.03,.2,1.4,.03,tint('#8a6a4a',.8+hash(i,z)*.35))});boxSolid(x+dir*1.5,z-3.4,3,.14,1.5)};
+    // west of the road
+    fence(-655,-229,-616,-229,'board');fence(-655,-229,-655,-150,'board');fence(-655,-150,-616,-150,'board',[[-626,-150,2]]);fence(-616,-229,-616,-150,'board',[[-616,-196,3.6]]);gate(-616,-196,-1);
+    for(const z of[-207.5,-190.5,-173.5])fence(-655,z,-640,z,'board');
+    // east of it
+    fence(-599.5,-229,-576,-229,'board');fence(-576,-229,-576,-162,'board');fence(-599.5,-162,-576,-162,'board',[[-590,-162,2]]);fence(-599.5,-229,-599.5,-162,'board',[[-599.5,-187,3.6]]);gate(-599.5,-187,1);
+    for(const z of[-207.5,-189.5,-173.5])fence(-591,z,-576,z,'board')}
+  board(-616.5,-203,Math.PI/2,['PINEWOOD PARK','RESIDENTS ONLY'],'#6b4f33','#f0e6c8',2.2,.8,{top:2});
 
   // ================= the power station =================
   path([[420,551],[420,566],[420,573]],4.4,GRAVEL,{wob:.06});path([[420,573],[406,584],[402,586]],3,GRAVEL,{wob:.1});
@@ -128,15 +143,40 @@ function buildGrounds({scene,mat,at,tint}){
   board(428,560,Math.PI,['KESTREL GRID','HARROW SUBSTATION 2'],'#d9d6c8','#33414a',3,1);
 
   // ================= the quarry =================
-  path([[-556,-660],[-545,-662],[-528,-652],[-505,-648],[-484,-646],[-466,-642],[-456,-640]],3.6,'#8f8a7c',{wob:.15,y:.06});
+  path([[-556,-660],[-545,-662],[-528,-652],[-505,-648],[-484,-646],[-466,-642],[-456,-640]],3.6,'#746d5e',{wob:.15,y:.06});
   loo(-437,-628,-Q);tank(-438,-655,0);pipes(-447,-668,.3);pallets(-440,-622,.5);pallets(-442,-646,1.3);reel(-455,-622,1);for(const[x,z]of[[-452,-606],[-458,-610],[-466,-622],[-512,-650]])cone(x,z,hash(x,z)<.35);
+
+  // big heaps of crushed stone, as high as a house, and loose stones round their feet
+  {const haul=[[-556,-660],[-545,-662],[-528,-652],[-505,-648],[-484,-646],[-466,-642],[-456,-640],[-450,-606]],off=(x,z,r)=>haul.every(([a,b],i)=>{if(!i)return true;const[c,d]=haul[i-1],ex=a-c,ez=b-d,t=clamp(((x-c)*ex+(z-d)*ez)/(ex*ex+ez*ez),0,1);return Math.hypot(x-c-ex*t,z-d-ez*t)>r+2.5});
+    const heap=(x,z,r,H,col,seed)=>{const n=22,rings=[[1,-.35],[.8,H*.22],[.55,H*.55],[.3,H*.8],[.07,H]],y=height(x,z),P=(k,i)=>{const a=(i%n)/n*6.283,q=rings[k][0]*r*(1+(hash(i%n+seed,k)-.5)*(k?.28:.18)),X=x+Math.sin(a)*q,Z=z+Math.cos(a)*q;return[X,(k?y+rings[k][1]*(1+(hash(k,i%n+seed)-.5)*.12):height(X,Z)-.3),Z]};
+      for(let i=0;i<n;i++){const v=[];for(let k=0;k<rings.length-1;k++){const a=P(k,i),b=P(k,i+1),c=P(k+1,i),d=P(k+1,i+1);v.push(...a,...b,...d,...a,...d,...c)}v.push(...P(4,i),...P(4,i+1),x,y+H+.1,z);B(x,z).add(tri(v),ID,tint(col,.86+hash(i,seed)*.24))}
+      for(let i=0;i<r*9;i++){const a=hash(i,seed)*6.283,q=r*(.75+hash(seed,i)*.5),X=x+Math.sin(a)*q,Z=z+Math.cos(a)*q,s=.08+hash(i,i+seed)*.22;B(x,z).box(X,height(X,Z)+s*.35+Math.max(0,r*.9-q)*H/r*.5,Z,s,s*.7,s,tint(col,.8+hash(i,7)*.4),a*3,hash(i,5))}
+      block(x,z,r*.78,H*.45);block(x,z,r*.4,H*.9);grounds.heaps++};
+    // where each is wanted, how wide, how high, and its stone
+    [[-505,-622,8,6,'#8d8a80'],[-521,-610,6,4.4,'#9a927c'],[-487,-606,7,5.2,'#7e7d78'],[-472,-626,5,3.6,'#a39a80'],[-508,-672,7.5,5.5,'#8d8a80'],[-486,-676,6,4,'#9a927c'],[-527,-690,8.5,6.5,'#7e7d78'],[-578,-682,7,5,'#a39a80'],[-589,-630,6.5,4.6,'#8d8a80'],[-545,-622,9,6.8,'#87847a'],[-563,-610,5.5,3.8,'#9a927c'],[-430,-662,5.5,4,'#8d8a80']].forEach(([x0,z0,r,H,col],n)=>{
+      for(let i=0;i<90;i++){const x=x0+Math.sin(i*2.4)*i*.35,z=z0+Math.cos(i*2.4)*i*.35;if(off(x,z,r*.9)&&free(x,z,r*.9,{verge:1.5,gap:.6})){heap(x,z,r,H,col,n*37+3);break}}})}
 
   // ================= Blackgate Prison: paths, a yard with lines on it, weights and beds of beans =================
   path([[549,-632],[580,-632],[607,-640],[607,-665]],3.4,CONCRETE,{wob:0});path([[607,-640],[634,-622],[651,-610]],2.6,CONCRETE,{wob:0});path([[580,-632],[577,-601]],2.2,CONCRETE,{wob:0});
-  {const P=(a,r,s)=>[628+Math.cos(a)*r*1.5,-586+Math.sin(a)*r*.55];const T=[];for(let i=0;i<=28;i++)T.push(P(i/28*6.283,22));path(T,2.4,'#8a5a44',{wob:0,y:.045})}   // a running track
-  for(const[x,z]of[[622,-586],[626,-586],[630,-586],[634,-586],[624,-581],[632,-581]])weights(x,z,hash(x,z)<.5?0:Math.PI);
-  for(const x of[660,664])put(x,-584,.9,0,2.4,b=>{for(const s of[-1,1])b.cyl(s*.75,1.2,0,.05,.05,2.4,'#5a6064',8);b.cyl(0,2.36,0,.03,.03,1.5,'#a5a8a8',8,1,0,Q)});
-  for(let k=0;k<4;k++)for(let i=0;i<2;i++){const x=676+i*9,z=-662+k*6;if(!free(x,z,2.6))continue;draw(x,z,0,b=>{b.box(0,.06,0,6,.12,1.4,'#4f3826');for(const s of[-1,1]){b.box(0,.14,s*.76,6.1,.24,.08,'#7d6240');b.box(s*3.05,.14,0,.08,.24,1.6,'#7d6240')}for(let j=0;j<12;j++){const X=-2.6+j*.48;b.box(X,.55,0,.03,.9,.03,'#8a7050');for(let m=0;m<4;m++)b.ball(X+(hash(m,j)-.5)*.2,.25+m*.2,(hash(j,m)-.5)*.3,.1,tint('#5f7434',.75+hash(j,m+k)*.5),.8,1,0,m)}});boxSolid(x,z,6.1,1.6,.5)}
+  // grey paving instead of bare earth, and lines painted where men were counted
+  for(let z=-694;z<-570;z+=6)path([[550,z+3],[698,z+3]],6,'#6f6e69',{wob:0,y:.016});
+  for(let i=0;i<6;i++)for(let j=0;j<3;j++){const x=601+i*4.4,z=-660+j*3.6;for(const[a,c]of[[[x,z],[x+2,z]],[[x,z+2],[x+2,z+2]],[[x,z],[x,z+2]],[[x+2,z],[x+2,z+2]]])path([a,c],.12,'#c9a13a',{wob:0,y:.05})}
+  path([[555,-627],[604,-636]],.18,'#c9a13a',{wob:0,y:.05});path([[555,-637],[604,-645]],.18,'#c9a13a',{wob:0,y:.05});
+  // a second fence inside the wall, topped with razor wire, with the strip between them where nobody was allowed
+  fence(554,-691,694,-691,'razor');fence(694,-691,694,-572,'razor');fence(694,-572,554,-572,'razor');fence(554,-572,554,-626,'razor');fence(554,-638,554,-691,'razor');
+  // the exercise yard, caged in, with its gate left open
+  fence(590,-606,590,-573,'razor',[[590,-590,2]]);fence(590,-606,594,-606,'razor');fence(646,-606,674,-606,'razor',[[660,-606,2]]);fence(674,-606,674,-573,'razor');
+  // single cages by the cell block, for the men who could not be let out together
+  for(let i=0;i<3;i++){const x=564+i*7;ring(x,x+6,-668,-659,'razor',[[x+3,-659,1]])}
+  // floodlight masts
+  for(const[x,z]of[[562,-652],[640,-654],[684,-634],[604,-602],[660,-602]])put(x,z,.35,0,11,b=>{b.cyl(0,5.5,0,.12,.22,11,'#5a6064',8);b.box(0,11,0,2.2,.12,.14,'#5a6064');for(let i=0;i<4;i++){b.box(-.9+i*.6,10.75,0,.4,.34,.3,'#33393b',0,.5);b.box(-.9+i*.6,10.68,.17,.32,.26,.02,'#e8e6d4',0,.5)}b.box(0,.15,0,.7,.3,.7,'#8f8d83')});
+  // the bus that brought them in
+  {const x=572,z=-616;if(free(x,z,2.2,{verge:.3})){draw(x,z,Q,b=>{b.bev(0,1.55,0,2.5,2,8.4,'#c9c6ba');b.box(0,1.2,0,2.53,.3,8.43,'#2f4a6a');for(let i=0;i<7;i++){b.box(0,2.05,-2.9+i*.95,2.53,.6,.72,'#22303a');for(const e of[-1,1])for(const h of[1.9,2.15])b.box(e*1.28,h,-2.9+i*.95,.02,.035,.74,'#8d928c')}b.box(0,1.95,4.22,2.2,.9,.03,'#22303a');for(const e of[-1,1])for(const t of[-2.8,2.8]){b.cyl(e*1.15,.5,t,.5,.5,.34,'#1f2122',12,1,0,Q);b.cyl(e*1.33,.5,t,.22,.22,.02,'#8d9490',10,1,0,Q)}b.box(0,.72,4.25,2.4,.24,.1,'#33393b');for(const e of[-.8,.8])b.box(e,1.05,4.23,.3,.2,.04,'#e8e6d4')});boxSolid(x,z,8.5,2.6,2.6)}}
+  // benches to sit and watch from, and the warnings on the wire
+  for(let k=0;k<2;k++){const x=652+k*9,z=-576;put(x,z,2,0,1.2,b=>{for(let i=0;i<3;i++){b.box(0,.42+i*.34,-i*.5,3.8,.07,.34,'#a5a8a8');for(const e of[-1.7,0,1.7])b.box(e,(.42+i*.34)/2,-i*.5,.07,.42+i*.34,.07,'#5a6064')}})}
+  for(const[x,z,ry]of[[556.5,-660,Q],[620,-574.5,Math.PI],[691.5,-650,-Q],[588,-598,-Q]])board(x,z,ry,['STOP','NO PRISONERS BEYOND THIS FENCE'],'#d9d6c8','#a8281e',2,.8,{top:1.5});
+  // steel tables bolted down in the yard
+  for(const[x,z]of[[600,-598],[600,-582],[650,-598],[650,-588],[666,-594]])put(x,z,1.1,0,.8,b=>{b.cyl(0,.4,0,.08,.08,.8,'#5a6064',8);b.cyl(0,.8,0,.8,.8,.06,'#a5a8a8',14);for(let i=0;i<4;i++){const a=i*Q;b.box(Math.sin(a)*.6,.25,Math.cos(a)*.6,.06,.06,1.1,'#5a6064',a);b.cyl(Math.sin(a)*1.15,.46,Math.cos(a)*1.15,.24,.24,.06,'#a5a8a8',10)}});
   for(const[x,z,ry]of[[600,-655,Q],[614,-655,-Q],[560,-616,0],[640,-602,0]])bench(x,z,ry);
   pallets(694,-610,0);pallets(694,-606,.4);pipes(694,-598,0);reel(690,-590,.7);
   // outside the gate: where visitors left the car, and the booth that turned them round
