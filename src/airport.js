@@ -5,7 +5,7 @@ function wireFence(K,piece,a,c,e,f,H=2.4,wire=true){const{at}=K,hz=c===f,L=Math.
     const b=at(x0,z0),X=(x0+x1)/2,Z=(z0+z1)/2;for(const y of[.06,H-.04])b.box(X,y,Z,hz?l:.05,.05,hz?.05:l,'#7d847a');for(let y=.3;y<H-.1;y+=.3)b.box(X,y,Z,hz?l:.018,.018,hz?.018:l,'#8b9285');for(let i=0;i<l;i+=.5){const x=lerp(x0,x1,i/l),z=lerp(z0,z1,i/l);b.box(x,H/2,z,.016,H,.016,'#8b9285')}
     if(wire)for(const s of[-.14,0,.14])b.box(X+(hz?0:s),H+.2-Math.abs(s),Z+(hz?s:0),hz?l:.025,.025,hz?.025:l,'#787f76');solidBox(X,Z,hz?l:.12,hz?.12:l,0,H)})}}
 function buildAirport(K,k,piece){
-  const{at,car,crate,barrel,tyres,splat,container,bags,pump,tint}=K,{P,frame,indoors,rect,hit,put,spot,wall,lamp,sign,cab,fridge,counter,locker,med,J,tn,h1,Q}=k,{bld}=outBuildings(K,k,piece),iw='#cfd0c8',io={T:.16,trim:'#8fa0a6'};
+  const{at,car,crate,barrel,tyres,splat,container,bags,pump,tint}=K,{P,frame,indoors,rect,hit,put,spot,wall,lamp,sign,cab,fridge,counter,locker,med,J,tn,h1,Q}=k,{bld,wc}=outBuildings(K,k,piece),iw='#cfd0c8',io={T:.16,trim:'#8fa0a6'};
   const slab=(x0,x1,z0,z1,y,c)=>frame(0,0,1,1,'s',()=>rect(x0,x1,z0,z1,-.1,y,c)),box2=(x,z,s,kind='woodbox',ry=.3)=>{crate(x,z,s,0,ry);box(x,z,s*1.05,s*1.05,kind);boxes[boxes.length-1].ry=ry};
   const tar='#4b4d50',con='#8d8c86';
   // ---------- runway, taxiways, apron ----------
@@ -19,7 +19,7 @@ function buildAirport(K,k,piece){
   for(let z=-62;z<62;z+=31)piece(606,z+15.5,40,()=>{for(let i=0;i<5;i++)for(let j=0;j<3;j++)slab(572+i*13.6,572+(i+1)*13.6,z+j*10.333,z+(j+1)*10.333,.05,tint(con,.86+hash(z+j,i)*.16));slab(611.9,612.1,z,z+31,.056,'#c9a94a')});
   // ---------- the terminal: hall, check-in, security, café, gate lounge, lost luggage ----------
   bld(530,-34,26,68,'e',{col:'#c6c9c4',H:5.2,fl:0,floor:'#b3b6b2',fo:{tiles:1},trim:'#3f6a88',ops:{f:[[3,11,'g',3.4],[13,16,'d',2.6],[18,29,'g',3.4],[32,36,'o',2.8],[39,50,'g',3.4],[52,55,'d',2.6],[57,65,'g',3.4]],b:[[4,12,'g',3.4],[20,26,'g',3.4],[30,38,'o',3],[42,48,'g',3.4],[56,64,'g',3.4]],l:[[8,11,'w']],r:[[16,18,'d']]}},(w,d,H)=>{   // back = the street, front = the planes. u runs from south to north
-    wall(true,12.5,.5,w-.5,H,iw,[[6,8,'d'],[18,20,'d'],[31,37,'o',3],[48,50,'d'],[60,62,'d']],io);wall(false,13.5,.5,12.5,H,iw,[[8,10,'d']],io);wall(false,54.5,.5,12.5,H,iw,[[8,10,'d']],io);wall(false,26.5,.5,8,H,iw,[],io);wall(false,42.5,.5,8,H,iw,[],io);
+    wall(true,12.5,.5,w-.5,H,iw,[[6,8,'d'],[18,20,'d'],[31,37,'o',3],[48,50,'d'],[60,62,'d']],io);wall(false,13.5,.5,12.5,H,iw,[[8,10,'d']],io);wall(false,54.5,.5,12.5,H,iw,[[8,10,'d']],io);wall(false,26.5,.5,8,H,iw,[],io);wall(false,42.5,.5,8,H,iw,[],io);for(const v of[.5,4.5])wc(H,50.5,54.5,v,v+4,{l:v+1.5,f:null});
     sign(34,-.06,4.2,Math.PI,'HARROW AIRPORT',14,1.1,'#3f6a88','#f0f2ee');sign(34,d+.06,4.1,0,'WELCOME TO HARROW',9,.8,'#3f6a88','#f0f2ee');
     // canopy over the doors on the street side
     rect(26,42,-4,-.1,3.3,3.6,'#dcdcd4',true);for(const u of[26.5,34,41.5])rect(u-.15,u+.15,-3.8,-3.5,0,3.3,'#8d9490',true);
@@ -37,7 +37,7 @@ function buildAirport(K,k,piece){
       // lost luggage: a belt that stopped with the cases on it
       put(6.8,6,0,9,1.6,.55,b=>{b.box(0,.27,0,9,.5,1.6,'#5a6064');b.box(0,.53,0,8.8,.03,1.4,'#26282a')});for(let i=0;i<7;i++)put(3+i*1.25,6+(h1()-.5)*.4,h1()*.6-.3,0,0,0,b=>{const c=['#6b3f2f','#3f5266','#4d5438','#7a2f2a','#26282a'][i%5];b.bev(0,.76,0,.75,.44,.28,c);b.box(0,1,0,.2,.04,.05,'#26282a');for(const s of[-1,1])b.box(s*.22,.76,.142,.03,.36,.01,tn(c,.6))});for(let i=0;i<3;i++)cab(2+i*2.2,1,0,'wardrobe',1.5,.6,1.9,'#6a6f70',true);
       // offices, the airport police
-      J.desk(58,2.4,0,1.6);J.office(58,3.4,Math.PI);J.desk(62,2.4,0,1.6);J.office(62,3.4,Math.PI);locker(66.8,3,-Q);locker(66.8,5,-Q);J.safe(66.6,7.4,-Q);med(55.2,4,Q);J.table(61,9.4,0,2.4,1,4);
+      J.desk(58,2.4,0,1.6);J.office(58,3.4,Math.PI);J.desk(62,2.4,0,1.6);J.office(62,3.4,Math.PI);locker(66.8,3,-Q);locker(66.8,5,-Q);J.safe(66.6,7.4,-Q);med(55.2,4,Q);J.table(61,9.4,0,2.4,1,4);for(const v of[0,4]){for(const t of[1.25,2.55,3.85])J.cubicle(53.9,v+t,-Q);J.basin(51.9,v+.95,0)}
       for(const u of[28,31,37,40])J.plant(u,1.2);J.desk2(34.4,9.6,0,3);J.litter(1,67,1,11,60);J.litter(1,67,13,25,70);J.blood(34,7,1.2);J.blood(35,11.6,.8);J.blood(47,21.4,1)});
     for(const[u,v,q]of[[22.5,10],[30,5],[38.5,4],[46,4],[50,10],[10.5,9.6],[4,3.6],[60,6,'mil'],[64.5,10,'mil'],[6,20.6],[14,18],[26,22.4],[41,22],[50,23],[60.4,22.6],[65,15.4]])spot(u,v,q)});
   // the street side: a loop, parking, buses that came too late

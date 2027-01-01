@@ -118,6 +118,18 @@ function outKit(K){
     basin:(u,v,ry)=>put(u,v,ry,.55,.42,.85,b=>{b.box(0,.4,-.06,.14,.8,.16,'#dcdcd4');b.bev(0,.82,0,.56,.16,.42,'#e6e4da');b.box(0,.905,.03,.38,.006,.24,'#b4b9b6');b.box(0,.98,-.15,.03,.14,.03,'#9aa0a0');b.box(0,1.55,-.2,.5,.65,.02,'#8fa3a8')}),
     tub:(u,v,ry)=>put(u,v,ry,1.65,.72,.55,b=>{b.box(0,.06,0,1.65,.12,.72,'#dcdcd4');for(const s of[-1,1]){b.box(0,.3,s*.32,1.65,.5,.08,'#dcdcd4');b.box(s*.785,.3,0,.08,.5,.6,'#dcdcd4')}b.box(0,.14,0,1.5,.03,.56,'#8f9a92');b.cyl(-.72,.68,0,.02,.02,.22,'#9aa0a0',6)}),
     stall:(u,v,ry)=>{J.toilet(u,v-.0,ry);},
+    // a toilet between two thin partitions, open at the front. ry as for a toilet
+    cubicle:(u,v,ry)=>{J.toilet(u,v,ry);for(const s of[-1,1])put(u+Math.cos(ry)*s*.6+Math.sin(ry)*.3,v-Math.sin(ry)*s*.6+Math.cos(ry)*.3,ry,.06,1.3,1.9,b=>{b.box(0,1.05,0,.05,1.7,1.3,'#8fa0a0');for(const t of[-.6,.6])b.box(0,.1,t,.05,.2,.05,'#5a6064')})},
+    urinal:(u,v,ry)=>put(u,v,ry,.45,.3,1.1,b=>{b.bev(0,.78,0,.4,.6,.26,'#dcdcd4');b.box(0,.8,.12,.24,.4,.03,'#b4b9b6');b.box(0,1.2,-.08,.04,.25,.04,'#9aa0a0')}),
+    // a board on a wall: v is the wall's inner face, ry the way it looks. c: the face, marks: rows of writing
+    board:(u,v,ry,w=2,h=1,c='#2f4a3c',mark='#c9ccc4')=>put(u,v,ry,0,0,0,b=>{b.box(0,1.6,.03,w+.12,h+.12,.04,'#6d4c30');b.box(0,1.6,.056,w,h,.012,c);for(let i=0;i<5;i++)b.box(-w*.35+i*w*.17,1.6+h*.3-(i%3)*h*.24,.066,w*.12,.025,.004,mark,0,0,(hash(i,u+v)-.5)*.2)}),
+    // a worktop with a steel top. No doors, so nothing to search
+    worktop:(u,v,ry,w=2,d=.7)=>put(u,v,ry,w,d,.9,b=>{b.box(0,.89,0,w,.05,d,'#b7bab3');b.box(0,.3,0,w-.1,.03,d-.1,'#8d9490');for(const s of[-1,1])for(const t of[-1,1])b.box(s*(w/2-.06),.44,t*(d/2-.06),.05,.88,.05,'#8d9490')}),
+    // glass on posts over a counter
+    screen:(u,v,ry,w=3)=>put(u,v,ry,w,.08,2.1,b=>{for(let i=0;i<=Math.round(w/1.5);i++)b.box(-w/2+i*w/Math.round(w/1.5),1.6,0,.05,1,.06,'#8d9490');b.box(0,2.1,0,w,.05,.07,'#8d9490');for(const s of[-1,1])b.box(s*w*.25,1.75,0,w*.42,.5,.012,'#9fb0b4')}),
+    // a rope between two posts, to queue along
+    rail:(u,v,ry,w=2)=>put(u,v,ry,w,.12,1,b=>{for(const s of[-1,1]){b.cyl(s*w/2,.5,0,.03,.03,1,'#9aa0a0',8);b.cyl(s*w/2,.02,0,.16,.18,.04,'#5a6064',10)}b.box(0,.92,0,w,.05,.04,'#8a2a2a')}),
+    curtain:(u,v,ry,w=1)=>put(u,v,ry,0,0,0,b=>{b.box(0,2.15,0,w,.04,.04,'#8d9490');for(let i=0;i<4;i++)b.box(-w/2+.08+i*.14,1.2,(i%2)*.05,.14,1.85,.03,'#7a3f4a')}),
     bench:(u,v,ry,w=1.8)=>put(u,v,ry,w,.5,.48,b=>{for(let i=0;i<3;i++)b.box(0,.45,-.16+i*.16,w,.05,.13,'#8a7050');for(const s of[-1,1])b.box(s*(w/2-.15),.22,0,.06,.43,.4,'#3a3f40')}),
     seats:(u,v,ry,m=4,c='#3f5266')=>put(u,v,ry,m*.58,.6,.85,b=>{b.box(0,.3,-.05,m*.58,.06,.08,'#5b6064');for(const s of[-1,1])b.box(s*(m*.29-.2),.15,-.05,.06,.3,.45,'#5b6064');for(let i=0;i<m;i++){const x=(i-(m-1)/2)*.58;b.box(x,.42,.02,.52,.06,.5,c);b.box(x,.7,-.24,.52,.5,.06,c,0,-.1)}}),
     till:(u,v,ry,w=2)=>put(u,v,ry,w,.75,1,b=>{b.box(0,.48,0,w,.96,.75,'#8a8f86');b.box(0,.98,0,w+.06,.05,.8,'#b7bab3');b.box(0,.4,.38,w-.2,.3,.01,'#a24434');b.box(w*.28,1.1,-.02,.42,.2,.38,dark);b.box(w*.28,1.27,-.1,.34,.2,.05,dark,0,-.3);b.box(w*.28,1.01,.12,.4,.03,.3,'#3a3d3e')}),

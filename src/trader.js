@@ -1,7 +1,7 @@
 // ---------- the trading post: a trader who buys and sells, and a guard who keeps the dead out ----------
 // Trading happens on your own PC: your coins and things are your own, so nothing has to be agreed with the host.
 const VAL={am9:1,shell:3,am5:2,am7:4,arrow:2,band:12,beans:6,beansh:8,soup:6,souph:8,peach:6,crack:5,bar:4,soda:4,water:6,dirty:1,empty:1,wood:2,scrap:3,cloth:2,spikes:18,bag2:40,bag3:90,
-  pistol:40,shotgun:90,rifle:150,knife:15,bat:12,bow:35,smg:110,hunt:130,silencer:60,scope:55,light:30,jacket:30,rainc:28,parka:60,hat:12,pills:35,splint:14,fuel:25,gen:90};
+  pistol:40,shotgun:90,rifle:150,knife:15,screwdriver:8,bat:12,bow:35,smg:110,hunt:130,silencer:60,scope:55,light:30,jacket:30,rainc:28,parka:60,hat:12,pills:35,splint:14,fuel:25,gen:90};
 const worth=k=>ITEMS[k].val??VAL[k]??(ITEMS[k].w?60:15);                      // one of them, when buying
 const payFor=(k,n)=>worth(k)?Math.max(n>1||worth(k)>1?1:0,Math.floor(worth(k)*n*.4)):0;   // what the trader pays
 const SHELF=[['band',1],['splint',1],['pills',1],['water',1],['beans',1],['am9',12],['shell',4],['am5',10],['am7',5],['arrow',4],['cereal',1],['meat',1],['medkit',1],['mag1',1],['mag3',1]];
@@ -15,8 +15,8 @@ function buy(k,n){const price=worth(k)*n,d=ITEMS[k];if(count('coin')<price)retur
   if(d.w){if(me.have[d.w])return;pay(price);receive({k,n:1,mag:WEP[d.w].mag||0},true);log('Bought a '+d.n)}
   else if(d.cap){if(d.cap<=me.cap)return;pay(price);receive({k,n:1},true)}
   else{pay(price);const left=give(k,n);if(left){give('coin',worth(k)*left);if(left===n){log('Backpack is full');return drawBag()}}log('Bought '+itemName(k,n-left))}
-  deal_()}
-function sell(it,n){const price=payFor(it.k,n);if(!price||!me.items.includes(it))return;it.n-=n;if(!it.n)me.items.splice(me.items.indexOf(it),1);const left=give('coin',price);if(left)putDown({k:'coin',n:left},true);log('Sold for '+itemName('coin',price));deal_()}
+  gesture('give');deal_()}
+function sell(it,n){const price=payFor(it.k,n);if(!price||!me.items.includes(it))return;it.n-=n;if(!it.n)me.items.splice(me.items.indexOf(it),1);const left=give('coin',price);if(left)putDown({k:'coin',n:left},true);log('Sold for '+itemName('coin',price));gesture('give');deal_()}
 function sellActs(A,it){if(it.k==='coin')return;const one=payFor(it.k,1),all=payFor(it.k,it.n);if(!all){A.append(el('span','','The trader will not buy this'));return}
   if(one&&it.n>1)A.append(btn('Sell one, '+one,()=>sell(it,1)));A.append(btn((it.n>1?'Sell all '+it.n+', ':'Sell, ')+all,()=>sell(it,it.n)))}
 function sellGun(w){const k=WPK[w],price=payFor(k,1),b=btn('Sell, '+price,()=>{if(!me.have[w])return;for(const q of partsOf(w,me.mods[w]))stash({k:q,n:1})&&putDown({k:q,n:1},true);
