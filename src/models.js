@@ -182,13 +182,6 @@ function grip(m,S,w,pt,q,px,py,pz){             // put the palm on a point of th
   const Q=_q3.copy(w.quaternion).multiply(q);_gp.fromArray(pt).applyMatrix4(w.matrix).sub(_gf.copy(PALM).applyQuaternion(Q));reach(m,S,_gp,px,py,pz);
   _q1.copy(m[S].quaternion).multiply(m[S+'e'].quaternion).invert();m[S+'h'].quaternion.copy(_q1.multiply(Q))}
 const _q3=new THREE.Quaternion(),_gp=new THREE.Vector3(),_gf=new THREE.Vector3();
-function walk(m,v,dt,limp=0){                       // legs, hips and loose arm swing
-  const run=clamp((v-4.3)/2,0,1),k=Math.min(1,v/3.4);m.ph+=dt*(v<.1?0:3+v*1.35);const s=Math.sin(m.ph),c=Math.cos(m.ph),A=k*(.5+run*.35);
-  m.hips.position.y=.95-k*(.02+run*.03)+Math.abs(c)*k*(.025+run*.03);m.hips.rotation.set(run*.12*k,s*.1*k,0);
-  m.LR.rotation.set(-s*A-.04-run*.15*k,0,.015);m.LL.rotation.set(s*A*(1-limp)-.04-run*.15*k,0,-.015);
-  const bend=p=>.07+k*(.18+Math.max(0,p)*(.75+run*.75));m.LRk.rotation.set(bend(c),0,0);m.LLk.rotation.set(bend(-c)*(1-limp*.6),0,0);
-  m.up.rotation.set(run*.16*k+.02,-s*.14*k,0);m.head.rotation.set(-run*.16*k,s*.08*k,0);
-  m.R.rotation.set(s*A*.85+.1,0,-.17);m.L.rotation.set(-s*A*.85+.04,0,.15);m.Re.rotation.set(-.36-k*.25-run*.75,0,.1);m.Le.rotation.set(-.28-k*.3-run*.75,0,-.1);if(v<.1){m.hips.rotation.z=.025;m.up.rotation.set(.05,.05,-.045);m.head.rotation.set(-.03,-.08,.02);m.LL.rotation.set(-.12,.2,.07);m.LLk.rotation.x=.16;m.LR.rotation.set(-.02,-.12,-.055);m.LRk.rotation.x=.03}m.Rh.rotation.set(-.12,1.25,.08,'YXZ');m.Lh.rotation.set(-.12,-1.25,-.08,'YXZ')}
 
 // ---- ragdoll: 15 points joined by sticks, which then steer the bones ----
 const RP=[['hips',0],['head',0],['head',.21],['R',0],['Re',0],['Rh',-.06],['LR',0],['LRk',0],['LRk',-.43],['L',0],['Le',0],['Lh',-.06],['LL',0],['LLk',0],['LLk',-.43]];
