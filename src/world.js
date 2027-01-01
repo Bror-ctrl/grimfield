@@ -160,7 +160,7 @@ const GC=20;
 function grassChunk(ix,iz,R){                   // one 20 m square of grass, flowers
   const x0=-HALF+ix*GC,z0=-HALF+iz*GC,pts=[],fl=[],c=new THREE.Color();
   for(let i=0;i<1250;i++){const x=x0+R()*GC,z=z0+R()*GC,m=Math.max(Math.abs(x),Math.abs(z));if(m>HALF-8||(x<-220&&lakeD(x,z)<1))continue;const d=dirtAt(x,z),w=woodAt(x,z),town=rectD(x,z,-76,76,-28,28)===0||rectD(x,z,-26,26,-80,80)===0,cl=smooth((fbm(x*.16+5,z*.16)-.33)*4);
-    if(R()>(1-d*1.35)*(town?.5:.35+cl*.8)*(1-w*.45)||!FREE(x,z)||floorAt(x,z)-height(x,z)>.1)continue;(cl>.45&&!town&&R()<.02?fl:pts).push([x,z,(town?.4:.5+cl*.42)*(.75+R()*.5)])}
+    if(R()>(1-d*1.35)*(town?.5:.35+cl*.8)*(1-w*.45)||!FREE(x,z)||floorAt(x,z)-height(x,z)>.06)continue;(cl>.45&&!town&&R()<.02?fl:pts).push([x,z,(town?.4:.5+cl*.42)*(.75+R()*.5)])}
   const mk=(a,geo,mat,col)=>{if(!a.length)return null;const m=new THREE.InstancedMesh(geo,mat,a.length),t=new THREE.Matrix4();a.forEach(([x,z,s],i)=>{t.compose(new THREE.Vector3(x,height(x,z),z),_q.setFromEuler(_e.set(0,R()*6.3,0)),new THREE.Vector3(s*1.1,s,s*1.1));m.setMatrixAt(i,t);m.setColorAt(i,col(x,z))});m.frustumCulled=true;m.receiveShadow=true;m.full=a.length;
     geo.boundingSphere=null;const g=geo.clone();g.boundingSphere=new THREE.Sphere(new THREE.Vector3(x0+GC/2,height(x0+GC/2,z0+GC/2),z0+GC/2),GC*.8);m.geometry=g;return m};
   const F=['#7f8be0','#e58ab8','#f0c53c','#d8472f','#efe9dd'],ff=F[hash(ix,iz)*5|0];
@@ -319,7 +319,7 @@ function buildWorld(scene,mat){
   const sign=(x,z,t,ry=0)=>{const b=at(x,z);b.box(x,3.75,z,4.4,.8,.12,t,ry)};
   sign(-26,-11.7,'#d3ab3c');sign(20,-11.7,'#2f5d8f');{const b=at(20,11.7);b.box(20,3.75,11.7,1.6,1.6,.12,'#f0eee6');b.box(20,3.75,11.62,1.1,.3,.1,'#c5332a');b.box(20,3.75,11.62,.3,1.1,.1,'#c5332a')}
   // gas station
-  {const b=at(40,17);b.box(40,.03,15,16,.1,12,'#8f8f88');b.box(40,4.3,14,12,.5,7,'#e6e1d3');b.box(40,4.3,14,12.1,.22,7.1,'#cf4327');solidBox(40,14,12,7,4,4.6);
+  {decks.push([32,48,9,21,.08]);const b=at(40,17);b.box(40,.03,15,16,.1,12,'#8f8f88');b.box(40,4.3,14,12,.5,7,'#e6e1d3');b.box(40,4.3,14,12.1,.22,7.1,'#cf4327');solidBox(40,14,12,7,4,4.6);
    for(const x of[35.5,44.5]){b.box(x,2.1,14,.35,4,.35,'#cfcabc');solidBox(x,14,.35,.35,0,4)}for(const x of[38,42]){b.box(x,.85,14,.7,1.6,.5,'#cf4327');b.box(x,1.25,13.72,.5,.4,.06,'#20262a');solidBox(x,14,.7,.5,0,1.7)}loot.push({x:40,z:18,k:'town'})}
   // farm
   house(-85,-66,14,10,'s','#9c3f30','#5b5f63',{h:4,rh:3,door:4,doorh:3.2,nowin:1,empty:1,nochim:1,trim:'#e8e2d2'});loot.push({x:-89,z:-68,k:'mil'},{x:-81,z:-67,k:'town'});
