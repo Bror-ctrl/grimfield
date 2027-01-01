@@ -11,6 +11,8 @@ for(const[k,L]of Object.entries({
   shelf:[['meat',1,1.3],['cereal',1,1.3],['juice',1,1.4],['energy',1,.9],['pain',1,.35]],fridge:[['juice',1,1.6],['energy',1,.6],['meat',1,.4]],cupboard:[['cereal',1,1.4],['meat',1,1.2],['pain',1,.35]],
   town:[['meat',1,.6],['energy',1,.4]],mil:[['meat',1,.4],['medkit',1,.25]],med:[['pain',1,1.4],['medkit',1,.5]],medbox:[['pain',1,2],['medkit',1,.5]],wardrobe:[['pain',1,.4]],
   trunk:[['energy',1,.5],['medkit',1,.2]],locker:[['energy',1,.4],['meat',1,.3],['medkit',1,.2]],crate:[['meat',1,.8],['medkit',1,.25]],supply:[['medkit',1,1]]}))FIND[k].push(...L);
+// the little cabinet above a bathroom basin
+FIND.bathcab=[['band',1,3],['pain',1,1.6],['cloth',1,1]];BOXN.bathcab='bathroom cabinet';
 // the wooden crates that stand about the valley
 FIND.woodbox=[['wood',3,3],['scrap',2,2],['cloth',2,1.5],['empty',1,1],['beans',1,.8],['meat',1,.6],['cereal',1,.5],['arrow',4,.4],['am9',8,.4],['shell',3,.4],['fuel',1,.25]];BOXN.woodbox='wooden crate';
 Object.assign(MORE_MODELS,{
