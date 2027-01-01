@@ -330,7 +330,9 @@ function buildWorld(scene,mat){
   // bushes, ferns, rocks, logs, stumps are done; now the rest of the valley
   buildValley({scene,at,house,car,tree,tint,sign,post,barrel,tyres,crate,rail,splat,taken,bush,fern});
   // the crates that had nothing in them come last, after every other box, so saved worlds keep their numbers
-  for(const[x,z,s,ry]of crates0)if(!boxes.some(q=>Math.abs(q.x-x)<.7&&Math.abs(q.z-z)<.7)){box(x,z,s*1.05,s*1.05,'woodbox');boxes[boxes.length-1].ry=ry}
+  // the crates got their numbers before the outposts existed, so they go in front of everything built there
+  const late=boxes.splice(crates0.cut[0]),lids=L=>{for(const[x,z,s,ry]of L)if(!boxes.some(q=>Math.abs(q.x-x)<.7&&Math.abs(q.z-z)<.7)){box(x,z,s*1.05,s*1.05,'woodbox');boxes[boxes.length-1].ry=ry}};
+  lids(crates0.slice(0,crates0.cut[1]));boxes.push(...late);lids(crates0.slice(crates0.cut[1]));
   for(const q of boxes)if(stacked.some(([x,z])=>Math.abs(q.x-x)<.9&&Math.abs(q.z-z)<.9))q.nolid=true;
   bakeBlock();
   for(const[k,b]of chunks){if(!b.p.length)continue;const m=new THREE.Mesh(b.geo(),mat);m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;const[i,j]=k.split(',');m.cx=(+i+.5)*CH-HALF;m.cz=(+j+.5)*CH-HALF;m.cr=CH*.72;plants.far2.push(m);scene.add(m)}

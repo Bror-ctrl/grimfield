@@ -147,6 +147,7 @@ function buildPlaces({scene,at,house,car,tint,sign,post,barrel,tyres,crate,rail,
    for(const z of[-272,-266]){const b=at(380,z);b.cyl(380,1.5,z,1.2,1.2,7,'#9aa09b',14,1,0,Q);for(const s of[-2.4,2.4])b.box(380+s,.4,z,.4,.8,2,'#6a6f68');solidBox(380,z,7,2.4,0,2.7)}
    for(let i=0;i<9;i++)barrel(372+(i%3)*.75,-279+(i/3|0)*.75,pick(['#4f5a38','#4f5a38','#8a3a2c']));for(const[x,z]of[[300,-345],[301.3,-345.3],[330,-340],[331,-341.2],[305,-300],[340,-280],[341.2,-280.4],[392,-320],[286,-262]])crate(x,z,1,0,hash(x,z));for(const[x,z]of[[330,-340],[305,-300],[340,-280],[392,-320]]){box(x,z,1.1,1.1,'crate');boxes[boxes.length-1].ry=hash(x,z)}
    bags(300,-310,true,7);bags(330,-322,false,7);bags(345,-315,true,6);bags(310,-280,false,6);for(const[x,z]of[[332,-348],[358,-312],[300,-290],[336,-268],[390,-312],[275,-335]])spot(x,z,'mil');pump(298,-352,.6);pump(338,-310,2);for(const[x,z,s]of[[324,-270,1.2],[318,-300,1],[290,-318,1.1],[362,-350,1],[357,-297,.8],[275,-366,.9]])splat(x,z,s)}
+  buildOutposts({scene,at,tint,barrel,tyres,crate,splat});
 }
 // words on signs, and the lake: meshes of their own. They are drawn once at the start, so nothing has to be prepared later
 function late(scene,m,x,z,r){m.cx=x;m.cz=z;m.cr=r;m.frustumCulled=false;scene.add(m);setTimeout(()=>{m.frustumCulled=true;plants.far2.push(m)},4000)}
