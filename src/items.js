@@ -21,7 +21,7 @@ const ITEMS={
   bag2:{n:'hiking backpack',cap:18},bag3:{n:'army backpack',cap:24},
   pistol:{n:'pistol',w:1},shotgun:{n:'shotgun',w:2},rifle:{n:'rifle',w:3},
   knife:{n:'knife',w:4,t:'From behind, it kills without a sound.'},bat:{n:'baseball bat',w:5},bow:{n:'bow',w:6},smg:{n:'submachine gun',w:7},hunt:{n:'hunting rifle',w:8},
-  silencer:{n:'silencer',mod:1,t:'Shots from a gun with a silencer are only heard nearby.'},scope:{n:'scope',mod:2,t:'Aim far away with the right mouse button.'},light:{n:'gun light',mod:4,t:'A stronger flashlight while you hold the gun.'},
+  silencer:{n:'silencer',mod:1,t:'Shots from a gun with a silencer are only heard nearby.'},scope:{n:'scope',mod:2,t:'Click the right mouse button to look through it.'},light:{n:'gun light',mod:4,t:'A stronger flashlight while you hold the gun.'},
   machete:{n:'machete',w:10,val:35,t:'Quick, wide cuts. Easy on the breath.'},sledge:{n:'sledgehammer',w:11,val:50,t:'Slow and heavy. One swing comes down on one zombie, the next sweeps across several.'},
   screwdriver:{n:'screwdriver',w:13,val:8,t:'Picks the locks a crowbar forces, slowly and without a sound, and takes parts out of wrecked cars. A poor weapon.'},
   spear:{n:'spear',w:12,val:30,t:'Reaches further than anything else you swing. Aim it straight.'},

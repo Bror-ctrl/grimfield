@@ -61,6 +61,8 @@ function gunPose(m,s,dt,v){
   const yaw=pis?lerp(.25,0,q):lerp(.95+run*.2,-.42,q),pt=pis?lerp(.95,-p*.25,q):lerp(.36-run*.6,-p*.28,q);
   w.position.set(pis?lerp(-.07,-.03,q):lerp(-.1,-.09,q),(pis?lerp(.2,.43,q):lerp(.27+run*.04,.4,q))-draw*.16,(pis?lerp(.3,.46,q):lerp(.17,.2,q))-kick*.05);
   w.position.y=lerp(w.position.y,pis?.3:.28,up);w.position.z=lerp(w.position.z,pis?.32:.22,up);
+  // down the sights: up to the eye, cheek to the stock
+  const eye=a.eye=(a.eye||0)+((s.ads&&!s.re?1:0)-(a.eye||0))*(1-Math.exp(-dt*12));w.position.y+=eye*(pis?.15:.13);m.head.rotation.z+=eye*(pis?0:.28);m.head.rotation.x+=eye*(pis?.02:.08);
   // the weapon rides with the step when it is not being aimed
   const G0=m.gait,loose=(1-q*.85)*(1-up)*G0.k;w.position.y+=G0.c2*(.008+G0.run*.022)*loose;w.position.x+=G0.s*(.008+G0.run*.022)*loose;w.position.z+=G0.s*.012*loose;
   w.rotation.set(lerp(pt,pis?-.2:-.05,up)-kick*.11+draw*.7+G0.c2*G0.run*.07*loose,lerp(yaw,pis?.15:-.3,up),(pis?0:lerp(.25,0,q))+(i===6?0:up*.55),'YXZ');w.updateMatrix();
@@ -390,7 +392,7 @@ function dress(m,s,dt){                       // pose for all survivors
   if(!m.rag||!s.st){m.g.position.set(s.x,stand?Math.max(s.y,floorAt(s.x,s.z)):s.y,s.z);m.g.rotation.set(0,s.face,0,'YXZ');walk(m,v*(1-a.air),dt,s.limp||0,a.rel,a.cr)}
   if(typeof carAct==='function'&&carAct(m,s,dt))return blend(m,'caract',dt);
   if(a.cr>.01&&!s.st){const k=a.cr;m.hips.position.y-=.33*k;m.LR.rotation.x-=.95*k;m.LL.rotation.x-=.95*k;m.LRk.rotation.x+=1.45*k;m.LLk.rotation.x+=1.45*k;m.up.rotation.x+=.3*k}
-  m.wm.forEach((w,i)=>{w.visible=i===s.w&&!s.st;if(w.visible&&w.at)w.at.forEach((q,k)=>{if(q)q.visible=!!((s.md??me.mods[me.w])>>k&1)})});{const used={};for(const w of m.back){w.visible=w.i!==s.w&&!!(s.hv>>w.i&1)&&!used[w.sp];if(w.visible&&w.sp)used[w.sp]=1}}
+  m.wm.forEach((w,i)=>{w.visible=i===s.w&&!s.st;if(w.visible&&w.at)w.at.forEach((q,k)=>{if(q)q.visible=!!((s.md??me.mods[me.w])>>k&1)});if(w.visible&&w.parts.irons)w.parts.irons.visible=!((s.md??me.mods[me.w])&18)});{const used={};for(const w of m.back){w.visible=w.i!==s.w&&!!(s.hv>>w.i&1)&&!used[w.sp];if(w.visible&&w.sp)used[w.sp]=1}}
   if(m.rag){if(s.st){for(const w of m.wm)w.visible=false;const h=m.rag.p[0],dx=s.x-h.x,dz=s.z-h.z,d=Math.hypot(dx,dz);if(d>.8){const k=(d>4?1:Math.min(1,dt*3))*(d-.75)/d;for(const p of m.rag.p){p.x+=dx*k;p.z+=dz*k;p.o.x+=dx*k;p.o.z+=dz*k}m.rag.sleep=false;m.rag.still=0}m.rag.update(dt);return}m.rag=null;m.hips.position.set(0,.95,0);m.hips.rotation.set(0,0,0);a.key=undefined;a.dur=0}
   if(s.bed&&hm.h){m.g.visible=true;a.up0=.6;if((a.down=(a.down??0)+dt)<.6){bedSit(m,s,dt);return blend(m,'bedsit',dt)}walk(m,0,dt);m.g.position.set(hm.h.bed.x+.82,.86,hm.h.bed.z+((s.c??net.slot)-1.5)*.16);m.g.rotation.set(-Math.PI/2,Math.PI/2,0,'YXZ');for(const w of[...m.wm,...m.back])w.visible=false;m.up.rotation.x+=Math.sin(t*1.6)*.02;return blend(m,'bed',dt)}
   if(s.car>=0&&cars[s.car]&&!s.st&&sit(m,s,dt))return blend(m,'car'+s.car+s.seat,dt);
