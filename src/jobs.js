@@ -7,7 +7,7 @@ const offerText=j=>{const n=JOBP[j.p].n;return j.k==='clear'?['Clear '+n,'Kill a
 const okJob=j=>{if(!j||!own2(JOBN,j.k)||!JOBP[j.p])return null;return{k:j.k,p:j.p|0,x:clamp(F(j.x),-LIM,LIM),z:clamp(F(j.z),-LIM,LIM),left:clamp(F(j.left),0,200),got:j.got?1:0,c:F(j.c)}};
 const own2=(o,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k);
 function takeJob(e){const was=hm.job;hm.job=okJob(e.j);hm.offers=(Array.isArray(e.of)?e.of:[]).slice(0,3).map(okJob).filter(Boolean);const d=clamp(F(e.jd)|0,0,9999);if(was&&!hm.job&&d>hm.done)jobDoneSnd();hm.done=d;showBeacon()}
-const jobDoneSnd=()=>{for(const[i,f]of[[0,440],[1,554],[2,659]])setTimeout(()=>tone(f,f,.3,.16,'triangle',2400),i*130)};
+const jobDoneSnd=()=>sfx('jobdone');
 const beaconM=beaconModel();beaconM.visible=false;scene.add(beaconM);
 function showBeacon(){const j=hm.job;beaconM.visible=j?.k==='hold';if(beaconM.visible)beaconM.position.set(j.x,height(j.x,j.z),j.z)}
 function openSpot(p,far0=0){for(let i=0;i<200;i++){const a=rand(0,6.28),d=rand(far0,p.r+4+i*.05),x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d;if(inFree(x,z)&&FREE(x,z))return[r1(x),r1(z)]}return[p.x,p.z]}
@@ -50,8 +50,8 @@ let smokeT=0;const cFlare=C('#a8281c').convertSRGBToLinear();
 function simCrates(dt,now){planeM.visible=false;beaconM.lamp.visible=now%900<450;
   for(const c of crates.values()){c.age+=dt;if(c.age>CRATE_T){if(net.host){dropCrate(c.id);objT=0}continue}
     const q=clamp((c.age-7)/(FALL-7),0,1),h=(1-q)*62;c.m.visible=c.age>6.6;c.m.position.y=c.y+h;c.m.rotation.z=Math.sin(now/700)*.07*Math.min(1,h/8);c.m.chute.visible=q<1;
-    if(c.age<14){const d=(c.age-6.8)*34,s=Math.sin(c.a),k=Math.cos(c.a);planeM.visible=true;planeM.position.set(c.x+s*d,c.y+72,c.z+k*d);planeM.rotation.set(0,c.a,0);if(Math.random()<dt*9)tone(62,58,.3,.35/(1+Math.hypot(planeM.position.x-me.x,72,planeM.position.z-me.z)*.008),'sawtooth',260)}
-    if(q>=1&&!c.down){c.down=true;c.sol={x0:c.x-.62,x1:c.x+.62,z0:c.z-.5,z1:c.z+.5,y0:c.y-1,y1:c.y+.95};solid(c.sol);burst(120,.5,.9*far(c.x,c.z));puff(c.x,c.y+.3,c.z,16);if(net.host){const pl=everyone();for(const z of zeds.values())if(z.st===0&&Math.hypot(z.x-c.x,z.z-c.z)<75)z.inv={x:c.x+rand(-3,3),z:c.z+rand(-3,3),t:60}}}
+    if(c.age<14){const d=(c.age-6.8)*34,s=Math.sin(c.a),k=Math.cos(c.a);planeM.visible=true;planeM.position.set(c.x+s*d,c.y+72,c.z+k*d);planeM.rotation.set(0,c.a,0);planeSound(planeM.position.x,planeM.position.z)}
+    if(q>=1&&!c.down){c.down=true;c.sol={x0:c.x-.62,x1:c.x+.62,z0:c.z-.5,z1:c.z+.5,y0:c.y-1,y1:c.y+.95};solid(c.sol);sfx('thump',c.x,c.y+.5,c.z);puff(c.x,c.y+.3,c.z,16);if(net.host){const pl=everyone();for(const z of zeds.values())if(z.st===0&&Math.hypot(z.x-c.x,z.z-c.z)<75)z.inv={x:c.x+rand(-3,3),z:c.z+rand(-3,3),t:60}}}
     if(c.down&&net.host&&!c.gd&&everyone().some(p=>Math.hypot(p.x-c.x,p.z-c.z)<50)){c.gd=1;const pl=everyone();for(let i=0;i<6;i++)zedAt(c.x,c.z,3,14,pl)}
     const cd=Math.hypot(c.x-cam.position.x,c.z-cam.position.z);if(c.down&&cd>7&&cd<130&&(smokeT-=dt)<0){smokeT=.09;bit(c.x+rand(-.2,.2),c.y+1,c.z+rand(-.2,.2),rand(-.2,.5),rand(3.5,5.5),rand(-.2,.3),rand(.1,.22),rand(1.2,2),cFlare)}}}
 

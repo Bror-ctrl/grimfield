@@ -48,12 +48,12 @@ const heliM=heliModel();heliM.visible=false;scene.add(heliM);
 // ---------- what happens to my body ----------
 const canBand=()=>me.hp<100||me.cut>0,bodyOk=()=>!me.cut&&me.warm>=30&&me.sick<45,legK=()=>me.leg?(me.spl?.85:.5):1;
 function catchSick(bite,s){if(!me.sick)log(s);me.sick=Math.max(me.sick,35);if(bite)me.sickB=1}
-function breakLeg(){if(me.leg||me.st||me.safe)return;me.leg=480;me.spl=0;log('Your leg is broken. A splint helps');burst(1500,.07,.5);tone(300,90,.25,.25)}
+function breakLeg(){if(me.leg||me.st||me.safe)return;me.leg=480;me.spl=0;log('Your leg is broken. A splint helps');sfx('bone')}
 function bitten(T){if(me.st||me.safe||me.hp<=0)return;const big=T.d>=20;if(big&&Math.random()<.3)breakLeg();if(!me.cut&&Math.random()<(big?.35:.24)){me.cut=80;log('You are bleeding. Press H to use a bandage')}}
 function cure(w){if(w==='band'){me.cut=0;me.hp=Math.min(100,me.hp+(weak()?30:50)+level(3)*4)}else if(w==='splint'){if(me.leg){me.spl=1;me.leg=Math.min(me.leg,90);log('The splint holds. You can run again in a while')}}else if(w==='pills'){if(BITE_KILLS&&me.sickB)log('The pills do not help against the bite');else{if(me.sick)log('You feel better');me.sick=me.sickB=0}}}
 function bodyUse(k){const d=ITEMS[k];if(k==='pills'||k==='splint'){lose(k,1);cure(k);return true}
   if(d.hot)me.warm=Math.min(100,me.warm+d.hot);if(d.ill&&Math.random()<.35)catchSick(0,'Your stomach hurts. You are getting sick');return false}
-function wearIt(it){const d=ITEMS[it.k],i=me.items.indexOf(it);if(!d?.wear||i<0||me.st)return;const old=me.wear[d.wear];me.items.splice(i,1);me.wear={...me.wear,[d.wear]:it.k};if(old)receive({k:old,n:1},true);burst(700,.2,.15,'bandpass');bagDirty=true;redress()}
+function wearIt(it){const d=ITEMS[it.k],i=me.items.indexOf(it);if(!d?.wear||i<0||me.st)return;const old=me.wear[d.wear];me.items.splice(i,1);me.wear={...me.wear,[d.wear]:it.k};if(old)receive({k:old,n:1},true);sfx('wear');bagDirty=true;redress()}
 function unwear(s){const k=me.wear[s];if(!k)return;me.wear={...me.wear,[s]:''};receive({k,n:1},true);bagDirty=true;redress()}
 function redress(){if(!mine.m)return;scene.remove(mine.m.g);mine.m.skin.skeleton.dispose();mine.m=outfit(net.slot,me.wear)}
 const worn=()=>[me.wear.b,me.wear.h].filter(Boolean).map(k=>({k,n:1}));
@@ -75,7 +75,7 @@ function bodyLive(dt){const W=warmK(),rain=rainAt(g.t),dry=Math.min(.95,worn().r
   if(me.leg>0&&(me.leg-=dt)<=0){me.leg=me.spl=0;log('Your leg has healed')}
   if(me.sick>0){const doom=BITE_KILLS&&me.sickB,rest=!doom&&me.warm>50&&me.food>35&&me.water>35,was=me.sick;me.sick=clamp(me.sick+dt*(rest?-.14:.1),0,100);if(was<70&&me.sick>=70)log('You are very sick');
     if(me.sick<=0){me.sick=me.sickB=0;log('You feel healthy again')}else if(me.sick>70&&(doom||me.hp>30)){me.hp-=dt*.15;if(me.hp<=0)return drop()}
-    if((coughT-=dt)<0){coughT=rand(12,26);for(const t of[0,260])setTimeout(()=>{burst(650,.13,.22,'bandpass');tone(190,110,.1,.12)},t)}}
+    if((coughT-=dt)<0){coughT=rand(12,26);sfx('cough')}}
   me.limp=me.leg?.6:0}
 
 // ---------- treating a friend ----------
@@ -91,7 +91,7 @@ const genHours=()=>{const h=hm.gen.f/20;return h<1?'almost no fuel':Math.round(h
 const bodyTip=()=>{const w=needs(near.pat);return patT?'Treating '+near.pat.n+' '+Math.round(patT/1.8*100)+'%':'Hold E to '+{band:'bandage ',splint:'put a splint on ',pills:'give antibiotics to '}[w]+near.pat.n};
 const selfTip=()=>me.cut&&me.band?'H: bandage the wound':me.leg&&!me.spl&&count('splint')?'Your leg is broken. Use a splint from your backpack':'';
 const genTip=()=>(hm.gen.on?'E: stop the generator, ':'E: start the generator, ')+genHours()+(count('fuel')&&hm.gen.f<=TANK-CAN/4?'. B: pour in a fuel can':'');
-const pourFuel=()=>{if(near.use?.k==='gen'&&count('fuel')){lose('fuel',1);ask({k:'gfu'});burst(500,.5,.2,'bandpass')}};
+const pourFuel=()=>{if(near.use?.k==='gen'&&count('fuel')){lose('fuel',1);ask({k:'gfu'});sfx('pour')}};
 
 // ---------- HUD and backpack screen ----------
 {const s=el('style');s.textContent='#wx{font-size:16px;line-height:1.2;color:#d9ddd2}#wr{background:#c98a4b}#cond{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:4px;width:330px}#cond span{background:#8c2f1ee6;border-radius:3px;padding:1px 8px;font-size:16px;font-weight:700;text-shadow:none}#cond span.m{background:#3f5a66e6}#bodyp{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#bodyp div{display:flex;align-items:center;gap:10px;background:#121714;border-radius:4px;padding-left:12px;min-height:38px;font-size:16px;font-weight:600}#bodyp div.fix{padding-right:12px}#bodyp .bad{color:#ff9a78}@media(max-height:820px){#bagg{grid-template-columns:repeat(8,minmax(0,1fr))}#info{min-height:88px;margin:8px 0}}#bodyp button{color:#f3f0e6;min-height:38px;font-size:16px;padding:0 14px}';document.head.append(s);
@@ -124,8 +124,7 @@ let winK='';
 function townLights(){const grid1=gridOn(),on=mode!=='menu'&&nightK>.2;for(const m of lampI){m.visible=on&&grid1;m.material.opacity=Math.min(1,nightK*1.2)}winI.visible=on&&(grid1||genOn());winI.material.opacity=Math.min(1,nightK*1.1);
   const k=hm.i+','+grid1+','+homePower();if(k===winK)return;winK=k;wins.forEach((o,i)=>{const lit=o.h===hm.h?homePower():grid1&&hash(o.h.x,o.h.z)>.45;lit?putI(winI,i,o.x+o.nx*.03,1.575,o.z+o.nz*.03,o.w,1,1,o.hor?(o.nz>0?0:Math.PI):o.nx*Math.PI/2,0):hideI(winI,i)});winI.instanceMatrix.needsUpdate=true}
 const bodyShow=[rainM,...lampI,winI,genM,heliM];
-let rs=null,seenT=0,rainV=0,fogV=0,thumpT=0,chugT=0;const greyA=C('#7d868c'),greyB=C('#a3a9ab'),_gc=new THREE.Color();
-function rainSound(v,inside){if(!ac||ac.state!=='running'){return}if(!rs){if(v<.02)return;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),q=ac.createGain();s.buffer=noiseBuf;s.loop=true;f.type='lowpass';q.gain.value=0;s.connect(f).connect(q).connect(master);s.start();rs={f,q}}rs.f.frequency.value=inside?650:3200;rs.q.gain.value=v*(inside?.16:.1)}
+let seenT=0,rainV=0,fogV=0;const greyA=C('#7d868c'),greyB=C('#a3a9ab'),_gc=new THREE.Color();
 // runs every frame, right after light()
 function weatherLook(dt,now){const play=mode!=='menu',k0=1-Math.exp(-dt*1.2),day=1-nightK;const k=Math.abs(g.t-seenT)>10?1:k0;seenT=g.t;rainV=play?lerp(rainV,rainAt(g.t),k):0;fogV=play?lerp(fogV,fogAt(g.t),k):0;const r=rainV,cover=Math.min(1,r*1.5),u=skyU;
   if(r>.01||fogV>.01){const w=Math.max(cover*.9,fogV*.92);_gc.copy(greyA).multiplyScalar(lerp(.1,.72,day));u.a.value.lerp(_gc,w);_gc.copy(greyB).multiplyScalar(lerp(.12,.8,day));u.b.value.lerp(_gc,w);scene.fog.color.copy(u.b.value).convertSRGBToLinear().multiplyScalar(lerp(.8,lerp(lerp(.62,1.5,cover),1.9,fogV),day));
@@ -133,7 +132,7 @@ function weatherLook(dt,now){const play=mode!=='menu',k0=1-Math.exp(-dt*1.2),day
   const roof=play&&(roofAt(cam.position.x,cam.position.z)||roofAt(me.x,me.z));rainM.visible=r>.03;if(rainM.visible){rainU.uC.value.copy(cam.position);rainU.uS.value.set(1,0,0).applyQuaternion(cam.quaternion);rainU.T.value=now/1000%3600;rainU.A.value=.34*Math.min(1,r*1.3);rainU.L.value=lerp(.3,.95,day);roof?(rainU.R.value.set(roof.x0-.3,roof.x1+.3,roof.z0-.3,roof.z1+.3),rainU.H.value=roof.y1+2):rainU.R.value.set(1,0,1,0)}
   rainSound(r,!!roof&&!!roofAt(me.x,me.z));townLights();
   if(!play){heliM.visible=false;genM.visible=false;genH=null;gridWas=null;heliWas=false;return}syncGen();
-  const on=gridOn();if(gridWas!==null&&gridWas!==on&&!on){log('The power is out. A generator can light your home');tone(120,35,1.6,.3,'sawtooth',500);burst(300,.5,.3)}gridWas=on;
-  const G=genOn()&&genSpot(hm.h);if(G&&(chugT-=dt)<0){chugT=.1;burst(130,.08,.55*far(G.x,G.z))}if(genM.visible)genM.position.y=height(genM.position.x,genM.position.z)+.02+(G?Math.sin(now/14)*.004:0);
-  const H=heliAt(g.t);heliM.visible=!!H;if(H){if(!heliWas)log('A helicopter is coming. Its noise wakes zombies, so get inside');heliM.position.set(H.x,H.y,H.z);heliM.rotation.set(.1,H.a,Math.sin(now/1700)*.04,'YXZ');heliM.rot.rotation.y=now/28;heliM.tail.rotation.x=now/18;if((thumpT-=dt)<0){thumpT=.095;const d=Math.hypot(H.x-me.x,H.z-me.z,H.y);burst(95,.09,Math.min(.6,26/(d+12)))}}heliWas=!!H}
+  const on=gridOn();if(gridWas!==null&&gridWas!==on&&!on){log('The power is out. A generator can light your home');sfx('powerdown')}gridWas=on;
+  const G=genOn()&&genSpot(hm.h);if(G)genSound(G.x,G.z);if(genM.visible)genM.position.y=height(genM.position.x,genM.position.z)+.02+(G?Math.sin(now/14)*.004:0);
+  const H=heliAt(g.t);heliM.visible=!!H;if(H){if(!heliWas)log('A helicopter is coming. Its noise wakes zombies, so get inside');heliM.position.set(H.x,H.y,H.z);heliM.rotation.set(.1,H.a,Math.sin(now/1700)*.04,'YXZ');heliM.rot.rotation.y=now/28;heliM.tail.rotation.x=now/18;heliSound(H.x,H.y,H.z)}heliWas=!!H}
 const body={rainAt,fogAt,tempAt,cutAt,heliAt,warmK,bitten,breakLeg,catchSick,cure,wearIt,bodyLive,genSpot,gridOn,homePower,roofAt,needs,simPower,okBody,wseed,drop};
