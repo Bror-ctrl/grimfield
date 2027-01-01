@@ -3612,7 +3612,7 @@ function planeModel(){const b=new Build();b.loft([[-7,.25,.3,.5],[-4,.7,.8,.2],[
 </script>
 <script>
 // Network: the host's browser runs the world; friends connect straight to it with a room code (WebRTC through PeerJS).
-const PROTO=27,PFX='grimfield-'+PROTO+'-';
+const PROTO=28,PFX='grimfield-'+PROTO+'-';
 const net={peer:null,host:true,code:'',id:'host',slot:0,conns:new Map(),up:null,last:0,on:{},
   opts(){return{debug:0,...(window.GF_PEER||{})}},
   makeCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ';return Array.from(crypto.getRandomValues(new Uint8Array(5)),v=>a[v%a.length]).join('')},
@@ -4710,6 +4710,36 @@ function place(near){
   me.x=p[0]+rand(-1,1);me.z=p[1]+rand(-1,1);me.y=height(me.x,me.z);me.yaw=me.face=Math.atan2(-me.x,-me.z);me.pitch=-.05;
 }
 
+// ---------- the dead live somewhere: every 64 m square has its own few, and killing them empties it ----------
+// gone: how much of a square has been killed, 0 to 1. at: when the last one fell. Squares fill up again slowly, by game time.
+// Hordes, radio jobs and guards at supply drops come on top and do not count. The host runs it; friends keep a copy for their save.
+const ASIDE=64,ACELLS=Math.ceil(HALF*2/ASIDE),AREA_QUIET=240,AREA_BACK=720;      // seconds: nobody returns before AREA_QUIET, and a whole square takes AREA_BACK more (a day is 480)
+const areas=new Map(),badArea=new Map();let areaKills=0,areaT=0,areaSend=0;
+const areaOf=(x,z)=>clamp(Math.floor((z+HALF)/ASIDE),0,ACELLS-1)*ACELLS+clamp(Math.floor((x+HALF)/ASIDE),0,ACELLS-1),areaX=c=>(c%ACELLS+.5)*ASIDE-HALF,areaZ=c=>((c/ACELLS|0)+.5)*ASIDE-HALF;
+const areaGone=c=>{const a=areas.get(c);if(!a)return 0;const v=a.gone-Math.max(0,g.t-a.at-AREA_QUIET*(.7+hash(c,7)*.7))/AREA_BACK;if(v<=0){areas.delete(c);return 0}return v};
+function areaCap(c,n){const night=nightK>.5;return Math.max(1,Math.round(((night?13:7)+n*(night?6:4)+dangerAt(areaX(c),areaZ(c))*4+Math.min(8,dayOf(g.t)*1.5))/3))}
+// how many of a square's own are still out there, not walking around yet
+function areaLeft(c,n){let live=0;for(const z of zeds.values())if(z.hc===c&&z.st!==3)live++;return Math.floor(areaCap(c,n)*(1-areaGone(c))+.01)-live}
+function areaKill(z){if(z.hc===undefined)return;const v=areaGone(z.hc);areas.set(z.hc,{gone:Math.min(1,v+1/areaCap(z.hc,everyone().length)),at:g.t});areaKills++}
+function areasNear(p){const L=[],R=Math.ceil(68/ASIDE);const i=Math.floor((p.x+HALF)/ASIDE),j=Math.floor((p.z+HALF)/ASIDE);for(let b=j-R;b<=j+R;b++)for(let a=i-R;a<=i+R;a++){if(a<0||b<0||a>=ACELLS||b>=ACELLS)continue;const c=b*ACELLS+a;if(Math.hypot(areaX(c)-p.x,areaZ(c)-p.z)<68)L.push(c)}return L}
+const inView=(p,x,z)=>{const y=p.y+1.6,d=Math.hypot(x-p.x,z-p.z)||1;return ray(p.x,y,p.z,(x-p.x)/d,(height(x,z)+1.5-y)/d,(z-p.z)/d,d)>=d-.2};
+// puts up to n of those who are left around the players, out of sight or far off. Returns the last one, or null when nobody is left
+function spawnZeds(n,min,max,pl,open){let last=null;for(let i=0;i<n;i++){const p=spawnNear(pl),L=areasNear(p).filter(c=>!(badArea.get(c)>g.t)&&areaLeft(c,pl.length)>0);if(!L.length)continue;
+    const c=L[Math.random()*L.length|0];let ok=false;
+    for(let j=0;j<24;j++){const x=areaX(c)+rand(-.5,.5)*ASIDE,z=areaZ(c)+rand(-.5,.5)*ASIDE,d=Math.hypot(x-p.x,z-p.z);
+      if(d>max||Math.abs(x)>LIM-12||Math.abs(z)>LIM-12||!inFree(x,z)||inHome(x,z,1)||inPost(x,z,16)||pl.some(q=>{const e=Math.hypot(q.x-x,q.z-z);return e<min||!open&&e<50&&inView(q,x,z)})||[...zeds.values()].some(o=>Math.hypot(o.x-x,o.z-z)<1))continue;
+      addZed(x,z,pickType());last=zeds.get(zid-1);last.hc=c;ok=true;break}
+    if(!ok)badArea.set(c,g.t+6)}
+  return last}
+// says so once, when a group has really emptied the place
+function areaNews(dt,up){if((areaT-=dt)>0)return;areaT=1;if(areaKills<6||hordeOn.on)return;
+  for(const p of up)if([...zeds.values()].every(z=>z.st===3||TYPES[z.t].gun||Math.hypot(z.x-p.x,z.z-p.z)>75)&&areasNear(p).every(c=>badArea.get(c)>g.t||areaLeft(c,everyone().length)<1)){areaKills=0;const q=placeAt(p.x,p.z,10);tell((q?q.n:'This area')+' is clear. The dead will only come back slowly',p.id);return}}
+const areaPack=()=>[...areas].filter(([c])=>areaGone(c)>0).map(([c,a])=>[c,r1(a.gone),Math.round(a.at)]);
+function areaTake(L){areas.clear();badArea.clear();areaKills=0;for(const a of okAreas(L))areas.set(a[0],{gone:a[1],at:a[2]})}
+function okAreas(L){return(Array.isArray(L)?L:[]).slice(0,ACELLS*ACELLS).filter(a=>Array.isArray(a)&&Number.isInteger(a[0])&&a[0]>=0&&a[0]<ACELLS*ACELLS).map(a=>[a[0],clampN(a[1],0,1,0),clampN(a[2],0,1e7,0)])}
+function areaShare(now){if(now>areaSend){areaSend=now+15000;net.event({k:'area',a:areaPack()})}}
+setTimeout(()=>Object.assign(GF,{areas,areaOf,areaLeft,areaCap,areaGone,areasNear,areaPack,spawnZeds}),0);
+
 // ---------- zombies (run by the host) ----------
 const TYPES=[{hp:70,v:2.5,idle:.7,d:10,r:.42,s:1},{hp:50,v:5.1,idle:1,d:8,r:.4,s:.96},{hp:300,v:2.1,idle:.6,d:28,r:.62,s:1.22},
   {hp:60,v:2.3,idle:.8,d:7,r:.4,s:1.02},{hp:60,v:1.5,idle:.35,d:13,r:.5,s:1,low:1},{hp:170,v:2.2,idle:.6,d:14,r:.45,s:1.05}];   // screamer, crawler, armoured
@@ -4734,30 +4764,27 @@ function route(z,p){                          // next step towards player p, aro
 }
 const everyone=()=>[{id:net.id,x:me.x,y:me.y,z:me.z,st:me.st,sh:me.sh,w:me.w,safe:me.safe,bed:me.bed,cr:me.cr,nz:me.nz,car:me.car,v:me.v},...mates.values()];
 function addZed(x,z,t){const T=TYPES[t];zeds.set(zid,{id:zid,t,x,z,y:height(x,z),yaw:rand(0,6.28),hp:T.hp,st:0,k:0,tg:null,at:0,kx:0,kz:0,stg:0,wa:rand(0,6),wt:0,v:0});zid++}
-function spawnZeds(n,min,max,pl){for(let i=0;i<n;i++)for(let j=0;j<20;j++){
-  const p=spawnNear(pl),a=rand(0,6.28),d=rand(min,max),x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d;
-  if(Math.abs(x)>LIM-12||Math.abs(z)>LIM-12||!inFree(x,z)||inHome(x,z,1)||inPost(x,z,16)||pl.some(q=>Math.hypot(q.x-x,q.z-z)<min))continue;
-  addZed(x,z,pickType());break}}
 function hitZed(i,d,kx,kz,by,hd,kind,part){
   const z=zeds.get(i);if(!z||z.st===3)return;z.hp-=z.t===5?d*(hd?.6:.5):d;z.hit=1;hitWith(z,d,kx,kz,kind,part);z.kx+=kx;z.kz+=kz;z.stg=z.t===2?.08:.28;if(by!=='zed'&&by!=='bandit'){z.tg=by;z.al=Math.max(8,z.al||0);z.pal=0;z.shot=1}
   if(z.hp<=0){z.st=3;z.dt=0;z.dx=clamp(kx,-14,14);z.dz=clamp(kz,-14,14);z.hd=hd?1:0;g.k[by]=(g.k[by]||0)+1}
 }
 function simZeds(dt){
+  for(const z of zeds.values()){z.px=z.x;z.pz=z.z}
   const pl=everyone(),up=pl.filter(p=>p.st===0&&!p.safe&&!inPost(p.x,p.z));
   flowT-=dt;if(flowT<0){flowT=.35;gateCosts();for(const p of up)flow(p);for(const id of flows.keys())if(!up.some(p=>p.id===id))flows.delete(id)}
   hearing(dt,pl);const gunmen=bandits();
   simHorde(dt,up);simSleep(dt,pl);simPower(dt);
   spawnT-=dt;simOutposts(dt,pl,up);const alive=[...zeds.values()].filter(z=>z.st!==3&&!TYPES[z.t].gun).length,want=wantZeds(pl);
-  if(spawnT<0&&alive<want&&!hordeOn.on){spawnT=spawnWait(pl);spawnZeds(1,32,58,pl)}
+  if(spawnT<0&&alive<want&&!hordeOn.on){spawnT=.6;spawnZeds(1,32,76,pl)}areaNews(dt,up);
   simJobs(dt,pl,up);
   for(const z of zeds.values()){
-    const T=TYPES[z.t];if(z.st===3){if(T.gun&&!z.bd){z.bd=1;banditDied(z)}if(z.j&&!z.jd){z.jd=1;jobKill(z)}z.dt+=dt;if(z.dt>2.5){if(!corpses.has(z.id))fell(z);zeds.delete(z.id)}continue}
+    const T=TYPES[z.t];if(z.st===3){if(!z.cnt){z.cnt=1;areaKill(z)}if(T.gun&&!z.bd){z.bd=1;banditDied(z)}if(z.j&&!z.jd){z.jd=1;jobKill(z)}z.dt+=dt;if(z.dt>2.5){if(!corpses.has(z.id))fell(z);zeds.delete(z.id)}continue}
     let near=null,nd=1e9;for(const p of up){const d=Math.hypot(p.x-z.x,p.z-z.z);if(d<nd){nd=d;near=p}}
     if(!pl.some(p=>Math.hypot(p.x-z.x,p.z-z.z)<95)){zeds.delete(z.id);continue}
     if(T.gun){simBandit(z,T,dt,up);continue}
     let p=null;if(z.lure>0&&!(nd<3)){z.lure-=dt;z.tg=z.lx=undefined;z.al=z.pal=z.grace=z.bt=0;z.sees=false}else p=zedThink(z,T,dt,up,near,nd,gunmen);   // a noise lure has its ear
     if(!p||!(z.sees||z.grace||Math.hypot(p.x-z.x,p.z-z.z)<2.5))p=null;             // out of sight: it only has the last place
-    if(z.t===3){z.scr=(z.scr??rand(0,2))-dt;if(z.sc){z.sc-=dt;z.v=0;if(z.sc<=0){z.sc=0;z.st=1}else continue}else if(p&&nd<20&&z.scr<0){z.scr=14;z.sc=1.7;z.st=5;z.v=0;z.cl=null;for(const o of zeds.values())if(o.st===0&&!TYPES[o.t].gun&&Math.hypot(o.x-z.x,o.z-z.z)<45){o.tg=p.id;o.al=14;o.pal=0}if(zeds.size<44)spawnZeds(2,32,46,pl);continue}}
+    if(z.t===3){z.scr=(z.scr??rand(0,2))-dt;if(z.sc){z.sc-=dt;z.v=0;if(z.sc<=0){z.sc=0;z.st=1}else continue}else if(p&&nd<20&&z.scr<0){z.scr=14;z.sc=1.7;z.st=5;z.v=0;z.cl=null;for(const o of zeds.values())if(o.st===0&&!TYPES[o.t].gun&&Math.hypot(o.x-z.x,o.z-z.z)<45){o.tg=p.id;o.al=14;o.pal=0}if(zeds.size<44)spawnZeds(2,32,60,pl);continue}}
     let mx=0,mz=0,v=0;z.stg=Math.max(0,z.stg-dt);z.at=Math.max(0,z.at-dt);
     if(isDown(z)){z.st=1;z.op=null;z.sc=0;z.v=0;z.x+=z.kx*dt;z.z+=z.kz*dt;const kd=Math.exp(-7*dt);z.kx*=kd;z.kz*=kd;push(z,.32,z.y);z.y=height(z.x,z.z);continue}   // knocked off its feet
     if(z.cl){const c=z.cl;c.t+=dt/((z.t===1?.5:.8)+Math.hypot(c.X-c.x,c.Z-c.z)*.35);const q=Math.min(1,c.t);z.st=4;z.x=lerp(c.x,c.X,q);z.z=lerp(c.z,c.Z,q);z.yaw=turn(z.yaw,Math.atan2(c.X-c.x,c.Z-c.z),dt*8);z.v=0;if(q>=1){z.cl=null;z.st=1}continue}   // climbing through a window
@@ -4780,6 +4807,7 @@ function simZeds(dt){
     const ox=z.x,oz=z.z;z.x+=(mx*v+z.kx)*dt;z.z+=(mz*v+z.kz)*dt;const kk=Math.exp(-7*dt);z.kx*=kk;z.kz*=kk;push(z,.32,z.y);z.y=height(z.x,z.z);
     z.v=v?Math.hypot(z.x-ox,z.z-oz)/dt:0;if(z.st===0&&v&&z.v<v*.3)z.wt=0;
   }
+  settle(dt,pl);
 }
 const turn=(a,b,k)=>{let d=(b-a)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return a+clamp(d,-k,k)*Math.min(1,Math.abs(d)*3+.05)};
 
@@ -4793,13 +4821,13 @@ function takeState(id,s){
   if(s.sh!==m.sh){if(F(s.sh)>m.sh)carFree(m.car,()=>mateShot(m));m.sh=F(s.sh)}if(s.ml!==m.ml){m.swing=1;m.ml=F(s.ml)}m.raw=s;carTake(id,s);
 }
 function mateGone(id){const m=mates.get(id);if(!m)return;scene.remove(m.m.g);mates.delete(id);delete g.k[id];log(m.n+' left')}
-net.on={join:(id,slot,n)=>{log(n+' joined');objT=0;carsT=0;homeT=homeAt=0},leave:mateGone,
+net.on={join:(id,slot,n)=>{log(n+' joined');objT=0;carsT=0;areaSend=0;homeT=homeAt=0},leave:mateGone,
   state:(id,s)=>{if(mode!=='menu'&&s){s.c=net.conns.get(id)?.slot;takeState(id,s)}},
   event:(from,e)=>{if(!e||mode==='menu')return;
     if(e.k==='hit'&&net.host)hitZed(e.i,clamp(F(e.d),0,200),clamp(F(e.x),-9,9),clamp(F(e.z),-9,9),from,e.h,clamp(F(e.w)|0,0,9),clamp(F(e.p)|0,0,5));
     if(e.k==='ahit'&&net.host)hitAnimal(e.i,clamp(F(e.d),0,200),clamp(F(e.x),-9,9),clamp(F(e.z),-9,9));
     if(net.host){if(e.k==='drop')hostDrop(e.it,F(e.x),F(e.z));if(e.k==='take')hostTake(e.id,from);if(e.k==='fire')hostFire(F(e.x),F(e.z));if(e.k==='fuel')hostFuel(e.id);if(['claim','door','fix','put','tk','big','trap','job','nojob','hand','opened','gen','gsw','gfu','cont','sty'].includes(e.k))hostHome(e,from);if(['carin','carout','carhorn','carfix'].includes(e.k))hostCar(e,from)}
-    else if(e.k==='got'){const it=okItem(e.it);if(it)receive(it,true)}else if(e.k==='objs')objs(e);else if(e.k==='home')net.home(e);else if(e.k==='cars')takeCars(e);else if(e.k==='carhorn'){const c=cars[e.c];if(c&&!drives(c))horn(c)}else if(e.k==='say')log(String(e.s||'').slice(0,80));else if(e.k==='morn')morning();
+    else if(e.k==='got'){const it=okItem(e.it);if(it)receive(it,true)}else if(e.k==='objs')objs(e);else if(e.k==='area')areaTake(e.a);else if(e.k==='home')net.home(e);else if(e.k==='cars')takeCars(e);else if(e.k==='carhorn'){const c=cars[e.c];if(c&&!drives(c))horn(c)}else if(e.k==='say')log(String(e.s||'').slice(0,80));else if(e.k==='morn')morning();
     bodyEvent(e,from);outEvent(e,from);thrEvent(e,from);lockEvent(e,from);buildEvent(e,from);if(e.k==='rev'){if(e.to===net.id)revived();else if(net.host)net.event(e,e.to)}},
   world:m=>{if(mode!=='join'||!m.g||!Array.isArray(m.z))return;g={t:F(m.g.t),k:m.g.k||{}};
     const got=new Set();for(const a of m.z){const id=a[0];got.add(id);let z=zeds.get(id);const x=F(a[2])/10,zz=F(a[3])/10;if(!z){z={id,t:clamp(a[1]|0,0,TYPES.length-1),x,z:zz,yaw:F(a[4])/10,k:a[6],y:0,v:0};zeds.set(id,z)}z.tx=x;z.tz=zz;z.tyaw=F(a[4])/10;z.st=a[5];z.k=a[6];z.v=F(a[7])/10;if(z.st===3){z.dx=F(a[8]);z.dz=F(a[9]);z.hd=a[10]}else if(a.length>8){const rn=F(a[8])|0;if(rn!==(z.rn|0)){z.rn=rn;z.rk=clamp(F(a[9])|0,0,9);z.rp=clamp(F(a[10])|0,0,5);z.rd=clamp(F(a[11])|0,0,2);z.r0=performance.now()}z.wd=F(a[12])&15}}
@@ -4809,7 +4837,7 @@ net.on={join:(id,slot,n)=>{log(n+' joined');objT=0;carsT=0;homeT=homeAt=0},leave
 let sendT=0,arrive=false;
 function netTick(now){
   if(mode==='menu'||mode==='solo'||now-sendT<62)return;sendT=now;net.check();
-  if(net.host){if(!net.conns.size)return;homeSend(now);carNet(now);if(now>objT){objT=now+4000;net.event({k:'objs',d:[...drops.values()].map(d=>[d.id,d.it,r1(d.x),r1(d.z)]),f:[...fires.values()].map(f=>[f.id,r1(f.x),r1(f.z),Math.round(f.t)]),t:[...traps.values()].map(t=>[t.id,r1(t.x),r1(t.z),r1(t.a),t.hp]),c:[...crates.values()].map(c=>[c.id,r1(c.x),r1(c.z),r1(c.age)]),o:[...opened],gn:broken.size,b:buildsNet()})}const p={[net.id]:pack()};for(const[id,m]of mates)if(m.raw)p[id]=m.raw;
+  if(net.host){if(!net.conns.size)return;homeSend(now);areaShare(now);carNet(now);if(now>objT){objT=now+4000;net.event({k:'objs',d:[...drops.values()].map(d=>[d.id,d.it,r1(d.x),r1(d.z)]),f:[...fires.values()].map(f=>[f.id,r1(f.x),r1(f.z),Math.round(f.t)]),t:[...traps.values()].map(t=>[t.id,r1(t.x),r1(t.z),r1(t.a),t.hp]),c:[...crates.values()].map(c=>[c.id,r1(c.x),r1(c.z),r1(c.age)]),o:[...opened],gn:broken.size,b:buildsNet()})}const p={[net.id]:pack()};for(const[id,m]of mates)if(m.raw)p[id]=m.raw;
     net.world({t:'w',g:{t:r1(g.t),k:g.k},p,c:carRoll(),a:packAnimals(),z:[...zeds.values()].map(z=>[z.id,z.t,Math.round(z.x*10),Math.round(z.z*10),Math.round(z.yaw*10),z.st,z.k,Math.round(z.v*10),...(z.st===3?[r1(z.dx),r1(z.dz),z.hd]:z.rn||z.wd?[z.rn|0,z.rk|0,z.rp|0,z.rd|0,z.wd|0]:[])])})}
   else net.state(pack());
 }
@@ -5218,15 +5246,15 @@ function simDoors(dt){if(hm.h)for(const o of hm.h.ops)if(o.k==='d'){const w=o.op
 // ---------- saved worlds. Everyone who plays in a world keeps a copy, so any of you can continue it ----------
 const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),v=>v.toString(36)).join('').slice(0,12);
 function okWorld(o){if(!o||typeof o!=='object'||o.v!==1||!/^[a-z0-9]{3,20}$/.test(o.id))return null;const A=a=>Array.isArray(a)?a:[],h=o.h&&homes[o.h.i]?o.h:null;return{v:1,id:o.id,n:clean(o.n),t:clampN(o.t,0,1e7,0),at:clampN(o.at,0,1e14,0),nx:clampN(o.nx,0,1e5,0)|0,od:(Array.isArray(o.od)?o.od:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<1e5).slice(0,300),
-    h:h&&{i:h.i,h:A(h.h).slice(0,12).map(F),o:A(h.o).slice(0,12).map(v=>v?1:0)},jb:okJob(o.jb),jd:clampN(o.jd,0,9999,0)|0,won:o.won?1:0,sy:okStory(o.sy),dt:clampN(o.dt,0,1e7,0),it:okItems(o.it,48),cap:o.cap===48?48:24,gen:Array.isArray(o.gen)?[o.gen[0]?1:0,clampN(o.gen[1],0,TANK,0)]:null,tr:A(o.tr).slice(0,20).filter(Array.isArray).map(a=>a.slice(0,4).map(F)),dr:A(o.dr).slice(0,70).filter(Array.isArray).map(a=>[okItem(a[0]),F(a[1]),F(a[2])]).filter(a=>a[0]),cr:okCars(o.cr),bk:okBroken(o.bk),bd:okBuilds(o.bd)}}
+    h:h&&{i:h.i,h:A(h.h).slice(0,12).map(F),o:A(h.o).slice(0,12).map(v=>v?1:0)},jb:okJob(o.jb),jd:clampN(o.jd,0,9999,0)|0,won:o.won?1:0,sy:okStory(o.sy),dt:clampN(o.dt,0,1e7,0),it:okItems(o.it,48),cap:o.cap===48?48:24,gen:Array.isArray(o.gen)?[o.gen[0]?1:0,clampN(o.gen[1],0,TANK,0)]:null,tr:A(o.tr).slice(0,20).filter(Array.isArray).map(a=>a.slice(0,4).map(F)),dr:A(o.dr).slice(0,70).filter(Array.isArray).map(a=>[okItem(a[0]),F(a[1]),F(a[2])]).filter(a=>a[0]),cr:okCars(o.cr),bk:okBroken(o.bk),zc:okAreas(o.zc),bd:okBuilds(o.bd)}}
 function worlds(){try{return(JSON.parse(save('worlds')||'[]')).map(okWorld).filter(Boolean).sort((a,b)=>b.at-a.at)}catch{return[]}}
 const putWorlds=L=>save('worlds',JSON.stringify(L.sort((a,b)=>b.at-a.at).slice(0,8)));
-function snapshot(){return{v:1,id:wd.id,n:wd.n,t:Math.round(g.t),at:Date.now(),nx:hm.next,h:hm.h&&{i:hm.i,h:hm.h.ops.map(o=>Math.round(o.hp)),o:hm.h.ops.map(o=>o.open?1:0)},jb:hm.job,jd:hm.done,won:hm.won?1:0,sy:[...hm.sy],dt:Math.round(hm.drop),it:hm.items,cap:hm.cap,gen:genPack(),od:[...opened].filter(Number.isInteger),tr:[...traps.values()].map(t=>[r1(t.x),r1(t.z),r1(t.a),t.hp]),dr:[...drops.values()].map(d=>[d.it,r1(d.x),r1(d.z)]),cr:carSave(),bk:[...broken],bd:buildsSave()}}
+function snapshot(){return{v:1,id:wd.id,n:wd.n,t:Math.round(g.t),at:Date.now(),nx:hm.next,h:hm.h&&{i:hm.i,h:hm.h.ops.map(o=>Math.round(o.hp)),o:hm.h.ops.map(o=>o.open?1:0)},jb:hm.job,jd:hm.done,won:hm.won?1:0,sy:[...hm.sy],dt:Math.round(hm.drop),it:hm.items,cap:hm.cap,gen:genPack(),od:[...opened].filter(Number.isInteger),tr:[...traps.values()].map(t=>[r1(t.x),r1(t.z),r1(t.a),t.hp]),dr:[...drops.values()].map(d=>[d.it,r1(d.x),r1(d.z)]),cr:carSave(),bk:[...broken],zc:areaPack(),bd:buildsSave()}}
 function storeWorld(){if(!wd.id||(!net.host&&me.safe))return;putWorlds([snapshot(),...worlds().filter(w=>w.id!==wd.id)])}
 function keepNewer(o){const L=worlds().filter(w=>w.id!==o.id);putWorlds([...L,{...o,id:newId(),n:o.n}]);log('Your newer copy of this world was kept as well')}
 const opened=new Set();              // containers standing open
-function clearHome(){opened.clear();reactLoad();resetCars();setHome(-1);clearBuilds();Object.assign(hm,{items:[],cap:24,next:3,left:0,job:null,offers:[],done:0,drop:0,gen:null,won:false});loadStory([]);resetCamps();showBeacon();hordeOn.on=false;hordeKey='';me.bed=false;for(const id of[...traps.keys()])gone(traps,id)}
-function loadWorld(id){clearHome();const o=worlds().find(w=>w.id===id);wd={id:o?o.id:newId(),n:o?o.n:name};if(!o)return;loadCars(o.cr);reactLoad(o.bk);g.t=o.t;hm.next=Math.max(o.nx,0)||Math.max(3,dayOf(o.t)+2);hm.cap=o.cap;hm.gen=okGen(o.gen);hm.items=o.it.slice(0,o.cap);hm.job=o.jb;hm.done=o.jd;hm.won=!!o.won;loadStory(o.sy);hm.drop=o.dt;for(const i of o.od)opened.add(i);showBeacon();
+function clearHome(){areaTake();opened.clear();reactLoad();resetCars();setHome(-1);clearBuilds();Object.assign(hm,{items:[],cap:24,next:3,left:0,job:null,offers:[],done:0,drop:0,gen:null,won:false});loadStory([]);resetCamps();showBeacon();hordeOn.on=false;hordeKey='';me.bed=false;for(const id of[...traps.keys()])gone(traps,id)}
+function loadWorld(id){clearHome();const o=worlds().find(w=>w.id===id);wd={id:o?o.id:newId(),n:o?o.n:name};if(!o)return;loadCars(o.cr);reactLoad(o.bk);g.t=o.t;areaTake(o.zc);hm.next=Math.max(o.nx,0)||Math.max(3,dayOf(o.t)+2);hm.cap=o.cap;hm.gen=okGen(o.gen);hm.items=o.it.slice(0,o.cap);hm.job=o.jb;hm.done=o.jd;hm.won=!!o.won;loadStory(o.sy);hm.drop=o.dt;for(const i of o.od)opened.add(i);showBeacon();
   if(o.h){setHome(o.h.i);hm.h.ops.forEach((q,n)=>{setOp(q,clamp(F(o.h.h[n]),0,OPMAX(q)),!!o.h.o[n]);if(q.k==='d')q.a=q.open?q.ang+.2:0;drawOp(q)})}
   for(const t of o.tr)showTrap(oid++,...unwall(t[0],t[1],.3),t[2],clamp(t[3]|0,1,TRAPHP));for(const[it,x,z]of o.dr)showDrop(oid++,it,...unwall(x,z,.3));loadBuilds(o.bd)}
 const unwall=(x,z,r)=>{const q={x,z};if(dwellings.some(h=>Math.abs(x-h.x)<h.w/2&&Math.abs(z-h.z)<h.d/2||inWing(h,x,z)))push(q,r,height(x,z));return[q.x,q.z]};
@@ -5284,7 +5312,7 @@ function simPower(dt){                        // only the host: fuel, and zombie
   if((powT-=dt)>0)return;powT=3;const s=genOn()&&genSpot(hm.h);if(s)for(const z of zeds.values())if(z.st===0&&!z.tg){const d=Math.hypot(s.x-z.x,s.z-z.z);if(d<60&&d>5&&Math.random()<.6){z.wa=Math.atan2(s.x-z.x,s.z-z.z);z.wt=rand(3,5)}}
   const H=heliAt(g.t);if(!H)return;const out=everyone().filter(p=>p.st===0&&!p.safe&&!roofAt(p.x,p.z)&&Math.hypot(p.x-H.x,p.z-H.z)<75);if(!out.length)return;
   for(const z of zeds.values())if(z.st===0&&!z.tg)for(const p of out)if(Math.hypot(p.x-z.x,p.z-z.z)<60){z.tg=p.id;z.al=12;break}
-  if(!hordeOn.on&&[...zeds.values()].filter(z=>z.st!==3).length<34){spawnZeds(1,34,55,out);const z=zeds.get(zid-1);if(z&&z.st===0){z.tg=out[0].id;z.al=14}}}
+  if(!hordeOn.on&&[...zeds.values()].filter(z=>z.st!==3).length<34){const z=spawnZeds(1,34,64,out);if(z){z.tg=out[0].id;z.al=14}}}
 
 // ---------- the helicopter: some days around noon, across the middle of the group's world ----------
 const HELI_T=60;
@@ -5788,7 +5816,6 @@ FIND.vault=[['coin',40,3],['coin',80,1.2],['am9',12,.8],['band',1,.6],['pills',1
 // friends who split up count as groups, and each group gets its own share of zombies
 function wantZeds(pl){const G=[];for(const p of pl)if(!G.some(q=>Math.hypot(p.x-q.x,p.z-q.z)<110))G.push(p);const n=nightK>.5,k=1+(G.length-1)*.5;
   return Math.min(38+12*(G.length-1),Math.round((n?13:7)*k+pl.length*(n?6:4)+G.reduce((s,p)=>s+dangerAt(p.x,p.z)*4,0)+Math.min(8,dayOf(g.t)*1.5)))}
-const spawnWait=pl=>(nightK>.5?1:2.2)/(1+.6*Math.max(0,...pl.map(p=>dangerAt(p.x,p.z))));
 function spawnNear(pl){const load=p=>{let n=0;for(const z of zeds.values())if(z.st!==3&&Math.hypot(z.x-p.x,z.z-p.z)<75)n++;return n/(1+dangerAt(p.x,p.z))},a=pl[Math.random()*pl.length|0],b=pl[Math.random()*pl.length|0];return a===b||load(a)<=load(b)?a:b}
 const inLake=()=>me.x<-210&&me.z<10&&lakeD(me.x,me.z)<.8,wade=()=>inLake()?clamp(1.05-(LAKE.y-me.y)*.5,.5,1):1;
 
@@ -6487,6 +6514,36 @@ function hitPose(m,z,gun){
   else if(z.rk===4){m.up.rotation.y+=side*e*.75;m.up.rotation.z+=side*e*.18;m.head.rotation.y+=side*e*.45;m.up.rotation.x-=e*.15}
   else if(p<2){m.up.rotation.x-=e*.3;m.up.rotation.y+=side*e*.3;m.hips.position.z-=e*(z.rk===3?.14:.06);if(!gun){m.R.rotation.z-=e*.45;m.L.rotation.z+=e*.45}}
 }
+
+// ---------- bodies are solid: players, the dead and bandits cannot walk through each other ----------
+// Every step is checked against where the others stand now. A step may never bring two bodies closer than touching.
+// If they already overlap (someone stood up, climbed in, or the network was late) they slide apart instead of jumping.
+// Each player's own PC stops that player; the host stops the dead and the bandits.
+const crawls=o=>o.t!==undefined&&(TYPES[o.t].low||noLegs(o)),bodyR=o=>o.t===undefined?.35:o.t===2?.42:.33;
+const standing=p=>!p.st&&!p.safe&&!p.bed&&!(p.car>=0),upright=z=>z.st!==3&&!z.cl&&!isDown(z);      // you can step over anyone lying down
+const touchR=(e,o,far)=>Math.abs(e.y-o.y)>1.5||e.y-o.y>.5&&crawls(o)?0:bodyR(e)+bodyR(o)+(far?far(o):0);
+function apart(e,ox,oz,list,dt,r,far){     // e has just stepped from (ox,oz). Returns who was in the way
+  let hit=null;const near=list.filter(o=>o!==e&&Math.abs(o.x-e.x)<1.6&&Math.abs(o.z-e.z)<1.6);if(!near.length)return null;
+  for(let q=0;q<2;q++)for(const o of near){const R=touchR(e,o,far),d=Math.hypot(e.x-o.x,e.z-o.z);if(d>=R)continue;
+    const d0=Math.hypot(ox-o.x,oz-o.z),m=Math.min(R,d0+1.5*dt);if(d>=m)continue;hit=o;
+    let a=d>.02?Math.atan2(e.x-o.x,e.z-o.z):d0>.02?Math.atan2(ox-o.x,oz-o.z):(e.id||0)*2.4;e.x=o.x+Math.sin(a)*m;e.z=o.z+Math.cos(a)*m}
+  if(!hit)return null;push(e,r,e.y);
+  for(const o of near)if(Math.hypot(e.x-o.x,e.z-o.z)<Math.min(touchR(e,o),Math.hypot(ox-o.x,oz-o.z))-.004){e.x=ox;e.z=oz;break}      // between a body and a wall: no way through
+  return hit}
+// my own survivor. Someone standing still is moved along by a friend who walks into them, so nobody can block a door by being away
+const TRADER_AT={x:POST.stand.x+.35,y:0,z:POST.stand.z};
+function apartMe(ox,oz,dt,idle){TRADER_AT.y=me.y;const o=apart(me,ox,oz,[...[...mates.values()].filter(standing),...[...zeds.values()].filter(upright),TRADER_AT],dt,.34,idle?o=>o.n!==undefined&&o.v>.5?.14:0:null);
+  if(!o||o.n!==undefined)return;      // leaning on a friend goes on, so that they give way
+  const dx=o.x-me.x,dz=o.z-me.z,d=Math.hypot(dx,dz)||1,v=(me.vx*dx+me.vz*dz)/d;if(v>0){me.vx-=dx/d*v;me.vz-=dz/d*v}}
+// host: everyone has said where they want to go this tick (z.x,z.z). Put them back, then let them step one at a time
+function settle(dt,pl){const A=[...zeds.values()].filter(upright),all=[...pl.filter(standing),...A];
+  for(const z of A){z.px??=z.x;z.pz??=z.z;z.nx=z.x;z.nz=z.z;z.x=z.px;z.z=z.pz}
+  for(const z of A){const ox=z.x,oz=z.z;let dx=z.nx-ox,dz=z.nz-oz;const want=Math.hypot(dx,dz);
+    if(z.jt>0&&z.st!==2&&want){z.jt-=dt;const s=z.js;[dx,dz]=[-dz*s-dx*.25,dx*s-dz*.25]}      // stuck behind someone: try round the side
+    z.x=ox+dx;z.z=oz+dz;if(z.jt>0)push(z,.32,z.y);const o=apart(z,ox,oz,all,dt,.32),made=Math.hypot(z.x-ox,z.z-oz);
+    if(o){z.v=Math.min(z.v,made/dt);if(want>.3*dt&&made<want*.35&&(z.jam=(z.jam||0)+dt)>.35){z.jam=0;z.jt=rand(.3,.8);z.js=Math.random()<.5?1:-1}}else z.jam=0;
+    z.y=height(z.x,z.z)}}
+setTimeout(()=>Object.assign(GF,{apart,settle,bodyR}),0);
 
 // ---------- arms and weapons give way to walls ----------
 // Runs after posing and only changes the drawing: where a hand or muzzle would stick through a wall or door,
@@ -7846,7 +7903,7 @@ function simMe(dt){
     const sp=l?(run?(weak()?5.8:6.6):me.aim||me.heal||me.use?2.2:me.cr?2.3:4.1)*wade()*legK()*drunkPace():0;if(l&&me.items.length>room()*.6)learn(2,dt*(run?.5:.3));me.stam=clamp(me.stam+(run?-15*stamCost():(l?11:18)*(weak()?.5:1)*stamGain())*dt,0,100);
     const wy=me.yaw+weave(),sy=Math.sin(wy),cy=Math.cos(wy),k=1-Math.exp(-12*dt);me.vx=lerp(me.vx||0,l?(sy*f-cy*s)/l*sp:0,k);me.vz=lerp(me.vz||0,l?(cy*f+sy*s)/l*sp:0,k);
     if(!C){const gy=height(me.x,me.z);if(on('Space')&&me.y<=gy+.05&&me.stam>8&&!lame()){me.cr=0;me.vy=5.4;me.stam-=8}
-    me.vy-=15*dt;me.y+=me.vy*dt;me.x+=me.vx*dt;me.z+=me.vz*dt;push(me,.34,me.y);const g2=height(me.x,me.z);if(me.y<g2||(me.vy<0&&me.y<g2+.25&&gy-me.y<.3&&me.vy>-3)){if(me.vy<-10.5)breakLeg();me.y=g2;me.vy=0}
+    me.vy-=15*dt;me.y+=me.vy*dt;const px=me.x,pz=me.z;me.x+=me.vx*dt;me.z+=me.vz*dt;push(me,.34,me.y);if(!me.safe)apartMe(px,pz,dt,!l);const g2=height(me.x,me.z);if(me.y<g2||(me.vy<0&&me.y<g2+.25&&gy-me.y<.3&&me.vy>-3)){if(me.vy<-10.5)breakLeg();me.y=g2;me.vy=0}
     me.v=Math.hypot(me.vx,me.vz);const act=me.aim||fire||me.swing||me.cd>0;me.face=act?turn(me.face,me.yaw,dt*16):l?turn(me.face,Math.atan2(me.vx,me.vz),dt*11):me.face;}
     if(me.reN&&!me.re)me.reN=0;simFill(dt,l,run);
     if(me.re&&(me.re-=dt)<=0){me.re=0;const w=me.w,sp=me.swapMag;me.swapMag=null;if(me.reN)oneIn(w);else if(sp&&me.items.includes(sp)&&ITEMS[sp.k].mg===w)swapMag(sp);else{const n=Math.max(0,Math.min(capOf(w,me.mods[w])-me.mag[w],me.ammo[w]));me.mag[w]+=n;me.ammo[w]-=n}}
@@ -7986,7 +8043,7 @@ $('sens').oninput=e=>save('sens',sens=+e.target.value);$('vol').oninput=e=>{save
 function begin(m){
   mode=m;name=clean($('name').value);save('name',name);g={t:0,k:{}};zeds.clear();mates.clear();heardShots.clear();for(const c of[...corpses.values()])bury(c);clearObjs();wildReset();if(m==='join'){clearHome();wd={id:'',n:''}}else loadWorld($('world').value);if(mine.m)scene.remove(mine.m.g);closeCreator(false);mine.m=outfit(net.slot,undefined,me.lk);wakeUp();arrive=m==='join';me.safe=true;saveT=8;restock();   // nobody is attacked until they press Play
  
-  if(net.host){nightK=0;spawnZeds(9,24,60,everyone())}
+  if(net.host){nightK=0;spawnZeds(9,24,72,everyone(),true)}
   $('menu').hidden=true;$('hud').hidden=false;$('invite').hidden=m==='solo';$('pcode').textContent=net.code;$('ptitle').textContent=m==='host'?'Your room is open':m==='join'?'You are in':'Paused';$('pmsg').textContent='';
 }
 function quit(){store();closeBag(false);clearObjs();clearThrows();wildReset();clearHome();wd={id:'',n:''};fireL.intensity=0;playing=false;if(document.pointerLockElement)document.exitPointerLock();mode='menu';net.close();for(const m of mates.values())scene.remove(m.m.g);mates.clear();zeds.clear();for(const c of[...corpses.values()])bury(c);for(const s of spots)stock(s,null);for(const b of me.bags)scene.remove(b.m);me.bags=[];if(mine.m){scene.remove(mine.m.g);mine.m=null}for(const e of tags.values())e.remove();tags.clear();g.t=0;$('menu').hidden=false;$('pause').hidden=true;$('hud').hidden=true;showSaved();showWorlds()}
