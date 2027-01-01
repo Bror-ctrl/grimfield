@@ -139,7 +139,8 @@ function kneel(m,s,t){m.hips.position.y=.56;m.up.rotation.set(.55,0,0);m.LR.rota
 function handJob(m,k,t,jt=9){hideArms(m);
   if(k!==7&&k!==11){const sh=Math.sin(t*.9);m.hips.position.x+=sh*.018;m.hips.rotation.z-=sh*.02;m.up.rotation.z+=sh*.025;m.up.rotation.x+=Math.sin(t*1.7)*.014}
   if(k===7||k===11){kneel(m,{},t);const c=t*6,x=k===11?.1:0,y=k===11?-.08:.08,z=k===11?.3:.45;hand(m,'R',V(x-.08+Math.cos(c)*.06,y+Math.sin(c)*.06,z));hand(m,'L',V(x+.09,y+.02,z));return}   // treating a friend, or splinting my own leg
-  if(k===1){m.head.rotation.set(.35,.3,0);hand(m,'L',V(.03,.2,.28));const c=t*7;hand(m,'R',V(-.01+Math.cos(c)*.07,.23+Math.sin(c)*.07,.3))}                              // bandage round the left arm
+  if(k===1){bandage(m,t,jt);return}
+  if((k===2||k===3)&&m.uk&&m.uk!=='pills'&&m.uk!=='pain'){consumeAnim(m,m.uk,t,jt);return}
   if(k===2){const b=Math.pow(Math.abs(Math.sin(t*4.5)),3);m.head.rotation.x=.06+b*.08;hand(m,'R',V(-.05,.47+b*.05,.2));m.Rh.rotation.set(-.4,1,0)}
   if(k===3){m.head.rotation.x=-.32;m.up.rotation.x-=.08;hand(m,'R',V(-.07,.53+Math.sin(t*8)*.008,.18));m.Rh.rotation.set(-.9,1,0)}
   if(k===6&&jt<.45){const f=ease(.2,.45,jt);m.up.rotation.x+=.05;hand(m,'R',V(lerp(-.08,-.3,f),.3,lerp(.5,.26,f)));hand(m,'L',V(.18,.1,.2));return}      // pulling the door open
@@ -148,8 +149,58 @@ function handJob(m,k,t,jt=9){hideArms(m);
   if(k===9){m.up.rotation.x+=.24;m.head.rotation.x=.34;hand(m,'R',V(-.13+Math.sin(t*3)*.05,.1,.43+Math.cos(t*3)*.04));hand(m,'L',V(.14,.09,.42))}   // at the workbench
   if(k===12){m.up.rotation.x+=.36;m.head.rotation.x=.2;hand(m,'R',V(-.13,.08+Math.sin(t*3)*.04,.48));hand(m,'L',V(.13,.08+Math.cos(t*2.6)*.04,.48))}   // sorting the storage chest
   if(k===13){m.head.rotation.set(.04,0,.08);hand(m,'R',V(-.1,.36+Math.sin(t*5)*.01,.46));hand(m,'L',V(.12,.08,.2))}   // turning the radio dial
-  if(k===2)holdProp(m,'beans',.55);if(k===3)holdProp(m,'water',.45);if(k===1)holdProp(m,'band',.35);
+  if(k===3)holdProp(m,'pills',.6);
   if(k===5){const d=Math.abs(Math.sin(t*6.5));m.head.rotation.x=.08;m.up.rotation.y=.12*d-.05;hand(m,'R',V(-.16,.24+d*.24,.34-d*.1));hand(m,'L',V(.1,.3,.42))}}     // hammering
+
+// ---------- bandaging, eating and drinking: big enough to read from behind ----------
+// things I hold that are not in one hand: a bandage roll and its loose end, cans, bottles, a spoon. They live in chest space
+const PROPS={
+  roll:()=>new Build().cyl(0,0,0,.045,.045,.07,'#e4dfd0',12).cyl(0,0,0,.016,.016,.074,'#a89f8a',8),
+  tail:()=>new Build().box(0,0,0,.006,1,.055,'#e4dfd0'),
+  lid:()=>new Build().cyl(0,0,0,.052,.052,.006,'#c3c7c4',12),
+  spoon:()=>new Build().box(0,0,0,.012,.13,.006,'#c9ccc8').box(0,.075,0,.032,.04,.008,'#c9ccc8')};
+function prop(m,key,name,sc=1){m.cp??={};let o=m.cp[key];if(!o){o=m.cp[key]=PROPS[name]?new THREE.Mesh(PROPS[name]().geo(),MAT):itemModel(name);o.castShadow=true;m.up.add(o)}o.scale.setScalar(sc);o.visible=true;return o}
+const noProps=m=>{for(const n in m.cp)m.cp[n].visible=false};
+// the bandage on the left forearm: rings that appear one after another as it is wound
+function wrap_(m,n){
+  if(!m.wrap){if(!n)return;m.wrap=Array.from({length:6},(_,i)=>{const r=new THREE.Mesh(new Build().cyl(0,0,0,.07-i*.0032,.073-i*.0032,.028,i%2?'#d6d0be':'#ebe7da',10).geo(),MAT);r.position.set(0,-.075-i*.027,0);r.rotation.set(i%2?.1:-.08,0,i%3?.07:-.06);m.Le.add(r);return r})}
+  m.wrap.forEach((r,i)=>r.visible=i<n)}
+function bandage(m,t,jt){
+  const done=clamp((jt-.25)/1.6,0,1),w=ease(0,.25,jt);
+  m.hips.rotation.y+=.55*w;m.up.rotation.y+=.45*w;m.up.rotation.x+=.1*w;m.head.rotation.set(.3*w,.2*w,0);   // turned so the arm shows from behind
+
+  reach(m,'L',V(.31,.27,.33),1,-.25,-.2);m.Lh.rotation.set(-.2,-1.25,0);
+  const el=_wq.set(0,-1,0).applyQuaternion(m.L.quaternion).multiplyScalar(UPA).add(m.L.position).clone(),d=V(0,-1,0).applyQuaternion(_hq.copy(m.L.quaternion).multiply(m.Le.quaternion));
+  const u=V(0,1,0).addScaledVector(d,-d.y).normalize(),v=V(0,0,0).crossVectors(d,u),at=el.addScaledVector(d,.07+done*.13),an=jt*11;
+  const hp=at.clone().addScaledVector(u,Math.cos(an)*.12).addScaledVector(v,Math.sin(an)*.12);
+  reach(m,'R',hp.clone().add(V(-.04,0,-.03)),...PR);m.Rh.rotation.set(-.3,1.2,0);
+  const roll=prop(m,'roll','roll');roll.position.copy(hp);roll.quaternion.setFromUnitVectors(V(0,1,0),d);
+  const tl=prop(m,'tail','tail'),mid=at.clone().addScaledVector(_y.copy(hp).sub(at).normalize(),.05),len=mid.distanceTo(hp);
+  tl.position.copy(mid).lerp(hp,.5);tl.scale.set(1,len,1);tl.quaternion.setFromUnitVectors(V(0,1,0),_y.copy(hp).sub(mid).normalize());
+  wrap_(m,Math.ceil(done*6))}
+// how long it takes, and what is done first: a can is opened, a bottle unscrewed, a packet torn
+const CAN=['beans','beansh','soup','souph','peach'],DRINK=['water','dirty','soda'];
+const useTime=k=>CAN.includes(k)?2.8:DRINK.includes(k)?2.2:ITEMS[k]?.food?1.9:1.1;
+const MOUTH=V(0,.57,.13),UP=V(0,1,0);
+const setAt=(o,x,y,z,d=UP)=>{o.position.set(x,y,z);o.quaternion.setFromUnitVectors(UP,d)};
+const grab=(m,S,x,y,z,d=UP)=>gripHand(m,S,V(x,y,z),d,S==='R'?[-1,-.45,-.1]:[1,-.45,-.1]);
+function consumeAnim(m,k,t,jt){
+  const w=ease(0,.25,jt),turned=(DRINK.includes(k)?-1:1)*w;m.hips.rotation.y+=.5*turned;m.up.rotation.y+=.4*turned;   // half side on, so it shows from behind
+  if(CAN.includes(k)){const T=useTime(k),open=jt<1.15,can=prop(m,'can',k,.85),cx=.1,cy=.19,cz=.32;setAt(can,cx,cy,cz);grab(m,'L',cx+.05,cy,cz-.01);
+    if(open){const a=jt*11,up=ease(.85,1.1,jt);m.head.rotation.set(.35*w,.1,0);m.up.rotation.x+=.08*w;
+      grab(m,'R',cx-.06+Math.cos(a)*.03,cy+.13+up*.08,cz+Math.sin(a)*.03,V(1,0,0));if(up){const l=prop(m,'lid','lid');setAt(l,cx-.05,cy+.09+up*.09,cz,V(up*.8,1,0).normalize())}}
+    else{const b=pulse(0,.35,.65,1,((jt-1.15)/.55)%1),sx=lerp(cx-.05,-.03,b),sy=lerp(cy+.12,MOUTH.y-.06,b),sz=lerp(cz,.2,b),d=V(lerp(.25,.35,b),lerp(-.95,.55,b),lerp(0,-.75,b)).normalize();
+      grab(m,'R',sx-.05,sy,sz,d);setAt(prop(m,'spoon','spoon'),sx,sy,sz,d);m.head.rotation.set(lerp(.22,-.08,b),0,0)}
+    return}
+  if(DRINK.includes(k)){const soda=k==='soda',o=prop(m,'drink',k,soda?.85:1),open=jt<.5,q=ease(.5,.95,jt)*(1-ease(1.95,2.2,jt));
+    const d=V(0,1,0).lerp(V(0,-.5,-.87),q).normalize(),c=V(.04,.2,.31).lerp(_y.copy(MOUTH).addScaledVector(d,soda?-.1:-.17),q);setAt(o,c.x,c.y,c.z,d);
+    m.head.rotation.set(lerp(.2,-.38,q),0,0);m.up.rotation.x-=.08*q;
+    if(open){grab(m,'L',c.x+.045,c.y-.03,c.z,d);const a=jt*14;grab(m,'R',c.x-.04+Math.cos(a)*.02,c.y+(soda?.11:.17)+ease(.35,.5,jt)*.05,c.z+Math.sin(a)*.02,V(1,0,0))}
+    else{grab(m,'R',c.x-.045,c.y,c.z,d);reach(m,'L',V(.25,-.04,.07),...PL)}
+    return}
+  const o=prop(m,'food',k,.75),tear=pulse(.1,.3,.4,.6,jt),b=pulse(0,.35,.65,1,((Math.max(0,jt-.55))/.6)%1)*(jt>.55?1:0);
+  const c=V(.02,.22,.31).lerp(V(-.02,MOUTH.y-.06,.22),b);setAt(o,c.x,c.y,c.z,V(0,1,-.5*b).normalize());grab(m,'R',c.x-.07,c.y,c.z);
+  if(jt<.55){grab(m,'L',c.x+.07+tear*.1,c.y+tear*.04,c.z);m.head.rotation.set(.3*w,0,0)}else{reach(m,'L',V(.24,.02,.14),...PL);m.head.rotation.set(lerp(.15,-.05,b),0,0)}}
 
 // ---------- one thing at a time: a short move for everything else I do ----------
 // seconds each one takes. gesture() starts one; friends see it through pack()
@@ -195,7 +246,9 @@ function dress(m,s,dt){                       // pose for all survivors
   if(s.st){m.g.updateMatrixWorld(true);const y=Math.random()*.8-.4+s.face;m.rag=new Ragdoll(m,-Math.sin(y)*1.4,-Math.cos(y)*1.4,false);return}m.g.visible=true;
   const car=s.car>=0?'car'+s.car+s.seat:'';
   {const q=job+(s.se?'s':'');if(a.q!==q){a.q=q;a.jt=0}a.jt+=dt}
-  holdProp(m,'');if(a.gn!==s.gn){a.gn=s.gn;a.g=s.gk;a.gt=0}if(a.g&&(a.gt+=dt)>(GEST[a.g]||0))a.g='';
+  holdProp(m,'');noProps(m);m.uk=s===me?me.use?.k:s.uk;
+  if(job===1)a.wrapT=t;else if(a.wrapT&&t-a.wrapT>45)a.wrapT=0;if(job!==1)wrap_(m,a.wrapT&&!s.st?6:0);
+  if(a.gn!==s.gn){a.gn=s.gn;a.g=s.gk;a.gt=0}if(a.g&&(a.gt+=dt)>(GEST[a.g]||0))a.g='';
   // breathing, looking around when standing still, jumping, landing and being hit
   const br=Math.sin(t*1.1+(s.c|0))*.012;m.up.rotation.x+=br;a.idle=v<.1&&!s.act?a.idle+dt:0;if(a.idle>3){const k=ease(3,4,a.idle);m.head.rotation.y+=Math.sin(t*.55+(s.c|0)*2)*.55*k;m.up.rotation.y+=Math.sin(t*.55+(s.c|0)*2-.5)*.08*k}
   if(a.air){const k=a.air,up=clamp(a.vy/4,-1,1),set=(o,x)=>o.rotation.x=lerp(o.rotation.x,x,k);   // knees up going up, legs reaching for the ground coming down
