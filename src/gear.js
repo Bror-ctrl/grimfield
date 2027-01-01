@@ -57,11 +57,14 @@ const GRIPAT={2:[-.03,.33],3:[-.035,.28],7:[-.02,.17],8:[-.05,.3],9:[-.05,.34]},
 function gearPart(k,i){const b=new Build(),[my,mz]=WEP[i].muz;
   if(k===3){BIGMAG[i](b);return mesh(b)}
   if(k<3){const q=partModel(k),t=WEP[i].top;q.position.set(0,k===1?t[0]:k===2?my-.02:my,k===1?t[1]:k===2?mz-.16:mz);return q}
-  if(k===4){const[y,z]=DOTAT[i];b.box(0,y+.008,z,.026,.012,.06,'#212427');for(const s of[-1,1])b.box(s*.016,y+.032,z+.018,.005,.04,.012,'#212427');b.box(0,y+.053,z+.018,.037,.005,.012,'#212427');b.box(0,y+.032,z+.018,.027,.036,.002,'#6f95a8');b.box(0,y+.032,z+.0165,.005,.005,.001,'#ff3322')}
+  if(k===4){const[y,z]=DOTAT[i];b.box(0,y+.008,z,.026,.012,.06,'#212427');for(const s of[-1,1])b.box(s*.016,y+.032,z+.018,.005,.04,.012,'#212427');b.box(0,y+.053,z+.018,.037,.005,.012,'#212427');}
   if(k===5){const[y,z]=GRIPAT[i];b.box(0,y-.006,z,.028,.014,.05,'#212427');b.cyl(0,y-.05,z,.016,.02,.085,'#26292b',8);b.cyl(0,y-.095,z,.022,.022,.012,'#212427',8)}
   if(k===6){const g=GRIPAT[i],y=g?my-.014:-.008,z=g?g[1]+.07:.13,x=g?.033:0;b.box(x,y,z,.022,.024,.06,'#2c3033');b.box(x,y,z+.032,.01,.01,.004,'#ff3322')}
   if(k===7){b.cyl(0,my,mz+.028,.022,.022,.062,'#4b5054',8,1,Math.PI/2);for(const z of[.012,.03,.048])b.box(0,my+.02,mz+z,.028,.008,.008,'#0c0d0e')}
-  return mesh(b)}
+  const g=mesh(b);
+  if(k===4){const[y,z]=DOTAT[i],pane=(w,h,o,c,dz)=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,side:THREE.DoubleSide,depthWrite:false}));q.position.set(0,y+.032,z+dz);g.add(q)};
+    pane(.027,.036,.14,'#9fd0e8',.018);pane(.0045,.0045,1,'#ff2a1a',.0165)}
+  return g}
 const partC={};
 function addParts(w,i){w.at=[0,1,2,3,4,5,6,7].map(k=>{if(!fits(i,1<<k))return null;const q=(partC[i+'.'+k]??=gearPart(k,i)).clone();q.visible=false;(k===3&&w.parts.mag||w).add(q);return q})}
 // ---------- where they are found ----------
