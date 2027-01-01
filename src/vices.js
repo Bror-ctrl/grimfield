@@ -1,0 +1,16 @@
+// Beer, vodka, cigarettes and amphetamine: what they are, where they lie and what they look like. What they do to you is in drunk.js.
+// booze: how drunk one makes you. numb: seconds that a broken leg stops hurting. sip: the number counts swigs or cigarettes in one pack, so it stays together.
+Object.assign(ITEMS,{
+  beer:{n:'bottle of beer',p:'bottles of beer',max:3,water:10,booze:17,numb:45,ease:6,val:6,v:'Drinking beer…',t:'Dulls pain like a weak painkiller. A few of them make you drunk.'},
+  vodka:{n:'swig of vodka',p:'swigs of vodka',max:4,sip:1,booze:21,numb:90,ease:12,warms:10,val:5,act:'Drink',v:'Drinking vodka…',t:'Works as a painkiller and warms you a little. Too much makes you very drunk and sick.'},
+  cig:{n:'cigarette',p:'cigarettes',max:10,sip:1,val:2,act:'Smoke',v:'Lighting a cigarette…',t:'Calms your hands, so you aim steadier for a while. Smoke many in a row and you start to cough.'},
+  amph:{n:'bag of amphetamine',p:'bags of amphetamine',max:3,val:30,act:'Take',v:'Taking amphetamine…',t:'Fills your stamina and makes it last much longer for a minute and a half. Then you crash, and tire fast. Too much at once hurts you.'}});
+for(const[k,L]of Object.entries({
+  fridge:[['beer',1,1.5],['beer',2,.5],['vodka',4,.15]],cupboard:[['vodka',4,.5],['vodka',2,.4],['beer',1,.5],['cig',5,.4]],shelf:[['beer',2,1.1],['vodka',4,.5],['cig',10,.7]],
+  wardrobe:[['cig',4,.7],['vodka',3,.3],['amph',1,.1]],trunk:[['beer',2,.6],['cig',5,.5],['amph',1,.12]],town:[['beer',1,.5],['cig',5,.4],['vodka',3,.2]],
+  locker:[['cig',6,.8],['vodka',2,.3],['amph',1,.25]],medbox:[['amph',1,.2]],mil:[['cig',6,.5],['vodka',3,.2],['amph',1,.15]],woodbox:[['beer',2,.4],['vodka',4,.25]]}))FIND[k].push(...L);
+Object.assign(MORE_MODELS,{
+  beer:b=>{const G='#5d3517';b.loft([[-.125,.04,.04,0],[-.118,.046,.046,0],[.03,.046,.046,0],[.065,.034,.034,0],[.095,.019,.019,0],[.145,.0165,.0165,0]],G,12);b.cyl(0,-.045,0,.0505,.0505,.085,'#d9c27c',12);b.cyl(0,-.045,0,.0525,.0525,.03,'#8f2b22',12);b.cyl(0,.1,0,.022,.024,.026,'#d9c27c',10);b.box(0,-.045,.0525,.04,.01,.003,'#f2e9cf');b.cyl(0,.138,0,.0195,.0195,.006,'#4a2a12',10);return b},
+  vodka:b=>{const G='#8fb0b8';b.loft([[-.15,.045,.045,0],[-.142,.052,.052,0],[.045,.052,.052,0],[.08,.036,.036,0],[.1,.02,.02,0],[.15,.018,.018,0]],G,12);b.cyl(0,-.04,0,.0565,.0565,.11,'#d3d7d3',12);b.cyl(0,-.005,0,.058,.058,.016,'#a8281f',12);b.cyl(0,-.085,0,.058,.058,.01,'#a8281f',12);b.box(0,-.045,.0565,.03,.03,.005,'#2c4a86',0,0,.785);b.cyl(0,.148,0,.021,.021,.008,'#9fb3b8',10);return b},
+  cig:b=>{b.box(0,-.012,0,.088,.1,.036,'#e9e4d6');b.box(0,-.032,0,.0885,.06,.0365,'#a3271e');b.box(0,-.004,.0185,.05,.012,.002,'#c9a23c');b.box(0,-.035,.0188,.03,.03,.002,'#e9e4d6',0,0,.785);b.box(0,.058,-.014,.088,.045,.006,'#e9e4d6',0,-.35);for(let i=0;i<5;i++){b.cyl(-.03+i*.015,.045+(i===1?.014:0),0,.0055,.0055,.03,'#c98f4e',6);b.cyl(-.03+i*.015,.061+(i===1?.014:0),0,.0056,.0056,.003,'#efe9da',6)}return b},
+  amph:b=>{b.bev(0,-.014,0,.085,.085,.024,'#cfd8d8');b.bev(0,-.03,.006,.07,.05,.02,'#f6f6f2');b.box(0,.036,0,.088,.02,.006,'#cfd8d8');b.box(0,.046,0,.09,.007,.009,'#3f6fa8');for(let i=0;i<5;i++)b.ball(-.024+i*.012,-.012+(i%2)*.006,.013,.008,'#ffffff',.8,.6,0,i);return b}});

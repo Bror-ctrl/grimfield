@@ -41,7 +41,7 @@ function sightView(dt){
   let eyeP;if(me.car>=0){mine.m.g.updateMatrixWorld(true);eyeP=mine.m.head.getWorldPosition(_sp).clone();eyeP.y+=.14}else eyeP=v3(me.x,me.y+(me.crh??1.62),me.z);
   cam.position.lerp(eyeP,k);cam.rotation.set(me.pitch,me.yaw+Math.PI,0);
   // breathing and the sway of walking: the whole view moves, so the sights still show where the shot goes
-  SV.t+=dt;const T=SV.t,amp=(.0016+Math.min(me.v,2.5)*.0022)*(me.cr?.55:1)*(1-level(0)*.05)*(sightOpt()==='scope'?.6:1)*k;
+  SV.t+=dt;const T=SV.t,amp=(.0016+Math.min(me.v,2.5)*.0022)*(me.cr?.55:1)*(1-level(0)*.05)*(sightOpt()==='scope'?.6:1)*k*swayK();
   cam.rotation.x+=(Math.sin(T*1.7)+Math.sin(T*(me.v>.5?9:3.1))*.45)*amp;cam.rotation.y+=(Math.sin(T*1.1)+Math.sin(T*(me.v>.5?4.5:2.3))*.4)*amp;
   cam.fov=lerp(fov,sightFov(),k);cam.updateProjectionMatrix();cam.updateMatrixWorld();
   hideSelf(k>.3);if(k>.3&&me.car<0)mine.m.g.visible=true;
