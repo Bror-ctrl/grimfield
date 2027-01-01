@@ -7,12 +7,14 @@ Object.assign(ITEMS,{
   hat:{n:'wool hat',wear:'h',warm:3,dry:.05,t:'Wear it against the cold.'},
   pills:{n:'pack of antibiotics',p:'packs of antibiotics',max:3,v:'Taking antibiotics…',t:'Cures sickness and infected wounds.'},
   splint:{n:'splint',max:2,v:'Putting on a splint…',t:'For a broken leg. Made from wood and cloth.'},
-  fuel:{n:'fuel can',max:2,t:'For the generator. Gas pumps, car trunks and crates have some.'},
+  fuel:{n:'fuel can',max:2,t:'15 litres, for a car or the generator. Fill empty cans at a gas station.'},
+  ecan:{n:'empty fuel can',max:2,t:'Fill it at a gas station pump.'},
   gen:{n:'generator',t:'Set it up at your home. It gives light, heat and a working stove after the power cut, but zombies hear it.'}});
 ITEMS.beansh.hot=30;ITEMS.souph.hot=30;
 for(const[k,L]of Object.entries({town:[['hat',1,.4],['jacket',1,.3],['fuel',1,.3]],mil:[['parka',1,.5],['fuel',1,.4]],med:[['pills',1,2],['splint',1,1.2]],wardrobe:[['jacket',1,1.2],['rainc',1,1],['hat',1,1.2]],trunk:[['fuel',1,1.8],['rainc',1,.6],['splint',1,.3]],
   shelf:[['hat',1,.4],['rainc',1,.4]],medbox:[['pills',1,2.2],['splint',1,1.4]],locker:[['parka',1,.6],['pills',1,.4],['hat',1,.4]],supply:[['pills',1,1],['parka',1,.6]],crate:[['fuel',1,1.2],['parka',1,.4],['pills',1,.5]]}))FIND[k].push(...L);
-FIND.gas=[['fuel',1,1]];BOXN.gas='gas pump';
+FIND.gas=[['fuel',1,1]];BOXN.gas='gas pump';      // no longer searched: E pumps gas there. The boxes stay, because saved worlds count them
+for(const[k,w]of[['trunk',.9],['crate',.5],['town',.3]])FIND[k].push(['ecan',1,w]);
 RECIPES.push({k:'splint',n:1,need:{wood:2,cloth:1}},{k:'hat',n:1,need:{cloth:3}},{k:'jacket',n:1,need:{cloth:8}},{k:'gen',n:1,need:{scrap:10,wood:2}});
 // how worn clothes change the survivor
 const WLOOK={jacket:{jacket:'#6b4430'},rainc:{jacket:'#b3932c',shirt:'#b3932c',hood:1},parka:{jacket:'#4d573b',shirt:'#4d573b',hood:1,scarf:'#6d6a52'},hat:{beanie:'#7c3129'}};

@@ -36,9 +36,12 @@ function nextRound(){const w=me.w,s=ONEBY[w]*(1-level(0)*.03);me.reN=Math.max(0,
 function oneIn(w){if(roomIn(w)>0){me.mag[w]++;me.ammo[w]--;sfx('shellin')}nextRound()}
 // filling a spare magazine from loose rounds. Moving, shooting, changing weapon or getting hurt stops it, and what is in stays in
 function loadMag(it){const d=ITEMS[it.k],n=Math.min(d.mcap-(it.r||0),me.ammo[d.mg]);if(n<=0)return;me.re=me.reN=0;me.heal=0;me.fill={it,w:d.mg,n,t:FILL};bagDirty=true}
+// every magazine you carry, one after the other, until they are full or the loose rounds are gone. First those for the gun in your hands, then for guns you own, the fullest first
+const FILLALL=.2,toFill=()=>me.items.filter(i=>{const d=ITEMS[i.k];return d.mg&&(i.r||0)<d.mcap&&me.ammo[d.mg]>0}).sort((a,b)=>{const s=i=>{const w=ITEMS[i.k].mg;return w===me.w?2:me.have[w]?1:0};return s(b)-s(a)||(b.r||0)-(a.r||0)})[0];
+function fillAll(){if(me.fill){me.fill=null;bagDirty=true;return}if(me.st||me.car>=0||me.bed||me.use)return;const it=toFill();if(!it){const M=me.items.filter(i=>ITEMS[i.k].mg);return log(!M.length?'You have no spare magazines':M.every(i=>i.r>=ITEMS[i.k].mcap)?'Your magazines are full':'No loose rounds that fit your magazines')}loadMag(it);me.fill.all=0;me.fill.t=FILLALL}
 function simFill(dt,moving,running){if(running&&me.reN)me.re=me.reN=0;const f=me.fill;if(!f)return;const d=ITEMS[f.it.k];
   if(moving||me.st||me.car>=0||me.bed||me.re||me.heal||me.use||!me.items.includes(f.it)||!me.ammo[f.w]){me.fill=null;bagDirty=true;return}
-  if((f.t-=dt)>0)return;f.t+=FILL;f.it.r=(f.it.r||0)+1;me.ammo[f.w]--;bagDirty=true;sfx('roundin');f.n=Math.min(d.mcap-f.it.r,me.ammo[f.w]);if(f.n<=0){me.fill=null;sfx('magin')}}
+  if((f.t-=dt)>0)return;f.t+=f.all===undefined?FILL:FILLALL;f.it.r=(f.it.r||0)+1;me.ammo[f.w]--;bagDirty=true;sfx('roundin');f.n=Math.min(d.mcap-f.it.r,me.ammo[f.w]);if(f.n<=0){me.fill=null;sfx('magin');if(f.all!==undefined){const it=toFill(),k=f.all+1;if(it){loadMag(it);me.fill.all=k;me.fill.t=FILLALL+.35}else log(me.items.every(i=>!ITEMS[i.k].mg||i.r>=ITEMS[i.k].mcap)?'All magazines are full':'No more loose rounds that fit')}}}
 function gearActs(A,k,it){const d=ITEMS[k];if(d.mg){const on=me.fill?.it===it;A.append(btn(on?'Stop':'Load',()=>{if(on)me.fill=null;else loadMag(it);bagDirty=true;drawBag()},!on&&((it.r||0)>=d.mcap||!me.ammo[d.mg])));if(me.have[d.mg])A.append(btn('Put in the gun',()=>{me.re=me.reN=0;me.fill=null;swapMag(it);gesture('mod');sfx('wrench');drawBag()}))}
   if(d.thr)A.append(btn('Ready to throw',()=>{thk=k;closeBag();log(cap1(itemName(k))+' ready. Press G to throw')}));
   if(k==='binoc')A.append(btn('Look',()=>{closeBag();lookFar(true)}))}

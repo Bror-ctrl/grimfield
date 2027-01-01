@@ -4,14 +4,16 @@
 // walk: depth of the pavement it cuts through. way: the line a car drives, in at one end and out at the other. pumps: where the hoses are
 const STATIONS=[
   {n:'Grimfield',o:[0,4],d:'z',u0:31,u1:49,V:17,r:1.7,isle:[36.5,43.5,4.7],walk:2.1,pi:[[35,45,9.35,10.65]],step:[33.6,46.4,15.3,16.9],price:['VALLEY FUEL','#b8402a'],grass:'#5d7036',
-    pts:[[33.7,1.6],[33.8,5.8],[35.6,9.6],[38.4,11.2],[41.6,11.2],[44.4,9.6],[46.2,5.8],[46.3,1.6]],pumps:[[38,14],[42,14]]},
+    pts:[[33.7,1.6],[33.8,5.8],[35.6,9.6],[38.4,11.2],[41.6,11.2],[44.4,9.6],[46.2,5.8],[46.3,1.6]],look:{w:.7,top:.5,H:1.65,c:'#cf4327',ry:0},pumps:[[38,14],[42,14]]},
   {n:'Route 9',o:[0,15],d:'z',u0:297.4,u1:318.1,V:21,r:2.6,isle:[302.8,312.2,5],pi:[[302,314,13.3,14.7]],bays:[300.4,315.2,4],price:['ROUTE 9 FUEL','#3e7a8c'],grass:'#77743c',
-    pts:[[300,10.8],[300.1,17],[302,22.4],[305,25.6],[310.4,25.6],[313.4,22.6],[315.1,17.4],[315.3,11.4]],pumps:[[305.5,29],[310.5,29]]},
+    pts:[[300,10.8],[300.1,17],[302,22.4],[305,25.6],[310.4,25.6],[313.4,22.6],[315.1,17.4],[315.3,11.4]],look:{w:.8,top:.55,H:1.7,c:'#3e7a8c',ry:0},pumps:[[305.5,29],[310.5,29]]},
   {n:'Harrow',o:[-530,0],d:'-x',u0:658.8,u1:685,V:24,r:1.7,isle:[665.8,680.3,3.1],walk:3,pi:[[669.3,676.7,9.8,11.2],[669.3,676.7,13.8,15.2]],kw:.2,kh:.14,wy:.12,price:['HARROW FUEL','#55753f'],grass:'#66703c',far:1,
-    pts:[[-527,662.2],[-531.4,662.3],[-535.4,666.4],[-536.9,670.5],[-536.9,675.5],[-535.6,679.4],[-531.4,682.6],[-527,682.7]],pumps:[[-544.5,670.5],[-544.5,675.5],[-540.5,670.5],[-540.5,675.5]]},
+    pts:[[-527,662.2],[-531.4,662.3],[-535.4,666.4],[-536.9,670.5],[-536.9,675.5],[-535.6,679.4],[-531.4,682.6],[-527,682.7]],look:{w:.8,top:.55,H:1.7,c:'#55753f',ry:Math.PI/2},pumps:[[-544.5,670.5],[-544.5,675.5],[-540.5,670.5],[-540.5,675.5]]},
   // a road of its own from the airport's east side, and a yard to turn in
-  {n:'Harrow Airport',o:[0,126],d:'z',u0:536,u1:597.2,V:14.5,r:0,lane:[557,4.2,11.2],pi:[[546.6,549.4,11.35,12.65]],far:1,
-    pts:[[599,133.6],[580,133.7],[566,133.7],[553,133.8],[541,133.8]],pumps:[[548,138]]}];
+  {n:'Harrow Airport',o:[0,126],d:'z',u0:536,u1:597.2,V:14.5,r:0,lane:[557,4.2,11.2],pi:[[546.2,549.8,11.35,12.65]],far:1,
+    pts:[[599,133.6],[580,133.7],[566,133.7],[553,133.8],[541,133.8]],look:{w:.8,top:.55,H:1.7,c:'#a8382a',ry:0},pumps:[[548,138]]}];
+// every pump where a car can fill up. look: width, depth and height of the pump, its colour and which way it is turned
+const GASP=STATIONS.flatMap(s=>s.pumps.map(([x,z])=>({x,z,...s.look}))).map((p,i)=>({i,...p}));
 for(const s of STATIONS){const P=s.pts,q=[];      // rounded: every half metre along a smooth curve through the points
   for(let i=0;i<P.length-1;i++){const a=P[Math.max(0,i-1)],b=P[i],c=P[i+1],d=P[Math.min(P.length-1,i+2)],n=Math.ceil(Math.hypot(c[0]-b[0],c[1]-b[1])*2);for(let k=0;k<n;k++){const t=k/n;q.push([0,1].map(j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t*t*t)))}}q.push(P[P.length-1]);s.way=q;
   s.uv=s.d==='z'?(x,z)=>[x-s.o[0],z-s.o[1]]:(x,z)=>[z-s.o[1],s.o[0]-x];s.xz=s.d==='z'?(u,v)=>[s.o[0]+u,s.o[1]+v]:(u,v)=>[s.o[0]-v,s.o[1]+u]}

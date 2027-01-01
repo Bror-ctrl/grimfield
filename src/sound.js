@@ -128,6 +128,8 @@ const SFX={
   crash:[{ref:10,max:130,echo:.5,len:1},(q,t,k=1)=>{os(q,t,.8*k,.3,95,{to:35});nz(q,t,.7*k,.22,800,{type:'lowpass',to:150});for(const f of[430,917,1370,2210])os(q,t,.07*k,rand(.2,.5),f*rand(.9,1.1),{type:'square',lp:4000});if(k>.45)crackle(q,t+.03,.35,26,4500,.5)}],
   bump:[{ref:6,max:60,len:.4},(q,t)=>{os(q,t,.7,.22,90,{to:40});nz(q,t,.45,.13,600,{type:'lowpass'});os(q,t,.07,.16,320,{type:'square',lp:900})}],
   pour:[{ref:3,max:25,len:1.2},(q,t)=>{nz(q,t,.18,1,600,{to:1500,q:3,a:.15});for(let i=0;i<8;i++)os(q,t+i*.12,.08,.09,rand(180,300),{to:rand(380,500),a:.03})}],
+  gaspump:[{ref:3,max:22,len:1.1},(q,t)=>{os(q,t,.05,1,58,{type:'sawtooth',lp:240,a:.12});for(let i=0;i<9;i++)click(q,t+i*.11,.03,1500)}],
+  gasclick:[{ref:3,max:25,len:.3},(q,t)=>{click(q,t,.4,1300);os(q,t,.15,.05,240,{to:120})}],
   wrench:[{ref:4,max:40,len:.6},(q,t)=>{for(let i=0;i<4;i++)click(q,t+i*.09,.18,2400);os(q,t+.4,.08,.2,2100);click(q,t+.4,.3,1500)}],
   // around the world
   crackle:[{ref:3,max:26,len:.1},(q,t)=>nz(q,t,rand(.08,.28),rand(.01,.04),rand(900,3800),{q:1.5})],

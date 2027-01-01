@@ -241,7 +241,7 @@ function bandage(m,t,jt){
   wrap_(m,Math.ceil(done*6))}
 // pressing rounds into a magazine: one every .35 s, from the pocket to the lips and thumbed down
 function fillPose(m,s,dt){
-  const a=m.a,F=s.fill;if(a.fn!==F.n){a.fn=F.n;a.ft=0}const p=Math.min(1,(a.ft+=dt)/.35);
+  const a=m.a,F=s.fill;if(a.fn!==F.n){a.fd=clamp(a.ft||.35,.19,.35);a.fn=F.n;a.ft=0}const p=Math.min(1,(a.ft+=dt)/a.fd);   // keeps time with how fast the rounds go in
   hideArms(m);const turned=-.55*(1-m.gait.k);m.hips.rotation.y+=turned;m.up.rotation.y+=turned*.3;m.up.rotation.x+=.1;m.head.rotation.set(.38,.1,0);
   const part=m.wm[F.w]?.parts?.mag,at=V(.03,.2,.32),press=pulse(.55,.75,.82,1,p);
   const o=prop(m,'fill'+F.w,part?'fill'+F.w:'box',1.35,part);o.rotation.set(0,0,0);o.position.copy(at);if(part)o.position.sub(_wq.fromArray(magMid(part)).multiplyScalar(1.35));
