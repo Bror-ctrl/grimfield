@@ -1,6 +1,6 @@
 // ---------- body and weather: cold, rain, wounds, sickness, the power cut, the generator and the helicopter ----------
 const BITE_KILLS=false;            // true: an infected bite can't be cured and kills in the end
-const freshMe=()=>({warm:90,wet:0,sick:0,sickB:0,cut:0,leg:0,spl:0,froze:0,wear:{b:'',h:''}});
+const freshMe=()=>({warm:90,wet:0,sick:0,sickB:0,cut:0,leg:0,spl:0,froze:0,wear:{b:'',h:'',v:''}});
 Object.assign(me,freshMe());hm.gen=null;
 
 // Weather follows from the clock and the world's id, so every PC sees the same without sending anything
@@ -57,11 +57,11 @@ function bodyUse(k){const d=ITEMS[k];if(k==='pills'||k==='splint'){lose(k,1);cur
 function wearIt(it){const d=ITEMS[it.k],i=me.items.indexOf(it);if(!d?.wear||i<0||me.st)return;const old=me.wear[d.wear];me.items.splice(i,1);me.wear={...me.wear,[d.wear]:it.k};gesture('wear');if(old)receive({k:old,n:1},true);sfx('wear');bagDirty=true;redress()}
 function unwear(s){const k=me.wear[s];if(!k)return;me.wear={...me.wear,[s]:''};gesture('wear');receive({k,n:1},true);bagDirty=true;redress()}
 function redress(){if(!mine.m)return;scene.remove(mine.m.g);mine.m.skin.skeleton.dispose();mine.m=outfit(net.slot,me.wear)}
-const worn=()=>[me.wear.b,me.wear.h].filter(Boolean).map(k=>({k,n:1}));
-function freshBody(){const had=me.wear.b||me.wear.h;Object.assign(me,freshMe());if(had)redress()}
-const bodySave=()=>({warm:r1(me.warm),wet:r1(me.wet),sick:r1(me.sick),sickB:me.sickB,cut:r1(me.cut),leg:r1(me.leg),spl:me.spl,b:me.wear.b,h:me.wear.h});
+const worn=()=>[me.wear.b,me.wear.h,me.wear.v].filter(Boolean).map(k=>({k,n:1}));
+function freshBody(){const had=me.wear.b||me.wear.h||me.wear.v;Object.assign(me,freshMe());if(had)redress()}
+const bodySave=()=>({warm:r1(me.warm),wet:r1(me.wet),sick:r1(me.sick),sickB:me.sickB,cut:r1(me.cut),leg:r1(me.leg),spl:me.spl,b:me.wear.b,h:me.wear.h,v:me.wear.v});
 const okWear=(k,s)=>own(k)&&ITEMS[k].wear===s?k:'';
-function okBody(o){o=o&&typeof o==='object'?o:{};return{...freshMe(),warm:clampN(o.warm,20,100,90),wet:clampN(o.wet,0,100,0),sick:clampN(o.sick,0,100,0),sickB:o.sickB?1:0,cut:clampN(o.cut,0,80,0),leg:clampN(o.leg,0,480,0),spl:o.spl?1:0,wear:{b:okWear(o.b,'b'),h:okWear(o.h,'h')}}}
+function okBody(o){o=o&&typeof o==='object'?o:{};return{...freshMe(),warm:clampN(o.warm,20,100,90),wet:clampN(o.wet,0,100,0),sick:clampN(o.sick,0,100,0),sickB:o.sickB?1:0,cut:clampN(o.cut,0,80,0),leg:clampN(o.leg,0,480,0),spl:o.spl?1:0,wear:{b:okWear(o.b,'b'),h:okWear(o.h,'h'),v:okWear(o.v,'v')}}}
 function slept(){me.cut=0;me.leg=me.leg?Math.max(0,me.leg-240):0;me.warm=Math.max(me.warm,70);me.wet=0;me.froze=0;if(!(BITE_KILLS&&me.sickB))me.sick=Math.max(0,me.sick-50);if(!me.sick)me.sickB=0}
 let feel=0,coughT=9,dripT=0;
 function warmK(){                              // degrees that my body feels
@@ -86,8 +86,8 @@ function bodyNear(dt,on){const old=near.pat?.id,s=Math.sin(me.face),c=Math.cos(m
   if(!near.mate)for(const m of mates.values())if(m.st===0&&!m.safe){const dx=m.x-me.x,dz=m.z-me.z,d=Math.hypot(dx,dz);if(d<1.7&&(patT>0||(dx*s+dz*c)/(d||1)>.5)&&needs(m)){near.pat=m;near.item=near.body=near.box=near.use=near.op=near.pump=near.fire=null;break}}
   if(near.pat&&near.pat.id===(old??near.pat.id)&&on('KeyE')){if((patT+=dt)>1.8){const w=needs(near.pat),e={k:'cure',to:near.pat.id,w};lose(w,1);net.event(e,net.host?e.to:undefined);log('You treated '+near.pat.n);learn(3,15);near.pat.cd&=w==='band'?~1:w==='splint'?~2:~4;patT=0;keys.delete('KeyE')}}else patT=0}
 function bodyEvent(e,from){if(e.k!=='cure'||!['band','splint','pills'].includes(e.w))return;if(e.to===net.id){if(me.st===0){cure(e.w);log((mates.get(from)?.n||'A friend')+' treated you')}}else if(net.host)net.event(e,e.to)}
-const bodyPack=()=>({cd:(me.cut?1:0)|(me.leg&&!me.spl?2:0)|(me.sick?4:0)|(me.leg?8:0),wr:[me.wear.b,me.wear.h]});
-function mateBody(m,s){m.cd=F(s.cd)|0;m.limp=m.cd&8?.6:0;const w={b:okWear(s.wr?.[0],'b'),h:okWear(s.wr?.[1],'h')},k=w.b+','+w.h;if(k===(m.m.wk||','))return;scene.remove(m.m.g);m.m.skin.skeleton.dispose();m.m=outfit(m.c,w);m.m.wk=k}
+const bodyPack=()=>({cd:(me.cut?1:0)|(me.leg&&!me.spl?2:0)|(me.sick?4:0)|(me.leg?8:0),wr:[me.wear.b,me.wear.h,me.wear.v]});
+function mateBody(m,s){m.cd=F(s.cd)|0;m.limp=m.cd&8?.6:0;const w={b:okWear(s.wr?.[0],'b'),h:okWear(s.wr?.[1],'h'),v:okWear(s.wr?.[2],'v')},k=w.b+','+w.h+','+w.v;if(k===(m.m.wk||',,'))return;scene.remove(m.m.g);m.m.skin.skeleton.dispose();m.m=outfit(m.c,w);m.m.wk=k}
 const genHours=()=>{const h=hm.gen.f/20;return h<1?'almost no fuel':Math.round(h)+' h of fuel'};
 const bodyTip=()=>{const w=needs(near.pat);return patT?'Treating '+near.pat.n+' '+Math.round(patT/1.8*100)+'%':'Hold E to '+{band:'bandage ',splint:'put a splint on ',pills:'give antibiotics to '}[w]+near.pat.n};
 const selfTip=()=>me.cut&&me.band?'H: bandage the wound':me.leg&&!me.spl&&count('splint')?'Your leg is broken. Use a splint from your backpack':'';
@@ -105,7 +105,7 @@ function drawBody(){const L=[],row=(s,b,bad)=>{const e=el('div',(b?'':'fix')+(ba
   if(me.cut)row('Bleeding',me.band?btn('Bandage',()=>{if(!me.heal)me.heal=2},me.heal):null,1);
   if(me.leg&&!me.spl){const c=count('splint'),m=count('wood')>1&&count('cloth');row('Broken leg, no running',c?btn('Use splint',()=>startUse('splint'),me.use):m?btn('Make a splint (2 wood, 1 cloth)',()=>{lose('wood',2);lose('cloth',1);receive({k:'splint',n:1},true);drawBag()}):null,1)}
   if(me.sick)row(count('pills')?'Sick':'Sick. Rest warm and fed, or find antibiotics',count('pills')?btn('Take antibiotics',()=>startUse('pills'),me.use):null,1);
-  for(const s of['b','h'])if(me.wear[s])row('Wearing '+ITEMS[me.wear[s]].n,btn('Take off',()=>{unwear(s);drawBag()}));$('bodyp').replaceChildren(...L)}
+  for(const s of['b','h','v'])if(me.wear[s])row('Wearing '+ITEMS[me.wear[s]].n,btn('Take off',()=>{unwear(s);drawBag()}));$('bodyp').replaceChildren(...L)}
 function bodyActs(A,k,it){if(ITEMS[k].wear)A.append(btn('Wear',()=>{wearIt(it);drawBag()}));if(ITEMS[k].heal)A.append(btn(ITEMS[k].stop?'Use':'Take',()=>startUse(k),me.use||(me.hp>=100&&!(ITEMS[k].stop&&me.cut))));if(k==='pills')A.append(btn('Take',()=>startUse(k),me.use||!me.sick));if(k==='splint')A.append(btn('Use',()=>startUse(k),me.use||!me.leg||me.spl));
   if(k==='gen'){const ok=hm.h&&!hm.gen&&inHome(me.x,me.z,6);A.append(btn(!hm.h?'Needs a home':hm.gen?'Your home has one already':ok?'Set it up here':'Set it up (go to your home)',()=>{lose('gen',1);ask({k:'gen'});drawBag()},!ok))}}
 

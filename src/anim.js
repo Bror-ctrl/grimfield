@@ -49,11 +49,11 @@ function hand(m,S,t,w,q){reach(m,S,t,...(S==='R'?PR:PL));if(!w)return;_hq.copy(w
 function track(p,K){let i=0;while(i<K.length-2&&p>K[i+1][0])i++;return K[i][1].clone().lerp(K[i+1][1],ease(K[i][0],K[i+1][0],p))}
 
 // ---------- guns: holding, recoil, pumping and reloading ----------
-const KICK=[0,.8,1.7,.55,0,0,.3,.4,1.9],WELL={1:[0,-.1,-.01],3:[0,-.11,.11],7:[0,-.18,.095]};
+const KICK=[0,.8,1.7,.55,0,0,.3,.4,1.9,2.4],WELL={1:[0,-.1,-.01],3:[0,-.11,.11],7:[0,-.18,.095]};
 const setPart=(w,n,ax,v,vis=true)=>{const p=w.parts?.[n];if(p){p.position[ax]=v;p.visible=vis}};
 function gunPose(m,s,dt,v){
   const a=m.a,q=m.hold,p=s.pitch||0,i=s.w,w=m.wm[i],pis=i===1,run=clamp((v-4.6)/1.6,0,1);
-  const T=WEP[i].re*(s===me?1-level(0)*.03:1),rl=s.re?Math.min(1,(a.rt+=dt)/T):(a.rt=0),up=s.re?pulse(0,.12,.86,1,rl):0,kick=Math.exp(-a.shot*13)*KICK[i],draw=a.draw;
+  const T=WEP[i].re*(s.reK||1)*(s===me?1-level(0)*.03:1),rl=s.re?Math.min(1,(a.rt+=dt)/T):(a.rt=0),up=s.re?pulse(0,.12,.86,1,rl):0,kick=Math.exp(-a.shot*13)*KICK[i],draw=a.draw;
   m.up.rotation.x=lerp(m.up.rotation.x,(s.cr?.2:.05)-p*.7,q)-kick*.07;m.up.rotation.y=lerp(m.up.rotation.y+.12,pis?0:.42,q);m.head.rotation.y=lerp(-.1,pis?0:-.38,q)*(1-up);m.head.rotation.x=lerp(m.head.rotation.x,-p*.25,q)+up*.22;
   const yaw=pis?lerp(.25,0,q):lerp(.95+run*.2,-.42,q),pt=pis?lerp(.95,-p*.25,q):lerp(.36-run*.6,-p*.28,q);
   w.position.set(pis?lerp(-.07,-.03,q):lerp(-.1,-.09,q),(pis?lerp(.2,.43,q):lerp(.27+run*.04,.4,q))-draw*.16,(pis?lerp(.3,.46,q):lerp(.17,.2,q))-kick*.05);
@@ -66,7 +66,7 @@ function gunPose(m,s,dt,v){
   if(i===2&&!s.re){const pp=pulse(.16,.3,.34,.5,a.shot)*.1;gl=[G[1][0],G[1][1],G[1][2]-pp];setPart(w,'pump','z',-pp)}else if(i===2)setPart(w,'pump','z',0);
   if(i===1)setPart(w,'slide','z',a.shot<.09||(s.re&&rl>.86&&rl<.94)?-.04:0);
   let tr=onGun(w,gr,HOLD.R),tl=onGun(w,gl,ql);
-  if(i===8){const B=[-.04,.08,-.05],BB=[-.04,.08,-.13];
+  if(i===8||i===9){const B=[-.04,.08,-.05],BB=[-.04,.08,-.13];
     if(s.re){const belt=V(-.17,-.02,.12),breech=onGun(w,[0,.09,-.02],HOLD.R);tr=track(rl,[[0,tr],[.12,onGun(w,B,HOLD.R)],[.22,onGun(w,BB,HOLD.R)],[.36,belt],[.5,breech],[.61,belt],[.73,breech],[.83,onGun(w,BB,HOLD.R)],[.9,onGun(w,B,HOLD.R)],[1,tr]]);setPart(w,'bolt','z',-.08*(ease(.14,.22,rl)-ease(.83,.9,rl)))}
     else{const on=pulse(.22,.36,.72,.86,a.shot),back=pulse(.36,.48,.56,.68,a.shot);if(on)tr.lerp(onGun(w,[-.04,.08,-.05-back*.08],HOLD.R),on);setPart(w,'bolt','z',-back*.08)}}
   if(s.re&&WELL[i]){const W=WELL[i],low=[W[0],W[1]-.15,W[2]],belt=V(.17,-.03,.13),top=[0,.09,W[2]],topB=[0,.09,W[2]-.09];
@@ -79,17 +79,56 @@ function gunPose(m,s,dt,v){
   hand(m,'R',tr,w,HOLD.R);hand(m,'L',tl,w,ql)}
 
 // ---------- axe, knife and bat ----------
-// [right arm x,z, right elbow, left arm x,z, left elbow, chest lean, chest twist] wound up, then struck
-const SWING={0:[[[-2.75,.05,-1.35,-2.45,-.35,-1.15,-.22,.12],[-.8,.28,-.2,-.85,-.42,-.35,.5,-.1]]],
-  4:[[[.4,-.15,-1.9,-.9,.25,-1,.04,.55],[-1.5,.12,-.12,-.3,.3,-1.1,.24,-.5]],[[-1.35,-1.05,-.85,-.7,.25,-.9,.05,.55],[-1.25,.75,-.35,-.3,.35,-.9,.2,-.6]]],
-  5:[[[-1.45,-.75,-1.5,-1.35,-.75,-1.25,0,.95],[-1.45,.35,-.15,-1.35,-.35,-.55,.12,-1]],[[-1.4,.65,-.9,-1.4,.15,-1,0,-.9],[-1.45,-.75,-.2,-1.3,.5,-.5,.12,1]]]};
-function meleePose(m,s){const q=1-s.swing;m.Rh.rotation.set(0,1.35,0,'YXZ');m.R.rotation.x=lerp(m.R.rotation.x,.06,.55)-.35;m.Re.rotation.x=lerp(m.Re.rotation.x,-.4-m.gait.run*.6,.5);m.Re.rotation.x-=.35;if(!s.swing)return;
-  const P=SWING[s.w][m.a.n%SWING[s.w].length],w=pulse(0,.3,.3,.48,q),k=ease(.3,.48,q)*(1-ease(.62,1,q));
-  const cur=[m.R.rotation.x,m.R.rotation.z,m.Re.rotation.x,m.L.rotation.x,m.L.rotation.z,m.Le.rotation.x,m.up.rotation.x,m.up.rotation.y],r=cur.map((c,i)=>c+(P[0][i]-c)*w+(P[1][i]-c)*k);
-  m.R.rotation.x=r[0];m.R.rotation.z=r[1];m.Re.rotation.x=r[2];m.L.rotation.x=r[3];m.L.rotation.z=r[4];m.Le.rotation.x=r[5];m.up.rotation.x=r[6];m.up.rotation.y=r[7];m.head.rotation.y-=(r[7]-cur[7])*.7;
-  // weight back to wind up, then a step into the blow with the hips leading
-  const tw=(r[7]-cur[7])*.35;m.hips.rotation.y+=tw;m.up.rotation.y-=tw*.5;m.hips.position.z+=k*.11-w*.05;m.hips.position.y-=k*.08+w*.02;
-  m.LL.rotation.x-=k*.55;m.LLk.rotation.x+=k*.55;m.LR.rotation.x+=k*.28-w*.12;m.LRk.rotation.x+=w*.28+k*.1}
+// The weapon is placed in chest space (x: my left, y: up, z: forward) and the hands go to its handle.
+// A pose is [right hand, which way the handle points from it, which way the edge faces]; a swing adds [chest lean, chest twist].
+// gy: where each hand sits on the handle, measured along the model. two: both hands on it when ready to fight
+const CARRY={
+  0:{gy:[-.12,-.31],two:1,rest:[[-.28,-.09,.09],[-.16,-.5,.85],[0,-.87,-.5]],guard:[[-.1,.2,.3],[-.5,.82,.28],[.2,-.2,.96]]},
+  4:{gy:[-.012],rest:[[-.25,-.1,.07],[0,-.2,.98],[0,-.98,-.2]],guard:[[-.15,.17,.3],[.1,.42,.9],[0,-.9,.42]]},
+  5:{gy:[-.24,-.33],two:1,rest:[[-.2,.2,.23],[-.06,.74,-.67],[0,.67,.74]],guard:[[-.14,.19,.3],[-.45,.86,.24],[.2,-.2,.96]]}};
+const SLASH=[                                 // wound up, struck, followed through
+  [[-.3,.22,.02],[-.75,.15,-.65],[-.65,0,.75],-.05,-.75],[[-.04,.18,.47],[.25,0,.97],[.97,0,-.25],.16,.2],[[.07,.16,.42],[.7,0,.71],[.71,0,-.7],.18,.4]];
+const DIAG=[
+  [[-.3,.43,.02],[-.35,.62,-.7],[-.3,.65,.7],-.14,-.6],[[-.03,.13,.47],[.35,-.18,.92],[.55,-.8,-.36],.34,.28],[[.11,0,.35],[.75,-.48,.45],[0,-.7,-.72],.42,.52]];
+const SWING={
+  0:[[[[-.1,.6,.08],[-.1,.55,-.83],[0,.83,.55],-.24,-.18],[[-.05,.15,.46],[0,-.22,.975],[0,-.975,-.22],.46,.06],[[-.03,0,.4],[0,-.62,.78],[0,-.78,-.62],.54,.08]],DIAG],
+  4:[[[[-.27,.12,.03],[.05,.05,1],[0,-1,0],0,-.4],[[-.06,.22,.53],[0,0,1],[0,-1,0],.14,.38],[[-.06,.21,.51],[0,0,1],[0,-1,0],.14,.36]],
+     [[[-.36,.36,.16],[-.5,.4,.77],[.6,-.6,.52],-.05,-.45],[[0,.19,.47],[.55,-.1,.83],[.6,-.6,-.52],.14,.22],[[.17,.08,.33],[.92,-.2,.34],[.2,-.8,-.56],.18,.5]]],
+  5:[SLASH,DIAG]};
+const CHOP=SLASH;                             // into a tree trunk: level, from the side
+const _f=V(0,0,0),_x=V(0,0,0),_y=V(0,0,0),_z=V(0,0,0),_rm=new THREE.Matrix4(),_rq=new THREE.Quaternion(),_wq=V(0,0,0),_ax=V(0,0,0);
+// close a hand round a handle: G is where the palm goes, d runs towards the head. The wrist follows the forearm
+function gripHand(m,S,G,d,pole){
+  const el=S+'e',right=S==='R';_ax.copy(d).multiplyScalar(right?-1:1);
+  _f.copy(G).sub(m[S].position).normalize();
+  for(let n=0;n<2;n++){
+    _x.copy(_ax);_y.copy(_f).addScaledVector(_x,-_f.dot(_x));if(_y.lengthSq()<.01)_y.set(0,0,1).addScaledVector(_x,-_x.z);_y.normalize().negate();_z.crossVectors(_x,_y);
+    _rq.setFromRotationMatrix(_rm.makeBasis(_x,_y,_z));_wq.copy(G).sub(_gf.copy(PALM).applyQuaternion(_rq));reach(m,S,_wq,...pole);
+    _f.set(0,-1,0).applyQuaternion(_hq.copy(m[S].quaternion).multiply(m[el].quaternion))}
+  m[S+'h'].quaternion.copy(_hq.copy(m[S].quaternion).multiply(m[el].quaternion).invert().multiply(_rq))}
+const mix3=(a,b,k)=>V(lerp(a[0],b[0],k),lerp(a[1],b[1],k),lerp(a[2],b[2],k));
+const poseMix=(A,B,k)=>[0,1,2].map(i=>mix3(A[i],B[i],k).toArray()).concat([lerp(A[3]||0,B[3]||0,k),lerp(A[4]||0,B[4]||0,k)]);
+function meleePose(m,s){
+  const a=m.a,C=CARRY[s.w],w=m.wm[s.w],gt=m.gait,ready=m.hold;
+  const idle=poseMix(C.rest,C.guard,ready),loose=1-ready,swung=m.R.rotation.x*loose;
+  idle[0][2]-=swung*.22;idle[0][1]+=Math.abs(swung)*.05+gt.run*.1*loose*(s.w===5?.3:1);
+  let P=idle,k=0,wind=0;
+  if(s.swing){const q=1-s.swing,S=a.chop?CHOP:SWING[s.w][a.n%SWING[s.w].length];
+    const K=[[0,idle],[.26,S[0]],[.44,S[1]],[.6,S[2]],[1,idle]];let i=0;while(i<3&&q>K[i+1][0])i++;
+    P=poseMix(K[i][1],K[i+1][1],ease(K[i][0],K[i+1][0],q));
+    wind=pulse(0,.26,.26,.44,q);k=ease(.26,.44,q)*(1-ease(.62,1,q))}
+  const[g,dd,bb,lean,tw]=P,G=V(...g),d=V(...dd).normalize(),e=V(...bb);e.addScaledVector(d,-e.dot(d)).normalize();
+  w.quaternion.setFromRotationMatrix(_rm.makeBasis(_x.crossVectors(d,e),d,e));w.position.copy(G).addScaledVector(d,-C.gy[0]);
+  gripHand(m,'R',G,d,PR);
+  const both=C.two?Math.max(ready,ease(0,.12,1-s.swing)*(s.swing?1:0)):0;
+  if(both>.01){const q0=[m.L.quaternion.clone(),m.Le.quaternion.clone(),m.Lh.quaternion.clone()];gripHand(m,'L',G.clone().addScaledVector(d,C.gy[1]-C.gy[0]),d,PL);
+    ['L','Le','Lh'].forEach((n,i)=>m[n].quaternion.copy(_q1.copy(q0[i]).slerp(m[n].quaternion,both)))}
+  else if(s.w===4&&(ready>.01||s.swing)){const q0=[m.L.quaternion.clone(),m.Le.quaternion.clone(),m.Lh.quaternion.clone()];reach(m,'L',V(.12,.17,.27),...PL);const o=Math.max(ready,s.swing?1:0);
+    ['L','Le','Lh'].forEach((n,i)=>m[n].quaternion.copy(_q1.copy(q0[i]).slerp(m[n].quaternion,o)))}
+  // the body goes with it: weight back to wind up, then a step into the blow with the hips leading
+  m.up.rotation.x+=lean;m.up.rotation.y+=tw*.75;m.hips.rotation.y+=tw*.25;m.head.rotation.y-=tw*.85;m.head.rotation.x-=lean*.6;
+  if(s.swing){m.hips.position.z+=k*.11-wind*.05;m.hips.position.y-=k*.08+wind*.02;
+    m.LL.rotation.x-=k*.55;m.LLk.rotation.x+=k*.55;m.LR.rotation.x+=k*.28-wind*.12;m.LRk.rotation.x+=wind*.28+k*.1}}
 
 // ---------- kneeling and small jobs with the hands ----------
 const hideArms=m=>{for(const w of m.wm)w.visible=false};
@@ -100,7 +139,8 @@ function kneel(m,s,t){m.hips.position.y=.56;m.up.rotation.set(.55,0,0);m.LR.rota
 function handJob(m,k,t,jt=9){hideArms(m);
   if(k!==7&&k!==11){const sh=Math.sin(t*.9);m.hips.position.x+=sh*.018;m.hips.rotation.z-=sh*.02;m.up.rotation.z+=sh*.025;m.up.rotation.x+=Math.sin(t*1.7)*.014}
   if(k===7||k===11){kneel(m,{},t);const c=t*6,x=k===11?.1:0,y=k===11?-.08:.08,z=k===11?.3:.45;hand(m,'R',V(x-.08+Math.cos(c)*.06,y+Math.sin(c)*.06,z));hand(m,'L',V(x+.09,y+.02,z));return}   // treating a friend, or splinting my own leg
-  if(k===1){m.head.rotation.set(.35,.3,0);hand(m,'L',V(.03,.2,.28));const c=t*7;hand(m,'R',V(-.01+Math.cos(c)*.07,.23+Math.sin(c)*.07,.3))}                              // bandage round the left arm
+  if(k===1){bandage(m,t,jt);return}
+  if((k===2||k===3)&&m.uk&&m.uk!=='pills'&&m.uk!=='pain'){consumeAnim(m,m.uk,t,jt);return}
   if(k===2){const b=Math.pow(Math.abs(Math.sin(t*4.5)),3);m.head.rotation.x=.06+b*.08;hand(m,'R',V(-.05,.47+b*.05,.2));m.Rh.rotation.set(-.4,1,0)}
   if(k===3){m.head.rotation.x=-.32;m.up.rotation.x-=.08;hand(m,'R',V(-.07,.53+Math.sin(t*8)*.008,.18));m.Rh.rotation.set(-.9,1,0)}
   if(k===6&&jt<.45){const f=ease(.2,.45,jt);m.up.rotation.x+=.05;hand(m,'R',V(lerp(-.08,-.3,f),.3,lerp(.5,.26,f)));hand(m,'L',V(.18,.1,.2));return}      // pulling the door open
@@ -109,8 +149,58 @@ function handJob(m,k,t,jt=9){hideArms(m);
   if(k===9){m.up.rotation.x+=.24;m.head.rotation.x=.34;hand(m,'R',V(-.13+Math.sin(t*3)*.05,.1,.43+Math.cos(t*3)*.04));hand(m,'L',V(.14,.09,.42))}   // at the workbench
   if(k===12){m.up.rotation.x+=.36;m.head.rotation.x=.2;hand(m,'R',V(-.13,.08+Math.sin(t*3)*.04,.48));hand(m,'L',V(.13,.08+Math.cos(t*2.6)*.04,.48))}   // sorting the storage chest
   if(k===13){m.head.rotation.set(.04,0,.08);hand(m,'R',V(-.1,.36+Math.sin(t*5)*.01,.46));hand(m,'L',V(.12,.08,.2))}   // turning the radio dial
-  if(k===2)holdProp(m,'beans',.55);if(k===3)holdProp(m,'water',.45);if(k===1)holdProp(m,'band',.35);
+  if(k===3)holdProp(m,'pills',.6);
   if(k===5){const d=Math.abs(Math.sin(t*6.5));m.head.rotation.x=.08;m.up.rotation.y=.12*d-.05;hand(m,'R',V(-.16,.24+d*.24,.34-d*.1));hand(m,'L',V(.1,.3,.42))}}     // hammering
+
+// ---------- bandaging, eating and drinking: big enough to read from behind ----------
+// things I hold that are not in one hand: a bandage roll and its loose end, cans, bottles, a spoon. They live in chest space
+const PROPS={
+  roll:()=>new Build().cyl(0,0,0,.045,.045,.07,'#e4dfd0',12).cyl(0,0,0,.016,.016,.074,'#a89f8a',8),
+  tail:()=>new Build().box(0,0,0,.006,1,.055,'#e4dfd0'),
+  lid:()=>new Build().cyl(0,0,0,.052,.052,.006,'#c3c7c4',12),
+  spoon:()=>new Build().box(0,0,0,.012,.13,.006,'#c9ccc8').box(0,.075,0,.032,.04,.008,'#c9ccc8')};
+function prop(m,key,name,sc=1){m.cp??={};let o=m.cp[key];if(!o){o=m.cp[key]=PROPS[name]?new THREE.Mesh(PROPS[name]().geo(),MAT):itemModel(name);o.castShadow=true;m.up.add(o)}o.scale.setScalar(sc);o.visible=true;return o}
+const noProps=m=>{for(const n in m.cp)m.cp[n].visible=false};
+// the bandage on the left forearm: rings that appear one after another as it is wound
+function wrap_(m,n){
+  if(!m.wrap){if(!n)return;m.wrap=Array.from({length:6},(_,i)=>{const r=new THREE.Mesh(new Build().cyl(0,0,0,.07-i*.0032,.073-i*.0032,.028,i%2?'#d6d0be':'#ebe7da',10).geo(),MAT);r.position.set(0,-.075-i*.027,0);r.rotation.set(i%2?.1:-.08,0,i%3?.07:-.06);m.Le.add(r);return r})}
+  m.wrap.forEach((r,i)=>r.visible=i<n)}
+function bandage(m,t,jt){
+  const done=clamp((jt-.25)/1.6,0,1),w=ease(0,.25,jt);
+  m.hips.rotation.y+=.55*w;m.up.rotation.y+=.45*w;m.up.rotation.x+=.1*w;m.head.rotation.set(.3*w,.2*w,0);   // turned so the arm shows from behind
+
+  reach(m,'L',V(.31,.27,.33),1,-.25,-.2);m.Lh.rotation.set(-.2,-1.25,0);
+  const el=_wq.set(0,-1,0).applyQuaternion(m.L.quaternion).multiplyScalar(UPA).add(m.L.position).clone(),d=V(0,-1,0).applyQuaternion(_hq.copy(m.L.quaternion).multiply(m.Le.quaternion));
+  const u=V(0,1,0).addScaledVector(d,-d.y).normalize(),v=V(0,0,0).crossVectors(d,u),at=el.addScaledVector(d,.07+done*.13),an=jt*11;
+  const hp=at.clone().addScaledVector(u,Math.cos(an)*.12).addScaledVector(v,Math.sin(an)*.12);
+  reach(m,'R',hp.clone().add(V(-.04,0,-.03)),...PR);m.Rh.rotation.set(-.3,1.2,0);
+  const roll=prop(m,'roll','roll');roll.position.copy(hp);roll.quaternion.setFromUnitVectors(V(0,1,0),d);
+  const tl=prop(m,'tail','tail'),mid=at.clone().addScaledVector(_y.copy(hp).sub(at).normalize(),.05),len=mid.distanceTo(hp);
+  tl.position.copy(mid).lerp(hp,.5);tl.scale.set(1,len,1);tl.quaternion.setFromUnitVectors(V(0,1,0),_y.copy(hp).sub(mid).normalize());
+  wrap_(m,Math.ceil(done*6))}
+// how long it takes, and what is done first: a can is opened, a bottle unscrewed, a packet torn
+const CAN=['beans','beansh','soup','souph','peach'],DRINK=['water','dirty','soda'];
+const useTime=k=>CAN.includes(k)?2.8:DRINK.includes(k)?2.2:ITEMS[k]?.food?1.9:1.1;
+const MOUTH=V(0,.57,.13),UP=V(0,1,0);
+const setAt=(o,x,y,z,d=UP)=>{o.position.set(x,y,z);o.quaternion.setFromUnitVectors(UP,d)};
+const grab=(m,S,x,y,z,d=UP)=>gripHand(m,S,V(x,y,z),d,S==='R'?[-1,-.45,-.1]:[1,-.45,-.1]);
+function consumeAnim(m,k,t,jt){
+  const w=ease(0,.25,jt),turned=(DRINK.includes(k)?-1:1)*w;m.hips.rotation.y+=.5*turned;m.up.rotation.y+=.4*turned;   // half side on, so it shows from behind
+  if(CAN.includes(k)){const T=useTime(k),open=jt<1.15,can=prop(m,'can',k,.85),cx=.1,cy=.19,cz=.32;setAt(can,cx,cy,cz);grab(m,'L',cx+.05,cy,cz-.01);
+    if(open){const a=jt*11,up=ease(.85,1.1,jt);m.head.rotation.set(.35*w,.1,0);m.up.rotation.x+=.08*w;
+      grab(m,'R',cx-.06+Math.cos(a)*.03,cy+.13+up*.08,cz+Math.sin(a)*.03,V(1,0,0));if(up){const l=prop(m,'lid','lid');setAt(l,cx-.05,cy+.09+up*.09,cz,V(up*.8,1,0).normalize())}}
+    else{const b=pulse(0,.35,.65,1,((jt-1.15)/.55)%1),sx=lerp(cx-.05,-.03,b),sy=lerp(cy+.12,MOUTH.y-.06,b),sz=lerp(cz,.2,b),d=V(lerp(.25,.35,b),lerp(-.95,.55,b),lerp(0,-.75,b)).normalize();
+      grab(m,'R',sx-.05,sy,sz,d);setAt(prop(m,'spoon','spoon'),sx,sy,sz,d);m.head.rotation.set(lerp(.22,-.08,b),0,0)}
+    return}
+  if(DRINK.includes(k)){const soda=k==='soda',o=prop(m,'drink',k,soda?.85:1),open=jt<.5,q=ease(.5,.95,jt)*(1-ease(1.95,2.2,jt));
+    const d=V(0,1,0).lerp(V(0,-.5,-.87),q).normalize(),c=V(.04,.2,.31).lerp(_y.copy(MOUTH).addScaledVector(d,soda?-.1:-.17),q);setAt(o,c.x,c.y,c.z,d);
+    m.head.rotation.set(lerp(.2,-.38,q),0,0);m.up.rotation.x-=.08*q;
+    if(open){grab(m,'L',c.x+.045,c.y-.03,c.z,d);const a=jt*14;grab(m,'R',c.x-.04+Math.cos(a)*.02,c.y+(soda?.11:.17)+ease(.35,.5,jt)*.05,c.z+Math.sin(a)*.02,V(1,0,0))}
+    else{grab(m,'R',c.x-.045,c.y,c.z,d);reach(m,'L',V(.25,-.04,.07),...PL)}
+    return}
+  const o=prop(m,'food',k,.75),tear=pulse(.1,.3,.4,.6,jt),b=pulse(0,.35,.65,1,((Math.max(0,jt-.55))/.6)%1)*(jt>.55?1:0);
+  const c=V(.02,.22,.31).lerp(V(-.02,MOUTH.y-.06,.22),b);setAt(o,c.x,c.y,c.z,V(0,1,-.5*b).normalize());grab(m,'R',c.x-.07,c.y,c.z);
+  if(jt<.55){grab(m,'L',c.x+.07+tear*.1,c.y+tear*.04,c.z);m.head.rotation.set(.3*w,0,0)}else{reach(m,'L',V(.24,.02,.14),...PL);m.head.rotation.set(lerp(.15,-.05,b),0,0)}}
 
 // ---------- one thing at a time: a short move for everything else I do ----------
 // seconds each one takes. gesture() starts one; friends see it through pack()
@@ -141,7 +231,7 @@ function gesturePose(m,k,p,t,v){
 // ---------- survivors ----------
 function dress(m,s,dt){                       // pose for all survivors
   const a=m.a??={x:s.x,z:s.z,rel:0,air:0,land:0,shot:9,sh:s.sh,ml:s.ml,n:0,rt:0,flinch:0,hp:s.hp,draw:0,w:s.w,idle:0,cr:s.cr?1:0,y:s.y,vy:0},v=s.st?0:s.v,t=performance.now()/1000,job=s===me?me.job:s.job|0;
-  if(s.sh!==a.sh){if(s.sh>a.sh)a.shot=0;a.sh=s.sh}if(s.ml!==a.ml){a.ml=s.ml;a.n++}if(s.w!==a.w){a.w=s.w;a.draw=1;a.rt=0}if(s.hp<a.hp-3)a.flinch=1;a.hp=s.hp;
+  if(s.sh!==a.sh){if(s.sh>a.sh)a.shot=0;a.sh=s.sh}if(s.ml!==a.ml){a.ml=s.ml;a.n++;const fx=Math.sin(s.face),fz=Math.cos(s.face);a.chop=s.w===0&&plants.trees.some(t=>{const dx=t.x-s.x,dz=t.z-s.z,d=Math.hypot(dx,dz);return d<2.3&&(dx*fx+dz*fz)/d>.6})}if(s.w!==a.w){a.w=s.w;a.draw=1;a.rt=0}if(s.hp<a.hp-3)a.flinch=1;a.hp=s.hp;
   a.shot+=dt;a.draw=Math.max(0,a.draw-dt*5);a.flinch=Math.max(0,a.flinch-dt*4);a.land=Math.max(0,a.land-dt*4.5);
   const dx=s.x-a.x,dz=s.z-a.z,d=Math.hypot(dx,dz);if(d>1e-4&&d<2)a.rel=wrap(a.rel+wrap(Math.atan2(dx,dz)-s.face-a.rel)*Math.min(1,dt*14));a.x=s.x;a.z=s.z;
   a.cr+=((s.cr?1:0)-a.cr)*(1-Math.exp(-dt*11));if(dt>0){const vy=Math.abs(s.y-a.y)<1?(s.y-a.y)/dt:0;a.vy+=(clamp(vy,-7,7)-a.vy)*(1-Math.exp(-dt*12))}a.y=s.y;
@@ -156,7 +246,9 @@ function dress(m,s,dt){                       // pose for all survivors
   if(s.st){m.g.updateMatrixWorld(true);const y=Math.random()*.8-.4+s.face;m.rag=new Ragdoll(m,-Math.sin(y)*1.4,-Math.cos(y)*1.4,false);return}m.g.visible=true;
   const car=s.car>=0?'car'+s.car+s.seat:'';
   {const q=job+(s.se?'s':'');if(a.q!==q){a.q=q;a.jt=0}a.jt+=dt}
-  holdProp(m,'');if(a.gn!==s.gn){a.gn=s.gn;a.g=s.gk;a.gt=0}if(a.g&&(a.gt+=dt)>(GEST[a.g]||0))a.g='';
+  holdProp(m,'');noProps(m);m.uk=s===me?me.use?.k:s.uk;
+  if(job===1)a.wrapT=t;else if(a.wrapT&&t-a.wrapT>45)a.wrapT=0;if(job!==1)wrap_(m,a.wrapT&&!s.st?6:0);
+  if(a.gn!==s.gn){a.gn=s.gn;a.g=s.gk;a.gt=0}if(a.g&&(a.gt+=dt)>(GEST[a.g]||0))a.g='';
   // breathing, looking around when standing still, jumping, landing and being hit
   const br=Math.sin(t*1.1+(s.c|0))*.012;m.up.rotation.x+=br;a.idle=v<.1&&!s.act?a.idle+dt:0;if(a.idle>3){const k=ease(3,4,a.idle);m.head.rotation.y+=Math.sin(t*.55+(s.c|0)*2)*.55*k;m.up.rotation.y+=Math.sin(t*.55+(s.c|0)*2-.5)*.08*k}
   if(a.air){const k=a.air,up=clamp(a.vy/4,-1,1),set=(o,x)=>o.rotation.x=lerp(o.rotation.x,x,k);   // knees up going up, legs reaching for the ground coming down

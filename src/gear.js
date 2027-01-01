@@ -1,0 +1,81 @@
+// Magazines, attachments, armour and binoculars, and the long-range rifle.
+// A magazine is a thing of its own: mg is the gun it fits, mcap how many rounds it holds, and each one carries its own rounds in r.
+Object.assign(ITEMS,{
+  lrr:{n:'long-range rifle',w:9,val:260,t:'Military bolt-action. Very hard hitting. Fit a scope to it.'},
+  mag1:{n:'pistol magazine',mg:1,mcap:12,val:8},mag1x:{n:'extended pistol magazine',mg:1,mcap:24,big:1,val:25,s:'24 rounds'},
+  mag3:{n:'rifle magazine',mg:3,mcap:30,val:14},mag3x:{n:'rifle drum',mg:3,mcap:60,big:1,val:55,s:'drum'},
+  mag7:{n:'SMG magazine',mg:7,mcap:30,val:12},mag7x:{n:'SMG drum',mg:7,mcap:50,big:1,val:45,s:'drum'},
+  mag8:{n:'hunting rifle magazine',mg:8,mcap:5,val:10},mag8x:{n:'10 round hunting magazine',mg:8,mcap:10,big:1,val:30,s:'10 rounds'},
+  mag9:{n:'long-range magazine',mg:9,mcap:7,val:16},mag9x:{n:'extended long-range magazine',mg:9,mcap:12,big:1,val:40,s:'12 rounds'},
+  reddot:{n:'red dot sight',mod:16,val:50,s:'red dot',t:'Steadier aim without zooming in far. Takes the place of a scope.'},
+  grip:{n:'foregrip',mod:32,val:30,t:'Less kick and a steadier gun.'},
+  laser:{n:'laser sight',mod:64,val:40,s:'laser',t:'Much tighter shots from the hip.'},
+  comp:{n:'compensator',mod:128,val:35,t:'Less kick, but no quieter. Takes the place of a silencer.'},
+  helmet:{n:'army helmet',wear:'h',arm:.16,warm:1,dry:.2,val:70,t:'Take less damage.'},
+  bikeh:{n:'bike helmet',wear:'h',arm:.08,val:20,t:'Takes a little of the damage.'},
+  vest:{n:'plate vest',wear:'v',arm:.3,warm:1,val:120,t:'Take much less damage.'},
+  stabv:{n:'stab vest',wear:'v',arm:.17,warm:1,val:55,t:'Take less damage.'},
+  binoc:{n:'pair of binoculars',p:'pairs of binoculars',val:35,t:'Press V to look through them.'}});
+for(const k in ITEMS){const d=ITEMS[k];if(d.mg)d.t='Holds '+d.mcap+' rounds. Fill it from your loose ammo. R swaps to it when you reload.'}
+Object.assign(WLOOK,{helmet:{helmet:'#5a6140'},bikeh:{helmet:'#b8452f'},vest:{vest:'#4b5338',pad:'#3a3f2c',rig:'#33372a'},stabv:{vest:'#262a30'}});
+// what fits on which gun: 1 silencer, 2 scope, 4 light, 8 bigger magazine, 16 red dot, 32 foregrip, 64 laser, 128 compensator
+for(const[w,m]of[[1,1|4|8|16|64|128],[2,4|16|32|64],[3,255],[7,255],[8,1|2|4|8|32],[9,1|2|4|8|32]])WEP[w].fit=m;
+const CLASH=[[2,16],[1,128]];
+const spreadK=(m,aim)=>(aim?m&2?.25:m&16?.3:.45:m&64?.55:1)*(m&32?.88:1),kickK=m=>(m&32?.7:1)*(m&128?.7:1);
+const armor=()=>Math.min(.45,(ITEMS[me.wear?.h]?.arm||0)+(ITEMS[me.wear?.v]?.arm||0));
+// ---------- magazines ----------
+// the spare to swap to when you press R: the fullest one, unless filling the magazine in the gun is clearly better
+function spareMag(w){let b=null;for(const i of me.items){const d=ITEMS[i.k];if(d.mg===w&&(i.r||0)>me.mag[w]&&(!b||i.r>b.r))b=i}return b&&(!me.ammo[w]||b.r*2>=ITEMS[b.k].mcap)?b:null}
+// the new one goes into the gun, and the one that was there goes into the backpack with what is left in it
+function swapMag(it){const d=ITEMS[it.k],w=d.mg,i=me.items.indexOf(it);if(i<0)return;me.items[i]={k:'mag'+w+(me.mods[w]&8?'x':''),n:1,r:me.mag[w]};me.mag[w]=it.r||0;me.mods[w]=d.big?me.mods[w]|8:me.mods[w]&~8;bagDirty=true}
+function loadMag(it){const d=ITEMS[it.k],n=Math.min(d.mcap-(it.r||0),me.ammo[d.mg]);if(n<=0)return;it.r=(it.r||0)+n;me.ammo[d.mg]-=n;bagDirty=true;gesture('mod');sfx('pickup')}
+function gearActs(A,k,it){const d=ITEMS[k];if(d.mg){A.append(btn('Load',()=>{loadMag(it);drawBag()},(it.r||0)>=d.mcap||!me.ammo[d.mg]));if(me.have[d.mg])A.append(btn('Put in the gun',()=>{me.re=0;swapMag(it);gesture('mod');sfx('wrench');drawBag()}))}
+  if(k==='binoc')A.append(btn('Look',()=>{closeBag();lookFar(true)}))}
+function magNote(w){const n=me.items.filter(i=>ITEMS[i.k].mg===w&&i.r).length;return n?' · '+n+(n>1?' mags':' mag'):''}
+// fit a part that was just taken from the backpack. What it clashes with comes off first
+function fitPart(w,m){for(const[a,b]of CLASH){const o=m===a?b:m===b?a:0;if(o&&me.mods[w]&o){me.mods[w]&=~o;const k=MODN[Math.log2(o)];if(give(k,1))putDown({k,n:1},true)}}me.mods[w]|=m}
+function lookFar(v){v=!!v&&me.car<0&&!me.st&&!ui&&count('binoc')>0;if(v===!!me.bino)return;me.bino=v;sfx('wear',undefined,0,0,{v:.5})}
+{const s=document.createElement('style');s.textContent='#scope.bino{background:radial-gradient(ellipse 96vh 46vh at center,#0000 97%,#000 100%)}';document.head.append(s)}
+// ---------- the parts on the guns ----------
+const GRIPAT={2:[-.03,.33],3:[-.035,.28],7:[-.02,.17],8:[-.05,.3],9:[-.05,.34]},DOTAT={1:[.072,.0],2:[.062,.04],3:[.1,.06],7:[.085,.04]},
+  BIGMAG={1:b=>{b.box(0,-.15,-.047,.026,.065,.04,'#3d4245',0,.17);b.box(0,-.188,-.054,.034,.016,.056,'#212427',0,.17)},
+    3:b=>{b.cyl(0,-.2,.16,.085,.085,.07,'#2b2f31',14,1,0,Math.PI/2);for(const s of[-1,1])b.cyl(s*.037,-.2,.16,.035,.035,.006,'#7b8185',10,1,0,Math.PI/2)},
+    7:b=>{b.cyl(0,-.235,.105,.07,.07,.064,'#2b2f31',14,1,0,Math.PI/2);for(const s of[-1,1])b.cyl(s*.034,-.235,.105,.028,.028,.006,'#7b8185',10,1,0,Math.PI/2)},
+    8:b=>{b.box(0,-.085,.045,.03,.07,.078,'#3d4245');b.box(0,-.122,.045,.035,.012,.086,'#212427')},
+    9:b=>{b.box(0,-.14,.056,.032,.065,.088,'#212427',0,.06);b.box(0,-.178,.058,.038,.014,.098,'#3d4245',0,.06)}};
+function gearPart(k,i){const b=new Build(),[my,mz]=WEP[i].muz;
+  if(k===3){BIGMAG[i](b);return mesh(b)}
+  if(k<3){const q=partModel(k),t=WEP[i].top;q.position.set(0,k===1?t[0]:k===2?my-.02:my,k===1?t[1]:k===2?mz-.16:mz);return q}
+  if(k===4){const[y,z]=DOTAT[i];b.box(0,y+.008,z,.026,.012,.06,'#212427');for(const s of[-1,1])b.box(s*.016,y+.032,z+.018,.005,.04,.012,'#212427');b.box(0,y+.053,z+.018,.037,.005,.012,'#212427');b.box(0,y+.032,z+.018,.027,.036,.002,'#6f95a8');b.box(0,y+.032,z+.0165,.005,.005,.001,'#ff3322')}
+  if(k===5){const[y,z]=GRIPAT[i];b.box(0,y-.006,z,.028,.014,.05,'#212427');b.cyl(0,y-.05,z,.016,.02,.085,'#26292b',8);b.cyl(0,y-.095,z,.022,.022,.012,'#212427',8)}
+  if(k===6){const g=GRIPAT[i],y=g?my-.014:-.008,z=g?g[1]+.07:.13,x=g?.033:0;b.box(x,y,z,.022,.024,.06,'#2c3033');b.box(x,y,z+.032,.01,.01,.004,'#ff3322')}
+  if(k===7){b.cyl(0,my,mz+.028,.022,.022,.062,'#4b5054',8,1,Math.PI/2);for(const z of[.012,.03,.048])b.box(0,my+.02,mz+z,.028,.008,.008,'#0c0d0e')}
+  return mesh(b)}
+const partC={};
+function addParts(w,i){w.at=[0,1,2,3,4,5,6,7].map(k=>{if(!fits(i,1<<k))return null;const q=(partC[i+'.'+k]??=gearPart(k,i)).clone();q.visible=false;(k===3&&w.parts.mag||w).add(q);return q})}
+// ---------- where they are found ----------
+const mags=(n,big,...w)=>w.flatMap(i=>[['mag'+i,1,n],['mag'+i+'x',1,big]]);
+for(const[k,L]of Object.entries({
+  town:[['mag1',1,.5],['mag8',1,.15],['bikeh',1,.15]],mil:[...mags(.5,.09,1,3,7),...mags(.15,.05,9),['lrr',1,.1],['reddot',1,.3],['grip',1,.3],['laser',1,.25],['comp',1,.25],['helmet',1,.35],['vest',1,.2],['stabv',1,.2],['binoc',1,.3]],
+  locker:[...mags(.5,.12,1,3,7),['mag8',1,.25],['reddot',1,.3],['grip',1,.3],['laser',1,.3],['comp',1,.3],['helmet',1,.3],['stabv',1,.35],['binoc',1,.3]],
+  armory:[...mags(.5,.3,1,3,7,8,9),['lrr',1,.45],['scope',1,.6],['reddot',1,.6],['grip',1,.5],['laser',1,.4],['comp',1,.4],['vest',1,.6],['helmet',1,.6],['binoc',1,.3]],
+  supply:[...mags(.35,.35,1,3,7,9),['lrr',1,.5],['scope',1,.5],['reddot',1,.5],['grip',1,.4],['laser',1,.4],['comp',1,.4],['vest',1,.7],['helmet',1,.6]],
+  crate:[...mags(.4,.1,3,7),['mag8',1,.25],['grip',1,.25],['comp',1,.2],['helmet',1,.25],['stabv',1,.25]],
+  trunk:[['mag1',1,.4],['mag8',1,.25],['bikeh',1,.4],['binoc',1,.35],['laser',1,.15]],wardrobe:[['mag1',1,.3],['bikeh',1,.35],['binoc',1,.3],['stabv',1,.12]],
+  cupboard:[['mag1',1,.2],['binoc',1,.1]],woodbox:[['mag8',1,.25],['binoc',1,.15],['mag1',1,.25]]}))if(FIND[k])FIND[k].push(...L);
+// ---------- what they look like lying about ----------
+const magBox=(w,h,d,c,curve=0)=>b=>{b.box(0,0,0,w,h,d,c,0,curve);b.box(0,-h/2-.008,-curve*h*.4,w*1.25,.018,d*1.18,'#212427',0,curve);b.box(0,h/2+.012,curve*h*.4,w*.5,.02,d*.7,'#c79a3f',0,curve);b.box(w/2+.002,0,0,.003,h*.6,d*.35,'#7b8185',0,curve);return b},
+  drum=r=>b=>{b.cyl(0,0,0,r,r,.07,'#2b2f31',16,1,0,Math.PI/2);for(const s of[-1,1]){b.cyl(s*.037,0,0,r*.78,r*.78,.006,'#4b5054',16,1,0,Math.PI/2);b.cyl(s*.041,0,0,r*.25,r*.25,.006,'#a9adab',10,1,0,Math.PI/2)}b.box(0,r+.03,0,.032,.08,.05,'#34383b');b.box(0,r+.08,0,.018,.022,.034,'#c79a3f');return b},
+  helm=(c,d)=>b=>{b.loft([[-.05,.15,.17,0],[-.02,.152,.172,0],[.05,.14,.155,0],[.105,.1,.11,0],[.135,.04,.045,0]],c,12,ID,.9);b.loft([[-.065,.158,.18,0],[-.045,.156,.178,0]],d,12,ID,.9,false);return b},
+  vestM=(c,d)=>b=>{b.bev(0,-.03,0,.3,.26,.11,c);for(const s of[-1,1]){b.box(s*.09,.13,0,.07,.11,.09,c);b.box(s*.09,.186,0,.075,.012,.095,d)}for(let i=0;i<3;i++)b.bev((i-1)*.085,-.08,.068,.07,.09,.035,d);b.box(0,.03,.06,.18,.08,.012,d);return b};
+Object.assign(MORE_MODELS,{
+  mag1:magBox(.032,.14,.055,'#3d4245',.08),mag1x:magBox(.032,.24,.055,'#3d4245',.08),mag3:magBox(.032,.2,.085,'#b55a26',.22),mag3x:drum(.11),
+  mag7:magBox(.028,.22,.045,'#3d4245',.08),mag7x:drum(.095),mag8:magBox(.036,.07,.1,'#5d6467'),mag8x:magBox(.036,.13,.1,'#5d6467'),
+  mag9:magBox(.04,.11,.12,'#474a34'),mag9x:magBox(.04,.17,.12,'#474a34'),
+  reddot:b=>{b.box(0,-.03,0,.06,.025,.12,'#212427');for(const s of[-1,1])b.box(s*.036,.02,.03,.012,.08,.026,'#34383b');b.box(0,.064,.03,.084,.012,.026,'#34383b');b.box(0,.02,.03,.062,.07,.004,'#6f95a8');b.box(0,.02,.026,.012,.012,.002,'#ff3322');return b},
+  grip:b=>{b.box(0,.07,0,.06,.03,.1,'#212427');b.cyl(0,-.01,0,.03,.037,.14,'#2c3033',10);b.cyl(0,-.085,0,.042,.042,.022,'#212427',10);for(let i=0;i<3;i++)b.cyl(0,-.045+i*.035,0,.036,.036,.008,'#17191b',10);return b},
+  laser:b=>{b.box(0,0,0,.065,.07,.17,'#2c3033');b.box(0,-.045,0,.045,.025,.1,'#212427');b.cyl(0,.008,.088,.016,.016,.012,'#ff3322',8,1,Math.PI/2);b.box(0,.042,-.03,.03,.014,.035,'#a8281f');return b},
+  comp:b=>{b.cyl(0,0,0,.045,.045,.16,'#4b5054',10,1,Math.PI/2);for(const z of[-.02,.015,.05])b.box(0,.04,z,.06,.018,.018,'#0c0d0e');b.cyl(0,0,.082,.018,.018,.004,'#0c0d0e',8,1,Math.PI/2);return b},
+  helmet:helm('#5a6140','#474d33'),bikeh:b=>{helm('#b8452f','#26282a')(b);for(const x of[-.06,0,.06])b.box(x,.112,0,.022,.02,.15,'#26282a');return b},
+  vest:vestM('#4b5338','#3a3f2c'),stabv:vestM('#2c3036','#1f2226'),
+  binoc:b=>{for(const s of[-1,1]){b.cyl(s*.06,0,.02,.042,.048,.14,'#26292b',10,1,Math.PI/2);b.cyl(s*.06,0,-.075,.03,.036,.06,'#34383b',10,1,Math.PI/2);b.cyl(s*.06,0,.092,.041,.041,.004,'#4d6f86',10,1,Math.PI/2)}b.box(0,0,0,.05,.025,.07,'#212427');b.cyl(0,.028,-.01,.016,.016,.03,'#7b8185',8);return b}});
