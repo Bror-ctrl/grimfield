@@ -299,6 +299,7 @@ addEventListener('pagehide',store);document.addEventListener('visibilitychange',
 //#include shelves.js
 //#include anim.js
 //#include opening.js
+//#include wrecks.js
 //#include trader.js
 //#include bandits.js
 
