@@ -37,7 +37,7 @@ function simPower(dt){                        // only the host: fuel, and zombie
   if((powT-=dt)>0)return;powT=3;const s=genOn()&&genSpot(hm.h);if(s)for(const z of zeds.values())if(z.st===0&&!z.tg){const d=Math.hypot(s.x-z.x,s.z-z.z);if(d<60&&d>5&&Math.random()<.6){z.wa=Math.atan2(s.x-z.x,s.z-z.z);z.wt=rand(3,5)}}
   const H=heliAt(g.t);if(!H)return;const out=everyone().filter(p=>p.st===0&&!p.safe&&!roofAt(p.x,p.z)&&Math.hypot(p.x-H.x,p.z-H.z)<75);if(!out.length)return;
   for(const z of zeds.values())if(z.st===0&&!z.tg)for(const p of out)if(Math.hypot(p.x-z.x,p.z-z.z)<60){z.tg=p.id;z.al=12;break}
-  if(!hordeOn.on&&[...zeds.values()].filter(z=>z.st!==3).length<34){spawnZeds(1,34,55,out);const z=zeds.get(zid-1);if(z&&z.st===0){z.tg=out[0].id;z.al=14}}}
+  if(!hordeOn.on&&[...zeds.values()].filter(z=>z.st!==3).length<34){const z=spawnZeds(1,34,64,out);if(z){z.tg=out[0].id;z.al=14}}}
 
 // ---------- the helicopter: some days around noon, across the middle of the group's world ----------
 const HELI_T=60;
