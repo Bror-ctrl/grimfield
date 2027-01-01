@@ -12,6 +12,8 @@
 //   push(p,r,foot)       slides the circle p out of everything solid, and keeps it on the map.
 //   ray(...)             distance to the first wall, tree or hill.
 //   PLACES               towns and camps: {n: name, x,z, r: radius, danger: 0-3}. placeAt(x,z) and dangerAt(x,z) look them up.
+// far things melt into the haze at the foot of the mountains instead of turning into dark shapes
+THREE.ShaderChunk.fog_fragment=THREE.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );','gl_FragColor.rgb=mix(mix(gl_FragColor.rgb,fogColor,fogFactor),pow(fogColor/.7,vec3(.4545)),smoothstep(.66,1.,(vFogDepth-fogNear)/(fogFar-fogNear)));');
 const OLD=160,LIM=HALF-12;                     // OLD: edge of the first map, which stays as it was
 const LAKE={x:-322,z:-96,r:64,y:-.55,deep:1.25};
 const lakeR=a=>LAKE.r*(1+.13*Math.sin(a*2+.6)+.07*Math.sin(a*3+2)+.035*Math.sin(a*5));
@@ -24,16 +26,16 @@ const deckAt=(x,z)=>{for(const d of DECKS)if(x>d.x0&&x<d.x1&&z>d.z0&&z<d.z1)retu
 const ROADS=[
   {n:'Main Street',old:1,hw:4,pts:[[-150,0],[150,0]]},{n:'Mill Street',old:1,hw:4,pts:[[0,-150],[0,150]]},
   {n:'Camp track',old:1,hw:1.6,dirt:1,pts:[[95,-4],[95,-66]]},{n:'Barn track',old:1,hw:1.6,dirt:1,pts:[[-95,-4],[-95,-54]]},
-  {n:'East road',hw:4,way:[[150,0],[200,0],[240,4],[285,10],[345,10],[388,-6],[412,-50],[408,-110],[388,-165],[350,-205],[326,-232],[325,-250]]},
+  {n:'East road',hw:4,way:[[150,0],[200,0],[240,4],[285,10],[345,10],[388,-6],[412,-50],[408,-110],[388,-165],[350,-205],[327,-232],[325,-256],[324,-292],[312,-314],[284,-321],[246,-322]]},
   {n:'North road',hw:4,way:[[0,-150],[0,-200],[-8,-250],[-4,-305],[14,-360],[56,-398],[118,-408],[176,-384],[216,-340],[246,-322]]},
   {n:'West road',hw:4,way:[[-150,0],[-200,2],[-250,13],[-330,14],[-388,18],[-424,58],[-432,120],[-414,180],[-376,216],[-310,224],[-236,222],[-170,236],[-100,276],[-50,304],[0,310]]},
   {n:'South road',hw:4,way:[[0,150],[0,200],[0,260],[0,310]]},
   {n:'Hospital road',hw:4,way:[[0,310],[60,310],[130,310],[190,308],[232,296],[276,300],[330,302],[374,296],[412,262],[418,206],[396,150],[362,100],[338,50],[334,10]]},
   {n:'Sawmill track',hw:2,dirt:1,way:[[-5,-300],[-26,-312],[-60,-322],[-96,-326]]},
-  {n:'Lake track',hw:1.8,dirt:1,way:[[-262,13],[-252,-22],[-243,-70],[-246,-128],[-268,-172],[-312,-184],[-362,-178]]},
+  {n:'Lake track',hw:1.8,dirt:1,way:[[-262,13],[-250,-22],[-239,-66],[-237,-100],[-243,-134],[-264,-176],[-312,-187],[-364,-185]]},
   {n:'Farm track',hw:2,dirt:1,way:[[-306,224],[-306,262],[-306,300],[-306,338]]},
-  {n:'Forest track',hw:1.7,dirt:1,way:[[-246,-128],[-214,-176],[-199,-238],[-170,-290],[-128,-322],[-96,-326]]},
-  {n:'Ridge track',hw:1.7,dirt:1,way:[[200,0],[212,-60],[196,-130],[190,-190],[212,-262],[246,-316]]}];
+  {n:'Forest track',hw:1.7,dirt:1,way:[[-243,-134],[-214,-178],[-180,-238],[-164,-290],[-128,-322],[-96,-326]]},
+  {n:'Ridge track',hw:1.7,dirt:1,way:[[200,0],[212,-60],[196,-130],[169,-186],[206,-262],[226,-306],[233,-327]]}];
 // roads are smooth curves through their points, cut into pieces about 3 m long
 const SEG=new Map(),segKey=(i,j)=>i*1000+j,SC=20;
 for(const r of ROADS){if(r.way){const P=r.way,o=[];for(let i=0;i<P.length-1;i++){const a=P[i-1]||[2*P[0][0]-P[1][0],2*P[0][1]-P[1][1]],b=P[i],c=P[i+1],d=P[i+2]||[2*c[0]-b[0],2*c[1]-b[1]],n=Math.max(2,Math.round(Math.hypot(c[0]-b[0],c[1]-b[1])/3));
@@ -104,11 +106,11 @@ function refineGround(x,z,ms=2.5,reach=135){
   if(J.j===TPX){J.t.material=colourMap(TPX,TPX,J.d);J.t.geometry.setAttribute('uv',J.t.fine);J.t.sharp=true;tileJob=null}return true}
 
 // ---- everything that stands on the new ground ----
-function buildValley(K){const{at}=K;layRoads(at);wildPlants(K)}
+function buildValley(K){buildPlaces(K);buildLake(K.scene);layRoads(K.at);wildPlants(K)}
 
 function wildPlants({scene,tree,taken,bush,fern,at,tint}){
   const R=rng(90210),big=()=>(R()-.5)*(HALF*2-10),T=new Map(),far=(x,z)=>Math.max(Math.abs(x),Math.abs(z))>OLD-2,key=(x,z)=>Math.floor(x/8)*1000+Math.floor(z/8);
-  const clear=(x,z,m)=>{if(padD(x,z)<m&&!(x<-230&&z<30&&z>-195&&lakeD(x,z)>26&&!DRY(x,z,m+3)))return false;const r=nearRoad(x,z,true);return!(r&&r.d<r.hw+m)};
+  const clear=(x,z,m)=>{if(padD(x,z)<m&&!(x<-230&&z<30&&z>-195&&lakeD(x,z)>4&&!DRY(x,z,m+3)))return false;const r=nearRoad(x,z,true);return!(r&&r.d<r.hw+m)};
   const DRY=(x,z,m)=>SPOTS.some(s=>Math.hypot(x-s[0],z-s[1])<s[2]+m);
   const near=(x,z)=>{for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const t of T.get(key(x+i*8,z+j*8))||[])if(Math.hypot(t[0]-x,t[1]-z)<3.3)return true;return false};for(const t of taken){const k=key(...t);T.has(k)?T.get(k).push(t):T.set(k,[t])}
   for(let i=0;i<46000;i++){const x=big(),z=big(),q=R(),s=.62+R()*.66;if(!far(x,z)||q>woodAt(x,z)*.8+.02||!clear(x,z,3.5)||near(x,z)||!FREE(x,z))continue;tree(x,z,s);const k=key(x,z);T.has(k)?T.get(k).push([x,z]):T.set(k,[[x,z]])}
