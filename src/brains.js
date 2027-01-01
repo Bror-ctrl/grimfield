@@ -31,10 +31,10 @@ function steer(e,X,Z,dt){
 
 // ---- hearing ----
 // something made a noise at (x,z). Whoever is near enough, and is not already looking at someone, goes to see
-function noise(x,z,r,by){spook(x,z,r);for(const q of zeds.values()){if(q.st===3||q.sees||q.h)continue;const d=Math.hypot(q.x-x,q.z-z);
+function noise(x,z,r,by){spook(x,z,r);const who=everyone().find(p=>p.id===by&&Math.hypot(p.x-x,p.z-z)<2),Y=who?who.y:0;for(const q of zeds.values()){if(q.st===3||q.sees||q.h)continue;const d=Math.hypot(q.x-x,q.z-z);
     if(d>=(TYPES[q.t].gun?r*1.3:r)||inPost(x,z))continue;const err=d*.08,X=x+rand(-err,err),Z=z+rand(-err,err);
     if(TYPES[q.t].gun){if(!q.al){q.react=rand(.7,1.3);q.tg=by;q.al=16;q.lx=X;q.lz=Z;q.heard=1}continue}
-    if(q.al>20)continue;q.tg=by;q.al=Math.max(q.al||0,10);q.pal=q.al;q.lx=X;q.lz=Z;q.srch=0;q.lost=0;q.bt=0}}
+    if(q.al>20)continue;q.tg=by;q.al=Math.max(q.al||0,10);q.pal=q.al;q.lx=X;q.lz=Z;q.ly=Y;q.srch=0;q.lost=0;q.bt=0}}
 // camouflage shortens how far they can see you, bright colours do the opposite. Nobody sees clothes in a car
 const seenK=p=>p.car>=0?1:clamp(1-wearSum(p.wear,'hide'),.45,1.3);
 let stepT=0;const heardShots=new Map();
@@ -54,26 +54,26 @@ function zedThink(z,T,dt,up,near,nd,gunmen){
   z.lk=(z.lk??rand(0,.5))-dt;
   if(z.lk<0){z.lk=.35+Math.random()*.1;z.sees=false;
     if(near){const fwd=Math.cos(Math.atan2(near.x-z.x,near.z-z.z)-z.yaw),see=nd<(inHome(near.x,near.z)&&!inHome(z.x,z.z)?6:fwd>.2?26:9)*(near.cr?.5:1)*seenK(near);   // quiet people indoors are hard to notice
-      if(see&&(nd<4||ray(z.x,z.y+1.5,z.z,(near.x-z.x)/nd,(near.y-z.y)/nd,(near.z-z.z)/nd,nd,false)>=nd-(near.car>=0?3.2:.1))){
+      if(see&&(nd<4&&Math.abs(near.y-z.y)<2||Math.abs(near.y-z.y)>2&&sight(z.x,z.y+1.5,z.z,near.x,near.y+1.4,near.z)||Math.abs(near.y-z.y)<=2&&ray(z.x,z.y+1.5,z.z,(near.x-z.x)/nd,(near.y-z.y)/nd,(near.z-z.z)/nd,nd,false)>=nd-(near.car>=0?3.2:.1))){
         const first=!p||!z.grace;if(!p||near===p||nd<Math.hypot(p.x-z.x,p.z-z.z)-3)z.tg=near.id;p=up.find(q=>q.id===z.tg);
         if(p===near){z.sees=true;z.al=Math.max(z.al,9);z.grace=2.5;z.lx=p.x;z.lz=p.z;z.srch=0;z.lost=0;z.bt=0;
           if(first)for(const o of zeds.values())if(o!==z&&o.st===0&&!o.al&&!TYPES[o.t].gun&&Math.hypot(o.x-z.x,o.z-z.z)<10){o.tg=p.id;o.al=o.pal=7;o.lx=p.x;o.lz=p.z;o.srch=0}}}}        // the ones beside it notice too
     if(!z.sees&&!z.al&&gunmen.length){let b=null,bd=12;for(const q of gunmen){const d=Math.hypot(q.x-z.x,q.z-z.z);if(d<bd&&ray(z.x,z.y+1.5,z.z,(q.x-z.x)/(d||1),0,(q.z-z.z)/(d||1),d,false)>=d-.1){bd=d;b=q}}if(b)z.bt=b.id}}
   if(z.h&&near){z.tg=near.id;p=near;z.grace=1}                           // the horde always knows
   if(z.al>20&&p)z.grace=1;                                              // and so do those sent after someone
-  if((z.sees||z.grace)&&p){z.lx=p.x;z.lz=p.z}
+  if((z.sees||z.grace)&&p){z.lx=p.x;z.lz=p.z;z.ly=p.y}
   z.pal=z.al;return p}
 // where to walk when nobody is in sight: to the last place, search around it, then give up
 function zedSeek(z,T,dt){
   if(z.lx===undefined)return null;
   const calm=()=>{z.lx=undefined;z.tg=null;z.al=z.pal=0;z.path=null;z.wt=0;return null};
   if((z.lost=(z.lost||0)+dt)>40)return calm();
-  if(!z.srch){if(Math.hypot(z.lx-z.x,z.lz-z.z)>1.6&&z.lost<22)return{x:z.lx,z:z.lz,v:T.v*(z.lost<8?.85:.6)};z.srch=rand(9,16);z.sx=undefined;z.wait=rand(.6,1.4)}
+  if(!z.srch){if((Math.hypot(z.lx-z.x,z.lz-z.z)>1.6||Math.abs((z.ly??z.y)-z.y)>1.5)&&z.lost<(z.ly>z.y+1.5?34:22))return{x:z.lx,z:z.lz,v:T.v*(z.lost<8?.85:.6)};z.srch=rand(9,16);z.sx=undefined;z.wait=rand(.6,1.4)}
   if((z.srch-=dt)<=0)return calm();
   if(z.wait>0){z.wait-=dt;z.yaw+=Math.sin(z.srch*1.7+z.id)*dt*1.8;return{v:0}}            // stand and look about
-  if(z.sx===undefined){for(let i=0;i<12;i++){const a=rand(0,6.28),d=rand(2,7),x=z.lx+Math.cos(a)*d,y=z.lz+Math.sin(a)*d;if(inFree(x,y)){z.sx=x;z.sz=y;z.legT=5;break}}if(z.sx===undefined){z.wait=1;return{v:0}}}
+  if(z.sx===undefined){for(let i=0;i<12;i++){const a=rand(0,6.28),d=rand(2,7),x=z.lx+Math.cos(a)*d,y=z.lz+Math.sin(a)*d;if(z.y>2&&towerAt(x,y)?loftAt(x,y,z.y,.2)>z.y-.3:inFree(x,y)){z.sx=x;z.sz=y;z.legT=5;break}}if(z.sx===undefined){z.wait=1;return{v:0}}}
   if(Math.hypot(z.sx-z.x,z.sz-z.z)<.9||(z.legT-=dt)<0){z.sx=undefined;z.wait=rand(.5,1.8);return{v:0}}
-  return{x:z.sx,z:z.sz,v:Math.max(T.idle,T.v*.4)}}
+  return{x:z.sx,z:z.sz,y:z.y,v:Math.max(T.idle,T.v*.4)}}
 // the dead fall on bandits too
 function zedBite(z,T,dt){const b=zeds.get(z.bt);if(!b||b.st===3||!TYPES[b.t].gun){z.bt=0;return null}const d=Math.hypot(b.x-z.x,b.z-z.z);if(d>20){z.bt=0;return null}
   if(d<1.4*T.s){z.yaw=turn(z.yaw,Math.atan2(b.x-z.x,b.z-z.z),dt*8);if(z.st!==2&&!z.at){z.st=2;z.at=1.15;z.done=1;z.op=null;hitZed(b.id,12,(b.x-z.x)*.4,(b.z-z.z)*.4,'zed')}return{v:0}}

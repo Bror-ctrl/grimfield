@@ -213,7 +213,7 @@ const DC=8,DN=HALF*2/DC,deckGrid=[];let decksIn=0;
 const di=v=>clamp(Math.floor((v+HALF)/DC),0,DN-1);
 function deckOn(x,z){while(decksIn<decks.length){const d=decks[decksIn++];for(let i=di(d[0]);i<=di(d[1]);i++)for(let j=di(d[2]);j<=di(d[3]);j++)(deckGrid[j*DN+i]??=[]).push(d)}
   const L=deckGrid[di(z)*DN+di(x)];if(L)for(const d of L)if(x>d[0]&&x<d[1]&&z>d[2]&&z<d[3])return d;return null}
-const floorAt=(x,z)=>{const g=height(x,z),s=laneAt(x,z);if(s)return g+laneY(s,x,z);const dk=deckOn(x,z);if(dk)return g+(dk[4]??.13);for(const o of grid[gi(z)*GN+gi(x)])if(!o.r&&o.y0>=3&&x>o.x0&&x<o.x1&&z>o.z0&&z<o.z1)return g+.13;return g+(roadD(x,z)<4.1||(Math.max(Math.abs(x),Math.abs(z))>OLD-15&&onRoad(x,z)===2)?.05:Math.abs(z)<6.1&&Math.abs(x)>6&&Math.abs(x)<74?.14:0)};
+const floorAt=(x,z,y)=>{const g=height(x,z);if(y!==undefined){const l=loftAt(x,z,y,.25);if(l>g+.2)return l}const s=laneAt(x,z);if(s)return g+laneY(s,x,z);const dk=deckOn(x,z);if(dk)return g+(dk[4]??.13);for(const o of grid[gi(z)*GN+gi(x)])if(!o.r&&o.y0>=3&&x>o.x0&&x<o.x1&&z>o.z0&&z<o.z1)return g+.13;return g+(roadD(x,z)<4.1||(Math.max(Math.abs(x),Math.abs(z))>OLD-15&&onRoad(x,z)===2)?.05:Math.abs(z)<6.1&&Math.abs(x)>6&&Math.abs(x)<74?.14:0)};
 class Ragdoll{
   constructor(m,vx,vz,head,hit=1){
     this.m=m;m.g.updateMatrixWorld(true);this.s=m.g.scale.x;this.t=0;this.acc=0;this.still=0;this.sleep=false;
@@ -230,8 +230,8 @@ class Ragdoll{
       // knees and elbows only bend the right way
       _x.copy(P[12]).sub(P[6]);_y.copy(P[1]).sub(P[0]);_z.crossVectors(_x,_y).normalize();
       for(const[h,k,f,s]of[[6,7,8,1],[12,13,14,1],[3,4,5,-1],[9,10,11,-1]]){const A=P[h],K=P[k],B=P[f],d=((K.x-(A.x+B.x)/2)*_z.x+(K.y-(A.y+B.y)/2)*_z.y+(K.z-(A.z+B.z)/2)*_z.z)*s;if(d<.015){const c=(.015-d)*.4*s;K.addScaledVector(_z,c);A.addScaledVector(_z,-c*.5);B.addScaledVector(_z,-c*.5)}}
-      for(let i=0;i<15;i++){const p=P[i],r=RR[i]*this.s,g=(it===0?p.g=floorAt(p.x,p.z):p.g)+r;if(p.y<g){p.y=g;const fr=.32;p.o.x+=(p.x-p.o.x)*fr;p.o.z+=(p.z-p.o.z)*fr}}}
-    for(let i=0;i<15;i++){const p=P[i];q.x=p.x;q.z=p.z;push(q,RR[i],p.y-.5);if(q.x!==p.x||q.z!==p.z){p.x=q.x;p.z=q.z;p.o.x+=(p.x-p.o.x)*.5;p.o.z+=(p.z-p.o.z)*.5}mv=Math.max(mv,Math.abs(p.x-p.o.x)+Math.abs(p.y-p.o.y)+Math.abs(p.z-p.o.z))}
+      for(let i=0;i<15;i++){const p=P[i],r=RR[i]*this.s,g=(it===0?p.g=floorAt(p.x,p.z,Math.max(p.y,p.o.y,P[0].y,p.g!==undefined&&p.y>p.g-.9?p.g:-9)+.1):p.g)+r;if(p.y<g){p.y=g;const fr=.32;p.o.x+=(p.x-p.o.x)*fr;p.o.z+=(p.z-p.o.z)*fr}}}
+    for(let i=0;i<15;i++){const p=P[i];q.x=p.x;q.z=p.z;push(q,RR[i],p.g>2?Math.max(p.y-.5,p.g-.1):p.y-.5);if(q.x!==p.x||q.z!==p.z){p.x=q.x;p.z=q.z;p.o.x+=(p.x-p.o.x)*.5;p.o.z+=(p.z-p.o.z)*.5}mv=Math.max(mv,Math.abs(p.x-p.o.x)+Math.abs(p.y-p.o.y)+Math.abs(p.z-p.o.z))}
     this.still=mv<.004?this.still+1/60:0;this.t+=1/60;if(this.still>.4||this.t>7)this.sleep=true}
   frame(q,y,x){_y.copy(y).normalize();_x.copy(x).addScaledVector(_y,-x.dot(_y)).normalize();_z.crossVectors(_x,_y);return q.setFromRotationMatrix(_m.makeBasis(_x,_y,_z))}
   update(dt){

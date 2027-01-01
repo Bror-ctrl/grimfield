@@ -1,6 +1,6 @@
 // Update 7, the part that stands in the world: the trading post and the three bandit camps. The same on every PC.
 // Coins and the radio part are ordinary things: they lie in a backpack, can be dropped for a friend and are saved with it.
-const POST={x:-30,z:190,r:22,counter:{x:-37.2,z:190},stand:{x:-38.7,z:190},tower:{x:-21.5,z:182.5,y:3.1}};
+const POST={x:-30,z:190,r:22,counter:{x:-37.2,z:190},stand:{x:-38.7,z:190},tower:{x:-21.5,z:182.7,y:3.1}};
 const CAMPS=[{n:'Scrapper camp',x:215,z:95,who:[6,6,7],danger:1},{n:'Raider camp',x:-220,z:130,who:[6,7,7,8],danger:2},{n:'Raider stronghold',x:120,z:-240,who:[6,7,7,8,8,9],danger:2}];
 const inPost=(x,z,m=0)=>Math.hypot(x-POST.x,z-POST.z)<POST.r+m;
 PLACES.push({n:'Trading post',x:POST.x,z:POST.z,r:24,danger:0},...CAMPS.map(c=>({n:c.n,x:c.x,z:c.z,r:22,danger:c.danger})));
@@ -33,8 +33,10 @@ function buildOutposts({scene,at,tint,barrel,tyres,crate,splat}){
     for(const[X,Z,s]of[[-40.8,187.8,1],[-40.7,192.4,.9],[-40.8,188.9,.8]]){crate(X,Z,s);}
     S(-30,198.6,2.4,.5,.5,'#6d4c30');S(-33.6,198.6,2.4,.5,.5,'#6d4c30');barrel(-19.4,198.6,'#3f5a66');barrel(-20.2,198.8,'#8a3a2c');tyres(-40.5,198.2,4);crate(-28,181.3,1);crate(-26.9,181.4,.8);
     // watch tower
-    {const{x:X,z:Z,y:Y}=POST.tower,b=at(X,Z);for(const s of[-1,1])for(const t of[-1,1]){b.box(X+s*.9,Y/2,Z+t*.9,.18,Y,.18,'#6e4c30');solidBox(X+s*.9,Z+t*.9,.2,.2,0,Y)}for(const s of[-1,1]){b.box(X,1.4,Z+s*.9,2.2,.09,.07,'#6e4c30',0,0,s*.85);b.box(X+s*.9,1.4,Z,.07,.09,2.2,'#6e4c30',0,s*.85)}
-      b.box(X,Y-.07,Z,2.4,.14,2.4,'#84603f');for(const s of[-1.15,1.15]){b.box(X+s,Y+.95,Z,.07,.09,2.4,'#6e4c30');b.box(X,Y+.95,Z+s,2.4,.09,.07,'#6e4c30');for(const t of[-1.15,1.15])b.box(X+s,Y+1.2,Z+t,.1,2.4,.1,'#6e4c30')}b.roof(X,Y+2.4,Z,2.8,.8,2.8,'#5b6440');for(const o of[-.22,.22])b.box(X+o,Y/2,Z+1.28,.05,Y,.05,'#8d7150');for(let k=1;k<10;k++)b.box(X,k*.31,Z+1.28,.46,.045,.045,'#8d7150')}
+    {const{x:X,z:Z,y:Y}=POST.tower,b=at(X,Z),w='#6e4c30';for(const s of[-1,1])for(const t of[-1,1]){b.box(X+s*1.35,Y/2,Z+t*1.35,.18,Y,.18,w);solidBox(X+s*1.35,Z+t*1.35,.2,.2,0,Y)}for(const s of[-1,1]){b.box(X,1.4,Z+s*1.35,3.2,.09,.07,w,0,0,s*.72);b.box(X+s*1.35,1.4,Z,.07,.09,3.2,w,0,s*.72)}
+      b.box(X,Y-.07,Z,3.4,.14,3.4,'#84603f');for(const s of[-1.63,1.63])for(const t of[-1.63,1.63])b.box(X+s,Y+1.2,Z+t,.1,2.4,.1,w);b.roof(X,Y+2.4,Z,3.9,.9,3.9,'#5b6440');
+      solid({x:X,z:Z,r:.34,y0:Y,y1:Y+1.8});      // the guard, who never leaves
+      lookout(b,X,Z,Y,1.7,Math.PI,'#8d7150',{rail:(b,X,Z,hor,L)=>{for(const h of[.5,.95])b.box(X,Y+h,Z,hor?L:.07,.09,hor?.07:L,w)},bars:1})}
     // sign by the road
     for(const Z of[178.6,201.4]){const b=at(-6,Z);b.cyl(-6,1.2,Z,.06,.06,2.4,'#7d8280',7);solid({x:-6,z:Z,r:.1,y0:0,y1:2.4});board(-6,2.35,Z+(Z<190?-.07:.07),Z<190?Math.PI:0,'TRADER',1.7,.5,'#2f5d46','#efece0');b.box(-6,2.35,Z,1.74,.54,.08,'#4a4f4a')}}
   // ---------- bandit camps: tents, a dead fire, sandbags to shoot from behind and a stash ----------

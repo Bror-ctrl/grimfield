@@ -505,7 +505,8 @@ function buildWorld(scene,mat){
   {const n=boxes.length;buildGarages({at,tint,car});bonnets(boxes.slice(n))}     // what is in the garages (yards.js): the newest boxes, so last
   {const n=boxes.length;buildStreets({car,at,tint,scene});bonnets(boxes.slice(n))}   // bus stops and car parks; their cars come after every other box
   buildStory(K);                                  // the sealed bunker, the hut by the mast and the hidden boxes. Their boxes come after every other box
-  for(const q of loot)push(q,.3,height(q.x,q.z));      // floor finds never lie inside furniture
+  buildTowers(K);                                 // what is upstairs in the towers: newest boxes, so after all others
+  for(const q of loot)push(q,.3,q.y??height(q.x,q.z));      // floor finds never lie inside furniture
   buildEdge({scene});                             // the mountains round the edge. After everything that could be in their way
   closePockets();
   bakeBlock();

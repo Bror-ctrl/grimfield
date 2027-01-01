@@ -25,7 +25,7 @@ function throat(out,t,v,dur,f,o={}){const s=ac.createOscillator(),g=gainN(0),am=
 // ---------- where a sound comes from ----------
 const earYaw=()=>me.yaw;
 const far=(x,z)=>1/(1+Math.hypot(x-me.x,z-me.z)*.09);
-const indoors=(x,z)=>!!roofAt(x,z);
+const indoors=(x,z)=>!!roofAt(x,z,Math.hypot(x-me.x,z-me.z)<1?me.y:0);
 // an input node for a sound at x,y,z, or null when it is too far away to hear. ref: full strength up to here, max: silent beyond
 function voice(x,y,z,o={}){if(!ready4())return null;const t=ac.currentTime,len=o.len||1;voices=voices.filter(e=>e>t);if(voices.length>(x===undefined?64:40))return null;
   const v=o.v??1;if(x===undefined){voices.push(t+len);const g=gainN(v,master);if(o.echo)g.connect(gainN(o.echo,echo));return{out:g,t}}
@@ -107,6 +107,7 @@ const SFX={
   stepgrass:[{ref:3,max:32,len:.2},(q,t,v=1)=>{nz(q,t,.2*v,.09,rand(2600,3800),{q:.7,a:.012});nz(q,t,.24*v,.07,rand(220,320),{type:'lowpass'})}],
   stepdirt:[{ref:3,max:34,len:.2},(q,t,v=1)=>{nz(q,t,.3*v,.07,rand(700,1000),{q:.8});crackle(q,t,.1*v,3,2200,.05)}],
   stephard:[{ref:3,max:40,echo:.08,len:.2},(q,t,v=1)=>{nz(q,t,.26*v,.045,rand(1500,2100),{q:1.2});os(q,t,.2*v,.06,rand(110,140),{to:60})}],
+  ladder:[{ref:3,max:35,len:.35},(q,t)=>{os(q,t,.12,.22,rand(330,390),{to:290,type:'triangle'});os(q,t,.06,.16,rand(900,1100),{type:'triangle'});click(q,t,.16,1900)}],
   stepwood:[{ref:3,max:35,len:.25},(q,t,v=1)=>{os(q,t,.33*v,.11,rand(140,180),{to:85,type:'triangle'});nz(q,t,.14*v,.05,rand(800,1100),{q:2});if(Math.random()<.1)os(q,t+.04,.025*v,.18,rand(420,600),{to:rand(300,700),type:'sawtooth',lp:1200,a:.06})}],
   stepwet:[{ref:3,max:34,len:.25},(q,t,v=1)=>{nz(q,t,.2*v,.11,rand(1800,2600),{to:900,q:1.2,a:.008});nz(q,t,.2*v,.07,300,{type:'lowpass'})}],
   shuffle:[{ref:2.5,max:24,len:.3},(q,t,v=1)=>nz(q,t,.17*v,.2,rand(500,900),{to:rand(1000,1700),q:1,a:.08})],
@@ -173,7 +174,7 @@ function planeSound(x,z){const L=loop('plane',(L,g)=>{const lp=filtN('lowpass',3
 
 // ---------- once a frame: what can be told from the state of the game ----------
 const sm={steps:new Map(),zed:new WeakMap(),mate:new Map(),car:[],ui:null,re:0,cr:0,vy:0,heal:0,st:0,beat:0,breath:0,out:0,amb:2,bird:3,moan:12,thunder:20};
-function surface(x,y,z,w){if(indoors(x,z)&&y-height(x,z)<1.5)return'stepwood';if(typeof lakeD==='function'&&lakeD(x,z)<1.5)return deckAt(x,z)?'stepwood':'stepwet';
+function surface(x,y,z,w){if(loftAt(x,z,y)>height(x,z)+.5)return'stepwood';if(indoors(x,z)&&y-height(x,z)<1.5)return'stepwood';if(typeof lakeD==='function'&&lakeD(x,z)<1.5)return deckAt(x,z)?'stepwood':'stepwet';
   const road=typeof onRoad==='function'?onRoad(x,z):roadD(x,z)<4.6?2:pathD(x,z)<1.8?1:0;return w>.35?'stepwet':road===2?'stephard':road===1?'stepdirt':'stepgrass'}
 function stride(id,x,y,z,v,dt,cr,own){if(v<.6){sm.steps.set(id,1.2);return}const d=(sm.steps.get(id)??1.2)+v*dt,len=v>5?2.3:cr?1.4:1.85;if(d<len){sm.steps.set(id,d);return}sm.steps.set(id,0);
   const k=v>5?1.25:cr?.3:.75,n=surface(x,y,z,rainV);own?sfx(n,undefined,0,0,{v:.55,e:k}):sfx(n,x,y+.1,z,{e:k*1.2})}
@@ -198,7 +199,7 @@ function mateSounds(dt){for(const m of mates.values()){if(m.st===2)continue;let 
 function carSounds(){cars.forEach((c,i)=>{const n=c.seats.filter(Boolean).length,s=sm.car[i]||(sm.car[i]={n,on:c.on});
     if(n!==s.n)sfx('cardoor',c.x,c.y+1,c.z,i===me.car?{v:.8}:{});if(c.on&&!s.on)sfx('starter',c.x,c.y+1,c.z);s.n=n;s.on=c.on})}
 function selfSounds(dt){
-  if(me.car<0&&!me.st&&!me.bed&&!me.safe){const gy=height(me.x,me.z),air=me.y>gy+.08;if(!air)stride('me',me.x,me.y,me.z,me.v,dt,me.cr,true);if(me.vy>3&&sm.vy<=3)sfx('jump');if(sm.vy<-3&&me.vy===0)sfx('land',undefined,0,0,{e:Math.min(1.6,-sm.vy/6)});sm.vy=me.vy}
+  if(me.car<0&&!me.st&&!me.bed&&!me.safe){const gy=me.lad?me.y:standAt(me.x,me.z,me.y),air=me.y>gy+.08;if(!air&&!me.lad)stride('me',me.x,me.y,me.z,me.v,dt,me.cr,true);if(me.vy>3&&sm.vy<=3)sfx('jump');if(sm.vy<-3&&me.vy===0)sfx('land',undefined,0,0,{e:Math.min(1.6,-sm.vy/6)});sm.vy=me.vy}
   if(me.re>0&&!(sm.re>0)&&!me.reN)reloadSound(me.w,me.re);sm.re=me.re;
   if(me.heal&&!sm.heal)sfx('bandage');sm.heal=me.heal;
   if(!me.cr!==!sm.cr)sfx('wear',undefined,0,0,{v:.35});sm.cr=me.cr;

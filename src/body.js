@@ -9,7 +9,7 @@ const wseed=()=>{if(seedK!==wd.id){seedK=wd.id;seedV=7;for(const c of wd.id)seed
 const rainAt=t=>smooth((vn(t/170+wseed()*.37,3.3)-.66)*6)*smooth((t-150)/60);
 function fogAt(t){const h=hourOf(t),d=dayOf(t);return d>1&&hash(d,wseed()%97)<.45?smooth((h-3.5)/2)*(1-smooth((h-8)/2.5)):0}
 function tempAt(t){const h=hourOf(t),e=h>5&&h<21?Math.sin((h-5)/16*Math.PI):-.2;return 4+11*smooth(e/.35)-rainAt(t)*4-Math.min(4,(dayOf(t)-1)*.3)}
-const roofAt=(x,z)=>{for(const o of grid[gi(z)*GN+gi(x)])if(!o.r&&!o.off&&o.y0>=3&&x>o.x0&&x<o.x1&&z>o.z0&&z<o.z1)return o;return null};
+const roofAt=(x,z,y=0)=>{const c=coverAt(x,z,y);if(c)return c;const lo=y>2?y+1.2:3;for(const o of grid[gi(z)*GN+gi(x)])if(!o.r&&!o.off&&o.y0>=lo&&x>o.x0&&x<o.x1&&z>o.z0&&z<o.z1)return o;return null};
 const fireRate=f=>1+(roofAt(f.x,f.z)?0:rainAt(g.t)*1.5);
 
 // ---------- the power cut ----------
@@ -35,7 +35,7 @@ function simPower(dt){                        // only the host: fuel, and zombie
   if(powW!==wd.id){powW=wd.id;powAt=g.t}const el=Math.max(0,g.t-powAt);powAt=g.t;
   if(genOn()){hm.gen.f-=el;if(hm.gen.f<=0){hm.gen.f=0;hm.gen.on=0;homeT=0;tell('The generator ran out of fuel')}}
   if((powT-=dt)>0)return;powT=3;const s=genOn()&&genSpot(hm.h);if(s)for(const z of zeds.values())if(z.st===0&&!z.tg){const d=Math.hypot(s.x-z.x,s.z-z.z);if(d<60&&d>5&&Math.random()<.6){z.wa=Math.atan2(s.x-z.x,s.z-z.z);z.wt=rand(3,5)}}
-  const H=heliAt(g.t);if(!H)return;const out=everyone().filter(p=>p.st===0&&!p.safe&&!roofAt(p.x,p.z)&&Math.hypot(p.x-H.x,p.z-H.z)<75);if(!out.length)return;
+  const H=heliAt(g.t);if(!H)return;const out=everyone().filter(p=>p.st===0&&!p.safe&&!roofAt(p.x,p.z,p.y)&&Math.hypot(p.x-H.x,p.z-H.z)<75);if(!out.length)return;
   for(const z of zeds.values())if(z.st===0&&!z.tg)for(const p of out)if(Math.hypot(p.x-z.x,p.z-z.z)<60){z.tg=p.id;z.al=12;break}
   if(!hordeOn.on&&[...zeds.values()].filter(z=>z.st!==3).length<18){const z=spawnZeds(1,34,64,out);if(z){z.tg=out[0].id;z.al=14}}}
 
@@ -72,7 +72,7 @@ function okBody(o){o=o&&typeof o==='object'?o:{};return{...freshMe(),warm:clampN
 function slept(){me.cut=0;me.leg=me.leg?Math.max(0,me.leg-240):0;me.warm=Math.max(me.warm,70);me.wet=0;me.froze=0;me.numb=0;Object.assign(me,freshVice());if(!(BITE_KILLS&&me.sickB))me.sick=Math.max(0,me.sick-50);if(!me.sick)me.sickB=0}
 let feel=0,coughT=9,dripT=0;
 function warmK(){                              // degrees that my body feels
-  const fire=[...fires.values()].reduce((b,f)=>Math.max(b,1-Math.hypot(f.x-me.x,f.z-me.z)/6),0),roof=me.car>=0||!!roofAt(me.x,me.z),c=wearSum(me.wear,'warm');
+  const fire=[...fires.values()].reduce((b,f)=>Math.max(b,1-Math.hypot(f.x-me.x,f.z-me.z)/6),0),roof=me.car>=0||!!roofAt(me.x,me.z,me.y),c=wearSum(me.wear,'warm');
   return{fire,roof,t:tempAt(g.t)+c+(roof?5:0)+(fire>0?8+fire*14:0)+(stove()?12:0)+(me.bed?8:0)+(me.v>5?2:0)-me.wet*.08}}
 function bodyLive(dt){viceLive(dt);const W=warmK(),rain=rainAt(g.t),dry=Math.min(.95,wearSum(me.wear,'dry'));
   me.wet=clamp(me.wet+dt*(!W.roof&&rain>.05?rain*1.1*(1-dry)-.05:-.2)-dt*(W.fire>0?2.5:W.roof?.5:0),0,100);
@@ -139,8 +139,8 @@ let seenT=0,rainV=0,fogV=0;const greyA=C('#7d868c'),greyB=C('#a3a9ab'),_gc=new T
 function weatherLook(dt,now){const play=mode!=='menu',k0=1-Math.exp(-dt*1.2),day=1-nightK;const k=Math.abs(g.t-seenT)>10?1:k0;seenT=g.t;rainV=play?lerp(rainV,rainAt(g.t),k):0;fogV=play?lerp(fogV,fogAt(g.t),k):0;const r=rainV,cover=Math.min(1,r*1.5),u=skyU;
   if(r>.01||fogV>.01){const w=Math.max(cover*.9,fogV*.92);_gc.copy(greyA).multiplyScalar(lerp(.1,.72,day));u.a.value.lerp(_gc,w);_gc.copy(greyB).multiplyScalar(lerp(.12,.8,day));u.b.value.lerp(_gc,w);scene.fog.color.copy(u.b.value).convertSRGBToLinear().multiplyScalar(lerp(.8,lerp(lerp(.62,1.5,cover),1.9,fogV),day));
     sun.intensity*=1-.72*Math.max(cover,fogV*.6);hemi.intensity*=1-.12*cover;scene.fog.near=lerp(lerp(scene.fog.near,10,cover),3,fogV);scene.fog.far=lerp(lerp(scene.fog.far,Math.min(scene.fog.far,120),cover),48,fogV)}scene.fog.far=Math.floor(scene.fog.far)+.715*lerp(1,.62/lerp(lerp(.62,1.5,cover),1.9,fogV),day);u.w.value=Math.max(cover*.92,fogV*.95);u.hz.value=Math.max(cover*.8,fogV);
-  const roof=play&&(roofAt(cam.position.x,cam.position.z)||roofAt(me.x,me.z));rainM.visible=r>.03;if(rainM.visible){rainU.uC.value.copy(cam.position);rainU.uS.value.set(1,0,0).applyQuaternion(cam.quaternion);rainU.T.value=now/1000%3600;rainU.A.value=.34*Math.min(1,r*1.3);rainU.L.value=lerp(.3,.95,day);roof?(rainU.R.value.set(roof.x0-.3,roof.x1+.3,roof.z0-.3,roof.z1+.3),rainU.H.value=roof.y1+2):rainU.R.value.set(1,0,1,0)}
-  rainSound(r,!!roof&&!!roofAt(me.x,me.z));townLights();
+  const roof=play&&(roofAt(cam.position.x,cam.position.z,cam.position.y-1)||roofAt(me.x,me.z,me.y));rainM.visible=r>.03;if(rainM.visible){rainU.uC.value.copy(cam.position);rainU.uS.value.set(1,0,0).applyQuaternion(cam.quaternion);rainU.T.value=now/1000%3600;rainU.A.value=.34*Math.min(1,r*1.3);rainU.L.value=lerp(.3,.95,day);roof?(rainU.R.value.set(roof.x0-.3,roof.x1+.3,roof.z0-.3,roof.z1+.3),rainU.H.value=roof.y1+2):rainU.R.value.set(1,0,1,0)}
+  rainSound(r,!!roof&&!!roofAt(me.x,me.z,me.y));townLights();
   if(!play){heliM.visible=false;genM.visible=false;genH=null;gridWas=null;heliWas=false;return}syncGen();
   const on=gridOn();if(gridWas!==null&&gridWas!==on&&!on){log('The power is out. A generator can light your home');sfx('powerdown')}gridWas=on;
   const G=genOn()&&genSpot(hm.h);if(G)genSound(G.x,G.z);if(genM.visible)genM.position.y=height(genM.position.x,genM.position.z)+.02+(G?Math.sin(now/14)*.004:0);

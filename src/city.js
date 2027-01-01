@@ -1,5 +1,6 @@
 // ---------- Harrow: the city in the south-west. Three by four blocks between four streets each way, and houses round the edge ----------
-// Every building has an open ground floor with real rooms. The stairs up are blocked, so the floors above are closed.
+// Every building has an open ground floor with real rooms. The stairs up are blocked, so the floors above are closed,
+// except in the town hall and Meridian House (towers.js).
 // Streets run on x -712, -650, -588, -526 and z 462, 524, 586, 648, 710. A block is 48 x 48 m inside its pavement.
 PLACES.push({n:'Harrow',x:-619,z:586,r:150,danger:2});
 const blds=[];          // every building made with bld(): [face,x,z,w,d], for the tests
@@ -9,7 +10,7 @@ function outBuildings(K,k,piece){
   const{frame,indoors,rect,put,spot,wall,walls,floor,lamp,roof,upper,sign,cab,fridge,counter,locker,med,J,tn,pick,h1,F,Q}=k;
   // a building: floor, outer walls, the lid, the floors above. o.ops: openings in f(ront), b(ack), l(eft), r(ight)
   const bld=(x,z,w,d,face,o,fn)=>{blds.push([face,x,z,w,d]);piece(x+w/2,z+d/2,Math.hypot(w,d)/2+3,()=>frame(x,z,w,d,face,(w,d)=>{const H=o.H||3.4;
-    floor(0,w,0,d,o.floor||'#a9a497',o.fo);walls(w,d,H,o.col,o.ops,o);roof(w,d,H,tn(o.col,.72),{up:!!o.fl,trim:o.trim});if(o.fl)upper(w,d,H,o.fl,o.ucol||o.col,o);fn(w,d,H)}))};
+    floor(0,w,0,d,o.floor||'#a9a497',o.fo);walls(w,d,H,o.col,o.ops,o);if(!o.tall)roof(w,d,H,tn(o.col,.72),{up:!!o.fl,trim:o.trim,hole:o.hole});if(o.fl)upper(w,d,H,o.fl,o.ucol||o.col,o);fn(w,d,H)}))};
   // walls round a toilet u0..u1 x v0..v1. Name only the sides that need one: l (u0), r (u1), b (v0), f (v1). A number: a doorway starting there
   const wc=(H,u0,u1,v0,v1,S)=>{for(const k in S){const hor=k==='b'||k==='f',at=S[k];wall(hor,{l:u0,r:u1,b:v0,f:v1}[k],hor?u0:v0,hor?u1:v1,H,'#c9c6ba',at===null?[]:[[at,at+1,'d']],{T:.16,trim:'#8a7a62'})}};
   // a house of flats with a hall in the middle. Two flats on the ground floor, each with a living room, kitchen, bath and bedroom
@@ -112,12 +113,11 @@ function buildCity(K,k,piece){
      // washing lines across the yard
      for(const v of[19.5,28.5])for(let i=0;i<9;i++){at(x+6,z+v).box(x+4+i*1.1,4.4,z+v,1.12,.014,.014,'#cfcbbd');if(hash(i,v)<.6)at(x+6,z+v).box(x+4+i*1.1,3.95,z+v,.6,.85,.02,['#d6d2c2','#9fb0b8','#a8867a','#57705a'][i%4])}for(const u of[3.4,13.4])for(const v of[19.5,28.5]){at(x+u,z+v).box(x+u,2.25,z+v,.12,4.5,.12,'#6a6f70');solidBox(x+u,z+v,.16,.16,0,4.5)}})}
   // the town hall and the square
-  {const x=X(1),z=Z(1);bld(x+8,z,32,18,'s',{col:'#cbbf9f',H:4.4,fl:2,style:'p',gap:3,ww:1.5,trim:'#e6dfcb',floor:'#a9a293',fo:{tiles:1},top:[],ops:{f:[[3,5,'w',3],[7,9,'w',3],[14,18,'o',3.2],[23,25,'w',3],[27,29,'w',3]],b:[[6,8,'w'],[15,17,'d'],[24,26,'w']],l:[[8,10,'w']],r:[[8,10,'w']]}},(w,d,H)=>{
+  {const x=X(1),z=Z(1);bld(x+8,z,32,18,'s',{col:'#cbbf9f',H:4.4,fl:2,style:'p',open:[1,2],hole:[17.62,21.38,.62,6.38],lid:[13.62,18.38,7.62,12.38],gap:3,ww:1.5,trim:'#e6dfcb',floor:'#a9a293',fo:{tiles:1},top:[],ops:{f:[[3,5,'w',3],[7,9,'w',3],[14,18,'o',3.2],[23,25,'w',3],[27,29,'w',3]],b:[[6,8,'w'],[15,17,'d'],[24,26,'w']],l:[[8,10,'w']],r:[[8,10,'w']]}},(w,d,H)=>{
      // steps, columns, gable and clock tower
      rect(9,23,d,d+2.6,-.1,.13,'#a9a594');for(const u of[10,13.3,18.7,22])put(u,d+1.9,0,0,0,0,(b,X,Z)=>{b.cyl(0,2.2,0,.3,.34,4,'#dcd5c0',12);b.box(0,.15,0,.85,.3,.85,'#c9c2ae');b.box(0,4.25,0,.85,.25,.85,'#c9c2ae');solid({x:X,z:Z,r:.42,y0:0,y1:4})});rect(9,23,d,d+2.6,4.4,5,'#dcd5c0',true);put(16,d+1.3,0,0,0,0,b=>b.roof(0,5,0,14.4,2.6,2.7,'#cbbf9f'),0);
-     const T=4.7+2*3.05;rect(13.5,18.5,6,11,T,T+6,'#cbbf9f');rect(13.3,18.7,5.8,11.2,T+5.6,T+6,'#e6dfcb');put(16,8.5,0,0,0,0,b=>{b.add(new THREE.ConeGeometry(3.9,4,4),mat4(0,T+8,0,1,1,1,Math.PI/4),'#4f6a5f');b.cyl(0,T+10.8,0,.04,.05,2,'#3a3c3c',6);for(let i=0;i<4;i++){const a=i*Q,s=Math.sin(a),c=Math.cos(a);b.M.multiply(mat4(0,0,0,1,1,1,a));b.cyl(0,T+3.6,2.56,1.5,1.5,.1,'#e9e4d2',20,1,Q);b.box(0,T+4,2.64,.1,1,.03,'#26282a');b.box(.35,T+3.6,2.64,.75,.1,.03,'#26282a');b.M.multiply(mat4(0,0,0,1,1,1,-a))}},0);
-     wall(false,10.5,.5,d-.5,H,iw,[[3,5,'d'],[13,15,'d']],io);wall(false,21.5,.5,d-.5,H,iw,[[3,5,'d'],[13,15,'d']],io);wall(true,8.5,.5,10.5,H,iw,[],io);wall(true,8.5,21.5,w-.5,H,iw,[],io);wc(H,29.5,31.5,13.5,17.5,{l:15,b:null});
-     indoors(()=>{for(const u of[5.5,16,26.5])for(const v of[4.5,13])lamp(u,v,H-.05);J.desk2(16,7,0,5);J.seats(12,11.5,Q,4);J.seats(20,11.5,-Q,4);J.stairs(18.8,2,0,2.4);put(16,.8,0,0,0,0,b=>{b.box(0,2.3,0,2.2,1.5,.05,'#7a5a3c');b.box(0,2.3,.03,2,1.3,.01,'#4f6a78');b.box(0,1.95,.037,2,.6,.004,'#55643c')});
+     wall(false,10.5,.5,d-.5,H,iw,[[3,5,'d'],[13,15,'d']],io);wall(false,21.5,.5,d-.5,H,iw,[[7,8,'d'],[13,15,'d']],io);wall(true,8.5,.5,10.5,H,iw,[],io);wall(true,8.5,21.5,w-.5,H,iw,[],io);wc(H,29.5,31.5,13.5,17.5,{l:15,b:null});
+     indoors(()=>{for(const u of[5.5,16,26.5])for(const v of[4.5,13])lamp(u,v,H-.05);J.desk2(14.4,7.4,0,4.6);J.seats(12,11.5,Q,4);J.seats(20,11.5,-Q,4);put(12.6,.8,0,0,0,0,b=>{b.box(0,2.3,0,2.2,1.5,.05,'#7a5a3c');b.box(0,2.3,.03,2,1.3,.01,'#4f6a78');b.box(0,1.95,.037,2,.6,.004,'#55643c')});
        // an office, the archive, the council room, the cash office
        J.desk(3,2,0,1.6);J.office(3,3,Math.PI);J.desk(7.5,2,0,1.6);J.office(7.5,3,Math.PI);cab(1,6.5,Q,'wardrobe');cab(1,5,Q,'cupboard');J.desk2(5.5,10.1,0,6);for(const u of[3.5,5.5,7.5])J.office(u,9.1,0);for(const v of[12.6,14,15.4]){J.seats(3.2,v,Math.PI,4,'#6a4450');J.seats(7.4,v,Math.PI,4,'#6a4450')}J.plant(1,17);J.plant(9.8,17);
        J.desk(25,2,0,1.6);J.office(25,3,Math.PI);cab(31,2.5,-Q,'vault',1.3,.6,1.6,'#4a4f50');cab(31,4.5,-Q,'vault',1.3,.6,1.6,'#4a4f50');for(let i=0;i<4;i++)cab(23.6+i*1.9,9.1,0,'cupboard',1.5,.55,1.9,'#6f7a72',true);J.table(27,14,0,1.8,.9,2);J.toilet(30.9,16.7,Math.PI);J.basin(30.9,14.1,0);J.litter(1,w-1,1,d-1,40);J.blood(16,14,1.2)});
@@ -153,11 +153,11 @@ function buildCity(K,k,piece){
    flats(x+34,z+4,14,24,'e',{col:'#a88c6a',fl:5,style:'b'});
    yard(0,2,(x,z)=>{for(const[u,v]of[[34,34],[40,40]])car(x+u+3,z+v,.1+u,'#dcdcd4');car(x+45,z+44,0,'#2f4a6a',0,1);bin(x+32,z+12,Q);bags(x+15,z+49.2,true,8);spot(x+38,z+36);splat(x+12,z+49.5,1.2)})}
   // the office tower and the bank
-  {const x=X(1),z=Z(2);bld(x,z,26,26,'n',{col:'#6f7c84',ucol:'#56646c',H:4.4,fl:13,style:'g',trim:'#8fa0a6',in:1,floor:'#b3b5b0',fo:{tiles:1},top:['ac','hut','mast'],ops:{f:[[2,10,'g',3.4],[11,15,'o',3],[16,24,'g',3.4]],b:[[12,14,'d']],l:[[3,11,'g',3.4],[15,23,'g',3.4]],r:[[3,11,'g',3.4],[15,23,'g',3.4]]}},(w,d,H)=>{sign(13,d+.06,3.9,0,'MERIDIAN HOUSE',7,.7,'#26343a','#dfe6e4');
-     wall(true,9.5,7.5,18.5,H,'#8b9498',[[12,14,'d']],io);wall(false,7.5,.5,9.5,H,'#8b9498',[[4,6,'d']],io);wall(false,18.5,.5,9.5,H,'#8b9498',[[4,6,'d']],io);wc(H,23.5,25.5,.5,2.5,{l:1,f:null});
+  {const x=X(1),z=Z(2);bld(x,z,26,26,'n',{col:'#6f7c84',ucol:'#56646c',H:4.4,fl:13,style:'g',open:MOPEN,hole:[14.62,18.38,1.62,7.38],lid:[14.62,18.38,1.62,7.38],trim:'#8fa0a6',in:1,floor:'#b3b5b0',fo:{tiles:1},top:['mast'],ops:{f:[[2,10,'g',3.4],[11,15,'o',3],[16,24,'g',3.4]],b:[[12,14,'d']],l:[[3,11,'g',3.4],[15,23,'g',3.4]],r:[[3,11,'g',3.4],[15,23,'g',3.4]]}},(w,d,H)=>{sign(13,d+.06,3.9,0,'MERIDIAN HOUSE',7,.7,'#26343a','#dfe6e4');
+     wall(true,9.5,7.5,18.5,H,'#8b9498',[[12,14,'d']],io);wall(false,7.5,.5,9.5,H,'#8b9498',[[4,6,'d']],io);wall(false,18.5,7.5,9.5,H,'#8b9498',[],io);wc(H,23.5,25.5,.5,2.5,{l:1,f:null});
      indoors(()=>{for(const u of[5,13,21])for(const v of[5,13,20])lamp(u,v,H-.05);J.desk2(13,15,0,6);for(const s of[-1,1]){J.sofa(13+s*8,20,-s*Q);J.sofa(13+s*4.6,20,s*Q);J.low(13+s*6.3,20,Q);J.plant(13+s*11.6,24.6);J.plant(13+s*4,11)}
-       // lifts that will not come, and the stairs
-       for(const u of[9.6,16.4])put(u,9.62,0,0,0,0,b=>{b.box(0,1.15,.03,1.5,2.3,.05,'#9aa0a0');b.box(0,1.15,.06,.02,2.2,.01,'#4a4f50');b.box(.95,1.2,.03,.12,.2,.03,'#26282a')});J.stairs(16.7,2.3,0,2.6);locker(8.4,3,Q);cab(12,1,0,'cupboard');
+       // lifts that will not come. The stairs are in towers.js
+       for(const u of[9.6,16.4])put(u,9.62,0,0,0,0,b=>{b.box(0,1.15,.03,1.5,2.3,.05,'#9aa0a0');b.box(0,1.15,.06,.02,2.2,.01,'#4a4f50');b.box(.95,1.2,.03,.12,.2,.03,'#26282a')});locker(8.4,3,Q);cab(12,1,0,'cupboard');
        for(const u of[2,5.3]){J.desk(u,2.4,0,1.5);J.office(u,3.4,Math.PI);J.desk(u+.2,6.6,0,1.5);J.office(u+.2,7.6,Math.PI)}J.table(22,4.6,Q,4,1.4,4);J.board(18.62,2.4,Q,2.4,1.2,'#e6e4da','#2f4f86');J.board(.62,5,Q,2,1.1,'#e6e4da','#26282a');J.rail(10,12.6,0,2.4);J.rail(16,12.6,0,2.4);cab(25,8.3,-Q,'wardrobe');J.toilet(24.9,1.5,-Q);J.litter(1,w-1,1,d-1,46);J.blood(13,20,1)});for(const[u,v,q]of[[3.6,4.8],[22,8,'mil'],[10,13],[16,22],[10.4,5]])spot(u,v,q)});
    bld(x+30,z,18,22,'n',{col:'#bfb698',H:4.4,fl:1,style:'p',trim:'#e0d8c2',floor:'#a39c8b',fo:{tiles:1},ops:{f:[[2,5,'b',3],[8,10,'d',2.8],[13,16,'b',3]],b:[[14,16,'d']],l:[[14,16,'w']],r:[[14,16,'w']]}},(w,d,H)=>{for(const u of[1,6.5,11.5,17])put(u,d+.5,0,0,0,0,(b,X,Z)=>{b.cyl(0,2.1,0,.32,.36,4.2,'#dcd5c0',12);solid({x:X,z:Z,r:.4,y0:0,y1:4})});rect(.3,17.7,d,d+1,4.25,5,'#dcd5c0',true);sign(9,d+1.06,4.62,0,'HARROW SAVINGS BANK',8,.55,'#dcd5c0','#3a3226');
      wall(true,8.5,.5,w-.5,H,iw,[[3,5,'d'],[13,15,'d']],io);wc(H,15.5,17.5,4.5,8.5,{l:6,b:null});wall(true,16.5,12.5,w-.5,H,iw,[],io);wall(false,12.5,16.5,d-.5,H,iw,[[18,20,'d']],io);wall(false,9.5,.5,8.5,H,'#8d9490',[[5,7,'d']],{T:.4,trim:'#5a6064'});

@@ -19,7 +19,7 @@ function makeOffers(){const n=everyone().length,ks=['clear','find','hold'].sort(
   hm.offers=ks.map((k,i)=>{const p=ps[i];return{k,p,x:JOBP[p].x,z:JOBP[p].z,left:k==='clear'?5+n*2+Math.min(5,hm.done):k==='hold'?60:0,got:0,c:0}});if(finalReady())hm.offers[2]=finalOffer()}
 function hostJob(e,by){
   if(e.k==='job'){if(!hm.h)return;if(!hm.offers.length)makeOffers();if(e.i>=0&&!hm.job&&hm.offers[e.i]){const j=hm.job={...hm.offers[e.i]},p=JOBP[j.p];
-      if(j.k==='hold')[j.x,j.z]=openSpot(p,2);if(j.k==='find'){const L=loot.filter(l=>Math.hypot(l.x-p.x,l.z-p.z)<p.r+4),s=L[Math.random()*L.length|0];[j.x,j.z]=s?[r1(s.x+.12),r1(s.z+.12)]:openSpot(p);hostDrop({k:'case',n:1},j.x,j.z);j.c=oid-1}
+      if(j.k==='hold')[j.x,j.z]=openSpot(p,2);if(j.k==='find'){const L=loot.filter(l=>l.y===undefined&&Math.hypot(l.x-p.x,l.z-p.z)<p.r+4),s=L[Math.random()*L.length|0];[j.x,j.z]=s?[r1(s.x+.12),r1(s.z+.12)]:openSpot(p);hostDrop({k:'case',n:1},j.x,j.z);j.c=oid-1}
       if(j.k==='reach'){const q=callDrop();j.x=q.x;j.z=q.z;j.c=q.id}if(j.k==='final')startFinal(j);showBeacon();tell('New job: '+jobText(j)[0])}}
   else if(e.k==='nojob'){if(!hm.job)return;dropCase();hm.job=null;makeOffers();showBeacon();tell('The job was given up')}
   else if(e.k==='hand'){if(hm.job?.k==='find')finish();else{by===net.id?receive({k:'case',n:1},true):net.event({k:'got',it:{k:'case',n:1}},by)}}

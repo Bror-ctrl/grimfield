@@ -35,7 +35,7 @@ function nearParts(x,z){let b=null,bd=MAKE;for(const p of pieces){const d=Math.h
 // ================= the kit: walls, floors, furniture =================
 function outKit(K){
   const{at,tint,scene}=K,Q=Math.PI/2,F=.13,dark='#26282a',steel='#8d9490',wood='#6d4c30',TR='#d6d3c8';
-  let X0=0,Z0=0,q=0,W=0,D=0,seed=0,n=0;
+  let X0=0,Z0=0,q=0,W=0,D=0,seed=0,n=0,LV=0;      // LV: how high the floor we are furnishing lies (level())
   const tn=(c,k)=>c.isColor?c.clone().multiplyScalar(k):tint(c,k),h1=()=>hash(seed+n++*1.7,seed*.37),pick=a=>a[h1()*a.length|0];
   const P=(u,v)=>q===0?[X0+u,Z0+v]:q===1?[X0+v,Z0-u]:q===2?[X0-u,Z0-v]:[X0-v,Z0+u],A=()=>q*Q;
   // work in a frame of w x d metres whose north-west corner is x0,z0 and whose front looks to face
@@ -43,16 +43,16 @@ function outKit(K){
   const indoors=fn=>{const o=part;if(o!==NIL)part=o.inner;try{fn()}finally{part=o}};
   const B=(u,v)=>at(...P(u,v));
   // a box from corner to corner. hit: also solid
-  const rect=(u0,u1,v0,v1,y0,y1,c,hit)=>{if(u1-u0<.002||v1-v0<.002||y1-y0<.002)return;const[a,b]=P(u0,v0),[e,f]=P(u1,v1),x=(a+e)/2,z=(b+f)/2,w=Math.abs(e-a),d=Math.abs(f-b);if(c)at(x,z).box(x,(y0+y1)/2,z,w,y1-y0,d,c);if(hit)solidBox(x,z,w,d,y0,y1)};
+  const rect=(u0,u1,v0,v1,y0,y1,c,hit)=>{if(u1-u0<.002||v1-v0<.002||y1-y0<.002)return;const[a,b]=P(u0,v0),[e,f]=P(u1,v1),x=(a+e)/2,z=(b+f)/2,w=Math.abs(e-a),d=Math.abs(f-b);if(c)at(x,z).box(x,LV+(y0+y1)/2,z,w,y1-y0,d,c);if(hit)solidBox(x,z,w,d,LV+y0,LV+y1)};
   const hit=(u0,u1,v0,v1,y0,y1)=>rect(u0,u1,v0,v1,y0,y1,null,true);
   // set something down at u,v turned by ry; fn(b) draws it round 0,0 with the floor at 0. w,d,h: how big it is for whoever bumps into it
-  const put=(u,v,ry,w,d,h,fn,y=F)=>{const[x,z]=P(u,v),b=at(x,z),a=A()+ry;b.M=mat4(x,y,z,1,1,1,a);fn(b,x,z);b.M=null;if(h)Math.abs(Math.sin(a))>.7?solidBox(x,z,d,w,y,y+h):solidBox(x,z,w,d,y,y+h)};
-  const spot=(u,v,k='town')=>{const[x,z]=P(u,v);loot.push({x,z,k})};
+  const put=(u,v,ry,w,d,h,fn,y=F)=>{const[x,z]=P(u,v),b=at(x,z),a=A()+ry;y+=LV;b.M=mat4(x,y,z,1,1,1,a);fn(b,x,z);b.M=null;if(h)Math.abs(Math.sin(a))>.7?solidBox(x,z,d,w,y,y+h):solidBox(x,z,w,d,y,y+h)};
+  const spot=(u,v,k='town')=>{const[x,z]=P(u,v);loot.push(LV?{x,z,k,y:LV+F}:{x,z,k})};
   // a wall along u (hor) or v at line f. ops: [from, to, kind, top]: d door, o opening, w window, g shop front, b window with boards
-  function wall(hor,f,a0,a1,H,col,ops=[],o={}){const T=o.T||.24,trim=o.trim||TR,bar=(p,r,y0,y1,c,t=T,s=0)=>hor?rect(p,r,f-t/2+s,f+t/2+s,y0,y1,c):rect(f-t/2+s,f+t/2+s,p,r,y0,y1,c),no=(p,r,y0,y1)=>{if(r-p<.01||y1-y0<.01)return;hor?hit(p,r,f-T/2,f+T/2,y0,y1):hit(f-T/2,f+T/2,p,r,y0,y1);if(still)return;const c=cols[cols.length-1];c.wall=1;if(y0<1&&y1>2)parts.push([c.x0,c.x1,c.z0,c.z1])};
+  function wall(hor,f,a0,a1,H,col,ops=[],o={}){const T=o.T||.24,trim=o.trim||TR,bar=(p,r,y0,y1,c,t=T,s=0)=>hor?rect(p,r,f-t/2+s,f+t/2+s,y0,y1,c):rect(f-t/2+s,f+t/2+s,p,r,y0,y1,c),no=(p,r,y0,y1)=>{if(r-p<.01||y1-y0<.01)return;hor?hit(p,r,f-T/2,f+T/2,y0,y1):hit(f-T/2,f+T/2,p,r,y0,y1);if(still)return;const c=cols[cols.length-1];c.wall=1;if(y0<1&&y1>2)parts.push(LV?[c.x0,c.x1,c.z0,c.z1,LV+F]:[c.x0,c.x1,c.z0,c.z1])};
     const fill=(p,r,y0,y1)=>{if(r-p<.01||y1-y0<.01)return;const s=o.dado?1.1:.55,c=o.dado||tn(col,.8);if(y0<s-.05){bar(p,r,y0,Math.min(s,y1),c);if(y1>s)bar(p,r,s,y1,col)}else bar(p,r,y0,y1,col);no(p,r,y0,y1)};
     const deco=(p,r)=>{if(r-p>1.5&&H>2.8&&!o.bare)dress(hor,f,p,r,T,o.T===.16?0:f<1?1:-1,col)};
-    let p=a0;for(const[s,e,k,top]of[...ops].sort((a,b)=>a[0]-b[0])){fill(p,s,0,H);deco(p,s);const win='wgb'.includes(k),hi=top||(k==='g'?2.7:win?2.2:2.35),lo=k==='g'?.5:win?1:0;fill(s,e,hi,H);if(lo)fill(s,e,0,lo);
+    let p=a0;for(const[s,e,k,top]of[...ops].sort((a,b)=>a[0]-b[0])){fill(p,s,0,H);deco(p,s);const win='wgb'.includes(k),hi=top||(k==='g'?2.7:win?2.2:2.35),lo=k==='g'?.5:win?1:0;fill(s,e,hi,H);if(lo)fill(s,e,0,lo);if(win&&LV&&!still){no(s,e,lo,hi);cols[cols.length-1].thin=1}      // nobody falls out of a window; bullets and eyes go through
       for(const v of[s,e])bar(v-.06,v+.06,lo,hi,trim,T+.1);bar(s-.06,e+.06,hi,hi+.1,trim,T+.1);if(lo)bar(s-.08,e+.08,lo-.06,lo+.03,trim,T+.18);
       if(k==='w'){bar((s+e)/2-.025,(s+e)/2+.025,lo,hi,trim,.07);bar(s,e,1.56,1.61,trim,.07);if(h1()<.7)bar(s+.05,(s+e)/2-.04,1.04,1.54,'#33444c',.02);if(h1()<.5)bar((s+e)/2+.04,e-.05,1.63,hi-.04,'#3b4d55',.02)}
       if(k==='b')for(let i=0;i<3;i++)bar(s-.12,e+.12,1.1+i*.37,1.29+i*.37,tn('#77583a',.8+h1()*.35),T+.1);
@@ -63,7 +63,7 @@ function outKit(K){
   function dress(hor,f,p,r,T,side,col){const L=r-p,want=[];for(const s of side?[side]:[1,-1])for(let a=p+1;a<r-.8;a+=2.6+h1()*2)want.push([s,a,h1(),h1(),h1()]);const out=[];if(side&&L>7)for(let a=p+3;a<r-2.5;a+=4.6)out.push([a,h1(),h1()]);if(!still)return;
     const on=(a,s,y,fn)=>put(hor?a:f+s*T/2,hor?f+s*T/2:a,hor?s>0?0:Math.PI:s*Q,0,0,0,fn,y);
     for(const[a,c,e]of out)on(a,-side,0,b=>{if(c<.5){b.box(0,1.6,.02,1.5,1.3,.05,'#33414a');for(const s of[-1,1])b.box(s*.78,1.6,.04,.1,1.4,.1,TR);b.box(0,.94,.08,1.8,.1,.18,TR);b.box(0,2.27,.04,1.66,.1,.1,TR);if(e<.6)for(let i=0;i<3;i++)b.box(0,1.15+i*.42,.09,1.75,.17,.04,tn('#77583a',.8+hash(i,a)*.3),0,0,(hash(i,a+3)-.5)*.1)}else if(c<.72)for(let i=0;i<4;i++)b.box((i-1.5)*.5+(hash(i,a)-.5)*.1,1.6+(hash(a,i)-.5)*.3,.01,.42,.6,.012,['#c9c3ae','#a8694e','#8fa0a0','#c2a352'][(i+(e*9|0))%4],0,0,(hash(i,e)-.5)*.1);else if(c<.86){b.cyl(0,1.7,.1,.055,.055,3.2,'#6a6f70',7);b.box(0,.3,.1,.16,.2,.16,'#5a6064')}else{b.box(0,2.5,.05,.8,.5,.06,'#5a6064');for(let i=0;i<4;i++)b.box(0,2.34+i*.1,.09,.7,.03,.02,'#3a3f40')}});
-    const o=part;part=o.inner;for(const[s,a,c,e,g]of want){const[x,z]=P(hor?a:f+s*.55,hor?f+s*.55:a);if(hits(x,z,.36,0).length)continue;
+    const o=part;part=o.inner;for(const[s,a,c,e,g]of want){const[x,z]=P(hor?a:f+s*.55,hor?f+s*.55:a);if(hits(x,z,.36,LV).length)continue;
       on(a,s,F,b=>{if(c<.3){const w=.5+e*.5,h=.4+g*.3;b.box(0,1.65,.015,w+.08,h+.08,.03,'#4a3525',0,0,(g-.5)*.08);b.box(0,1.65,.033,w,h,.006,['#8fa3a0','#b09a6a','#6f7f8a'][e*3|0]);b.box(0,1.65-h*.25,.038,w,h*.5,.005,['#5f6f48','#7a5a3c','#44574f'][g*3|0]);b.box(w*.15,1.65,.042,w*.2,h*.3,.005,'#c9b995')}
         else if(c<.52)for(let i=0;i<3+(e*3|0);i++)b.box((hash(i,a)-.5)*.9,1.6+(hash(a,i)-.5)*.5,.006,.21,.29,.006,i%3?'#d9d4c2':'#c9a64c',0,0,(hash(i,e)-.5)*.2);
         else if(c<.62){b.cyl(0,2.2,.02,.19,.19,.04,'#33393b',16,1,Q);b.cyl(0,2.2,.042,.165,.165,.006,'#e6e4da',16,1,Q);b.box(0,2.26,.05,.015,.1,.006,dark);b.box(.04,2.2,.05,.08,.015,.006,dark)}
@@ -73,15 +73,17 @@ function outKit(K){
   const walls=(w,d,H,col,ops={},o)=>{wall(true,.5,.5,w-.5,H,col,ops.b,o);wall(true,d-.5,.5,w-.5,H,col,ops.f,o);wall(false,.5,.5,d-.5,H,col,ops.l,o);wall(false,w-.5,.5,d-.5,H,col,ops.r,o);for(const u of[.5,w-.5])for(const v of[.5,d-.5])rect(u-.17,u+.17,v-.17,v+.17,0,H,o?.trim||TR)};
   const floor=(u0,u1,v0,v1,c,o={})=>{const[a,b]=P(u0,v0),[e,f]=P(u1,v1);decks.push([Math.min(a,e),Math.max(a,e),Math.min(b,f),Math.max(b,f)]);rect(u0,u1,v0,v1,-.11,.11,'#7b776d');rect(u0+.06,u1-.06,v0+.06,v1-.06,.1,F,c);if(o.tiles)indoors(()=>{for(let i=u0+1.5;i<u1-.5;i+=1.5)rect(i-.012,i+.012,v0+.3,v1-.3,F,F+.003,tn(c,.8));for(let i=v0+1.5;i<v1-.5;i+=1.5)rect(u0+.3,u1-.3,i-.012,i+.012,F,F+.0025,tn(c,.8))});if(o.boards)indoors(()=>{for(let i=v0+.8;i<v1-.3;i+=.8)rect(u0+.3,u1-.3,i-.012,i+.012,F,F+.003,tn(c,.68))})};
   const lamp=(u,v,y)=>{rect(u-.65,u+.65,v-.13,v+.13,y-.05,y,'#d9dbd2');rect(u-.7,u+.7,v-.18,v+.18,y,y+.05,steel)};
+  const ring=(u0,u1,v0,v1,h,fn)=>{if(!h)return fn(u0,u1,v0,v1);const[a,b,c,d]=h;if(c>v0)fn(u0,u1,v0,c);if(d<v1)fn(u0,u1,d,v1);if(a>u0)fn(u0,a,c,d);if(b<u1)fn(b,u1,c,d)};      // a rectangle with a hole
   // the lid over the ground floor, with a parapet when nothing stands on it
-  const roof=(w,d,H,col,o={})=>{rect(.2,w-.2,.2,d-.2,H-.05,H,tn('#b4c0f2',1.6));rect(-.12,w+.12,-.12,d+.12,H,H+.3,col);if(!o.up){const t=o.trim||TR;rect(-.15,w+.15,-.15,.17,H+.3,H+.75,t);rect(-.15,w+.15,d-.17,d+.15,H+.3,H+.75,t);rect(-.15,.17,.17,d-.17,H+.3,H+.75,t);rect(w-.17,w+.15,.17,d-.17,H+.3,H+.75,t);hit(0,w,0,d,H,H+.5)}};
+  const roof=(w,d,H,col,o={})=>{ring(.2,w-.2,.2,d-.2,o.hole,(a,b,c,e)=>rect(a,b,c,e,H-.05,H,tn('#b4c0f2',1.6)));ring(-.12,w+.12,-.12,d+.12,o.hole,(a,b,c,e)=>rect(a,b,c,e,H,H+.3,col));if(!o.up){const t=o.trim||TR;rect(-.15,w+.15,-.15,.17,H+.3,H+.75,t);rect(-.15,w+.15,d-.17,d+.15,H+.3,H+.75,t);rect(-.15,.17,.17,d-.17,H+.3,H+.75,t);rect(w-.17,w+.15,.17,d-.17,H+.3,H+.75,t);hit(0,w,0,d,H,H+.5)}};
   const aircon=(u,v,y)=>{rect(u-.8,u+.8,v-.6,v+.6,y,y+1,'#8b918c');const[x,z]=P(u,v);at(x,z).cyl(x,y+1.03,z,.42,.42,.08,'#3a3f40',10)};
   // the floors above: a closed block with windows. The way up is blocked inside
   // style: p plaster with sills, b brick with lintels and a cornice, c concrete bands, g glass
-  function upper(w,d,H,fl,col,o={}){const S=o.style||'p',h=3.05,T=H+.3+fl*h,trim=o.trim||TR,y0=H+.3,u0=o.in||0;rect(u0,w-u0,u0,d-u0,y0,T,col);hit(u0,w-u0,u0,d-u0,H,T);
+  function upper(w,d,H,fl,col,o={}){const S=o.style||'p',h=3.05,T=H+.3+fl*h,trim=o.trim||TR,y0=H+.3,u0=o.in||0;const open=o.open||[];      // open: floors with rooms in them, built in towers.js. hole: where the stairs go up
+    if(!o.open){rect(u0,w-u0,u0,d-u0,y0,T,col);hit(u0,w-u0,u0,d-u0,H,T)}else for(let k=0;k<fl;k++)if(!open.includes(k+1)){const c0=cols.length;ring(u0,w-u0,u0,d-u0,o.hole,(a,b,c,e)=>rect(a,b,c,e,y0+k*h,y0+k*h+h,col,true));for(let i=c0;i<cols.length;i++)cols[i].up=1}
     const gl=()=>{const r=h1();return r<.62?'#2f3f47':r<.78?'#3d5059':r<.9?'#1b1f22':'#6b5a45'};
     const face=(len,f,hor,s)=>{const bar=(a,b,y,y2,c,t)=>hor?rect(a,b,Math.min(f,f+s*t),Math.max(f,f+s*t),y,y2,c):rect(Math.min(f,f+s*t),Math.max(f,f+s*t),a,b,y,y2,c);const gap=S==='g'?len:o.gap||2.4,m=Math.max(1,Math.floor((len-.8)/gap)),st=len/m,ww=o.ww||1.3;
-      for(let k=0;k<fl;k++){const y=y0+k*h;
+      for(let k=0;k<fl;k++){if(open.includes(k+1))continue;const y=y0+k*h;
         if(S==='g'){const c=Math.max(2,Math.round(len/2.2));for(let i=0;i<c;i++)bar(u0+.25+(len-.5)*i/c,u0+.25+(len-.5)*(i+1)/c-.08,y+.75,y+2.75,gl(),.05);bar(u0,u0+len,y+.62,y+.75,trim,.12);continue}
         if(S==='c')bar(u0,u0+len,y-.16,y+.16,tn(trim,.92),.12);
         for(let i=0;i<m;i++){const c=u0+st*(i+.5),r=h1();bar(c-ww/2,c+ww/2,y+.95,y+2.45,gl(),.04);bar(c-.025,c+.025,y+.95,y+2.45,trim,.07);bar(c-ww/2-.1,c+ww/2+.1,y+.85,y+.96,trim,.16);if(S==='b')bar(c-ww/2-.14,c+ww/2+.14,y+2.45,y+2.64,trim,.1);
@@ -89,17 +91,17 @@ function outKit(K){
           if(o.balc&&hor&&s*o.balc>0&&i%2===0){bar(c-1.15,c+1.15,y+.02,y+.14,'#a9a69a',1.15);bar(c-1.15,c+1.15,y+1,y+1.06,'#5a6064',1.15);hor&&rect(c-1.15,c+1.15,f+s*1.1,f+s*1.15,y+.14,y+1,pick(['#6f8a94','#a58a5a','#8a8f86','#7d5a4a']))}}}
       if(S==='b')bar(u0-.1,u0+len+.1,T-.35,T-.1,trim,.22)};
     face(w-2*u0,d-u0,true,1);face(w-2*u0,u0,true,-1);face(d-2*u0,w-u0,false,1);face(d-2*u0,u0,false,-1);
-    rect(u0-.1,w-u0+.1,u0-.1,u0+.2,T,T+.6,trim);rect(u0-.1,w-u0+.1,d-u0-.2,d-u0+.1,T,T+.6,trim);rect(u0-.1,u0+.2,u0+.2,d-u0-.2,T,T+.6,trim);rect(w-u0-.2,w-u0+.1,u0+.2,d-u0-.2,T,T+.6,trim);rect(u0+.2,w-u0-.2,u0+.2,d-u0-.2,T,T+.06,'#6e6d67');
+    rect(u0-.1,w-u0+.1,u0-.1,u0+.2,T,T+.6,trim);rect(u0-.1,w-u0+.1,d-u0-.2,d-u0+.1,T,T+.6,trim);rect(u0-.1,u0+.2,u0+.2,d-u0-.2,T,T+.6,trim);rect(w-u0-.2,w-u0+.1,u0+.2,d-u0-.2,T,T+.6,trim);ring(u0+.2,w-u0-.2,u0+.2,d-u0-.2,o.lid,(a,b,c,e)=>rect(a,b,c,e,T,T+.06,'#6e6d67'));
     const r=o.top||['ac','hut'];if(r.includes('ac'))for(let i=0;i<Math.max(1,w/9|0);i++)aircon(u0+2+h1()*(w-2*u0-4),u0+1.5+h1()*(d*.4),T);if(r.includes('hut')){const a=w*.5+(h1()-.5)*w*.3;rect(a-1.6,a+1.6,d*.55,d*.55+2.6,T,T+2.3,tn(col,.9));rect(a-1.75,a+1.75,d*.55-.15,d*.55+2.75,T+2.3,T+2.42,trim)}
     if(r.includes('tank')){const[x,z]=P(w*.25,d*.5),b=at(x,z);for(const s of[-.8,.8])for(const t of[-.8,.8])b.box(x+s,T+.9,z+t,.14,1.8,.14,'#5f4630');b.cyl(x,T+2.9,z,1.35,1.35,2.2,'#7a5a3e',12);b.cyl(x,T+4.35,z,.1,1.5,.8,'#4a4f50',12)}
     if(r.includes('mast')){const[x,z]=P(w*.7,d*.4),b=at(x,z);b.cyl(x,T+4,z,.05,.09,8,'#9a9d98',6);b.ball(x,T+8.1,z,.14,'#c5332a',1,1,1);for(const y of[3,5])b.box(x,T+y,z,1.4,.05,.05,'#9a9d98',y)}
     return T}
   // words on a board that looks along ry
-  const words=(u,v,y,ry,t,w,h,bg,fg)=>{const[x,z]=P(u,v);if(!still)return;const m=signText(t,w,h,bg,fg);m.position.set(x+Math.sin(A()+ry)*.03,y,z+Math.cos(A()+ry)*.03);m.rotation.y=A()+ry;part.late.push(m)};
+  const words=(u,v,y,ry,t,w,h,bg,fg)=>{const[x,z]=P(u,v);if(!still)return;const m=signText(t,w,h,bg,fg);m.position.set(x+Math.sin(A()+ry)*.03,y+LV,z+Math.cos(A()+ry)*.03);m.rotation.y=A()+ry;part.late.push(m)};
   const sign=(u,v,y,ry,t,w,h,bg,fg)=>{put(u,v,ry,0,0,0,b=>b.box(0,0,-.06,w+.1,h+.1,.12,tn(bg,.7)),y);words(u,v,y,ry,t,w,h,bg,fg)};
 
   // ---- furniture. Built facing +v, the back at -depth/2 ----
-  const cab=(u,v,ry,k='wardrobe',w=1.2,d=.55,h=1.9,col='#7a5a3c',vents)=>put(u,v,ry,w,d,h,(b,x,z)=>{const a=A()+ry,e=Math.abs(Math.sin(a))>.7;hollow(b,x,F,z,a,w,d,h,col);box(x,z,e?d:w,e?w:d,k);fitDoors(x,F,z,a,w,d,h,tn(col,1.12),vents)});
+  const cab=(u,v,ry,k='wardrobe',w=1.2,d=.55,h=1.9,col='#7a5a3c',vents)=>put(u,v,ry,w,d,h,(b,x,z)=>{const a=A()+ry,e=Math.abs(Math.sin(a))>.7;hollow(b,x,F+LV,z,a,w,d,h,col);box(x,z,e?d:w,e?w:d,k);fitDoors(x,F+LV,z,a,w,d,h,tn(col,1.12),vents)});
   const fridge=(u,v,ry)=>cab(u,v,ry,'fridge',.7,.72,1.75,pick(['#cfcbbd','#c9d2d0','#b9bfbd']));
   const counter=(u,v,ry,w=1.14)=>{cab(u,v,ry,'cupboard',w,.62,.86,pick(['#7d5c3c','#8a8f86','#9a8a6a']));put(u,v,ry,0,0,0,b=>b.box(0,.89,0,w+.05,.06,.67,'#a59b86'))};
   const locker=(u,v,ry)=>cab(u,v,ry,'locker',1.42,.5,1.9,pick(['#5c6862','#55636e','#6d6a5a']),true),med=(u,v,ry)=>cab(u,v,ry,'medbox',1.2,.5,1.9,'#c9d2d0',true);
@@ -135,7 +137,7 @@ function outKit(K){
     till:(u,v,ry,w=2)=>put(u,v,ry,w,.75,1,b=>{b.box(0,.48,0,w,.96,.75,'#8a8f86');b.box(0,.98,0,w+.06,.05,.8,'#b7bab3');b.box(0,.4,.38,w-.2,.3,.01,'#a24434');b.box(w*.28,1.1,-.02,.42,.2,.38,dark);b.box(w*.28,1.27,-.1,.34,.2,.05,dark,0,-.3);b.box(w*.28,1.01,.12,.4,.03,.3,'#3a3d3e')}),
     desk2:(u,v,ry,w=3)=>put(u,v,ry,w,.8,1.1,b=>{b.box(0,.53,0,w,1.06,.7,'#7a5a3c');b.box(0,1.08,0,w+.1,.06,.85,'#a59b86');for(let i=0;i<Math.round(w);i++)b.box(-w/2+.5+i*w/Math.round(w),.55,.355,w/Math.round(w)-.14,.8,.015,'#6a4c32');b.box(-w*.2,1.22,0,.34,.24,.05,dark);b.ball(w*.3,1.14,.1,.05,'#c9a13a')}),
     plant:(u,v)=>put(u,v,0,.44,.44,.9,b=>{b.cyl(0,.2,0,.2,.15,.4,'#8a4a34',10);b.cyl(0,.405,0,.18,.18,.02,'#3b2c20',10);for(let i=0;i<9;i++){const a=i*2.4,l=.35+hash(i,seed)*.35;b.box(Math.sin(a)*.1,.4+l/2,Math.cos(a)*.1,.05,l,.015,i%3?'#6a5f34':'#56683a',a,Math.cos(a)*.4,-Math.sin(a)*.4)}}),
-    shelf:(u,v,ry,l=4,k='shelf')=>{put(u,v,ry,l,.8,1.7,(b,x,z)=>{const e=Math.abs(Math.sin(A()+ry))>.7;b.box(0,.85,0,l,1.7,.06,'#8d8a7e');for(const s of[-1,1])b.box(s*(l/2-.02),.85,0,.04,1.7,.76,'#7d7a6e');box(x,z,e?.8:l,e?l:.8,k);const rack=boxes[boxes.length-1].rack=[];for(const y of[.18,.68,1.18]){b.box(0,y,0,l,.045,.8,'#b9b4a4');for(const s of[-1,1]){const[a,c]=[x+Math.sin(A()+ry)*s*.23,z+Math.cos(A()+ry)*s*.23];rack.push({x:a,y:F+y+.024,z:c,len:l-.14,ax:e?'z':'x'})}}})},
+    shelf:(u,v,ry,l=4,k='shelf')=>{put(u,v,ry,l,.8,1.7,(b,x,z)=>{const e=Math.abs(Math.sin(A()+ry))>.7;b.box(0,.85,0,l,1.7,.06,'#8d8a7e');for(const s of[-1,1])b.box(s*(l/2-.02),.85,0,.04,1.7,.76,'#7d7a6e');box(x,z,e?.8:l,e?l:.8,k);const rack=boxes[boxes.length-1].rack=[];for(const y of[.18,.68,1.18]){b.box(0,y,0,l,.045,.8,'#b9b4a4');for(const s of[-1,1]){const[a,c]=[x+Math.sin(A()+ry)*s*.23,z+Math.cos(A()+ry)*s*.23];rack.push({x:a,y:LV+F+y+.024,z:c,len:l-.14,ax:e?'z':'x'})}}})},
     safe:(u,v,ry)=>cab(u,v,ry,'armory',1.42,.5,1.9,'#4a4f46',true),
     bar:(u,v,ry,w=5)=>{put(u,v,ry,w,.7,1.1,b=>{b.box(0,.53,0,w,1.06,.5,'#5a3d28');b.box(0,1.08,.05,w+.1,.06,.75,'#8a6038');b.cyl(0,.2,.36,.025,.025,w-.1,'#b9953f',7,1,0,Q)});for(let i=0;i<Math.floor(w/1.1);i++)put(u+(ry===0?-w/2+.7+i*1.1:0),v,ry,0,0,0,b=>{const t=ry===0?0:-w/2+.7+i*1.1;b.cyl(t,.4,.8,.03,.03,.76,'#8d9490',7);b.cyl(t,.03,.8,.18,.2,.04,'#8d9490',10);b.cyl(t,.8,.8,.18,.18,.08,'#6b2f2a',10)})},
     booth:(u,v,ry)=>{put(u,v,ry,1.5,2.1,.8,b=>{for(const s of[-1,1]){b.box(0,.24,s*.78,1.5,.44,.5,'#7a2f2a');b.box(0,.74,s*1,1.5,.66,.12,'#8a3a34')}b.box(0,.74,0,1.4,.05,.72,'#c9c6ba');b.cyl(0,.37,0,.05,.05,.7,'#8d9490',8)})},
@@ -150,4 +152,6 @@ function outKit(K){
     blood:(u,v,s=.7)=>put(u,v,0,0,0,0,b=>{for(let i=0;i<5;i++)b.cyl((h1()-.5)*s*1.4,.008+i*.0015,(h1()-.5)*s*1.4,s*(.15+h1()*.35),s*(.15+h1()*.35),.006,i%2?'#2a0b0a':'#35100d',7,.7,0,0,h1()*3)}),
     // suitcases people left behind. Shut, flat and too worn to hold anything; whole ones are boxes
     bin:(u,v,ry,y=0)=>put(u,v,ry,1.5,.95,1.15,b=>{b.box(0,.6,0,1.5,.95,.95,'#3d5744');for(let i=-2;i<=2;i++)b.box(i*.3,.6,0,.07,.85,1.02,'#334a3a');for(const s of[-1,1])b.box(s*.38,1.14,0,.74,.08,1.02,'#2b3d31',0,0,s*.06)},y)};
-  return{P,A,frame,indoors,rect,hit,put,spot,wall,walls,floor,lamp,roof,aircon,upper,words,sign,cab,fridge,counter,locker,med,J,tn,pick,h1,B,F,Q}}
+  // everything fn() builds stands on a floor whose top is at y
+  const level=(y,fn)=>{const o=LV,n=boxes.length,c=cols.length;LV=y-F;try{fn()}finally{if(y>2)for(let i=c;i<cols.length;i++)cols[i].up=1;for(let i=n;i<boxes.length;i++)boxes[i].up=y;LV=o}};
+  return{P,A,frame,level,indoors,rect,hit,put,spot,wall,walls,floor,lamp,roof,aircon,upper,words,sign,ring,cab,fridge,counter,locker,med,J,tn,pick,h1,B,F,Q}}
