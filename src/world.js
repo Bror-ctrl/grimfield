@@ -30,6 +30,7 @@ class Build{
       const ux=_t[3]-_t[0],uy=_t[4]-_t[1],uz=_t[5]-_t[2],vx=_t[6]-_t[0],vy=_t[7]-_t[1],vz=_t[8]-_t[2];
       let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
       const k=1+(jit?(Math.sin(i*12.9+_t[0]*7.1+_t[2]*3.3)*jit):0),r=c.r*k,g=c.g*k,b=c.b*k;
+      if(this.big){this.big.tri(nx,ny,nz,r,g,b);continue}
       P.push(_t[0],_t[1],_t[2],_t[3],_t[4],_t[5],_t[6],_t[7],_t[8]);N.push(nx,ny,nz,nx,ny,nz,nx,ny,nz);K.push(r,g,b,r,g,b,r,g,b);if(sk)for(let j=0;j<3;j++)sk.push(this.bi,0,0,0);
     }return this}
   // loft: stacked rings [y, half width, half depth, z shift]; col can be a function(ring, side) and return null to leave a gap. Side 0 faces +z.
@@ -52,6 +53,33 @@ class Build{
   roof(x,y,z,w,h,d,col,ry=0){return this.add(PRISM,mat4(x,y,z,w,h,d,ry),col)}                      // ridge along x
   geo(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(this.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(this.n,3));g.setAttribute('color',new THREE.Float32BufferAttribute(this.c,3));if(this.sk){g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(this.sk,4));const w=new Float32Array(this.sk.length);for(let i=0;i<w.length;i+=4)w[i]=1;g.setAttribute('skinWeight',new THREE.BufferAttribute(w,4))}return g}
 }
+// ---- the big pieces of the world: kept as plain numbers while they are built, and packed tight for the graphics card ----
+// Corners that two triangles share are stored once, and the triangles lie in order of size, so that the small ones can be left out where they would be smaller than a dot
+class Tris{constructor(){this.a=new Float32Array(15*64);this.length=0}      // for every triangle: 9 numbers for the corners, 3 for the way it faces, 3 for the colour
+  tri(x,y,z,r,g,b){let o=this.length*15;if(o===this.a.length){const n=new Float32Array(o*2);n.set(this.a);this.a=n}const a=this.a;for(let i=0;i<9;i++)a[o++]=_t[i];a[o++]=x;a[o++]=y;a[o++]=z;a[o++]=r;a[o++]=g;a[o]=b;this.length++}}
+class BigBuild extends Build{constructor(){super();this.big=this.p=new Tris()}}
+const SIZES=[.6,.42,.3,.21,.15,.1,.07,.04,0],packed={half:true,mat:null,px:1.2,all:[]};
+function packGeo(T){const N=T.length,a=T.a,P=new Float32Array(N*9),M=new Int8Array(N*12),C=packed.half?new Uint16Array(N*12):new Float32Array(N*12),I=new Uint32Array(N*3),B=new Uint8Array(N),count=new Array(SIZES.length).fill(0);
+  let v=0;const old=[0,0,0],now=[0,0,0],H=THREE.DataUtils.toHalfFloat,one=packed.half?H(1):1;let cr=-1,cg=-1,cb=-1,hr=0,hg=0,hb=0;
+  for(let t=0;t<N;t++){const o=t*15,nx=a[o+9],ny=a[o+10],nz=a[o+11],r=a[o+12],g=a[o+13],b=a[o+14];
+    if(r!==cr||g!==cg||b!==cb){cr=r;cg=g;cb=b;hr=packed.half?H(r):r;hg=packed.half?H(g):g;hb=packed.half?H(b):b}
+    const q=o-15,same=t&&a[q+9]===nx&&a[q+10]===ny&&a[q+11]===nz&&a[q+12]===r&&a[q+13]===g&&a[q+14]===b;
+    for(let k=0;k<3;k++){const x=a[o+k*3],y=a[o+k*3+1],z=a[o+k*3+2];let id=-1;if(same)for(let j=0;j<3;j++)if(a[q+j*3]===x&&a[q+j*3+1]===y&&a[q+j*3+2]===z){id=old[j];break}
+      if(id<0){id=v++;P[id*3]=x;P[id*3+1]=y;P[id*3+2]=z;const m=id*4;M[m]=Math.round(nx*127);M[m+1]=Math.round(ny*127);M[m+2]=Math.round(nz*127);C[m]=hr;C[m+1]=hg;C[m+2]=hb;C[m+3]=one}now[k]=id;I[t*3+k]=id}
+    old[0]=now[0];old[1]=now[1];old[2]=now[2];
+    const ux=a[o+3]-a[o],uy=a[o+4]-a[o+1],uz=a[o+5]-a[o+2],vx=a[o+6]-a[o],vy=a[o+7]-a[o+1],vz=a[o+8]-a[o+2],s=Math.sqrt(Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx));let k=0;while(s<SIZES[k])k++;B[t]=k;count[k]++}
+  const at=[],ends=[];let e=0;for(const n of count){at.push(e);e+=n;ends.push(e*3)}
+  const X=v<65536?new Uint16Array(N*3):new Uint32Array(N*3);for(let t=0;t<N;t++){const o=at[B[t]]++*3;X[o]=I[t*3];X[o+1]=I[t*3+1];X[o+2]=I[t*3+2]}
+  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(P.slice(0,v*3),3));G.setAttribute('normal',new THREE.BufferAttribute(M.slice(0,v*4),4,true));
+  G.setAttribute('color',packed.half?new THREE.Float16BufferAttribute(C.slice(0,v*4),4):new THREE.BufferAttribute(C.slice(0,v*4),4));G.setIndex(new THREE.BufferAttribute(X,1));G.ends=ends;G.computeBoundingSphere();return G}
+// a mesh that never moves. shadow: throws shadows
+function packMesh(b,shadow,mat=packed.mat){const g=packGeo(b.p),m=new THREE.Mesh(g,mat),S=g.boundingSphere,all=g.index.count,shade=g.ends[4];
+  m.castShadow=!!shadow;m.receiveShadow=true;m.matrixAutoUpdate=false;
+  // shadows are drawn before the picture and need no details, so between pictures only the larger part is switched on
+  const rest=()=>{g.drawRange.count=shadow?shade:all};rest();
+  m.onBeforeRender=(ren,scene,cam)=>{const d=S.center.distanceTo(cam.position)-S.radius;let n=all;
+    if(d>12){const cut=d*packed.px*2*Math.tan(cam.fov*.00872665)/ren.domElement.height;let k=SIZES.length-1;while(k>0&&SIZES[k-1]<cut)k--;n=g.ends[k]}g.drawRange.count=n};
+  m.onAfterRender=rest;return m}
 const BOX=new THREE.BoxGeometry(1,1,1),PRISM=(()=>{const g=new THREE.BufferGeometry(),a=[-.5,0,.5],b=[.5,0,.5],c=[.5,0,-.5],d=[-.5,0,-.5],e=[-.5,1,0],f=[.5,1,0];
   g.setAttribute('position',new THREE.Float32BufferAttribute([a,b,f,a,f,e,c,d,e,c,e,f,d,a,e,b,c,f,a,d,c,a,c,b].flat(),3));return g})();
 const _q=new THREE.Quaternion(),_e=new THREE.Euler();
@@ -201,7 +229,7 @@ function updatePlants(scene,x,z,dt){
     for(const k of grassLive){const d=Math.hypot(-HALF+(k%N+.5)*GC-x,-HALF+(Math.floor(k/N)+.5)*GC-z);if(d>72||!plants.dens){const far=d>104;for(const m of plants.chunks[k]){m.visible=false;if(far){scene.remove(m);m.geometry.dispose();m.dispose()}}if(far){plants.chunks[k]=null;grassLive.delete(k)}}}
     grassWant=todo.filter(t=>t[3]!==grassJob?.w[3]).sort((a,b)=>a[0]-b[0]);if(!plants.warm){growGrass(scene,1e9);plants.warm=true}}
   // one kind of work per frame, so that it never adds up to a visible stop
-  if(!growGrass(scene,grassWant.length>12?4:2))refineGround(x,z,2);
+  if(!growGrass(scene,grassWant.length>12?4:2))refineGround(x,z,1.2);
   if(treeT<0){treeT=.3;treeList.length=0;for(const t of plants.trees){const dx=t.x-x,dz=t.z-z,d=dx*dx+dz*dz;if(d<VIEW*VIEW)treeList.push(t)}treesNew=true;
     nearGround(x,z);nearParts(x,z);
     for(const m of plants.far2)m.visible=Math.hypot(m.cx-x,m.cz-z)<m.cr+VIEW;
@@ -215,7 +243,7 @@ const ROOMVIEW=60,CLUTTERVIEW=80;
 // ---- the map ----
 const crates0=[],stacked=[];
 function buildWorld(scene,mat){
-  const R=rng(7331),CH=80,chunks=new Map(),at=(x,z)=>{if(part){part.M=null;return part}const k=Math.floor((x+HALF)/CH)+','+Math.floor((z+HALF)/CH);if(!chunks.has(k))chunks.set(k,new Build());const b=chunks.get(k);b.M=null;return b};
+  const R=rng(7331),CH=80,chunks=new Map(),at=(x,z)=>{if(part){part.M=null;return part}const k=Math.floor((x+HALF)/CH)+','+Math.floor((z+HALF)/CH);if(!chunks.has(k))chunks.set(k,new BigBuild());const b=chunks.get(k);b.M=null;return b};
   const tint=(c,k)=>lin(c).multiplyScalar(k);
   buildGround(scene);
   // roads: worn asphalt, white edge lines, cracks, patches
@@ -481,7 +509,7 @@ function buildWorld(scene,mat){
   buildEdge({scene});                             // the mountains round the edge. After everything that could be in their way
   closePockets();
   bakeBlock();
-  for(const[k,b]of chunks){if(!b.p.length)continue;const m=new THREE.Mesh(b.geo(),mat);m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;const[i,j]=k.split(',');m.cx=(+i+.5)*CH-HALF;m.cz=(+j+.5)*CH-HALF;m.cr=CH*.72;plants.far2.push(m);scene.add(m)}
+  for(const[k,b]of chunks){if(!b.p.length)continue;const m=packMesh(b,true);b.big=b.p=null;const[i,j]=k.split(',');m.cx=(+i+.5)*CH-HALF;m.cz=(+j+.5)*CH-HALF;m.cr=CH*.72;plants.far2.push(m);scene.add(m)}
   chunks.clear();      // outland.js keeps at(), and with it everything in here
   for(let v=0;v<3;v++){for(const[k,f]of[['near',true],['far',false],['dist',false]]){const m=new THREE.InstancedMesh(pineGeo(41+v*13,f,k==='dist'),plants.mats.pine,f?NEARN:FARN);if(f){m.onBeforeRender=()=>{m.count=m.seen??m.count};m.onAfterRender=()=>{m.count=m.all??m.count}}m.count=0;m.frustumCulled=false;m.castShadow=f;m.receiveShadow=true;plants[k].push(m);scene.add(m)}}
 }
