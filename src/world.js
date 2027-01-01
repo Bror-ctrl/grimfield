@@ -1,5 +1,5 @@
 // World: terrain, buildings, trees, colliders, ray casts. The same on every PC (fixed seed).
-const HALF=480;                              // the first map was 160. The ground, roads and places outside it are in valley.js
+const HALF=760;                              // half the width of the map. The first was 160, the second 480 (MID). Ground, roads and places outside the first are in valley.js, outside the second in outland.js
 function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const lerp=(a,b,t)=>a+(b-a)*t,clamp=(v,a,b)=>v<a?a:v>b?b:v,smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 const lin=h=>{const c=new THREE.Color(h),g=c.r*.3+c.g*.59+c.b*.11,k=.3;c.setRGB(lerp(c.r,g*1.02,k),lerp(c.g,g,k),lerp(c.b,g*.95,k));return c.convertSRGBToLinear()};   // slightly muted, like faded paint
@@ -56,7 +56,8 @@ function hollow(b,x,y,z,ry,w,d,h,col,vents){
   const n=h>1.5?3:2,at=Array.from({length:n},(_,i)=>i?i*h/n:T);for(let i=1;i<n;i++)b.box(0,at[i]-.012,-.02,w-2*T,.024,d-.08,dk);b.M=null}
 const fitDoors=(x,y,z,ry,w,d,h,col,vents)=>{const T=.045,n=h>1.5?3:2,ax=Math.abs(Math.sin(ry))>.5?'z':'x';Object.assign(boxes[boxes.length-1],{fr:{ry,w,d,h,y,col,vents},rack:Array.from({length:n},(_,i)=>({x,y:y+(i?i*h/n:T),z,len:w-2*T-.06,ax}))})};
 const gi=v=>clamp(Math.floor((v+HALF)/CELL),0,GN-1);
-function solid(o){o.q=0;cols.push(o);const r=o.r||0,a=o.r?o.x-r:o.x0,b=o.r?o.x+r:o.x1,c=o.r?o.z-r:o.z0,d=o.r?o.z+r:o.z1;for(let i=gi(a);i<=gi(b);i++)for(let j=gi(c);j<=gi(d);j++)grid[j*GN+i].push(o)}
+let part=null,still=false;                  // outland.js: part = where shapes go now (instead of the world's own squares), still = drawing only, nothing solid is added
+function solid(o){if(still)return;o.q=0;cols.push(o);const r=o.r||0,a=o.r?o.x-r:o.x0,b=o.r?o.x+r:o.x1,c=o.r?o.z-r:o.z0,d=o.r?o.z+r:o.z1;for(let i=gi(a);i<=gi(b);i++)for(let j=gi(c);j<=gi(d);j++)grid[j*GN+i].push(o)}
 const solidBox=(x,z,w,d,y0,y1)=>solid({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,y0,y1});
 function push(p,r,foot){                    // slide a circle out of everything it touches
   for(let i=gi(p.x-r);i<=gi(p.x+r);i++)for(let j=gi(p.z-r);j<=gi(p.z+r);j++)for(const o of grid[j*GN+i]){
@@ -159,6 +160,7 @@ function updatePlants(scene,x,z,dt){
   refineGround(x,z);
   if(treeT<0){treeT=.3;const nn=[0,0,0],nf=[0,0,0];for(const t of plants.trees){const v=t.v,dx=t.x-x,dz=t.z-z,d=dx*dx+dz*dz;if(d<plants.nearD*plants.nearD){if(nn[v]<NEARN)plants.near[v].setMatrixAt(nn[v]++,t.m)}else if(d<VIEW*VIEW&&nf[v]<FARN)plants.far[v].setMatrixAt(nf[v]++,t.m)}
     for(let v=0;v<3;v++)for(const[q,n]of[[plants.near[v],nn[v]],[plants.far[v],nf[v]]]){q.count=n;q.instanceMatrix.updateRange.count=n*16;q.instanceMatrix.needsUpdate=true}
+    nearGround(x,z);nearParts(x,z);
     for(const m of plants.far2)m.visible=Math.hypot(m.cx-x,m.cz-z)<m.cr+VIEW;
     for(const m of plants.rooms)m.visible=Math.hypot(m.cx-x,m.cz-z)<ROOMVIEW*(.5+plants.detail*.5);
     for(const m of plants.clutter)m.visible=Math.hypot(m.cx-x,m.cz-z)<CLUTTERVIEW*plants.detail+42}
@@ -170,7 +172,7 @@ const ROOMVIEW=60,CLUTTERVIEW=80;
 // ---- the map ----
 const crates0=[],stacked=[];
 function buildWorld(scene,mat){
-  const R=rng(7331),CH=80,chunks=new Map(),at=(x,z)=>{const k=Math.floor((x+HALF)/CH)+','+Math.floor((z+HALF)/CH);if(!chunks.has(k))chunks.set(k,new Build());const b=chunks.get(k);b.M=null;return b};
+  const R=rng(7331),CH=80,chunks=new Map(),at=(x,z)=>{if(part){part.M=null;return part}const k=Math.floor((x+HALF)/CH)+','+Math.floor((z+HALF)/CH);if(!chunks.has(k))chunks.set(k,new Build());const b=chunks.get(k);b.M=null;return b};
   const tint=(c,k)=>lin(c).multiplyScalar(k);
   buildGround(scene);
   // roads: worn asphalt, white edge lines, cracks, patches
@@ -347,19 +349,22 @@ function buildWorld(scene,mat){
   aside.forEach(([x,z],i)=>i<2?solidBox(x,z,.7,1.9,0,1):solidBox(x,z,1.9,.9,0,1));
   for(const x of[38,42])box(x,14,.7,.5,'gas');      // after all other boxes: saves remember boxes by their number
   // bushes, ferns, rocks, logs, stumps are done; now the rest of the valley
-  buildValley({scene,at,house,car,tree,tint,sign,post,barrel,tyres,crate,rail,splat,taken,bush,fern});
+  const K={scene,mat,at,house,car,tree,tint,sign,post,barrel,tyres,crate,rail,splat,taken,bush,fern};buildValley(K);
   // the crates that had nothing in them come last, after every other box, so saved worlds keep their numbers
   // the crates got their numbers before the outposts existed, so they go in front of everything built there
   const late=boxes.splice(crates0.cut[0]),lids=L=>{for(const[x,z,s,ry]of L)if(!boxes.some(q=>Math.abs(q.x-x)<.7&&Math.abs(q.z-z)<.7)){box(x,z,s*1.05,s*1.05,'woodbox');boxes[boxes.length-1].ry=ry}};
   lids(crates0.slice(0,crates0.cut[1]));boxes.push(...late);lids(crates0.slice(crates0.cut[1]));
   for(const q of boxes)if(stacked.some(([x,z])=>Math.abs(q.x-x)<.9&&Math.abs(q.z-z)<.9)){q.nolid=true;q.x=1e4}      // a crate with another on top can't be opened, so it isn't searched either
   buildBase({scene,mat,at,tint});                 // the fort and the army camp. Its boxes come after all others
+  const far0=boxes.length;buildOutland(K);const far1=boxes.length;                                // the city, the airport and everything else beyond 480 m. Also after all others
   buildLived({scene,mat,at,tint,splat});          // furniture, washing lines and other things people left behind
   for(const q of loot)push(q,.3,height(q.x,q.z));      // floor finds never lie inside furniture
-  buildAround({scene,mat,at,tint});                // roadsides, woods, meadows and the lake shore
+  buildAround({scene,mat,at,tint});buildAround({scene,mat,at,tint},true);                // roadsides, woods, meadows and the lake shore
   buildHospital({scene,mat,tint});                  // last: it adds search boxes, and saves remember those by number
+  boxes.push(...boxes.splice(far0,far1-far0));     // the search boxes beyond MID get the last numbers of all
   bakeBlock();
   for(const[k,b]of chunks){if(!b.p.length)continue;const m=new THREE.Mesh(b.geo(),mat);m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;const[i,j]=k.split(',');m.cx=(+i+.5)*CH-HALF;m.cz=(+j+.5)*CH-HALF;m.cr=CH*.72;plants.far2.push(m);scene.add(m)}
+  chunks.clear();      // outland.js keeps at(), and with it everything in here
   for(let v=0;v<3;v++){for(const[k,f]of[['near',true],['far',false]]){const m=new THREE.InstancedMesh(pineGeo(41+v*13,f),plants.mats.pine,f?NEARN:FARN);m.count=0;m.frustumCulled=false;m.castShadow=f;m.receiveShadow=true;plants[k].push(m);scene.add(m)}}
 }
 const FREE=(x,z)=>{for(let i=gi(x-.5);i<=gi(x+.5);i++)for(let j=gi(z-.5);j<=gi(z+.5);j++)for(const o of grid[j*GN+i])if(o.r?Math.hypot(o.x-x,o.z-z)<o.r+.5:x>o.x0-.5&&x<o.x1+.5&&z>o.z0-.5&&z<o.z1+.5)return false;return true};

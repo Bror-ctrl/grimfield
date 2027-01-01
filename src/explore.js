@@ -3,6 +3,7 @@
 const marks=new Map(),MC=20,MN=HALF*2/MC,seen=new Uint8Array(MN*MN),found=new Set();let mapId=null,mapDirty=false,mapOn=false,mapT=0,mapSaveT=10,mapBase=null,mapDraw=0;
 FIND.armory=[['rifle',1,1.6],['am5',60,4],['smg',1,1.4],['hunt',1,1],['am7',12,1.6],['shell',12,1.5],['bag3',1,1.2],['silencer',1,1.3],['scope',1,1.3],['light',1,.8],['band',2,.8]];BOXN.armory='weapon locker';
 FIND.footlocker=[['band',1,2],['am9',8,1.6],['am5',10,1.4],['bar',1,2],['water',1,1.4],['beans',1,1],['cloth',2,1.6],['energy',1,.8],['pills',1,.4],['light',1,.25],['knife',1,.3]];BOXN.footlocker='foot locker';
+FIND.vault=[['coin',40,3],['coin',80,1.2],['am9',12,.8],['band',1,.6],['pills',1,.4],['cloth',1,.4]];BOXN.vault='safe';
 // friends who split up count as groups, and each group gets its own share of zombies
 function wantZeds(pl){const G=[];for(const p of pl)if(!G.some(q=>Math.hypot(p.x-q.x,p.z-q.z)<110))G.push(p);const n=nightK>.5,k=1+(G.length-1)*.5;
   return Math.min(38+12*(G.length-1),Math.round((n?13:7)*k+pl.length*(n?6:4)+G.reduce((s,p)=>s+dangerAt(p.x,p.z)*4,0)+Math.min(8,dayOf(g.t)*1.5)))}
@@ -12,7 +13,7 @@ const inLake=()=>me.x<-210&&me.z<10&&lakeD(me.x,me.z)<.8,wade=()=>inLake()?clamp
 
 const b64=a=>{let s='';for(let i=0;i<a.length;i+=8){let v=0;for(let k=0;k<8;k++)v|=(a[i+k]?1:0)<<k;s+=String.fromCharCode(v)}return btoa(s)};
 const readMaps=()=>{try{const o=JSON.parse(save('maps')||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}catch{return{}}};
-function loadMap(id){const o=Object.prototype.hasOwnProperty.call(readMaps(),id)?readMaps()[id]:null;if(!o||typeof o.b!=='string')return;try{const s=atob(o.b);for(let i=0;i<seen.length;i++)if(s.charCodeAt(i>>3)>>(i&7)&1)seen[i]=1}catch{}for(const n of Array.isArray(o.p)?o.p:[])if(PLACES.some(p=>p.n===n))found.add(n)}
+function loadMap(id){const o=Object.prototype.hasOwnProperty.call(readMaps(),id)?readMaps()[id]:null;if(!o||typeof o.b!=='string')return;try{const s=atob(o.b),n=s.length*8>=MN*MN?MN:48,d=(MN-n)/2;for(let i=0;i<n*n;i++)if(s.charCodeAt(i>>3)>>(i&7)&1)seen[((i/n|0)+d)*MN+i%n+d]=1}catch{}for(const n of Array.isArray(o.p)?o.p:[])if(PLACES.some(p=>p.n===n))found.add(n)}
 function saveMap(){if(!mapId||!mapDirty)return;mapDirty=false;const o=readMaps(),keep=new Set(worlds().map(w=>w.id));delete o[mapId];for(const k in o)if(!keep.has(k))delete o[k];o[mapId]={b:b64(seen),p:[...found]};save('maps',JSON.stringify(o))}
 addEventListener('pagehide',saveMap);
 function reveal(x,z,r){const i0=Math.floor((x-r+HALF)/MC),i1=Math.floor((x+r+HALF)/MC),j0=Math.floor((z-r+HALF)/MC),j1=Math.floor((z+r+HALF)/MC);for(let j=Math.max(0,j0);j<=Math.min(MN-1,j1);j++)for(let i=Math.max(0,i0);i<=Math.min(MN-1,i1);i++)if(!seen[j*MN+i]&&Math.hypot((i+.5)*MC-HALF-x,(j+.5)*MC-HALF-z)<r){seen[j*MN+i]=1;mapDirty=true}}
@@ -33,22 +34,23 @@ const mapC=el('canvas');mapC.id='map';mapC.hidden=true;mapC.setAttribute('role',
 function showMap(v){if(mapOn===v)return;mapOn=v;mapC.hidden=!v;mapDraw=0;if(v)burst(2400,.12,.12,'bandpass')}
 addEventListener('keydown',e=>{if(e.code!=='KeyM'||e.repeat||!playing||ui||e.target.tagName==='INPUT')return;showMap(!mapOn)});
 // the paper underneath: ground colours, water, trees, roads and roofs, drawn once
-function paper(){const S=1440,k=S/HALF/2,c=el('canvas'),q=c.getContext('2d'),T=Math.sqrt(groundMat.px.length/4),t=el('canvas'),X=v=>(v+HALF)*k;c.width=c.height=S;t.width=t.height=T;const im=new ImageData(new Uint8ClampedArray(groundMat.px),T,T);t.getContext('2d').putImageData(im,0,0);
+function paper(){const S=2048,k=S/HALF/2,c=el('canvas'),q=c.getContext('2d'),T=Math.sqrt(groundMat.px.length/4),t=el('canvas'),X=v=>(v+HALF)*k;c.width=c.height=S;t.width=t.height=T;const im=new ImageData(new Uint8ClampedArray(groundMat.px),T,T);t.getContext('2d').putImageData(im,0,0);
   q.imageSmoothingQuality='high';q.drawImage(t,0,0,S,S);q.fillStyle='#d9cfa652';q.fillRect(0,0,S,S);
   q.beginPath();for(let i=0;i<80;i++){const a=i/80*6.2832,r=lakeR(a);q.lineTo(X(LAKE.x+Math.cos(a)*r),X(LAKE.z+Math.sin(a)*r))}q.closePath();q.fillStyle='#4f7f93';q.fill();q.strokeStyle='#335663';q.lineWidth=2.5;q.stroke();
-  q.fillStyle='#2f3f228c';for(const t of plants.trees){q.beginPath();q.arc(X(t.x),X(t.z),2.5,0,7);q.fill()}
-  q.lineJoin=q.lineCap='round';const way=(w,col,f)=>{q.strokeStyle=col;for(const r of ROADS){if(!f(r))continue;q.lineWidth=w;q.beginPath();for(const p of r.pts)q.lineTo(X(p[0]),X(p[1]));q.stroke()}};way(6,'#6b5138',r=>r.dirt);way(3.4,'#c3a77c',r=>r.dirt);way(15,'#3a3b3a',r=>!r.dirt);way(10.5,'#d8d0b4',r=>!r.dirt);
+  q.fillStyle='#2f3f228c';for(const t of plants.trees){q.beginPath();q.arc(X(t.x),X(t.z),2.1,0,7);q.fill()}
+  q.lineJoin=q.lineCap='round';const way=(w,col,f)=>{q.strokeStyle=col;for(const r of ROADS){if(!f(r))continue;q.lineWidth=w;q.beginPath();for(const p of r.pts)q.lineTo(X(p[0]),X(p[1]));q.stroke()}};way(6,'#6b5138',r=>r.dirt);way(3.4,'#c3a77c',r=>r.dirt);way(13,'#3a3b3a',r=>!r.dirt&&!r.own);way(8.5,'#d8d0b4',r=>!r.dirt&&!r.own);
+  q.lineCap='butt';for(const[e,col]of[[3,'#3a3b3a'],[0,'#b9b6a4']])for(const r of ROADS)if(r.own){q.lineWidth=r.hw*2*k+e;q.strokeStyle=col;q.beginPath();for(const p of r.pts)q.lineTo(X(p[0]),X(p[1]));q.stroke()}
   q.lineWidth=2;q.strokeStyle='#2c2622';for(const o of cols)if(!o.r&&o.y0>=2.9&&o.x1-o.x0>5&&o.z1-o.z0>5){q.fillStyle=o.x1-o.x0>19||o.z1-o.z0>19?'#8f3a2c':'#a65b45';q.fillRect(X(o.x0),X(o.z0),(o.x1-o.x0)*k,(o.z1-o.z0)*k);q.strokeRect(X(o.x0),X(o.z0),(o.x1-o.x0)*k,(o.z1-o.z0)*k)}
   q.fillStyle='#8a7050';for(const d of DECKS)q.fillRect(X(d.x0),X(d.z0),(d.x1-d.x0)*k,(d.z1-d.z0)*k);return c}
 const mapM=el('canvas');mapM.width=mapM.height=MN;
 function drawMap(){mapBase=mapBase||paper();const S=Math.round(Math.min(innerHeight*.88,innerWidth*.92)*Math.min(2,devicePixelRatio||1));if(mapC.width!==S)mapC.width=mapC.height=S;const q=mapC.getContext('2d'),k=S/HALF/2,X=v=>(v+HALF)*k,u=S/760;
   q.imageSmoothingQuality='high';q.drawImage(mapBase,0,0,S,S);const m=mapM.getContext('2d'),im=m.createImageData(MN,MN);for(let i=0;i<seen.length;i++){im.data[i*4]=38;im.data[i*4+1]=43;im.data[i*4+2]=39;im.data[i*4+3]=seen[i]?0:255}m.putImageData(im,0,0);q.drawImage(mapM,0,0,S,S);
   q.textAlign='center';q.textBaseline='middle';q.lineJoin='round';const text=(s,x,y,sz,col='#fff')=>{q.font='700 '+sz*u+'px "Barlow Condensed","Bahnschrift","Arial Narrow",Arial,sans-serif';const w=q.measureText(s).width/2+6*u;x=clamp(x,w,S-w);y=clamp(y,10*u,S-10*u);q.lineWidth=4*u;q.strokeStyle='#141815';q.strokeText(s,x,y);q.fillStyle=col;q.fillText(s,x,y)};
-  for(const p of PLACES)if(found.has(p.n))text(p.n,X(p.x),X(p.z)-(p.r>50?0:p.r*k*.5+9*u),p.r>50?19:15,'#f6efd8');
+  for(const p of PLACES)if(found.has(p.n))text(p.n,X(p.x),X(p.z)-(p.r>50?0:p.r*k*.5+9*u),p.r>50?17:13,'#f6efd8');
   const dot=(x,z,col,r=5)=>{q.beginPath();q.arc(X(x),X(z),r*u,0,7);q.fillStyle=col;q.fill();q.lineWidth=2*u;q.strokeStyle='#141815';q.stroke()};
   if(hm.h){const x=X(hm.h.x),y=X(hm.h.z),s=8*u;q.beginPath();q.moveTo(x-s,y);q.lineTo(x,y-s);q.lineTo(x+s,y);q.lineTo(x+s*.65,y);q.lineTo(x+s*.65,y+s*.8);q.lineTo(x-s*.65,y+s*.8);q.lineTo(x-s*.65,y);q.closePath();q.fillStyle='#b9d6a4';q.fill();q.lineWidth=2*u;q.strokeStyle='#141815';q.stroke();text('Home',x,y+17*u,14,'#d5ecc4')}
   for(const b of me.bags){dot(b.x,b.z,'#ffe08a');text('Your backpack',X(b.x),X(b.z)+14*u,14,'#ffe08a')}
-  for(const c of cars){if(c.i===me.car||!seen[(Math.floor((c.z+HALF)/MC))*MN+Math.floor((c.x+HALF)/MC)])continue;dot(c.x,c.z,'#9fd0e6',4);text(ready(c)?'Car, ready':'Car',X(c.x),X(c.z)+12*u,12,'#cfe8f2')}      // cars you can repair, once you have been near them
+  const named=[];for(const c of[...cars].sort((a,b)=>ready(b)-ready(a))){if(c.i===me.car||!seen[(Math.floor((c.z+HALF)/MC))*MN+Math.floor((c.x+HALF)/MC)])continue;dot(c.x,c.z,'#9fd0e6',4);if(!named.some(q=>Math.hypot(q.x-c.x,q.z-c.z)<46)){named.push(c);text(ready(c)?'Car, ready':'Car',X(c.x),X(c.z)+12*u,12,'#cfe8f2')}}      // cars you can repair, once you have been near them
   for(const b of marks.values()){dot(b.x,b.z,b.c||'#ffd24a',6);text(b.n,X(b.x),X(b.z)+15*u,15,b.c||'#ffd24a')}
   for(const b of mates.values())if(b.st<2){dot(b.x,b.z,PCOL[b.c]);text(b.n,X(b.x),X(b.z)+14*u,15)}
   q.save();q.translate(X(me.x),X(me.z));q.rotate(Math.PI-me.yaw);q.beginPath();q.moveTo(0,-12*u);q.lineTo(7.5*u,8*u);q.lineTo(0,4*u);q.lineTo(-7.5*u,8*u);q.closePath();q.fillStyle='#fff';q.fill();q.lineWidth=2.5*u;q.strokeStyle='#cf4327';q.stroke();q.restore();

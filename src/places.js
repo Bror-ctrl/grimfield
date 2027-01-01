@@ -7,7 +7,7 @@ YARDS.push([-108,-28,-364,-334],[262,300,-300,-254],[330,396,-352,-342],[-336,-2
 SPOTS.push([-300,-16,11],[-330,-14,11],[-358,-20,11],[-262,-150,10],[-300,-166,11],[-345,-172,11],[-316,-30,9],[-306,-152,8]);
 DECKS.push({x0:-317.2,x1:-314.8,z0:-50,z1:-27,y:.3},{x0:-307.2,x1:-304.8,z0:-154,z1:-126,y:.3},{x0:-320,x1:-312,z0:-52.4,z1:-50,y:.3});
 
-function buildPlaces({scene,at,house,car,tint,sign,post,barrel,tyres,crate,rail,splat}){
+function buildPlaces(K){const{scene,at,house,car,tint,sign,post,barrel,tyres,crate,rail,splat}=K;
   const R=rng(5150),pick=a=>a[R()*a.length|0];
   const S=(x,z,w,h,d,col,y=0)=>{at(x,z).box(x,y+h/2,z,w,h,d,col);if(h+y>.5&&y<1.6)solidBox(x,z,w,d,y,y+h)},deco=(x,y,z,w,h,d,col,ry=0,rx=0,rz=0)=>at(x,z).box(x,y,z,w,h,d,col,ry,rx,rz);
   const spot=(x,z,k)=>loot.push({x,z,k});
@@ -148,10 +148,11 @@ function buildPlaces({scene,at,house,car,tint,sign,post,barrel,tyres,crate,rail,
    for(const z of[-272,-266]){const b=at(380,z);b.cyl(380,1.5,z,1.2,1.2,7,'#9aa09b',14,1,0,Q);for(const s of[-2.4,2.4])b.box(380+s,.4,z,.4,.8,2,'#6a6f68');solidBox(380,z,7,2.4,0,2.7)}
    for(let i=0;i<9;i++)barrel(372+(i%3)*.75,-279+(i/3|0)*.75,pick(['#4f5a38','#4f5a38','#8a3a2c']));for(const[x,z]of[[300,-345],[301.3,-345.3],[330,-340],[331,-341.2],[305,-300],[340,-280],[341.2,-280.4],[392,-320],[286,-262]])crate(x,z,1,0,hash(x,z));for(const[x,z]of[[330,-340],[305,-300],[340,-280],[392,-320]]){box(x,z,1.1,1.1,'crate');boxes[boxes.length-1].ry=hash(x,z)}
    bags(300,-310,true,7);bags(330,-322,false,7);bags(345,-315,true,6);bags(310,-280,false,6);for(const[x,z]of[[332,-348],[358,-312],[300,-290],[336,-268],[390,-312],[275,-335]])spot(x,z,'mil');pump(298,-352,.6);pump(338,-310,2);for(const[x,z,s]of[[324,-270,1.2],[318,-300,1],[290,-318,1.1],[362,-350,1],[357,-297,.8],[275,-366,.9]])splat(x,z,s)}
+  Object.assign(K,{words,bags,container,tower,pump,logs,planks,hosBed,bunk});      // outland.js builds with these too
   buildOutposts({scene,at,tint,barrel,tyres,crate,splat});
 }
 // words on signs, and the lake: meshes of their own. They are drawn once at the start, so nothing has to be prepared later
-function late(scene,m,x,z,r){m.cx=x;m.cz=z;m.cr=r;m.frustumCulled=false;scene.add(m);setTimeout(()=>{m.frustumCulled=true;plants.far2.push(m)},4000)}
+function late(scene,m,x,z,r){if(part){if(still)part.late.push(m);return}m.cx=x;m.cz=z;m.cr=r;m.frustumCulled=false;scene.add(m);setTimeout(()=>{m.frustumCulled=true;plants.far2.push(m)},4000)}
 function buildLake(scene){
   const v=[0,0,0],ix=[],n=96,K=5;for(let k=1;k<=K;k++)for(let i=0;i<n;i++){const a=i/n*Math.PI*2,r=(lakeR(a)+1.2)*k/K;v.push(Math.cos(a)*r,0,Math.sin(a)*r)}
   for(let i=0;i<n;i++){const q=(i+1)%n;ix.push(0,1+q,1+i);for(let k=0;k<K-1;k++){const a=1+k*n+i,b=1+k*n+q,c=a+n,d=b+n;ix.push(a,b,d,a,d,c)}}

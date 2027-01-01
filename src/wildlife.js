@@ -20,7 +20,7 @@ function rabbitModel(){const g=new THREE.Group(),m=p=>{const b=new Build();p(b);
   g.add(m(b=>{b.bev(0,.17,-.02,.2,.2,.32,'#9a8468');b.bev(0,.2,-.09,.22,.2,.18,'#9a8468');b.bev(0,.3,.16,.14,.14,.16,'#a8937a');b.ball(0,.22,-.2,.062,'#e8e4d8');for(const s of[-1,1]){b.box(s*.075,.32,.2,.012,.025,.025,'#15130f');b.bev(s*.075,.04,-.04,.06,.07,.2,'#8a745a');b.bev(s*.05,.05,.13,.05,.1,.07,'#8a745a')}b.box(0,.29,.245,.03,.022,.012,'#6a4a40')}));
   g.inner=new THREE.Group();for(const q of[...g.children])g.inner.add(q);g.add(g.inner);g.ears=[-1,1].map(s=>{const e=m(b=>{b.bev(0,.09,0,.045,.18,.025,'#9a8468');b.box(0,.09,.014,.022,.13,.004,'#c49a8a')});e.position.set(s*.04,.35,.12);e.rotation.z=-s*.14;g.inner.add(e);return e});g.inner.scale.setScalar(1.35);return g}
 const burrows=[],rabbits=new Map(),SLOT=90;          // SLOT: seconds of game time (about four and a half game hours) that a burrow is decided for
-const burrowsReady=()=>{if(burrows.length)return;const L=[...around.spots].sort((a,b)=>dirtAt(b[0],b[1])-dirtAt(a[0],a[1]));for(let i=0;i<L.length&&burrows.length<110;i+=3)if(Math.max(Math.abs(L[i][0]),Math.abs(L[i][1]))>85)burrows.push({x:L[i][0],z:L[i][1],n:burrows.length})};
+const burrowsReady=()=>{if(burrows.length)return;const L=[...around.spots].sort((a,b)=>dirtAt(b[0],b[1])-dirtAt(a[0],a[1]));for(let i=0;i<L.length&&burrows.length<180;i+=3)if(Math.max(Math.abs(L[i][0]),Math.abs(L[i][1]))>85)burrows.push({x:L[i][0],z:L[i][1],n:burrows.length})};
 const atHome=(n,slot)=>hash(n*13.7+slot*.31,slot*7.1+n)<.09;
 function simRabbits(dt){burrowsReady();const slot=Math.floor(g.t/SLOT),people=[me,...mates.values()];
   for(const h of burrows){let r=rabbits.get(h.n);const d=Math.hypot(h.x-me.x,h.z-me.z);
