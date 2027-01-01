@@ -16,6 +16,7 @@ MORE_MODELS.radiopart=b=>{b.bev(0,0,0,.34,.14,.22,'#3f4a36');b.box(0,.074,0,.28,
 
 // called last from buildPlaces: saves remember searchable boxes by number, so new ones go after all the old ones
 function buildOutposts({scene,at,tint,barrel,tyres,crate,splat}){
+  crates0.cut=[boxes.length,crates0.length];
   const R=rng(7707);
   const S=(x,z,w,h,d,col,y=0)=>{at(x,z).box(x,y+h/2,z,w,h,d,col);if(y<1.6)solidBox(x,z,w,d,y,y+h)};
   const bags=(x,z,hor,n=4)=>{for(let k=0;k<4;k++)for(let i=0;i<n-(k%2);i++){const o=(i-(n-1-(k%2))/2)*.78;at(x,z).bev(x+(hor?o:0),.15+k*.27,z+(hor?0:o),.8,.3,.48,tint('#7f7351',.82+hash(i+x,k+z)*.28),hor?0:Math.PI/2)}solidBox(x,z,hor?n*.78:.5,hor?.5:n*.78,0,1.08)};
