@@ -90,7 +90,7 @@ function ivActs(it){const A=el('div','acts'),d=ITEMS[it.k],k=it.k,f=nearFire(),h
   const c=ivTop();if(c)A.append(btn('Put in the '+c.n[0].toLowerCase()+c.n.slice(1),()=>ivPut(it,c.id)));
   A.append(btn(it.n>1&&!d.sip?'Drop one':'Drop',()=>ivDrop(it,d.sip?it.n:1)));if(it.n>1&&!d.sip)A.append(btn('Drop all '+it.n,()=>ivDrop(it,it.n)));return A}
 const ivMain=it=>ivActs(it).querySelector('.main')?.click();
-function drawPack(){const f=nearFire(),W=count('wood'),box=$('bagg');$('bagc').textContent=me.items.length+' of '+room()+' spaces used';
+function drawPack(){const f=nearFire(),W=count('wood'),box=$('bagg');{const b=$('fillm'),f=me.fill;b.disabled=!f&&!toFill();b.replaceChildren(f?'Stop, '+(f.it.r||0)+' of '+ITEMS[f.it.k].mcap+' in':'Fill magazines',el('kbd','','R'))}$('bagc').textContent=me.items.length+' of '+room()+' spaces used';
   box.replaceChildren(...Array.from({length:Math.max(room(),me.items.length)},(_,n)=>{const i=me.items[n],s=slot(i,()=>{sel=i;bagDirty=true;drawBag()},i&&i===sel);s.dataset.drop='slot';s.ivn=n;if(i){ivGrab(s,{it:i,img:i.k});s.oncontextmenu=()=>{sel=i;bagDirty=true;ivMain(i);drawBag()};s.ondblclick=s.oncontextmenu}return s}));
   const I=$('info');I.replaceChildren();if(sel){const d=ITEMS[sel.k],p=[];if(d.food)p.push((d.food>0?'+':'')+d.food+' food');if(d.water)p.push((d.water>0?'+':'')+d.water+' water');if(d.ill)p.push('-'+d.ill+' health');
     I.append(el('h3','',cap1(itemName(sel.k,sel.n))),el('p','',[p.join(', ')+(p.length?'.':''),d.t||(d.am?'Ammo for the '+WEP[d.am].n.toLowerCase()+'.':'')].filter(Boolean).join(' ')),ivActs(sel))}
@@ -101,7 +101,7 @@ function drawPack(){const f=nearFire(),W=count('wood'),box=$('bagg');$('bagc').t
 const ivRank=i=>{const d=ITEMS[i.k];return d.mg?0:d.am?1:d.thr?2:i.k==='band'||d.heal||['pills','splint'].includes(i.k)?3:d.food>(d.water||0)?4:d.water?5:d.booze||d.sip?6:d.wear?7:d.mod?8:['wood','scrap','cloth'].includes(i.k)?10:9},ivAt=Object.keys(ITEMS);
 function ivTidy(){if(me.st)return;const was=me.items.map(i=>i.k+i.n).join(),out=[];for(const it of[...me.items].sort((a,b)=>b.n-a.n)){const d=ITEMS[it.k],mx=d.max||1;if(!d.mg&&!d.w&&mx>1)for(const o of out)if(o.k===it.k&&o.n<mx&&it.n){const n=Math.min(it.n,mx-o.n);o.n+=n;it.n-=n}if(it.n)out.push(it)}
   out.sort((a,b)=>ivRank(a)-ivRank(b)||ivAt.indexOf(a.k)-ivAt.indexOf(b.k)||(b.r||0)-(a.r||0)||b.n-a.n);const free=me.items.length-out.length;me.items=out;if(was===out.map(i=>i.k+i.n).join())return log('Your backpack is already tidy');gesture('mod');sfx('wear');log(free?'Backpack stacked. '+free+(free>1?' spaces':' space')+' freed':'Backpack sorted');bagDirty=true;drawBag()}
-$('tidy').onclick=ivTidy;
+$('tidy').onclick=ivTidy;$('fillm').onclick=()=>{fillAll();drawBag()};
 
 let drawnKey='';
 function drawBag(){if(!ui||ui.book||ivDrag||ivDown)return;const key=[!!nearFire(),!!stove(),!!me.use,!!me.heal,count('wood'),me.w,name].join();if(!bagDirty&&key===drawnKey)return;bagDirty=false;drawnKey=key;if(sel&&!me.items.includes(sel))sel=me.items.find(i=>i.k===sel.k)||null;
