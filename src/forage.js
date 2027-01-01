@@ -41,9 +41,9 @@ SFX.skin=[{ref:1.5,max:14,len:1.6},(q,t)=>{for(let i=0;i<5;i++)nz(q,t+i*.3,.14,.
 
 // ---------- things to pick: where they grow is the same on every PC, what you have picked is your own ----------
 const PICK_R=1.35,plantsWild=[],picked=new Map();   // plantsWild: {t:'berry'|'mush',x,z,y,r}
-{const R=rng(6161),free=(x,z,r)=>{if(Math.max(Math.abs(x),Math.abs(z))>HALF-18||!inFree(x,z)||lakeD(x,z)<2||padD(x,z)<6||dirtAt(x,z)>.3)return false;const q=roadAt(x,z);if(q&&q.d<q.hw+3)return false;
+{const R=rng(6161),free=(x,z,r)=>{const e=Math.max(Math.abs(x),Math.abs(z));if(e>HALF-18||e>MID-18&&e<MID||!inFree(x,z)||lakeD(x,z)<2||padD(x,z)<6||dirtAt(x,z)>.3)return false;const q=roadAt(x,z);if(q&&q.d<q.hw+3)return false;
     if(dwellings.some(h=>Math.abs(x-h.x)<h.w/2+5&&Math.abs(z-h.z)<h.d/2+5)||inPost(x,z,6)||DECKS.some(d=>x>d.x0-3&&x<d.x1+3&&z>d.z0-3&&z<d.z1+3))return false;const p={x,z};push(p,r,height(x,z));return Math.hypot(p.x-x,p.z-z)<.01};
-  let bushes=0;for(let i=0;i<9000&&bushes<190;i++){const x=(R()-.5)*(HALF*2),z=(R()-.5)*(HALF*2),w=woodAt(x,z),r=R(),keep=R();if((w<.08||w>.75)&&keep>.15)continue;if(!free(x,z,.8)||plantsWild.some(p=>Math.hypot(p.x-x,p.z-z)<11))continue;plantsWild.push({t:'berry',x,z,y:height(x,z),r:r*6.28});bushes++}
+  for(const[E,most]of[[MID,190],[HALF,270]])for(let i=0,bushes=0;i<(E===MID?9000:20000)&&bushes<most;i++){const x=(R()-.5)*(E*2),z=(R()-.5)*(E*2),w=woodAt(x,z),r=R(),keep=R();if(E===HALF&&Math.max(Math.abs(x),Math.abs(z))<MID)continue;if((w<.08||w>.75)&&keep>.15)continue;if(!free(x,z,.8)||plantsWild.some(p=>Math.hypot(p.x-x,p.z-z)<11))continue;plantsWild.push({t:'berry',x,z,y:height(x,z),r:r*6.28});bushes++}
   for(const[x,z]of around.shrooms)if(free(x,z,.4))plantsWild.push({t:'mush',x,z,y:height(x,z),r:hash(x,z)*6.28})}
 const pickedNow=i=>picked.has(i)&&Date.now()-picked.get(i)<REFILL;
 const wildMat=grainy();

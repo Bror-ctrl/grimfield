@@ -1,5 +1,5 @@
 // World: terrain, buildings, trees, colliders, ray casts. The same on every PC (fixed seed).
-const HALF=480;                              // the first map was 160. The ground, roads and places outside it are in valley.js
+const HALF=760;                              // half the width of the map. The first was 160, the second 480 (MID). Ground, roads and places outside the first are in valley.js, outside the second in outland.js
 function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const lerp=(a,b,t)=>a+(b-a)*t,clamp=(v,a,b)=>v<a?a:v>b?b:v,smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 const lin=h=>{const c=new THREE.Color(h),g=c.r*.3+c.g*.59+c.b*.11,k=.3;c.setRGB(lerp(c.r,g*1.02,k),lerp(c.g,g,k),lerp(c.b,g*.95,k));return c.convertSRGBToLinear()};   // slightly muted, like faded paint
@@ -58,7 +58,8 @@ function hollow(b,x,y,z,ry,w,d,h,col,vents){
   const n=h>1.5?3:2,at=Array.from({length:n},(_,i)=>i?i*h/n:T);for(let i=1;i<n;i++)b.box(0,at[i]-.012,-.02,w-2*T,.024,d-.08,dk);b.M=null}
 const fitDoors=(x,y,z,ry,w,d,h,col,vents)=>{const T=.045,n=h>1.5?3:2,ax=Math.abs(Math.sin(ry))>.5?'z':'x';Object.assign(boxes[boxes.length-1],{fr:{ry,w,d,h,y,col,vents},rack:Array.from({length:n},(_,i)=>({x,y:y+(i?i*h/n:T),z,len:w-2*T-.06,ax}))})};
 const gi=v=>clamp(Math.floor((v+HALF)/CELL),0,GN-1);
-function solid(o){o.q=0;cols.push(o);const r=o.r||0,a=o.r?o.x-r:o.x0,b=o.r?o.x+r:o.x1,c=o.r?o.z-r:o.z0,d=o.r?o.z+r:o.z1;for(let i=gi(a);i<=gi(b);i++)for(let j=gi(c);j<=gi(d);j++)grid[j*GN+i].push(o)}
+let part=null,still=false;                  // outland.js: part = where shapes go now (instead of the world's own squares), still = drawing only, nothing solid is added
+function solid(o){if(still)return;o.q=0;cols.push(o);const r=o.r||0,a=o.r?o.x-r:o.x0,b=o.r?o.x+r:o.x1,c=o.r?o.z-r:o.z0,d=o.r?o.z+r:o.z1;for(let i=gi(a);i<=gi(b);i++)for(let j=gi(c);j<=gi(d);j++)grid[j*GN+i].push(o)}
 const solidBox=(x,z,w,d,y0,y1)=>solid({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,y0,y1});
 function push(p,r,foot){                    // slide a circle out of everything it touches
   for(let q=0;q<2;q++)for(let i=gi(p.x-r);i<=gi(p.x+r);i++)for(let j=gi(p.z-r);j<=gi(p.z+r);j++)for(const o of grid[j*GN+i]){
@@ -72,9 +73,9 @@ function push(p,r,foot){                    // slide a circle out of everything 
   p.x=clamp(p.x,-LIM,LIM);p.z=clamp(p.z,-LIM,LIM);if(p.x<-220&&p.z<0)shore(p);
 }
 // furniture standing a little way off a wall left a slot nobody fits in, and walking into it put them half inside both
-function closePockets(){const walls=cols.filter(o=>!o.r&&o.y1-o.y0>=2&&o.y0<1);
+function closePockets(){const no=new Map(cols.map((o,i)=>[o,i])),wallsBy=f=>{const L=new Set();for(let i=gi(f.x0-.7);i<=gi(f.x1+.7);i++)for(let j=gi(f.z0-.7);j<=gi(f.z1+.7);j++)for(const o of grid[j*GN+i])if(!o.r&&o.y1-o.y0>=2&&o.y0<1)L.add(o);return[...L].sort((a,b)=>no.get(a)-no.get(b))};      // only the walls next to it
   for(const f of cols){if(f.r||f.y1-f.y0>=2||f.y0>.5)continue;
-    for(const[lo,hi,a0,a1]of[['x0','x1','z0','z1'],['z0','z1','x0','x1']])for(const w of walls){if(w.y0>f.y1||w[a1]<=f[a0]||w[a0]>=f[a1])continue;
+    for(const[lo,hi,a0,a1]of[['x0','x1','z0','z1'],['z0','z1','x0','x1']])for(const w of wallsBy(f)){if(w.y0>f.y1||w[a1]<=f[a0]||w[a0]>=f[a1])continue;
       const l=f[lo]-w[hi],h=w[lo]-f[hi];if(l>-.01&&l<.68){f[lo]=Math.min(f[lo],w[hi]);f['s'+lo]=1}if(h>-.01&&h<.68){f[hi]=Math.max(f[hi],w[lo]);f['s'+hi]=1}}}      // s…: that side is against a wall, never push out through it
   for(const o of cols)if(!o.r)for(let i=gi(o.x0);i<=gi(o.x1);i++)for(let j=gi(o.z0);j<=gi(o.z1);j++)if(!grid[j*GN+i].includes(o))grid[j*GN+i].push(o)}      // wider now, maybe into a new cell
 let stamp=0;
@@ -169,6 +170,7 @@ function updatePlants(scene,x,z,dt){
   refineGround(x,z);
   if(treeT<0){treeT=.3;const nn=[0,0,0],nf=[0,0,0];for(const t of plants.trees){const v=t.v,dx=t.x-x,dz=t.z-z,d=dx*dx+dz*dz;if(d<plants.nearD*plants.nearD){if(nn[v]<NEARN)plants.near[v].setMatrixAt(nn[v]++,t.m)}else if(d<VIEW*VIEW&&nf[v]<FARN)plants.far[v].setMatrixAt(nf[v]++,t.m)}
     for(let v=0;v<3;v++)for(const[q,n]of[[plants.near[v],nn[v]],[plants.far[v],nf[v]]]){q.count=n;q.instanceMatrix.updateRange.count=n*16;q.instanceMatrix.needsUpdate=true}
+    nearGround(x,z);nearParts(x,z);
     for(const m of plants.far2)m.visible=Math.hypot(m.cx-x,m.cz-z)<m.cr+VIEW;
     for(const m of plants.rooms)m.visible=Math.hypot(m.cx-x,m.cz-z)<ROOMVIEW*(.5+plants.detail*.5);
     for(const m of plants.clutter)m.visible=Math.hypot(m.cx-x,m.cz-z)<CLUTTERVIEW*plants.detail+42}
@@ -180,7 +182,7 @@ const ROOMVIEW=60,CLUTTERVIEW=80;
 // ---- the map ----
 const crates0=[],stacked=[];
 function buildWorld(scene,mat){
-  const R=rng(7331),CH=80,chunks=new Map(),at=(x,z)=>{const k=Math.floor((x+HALF)/CH)+','+Math.floor((z+HALF)/CH);if(!chunks.has(k))chunks.set(k,new Build());const b=chunks.get(k);b.M=null;return b};
+  const R=rng(7331),CH=80,chunks=new Map(),at=(x,z)=>{if(part){part.M=null;return part}const k=Math.floor((x+HALF)/CH)+','+Math.floor((z+HALF)/CH);if(!chunks.has(k))chunks.set(k,new Build());const b=chunks.get(k);b.M=null;return b};
   const tint=(c,k)=>lin(c).multiplyScalar(k);
   buildGround(scene);
   // roads: worn asphalt, white edge lines, cracks, patches
@@ -223,7 +225,7 @@ function buildWorld(scene,mat){
       const hor=s==='n'||s==='s',L=hor?w:d,sg=out[s][hor?1:0],f=hor?(s==='n'?z-d/2+T/2:z+d/2-T/2):(s==='w'?x-w/2+T/2:x+w/2-T/2),c=hor?x:z;
       const bar=(a0,a1,y0,y1,col,t=T,df=0)=>{const m=c+(a0+a1)/2,l=a1-a0;if(l<=0)return;hor?b.box(m,(y0+y1)/2,f+df,l,y1-y0,t,col):b.box(f+df,(y0+y1)/2,m,t,y1-y0,l,col)};
       const piece=(a0,a1,y0,y1)=>{if(a1-a0<=0)return;for(let r=Math.floor(y0/rowH+.001);r*rowH<y1-.001;r++){const a=Math.max(y0,r*rowH),e=Math.min(y1,(r+1)*rowH),k=(.9+hash(r,x+z)*.16)*(a<.5?.8:1);bar(a0,a1,a,e,tint(wall,k),T-(flat?0:.02));if(!flat)bar(a0,a1,a,a+.035,tint(wall,k*.62),T+.03)}};
-      const hit=(a0,a1,y0,y1)=>{const m=c+(a0+a1)/2,l=a1-a0;if(l>0){hor?solidBox(m,f,l,T,y0,y1):solidBox(f,m,T,l,y0,y1);cols[cols.length-1].wall=1}};
+      const hit=(a0,a1,y0,y1)=>{const m=c+(a0+a1)/2,l=a1-a0;if(l>0){hor?solidBox(m,f,l,T,y0,y1):solidBox(f,m,T,l,y0,y1);if(!still)cols[cols.length-1].wall=1}};
       for(const q of ops)dw.ops.push({side:s,c:q.c,w:q.w,k:q.k});
       let p=-L/2;for(const q of[...ops].sort((a,b)=>a.c-b.c)){const a=q.c-q.w/2,e=q.c+q.w/2;piece(p,a,0,H);hit(p,a,0,H);
         const hi=q.k==='d'?(q.h||2.3):2.15;piece(a,e,hi,H);hit(a,e,hi,H);
@@ -261,7 +263,7 @@ function buildWorld(scene,mat){
     dw.doors=[];
     for(const[along,line,from,to,doors]of P.walls){
       const hor=along===ns,seg=(a0,a1,y0,y1,col,t=IW)=>{if(a1-a0<.01)return;const m=(a0+a1)/2,[X,Z]=along?W(m,line):W(line,m);b.box(X,(y0+y1)/2,Z,hor?a1-a0:t,y1-y0,hor?t:a1-a0,col)},
-        hit=(a0,a1,y0,y1)=>{if(a1-a0<.01)return;const m=(a0+a1)/2,[X,Z]=along?W(m,line):W(line,m),wd=hor?a1-a0:IW,dp=hor?IW:a1-a0;solidBox(X,Z,wd,dp,y0,y1);cols[cols.length-1].wall=1;if(y0<1)parts.push([X-wd/2,X+wd/2,Z-dp/2,Z+dp/2])},
+        hit=(a0,a1,y0,y1)=>{if(a1-a0<.01)return;const m=(a0+a1)/2,[X,Z]=along?W(m,line):W(line,m),wd=hor?a1-a0:IW,dp=hor?IW:a1-a0;solidBox(X,Z,wd,dp,y0,y1);if(!still)cols[cols.length-1].wall=1;if(y0<1&&!still)parts.push([X-wd/2,X+wd/2,Z-dp/2,Z+dp/2])},
         lim=along?L/2-.24:D/2-.24,piece=(a0,a1,y0,y1)=>{seg(a0,a1,y0,y1,tint(plaster,.93+hash(a0+line,no)*.1));if(y0<.5)seg(a0,a1,.13,.27,'#6d5a44',IW+.03);hit(a0,a1,y0,y1)};
       let p=Math.max(from,-lim);const end=Math.min(to,lim);
       for(const[a0,a1]of[...doors].sort((u,v)=>u[0]-v[0])){piece(p,a0,0,H);seg(a0,a1,2.3,H,tint(plaster,.95));hit(a0,a1,2.3,H);
@@ -275,7 +277,7 @@ function buildWorld(scene,mat){
     if(P.bath){const B=P.bath,white='#d8dcd6';
       {const q=spot(B.toilet,.34);set(q,()=>{b.box(0,.32,.05,.3,.36,.34,white);b.cyl(0,.52,.08,.22,.17,.1,white,12,1.15);b.cyl(0,.578,.08,.15,.15,.012,'#5d6f70',12,1.15);b.box(0,.72,-.23,.46,.4,.18,white);b.box(0,.94,-.23,.5,.04,.22,'#c3c8c2');b.box(.16,.9,-.13,.08,.03,.03,'#8d9490')});block(q,.52,.66,1)}
       {const q=spot(B.sink,.23);set(q,()=>{b.cyl(0,.5,-.04,.07,.11,.74,white,10);b.box(0,.9,0,.62,.14,.46,white);b.box(0,.974,.03,.46,.012,.3,'#7f969c');b.box(0,1.04,-.17,.04,.13,.04,'#8d9490');b.box(0,1.09,-.12,.035,.035,.12,'#8d9490')});block(q,.62,.46,1)
-        const c=spot(B.sink,.12);hollow(b,c.x,1.3,c.z,c.ry,.64,.24,.62,'#c9d2d0');cabs.push(c)}
+        const c=spot(B.sink,.12);hollow(b,c.x,1.3,c.z,c.ry,.64,.24,.62,'#c9d2d0');if(!still)cabs.push(c)}
       if(B.tub){const q=spot(B.tub,.4);set(q,()=>{b.box(0,.2,0,1.9,.14,.78,white);for(const s of[-1,1]){b.box(0,.43,s*.35,1.9,.4,.09,white);b.box(s*.91,.43,0,.09,.4,.78,white)}b.box(0,.285,0,1.72,.03,.6,'#9fb0ae');b.box(-.86,.72,0,.04,.2,.04,'#8d9490');b.box(-.78,.8,0,.18,.04,.04,'#8d9490')});block(q,1.9,.8,.65)}}
     if(o.shop){for(const[sx,t0,t1]of P.shelves)if(ns){const l=t1-t0,sz=z+bs*(t0+t1)/2;solidBox(x+sx,sz,.8,l,0,1.7);b.box(x+sx,.95,sz,.08,1.7,l,'#8d8a7e');box(x+sx,sz,.8,l,'shelf');const rack=boxes[boxes.length-1].rack=[];for(const y of[.25,.8,1.35]){b.box(x+sx,y,sz,.8,.05,l,'#b9b4a4');for(const e of[-1,1])rack.push({x:x+sx+e*.23,y:y+.025,z:sz,len:l-.1,ax:'z'});for(let i=0;i<9;i++)if(R()<.6){R();R();R()}}}}
     else{
@@ -370,7 +372,7 @@ function buildWorld(scene,mat){
       b.cyl(X,rr-(low?.03:0),q,rr,rr,.22,'#222425',14,1,0,Math.PI/2);b.cyl(X+s*.1,rr-(low?.03:0),q,rr*.62,rr*.58,.04,'#777b7a',9,1,0,Math.PI/2);b.cyl(X+s*.125,rr-(low?.03:0),q,rr*.2,rr*.16,.03,'#4c4f4f',7,1,0,Math.PI/2);if(low)b.bev(X,.045,q,.27,.09,.42,'#1b1c1d')}
     for(let i=0;i<9;i++)b.box((R()-.5)*3.4,.075,(R()-.5)*5,.05+R()*.08,.02,.05+R()*.08,'#a9bdc2',R()*3);b.M=null;
     const n=truck?4:3;for(let i=0;i<n;i++){const t=lerp(-L/2+W/2,L/2-W/2,i/(n-1));solid({x:x+Math.sin(ry)*t,z:z+Math.cos(ry)*t,r:W/2,y0:y,y1:y+(truck?2.4:1.45),off:!!ride})}}
-  car(-34,2.2,1.4,'#8c4436',0,1);car(-12,-2.4,1.75,'#b9b4a4');car(30,1.6,1.2,'#48646f');car(33.5,-2.8,2.4,'#a58846');car(52,2.4,1.57,'#6f7a72');car(2,24,.3,'#c4bfae');car(-2.4,-33,2.9,'#7a3f34');car(2.2,-58,.1,'#44566b');car(-70,-2,1.2,'#6b7f55',0,1);car(90,-78,.25,'#6b7448',1,1);car(37,10.7,1.57,'#b5b0a0',0,1);car(-3,96,.5,'#8c6f42',0,1);car(84,1.8,1.9,'#5d4a63');
+  car(-34,2.2,1.4,'#8c4436',0,1);car(-12,-2.4,1.75,'#b9b4a4');car(30,1.6,1.2,'#48646f');car(33.5,-2.8,2.4,'#a58846');car(52,2.4,1.57,'#6f7a72');car(2,24,.3,'#c4bfae');car(-2.4,-33,2.9,'#7a3f34');car(2.2,-58,.1,'#44566b');car(-70,-2,1.2,'#6b7f55',0,1);car(90,-78,.25,'#6b7448',1,1);car(50,14,.06,'#b5b0a0',0,1);car(-3,96,.5,'#8c6f42',0,1);car(84,1.8,1.9,'#5d4a63');
   // power line along the main road, lamps, guard rails
   const poles=[];for(let x=-140;x<=140;x+=28){if(Math.abs(x)<8)continue;const z=8.6,b=at(x,z),y=height(x,z);b.cyl(x,y+4,z,.11,.17,8.4,'#584331',7);b.box(x,y+7.5,z,.12,.14,2.2,'#4d3a2b');for(const s of[-.95,0,.95])b.cyl(x,y+7.66,z+s,.05,.06,.18,'#a9b0a8',6);if(Math.round(x/28)%3===0)b.cyl(x+.28,y+6.6,z,.22,.22,.75,'#6f7674',8);solid({x,z,r:.2,y0:y,y1:y+8});poles.push([x,y+7.7,z])}
   for(let i=0;i<poles.length-1;i++)for(const s of[-.95,0,.95]){const[a,b0]=[poles[i],poles[i+1]];for(let k=0;k<5;k++){const u=k/5,v=(k+1)/5,Y=t=>lerp(a[1],b0[1],t)-3.2*t*(1-t),x0=lerp(a[0],b0[0],u),x1=lerp(a[0],b0[0],v);at((x0+x1)/2,a[2]).box((x0+x1)/2,(Y(u)+Y(v))/2,a[2]+s,Math.hypot(x1-x0,Y(v)-Y(u)),.022,.022,'#1d1f20',0,0,Math.atan2(Y(v)-Y(u),x1-x0))}}
@@ -387,7 +389,7 @@ function buildWorld(scene,mat){
   const barrel=(x,z,c,down)=>{const b=at(x,z),y=height(x,z);b.M=mat4(x,y+(down?.3:0),z,1,1,1,x*3,down?Math.PI/2:0);b.cyl(0,down?0:.45,0,.3,.3,.9,c,12);for(const k of[.02,.3,.6,.88])b.cyl(0,(down?-.45:0)+k,0,.315,.315,.035,tint(c,.75),12);b.M=null;solid({x,z,r:.32,y0:y,y1:y+.9})},
    tyres=(x,z,n)=>{for(let i=0;i<n;i++){const b=at(x,z);b.cyl(x+(hash(i,x)-.5)*.12,.12+i*.21,z+(hash(i,z)-.5)*.12,.36,.36,.2,'#212324',12);b.cyl(x,.125+i*.21,z,.2,.2,.205,'#0f1011',10)}solid({x,z,r:.38,y0:0,y1:n*.21})},
    crate=(x,z,s,y=0,ry=.3)=>{const b=at(x,z);b.M=mat4(x,y+s/2,z,1,1,1,ry);b.box(0,0,0,s*.94,s*.94,s*.94,'#755a3b');for(const a of[-1,1])for(const c of[-1,1]){b.box(a*s*.47,0,c*s*.47,s*.1,s,s*.1,'#8d7150');b.box(0,a*s*.47,c*s*.47,s,s*.1,s*.1,'#8d7150');b.box(a*s*.47,c*s*.47,0,s*.1,s*.1,s,'#8d7150')}b.M=null;if(!y){solidBox(x,z,s*1.05,s*1.05,0,s);crates0.push([x,z,s,ry])}else stacked.push([x,z])};
-  barrel(33.2,9.3,'#8a3a2c');barrel(33.9,9.9,'#3f5a66');barrel(34.9,20.6,'#7a7d3a',1);tyres(46.8,19.6,4);tyres(46,20.4,2);tyres(47.6,18.8,1);barrel(104.6,-83,'#4f5a38');barrel(105.4,-83.4,'#4f5a38');barrel(86,-72.6,'#4f5a38');barrel(-79,-59,'#6d4a35');tyres(-77.5,-58.6,3);
+  barrel(32.6,17.4,'#8a3a2c');barrel(32.7,16.6,'#3f5a66');for(const[x,z]of[[33.2,9.3],[33.9,9.9]])solid({x,z,r:.32,y0:0,y1:.9,off:true});barrel(34.9,20.6,'#7a7d3a',1);tyres(46.8,19.6,4);tyres(46,20.4,2);tyres(47.6,18.8,1);barrel(104.6,-83,'#4f5a38');barrel(105.4,-83.4,'#4f5a38');barrel(86,-72.6,'#4f5a38');barrel(-79,-59,'#6d4a35');tyres(-77.5,-58.6,3);
   crate(-18.6,-25,1);crate(-17.5,-25.3,.8,0,.1);crate(-18.3,-25.1,.7,1,.7);crate(100.5,-96,1);crate(101.7,-96.2,1,0,.05);crate(-91,-59.5,1);crate(26.8,24.4,.9);
   // roadblock on the eastern road, pushed aside so that a car fits through on the south side. The old places stay reserved (off), or everything random after this would move
   const aside=[[72,-2.6],[72.6,-.9],[75.4,5.3]];for(const[x0,z0]of[[72,-2.6],[72.6,.4],[70.4,2.8]])solid({x0:x0-.35,x1:x0+.35,z0:z0-.95,z1:z0+.95,y0:0,y1:1,off:true});
@@ -412,7 +414,7 @@ function buildWorld(scene,mat){
   aside.forEach(([x,z],i)=>i<2?solidBox(x,z,.7,1.9,0,1):solidBox(x,z,1.9,.9,0,1));
   for(const x of[38,42])box(x,14,.7,.5,'gas');      // after all other boxes: saves remember boxes by their number
   // bushes, ferns, rocks, logs, stumps are done; now the rest of the valley
-  buildValley({scene,at,house,car,tree,tint,sign,post,barrel,tyres,crate,rail,splat,taken,bush,fern});
+  const K={scene,mat,at,house,car,tree,tint,sign,post,barrel,tyres,crate,rail,splat,taken,bush,fern};buildValley(K);
   // the crates that had nothing in them come last, after every other box, so saved worlds keep their numbers
   // the crates got their numbers before the outposts existed, so they go in front of everything built there
   const late=boxes.splice(crates0.cut[0]),lids=L=>{for(const[x,z,s,ry]of L)if(!boxes.some(q=>Math.abs(q.x-x)<.7&&Math.abs(q.z-z)<.7)){box(x,z,s*1.05,s*1.05,'woodbox');boxes[boxes.length-1].ry=ry}};
@@ -421,17 +423,21 @@ function buildWorld(scene,mat){
   buildBase({scene,mat,at,tint});                 // the fort and the army camp. Its boxes come after all others
   // the gas station's shop, behind the pumps. Built this late so nothing else in the world moves; its boxes are moved to the very end below
   const first=boxes.length;house(40,25,12,8,'n','#d8d2c2','#6d6a63',{flat:1,shop:1,n:3});const station=boxes.slice(first);sign(40,20.7,'#cf4327');
+  const far0=boxes.length,cab0=cabs.length;buildOutland(K);const far1=boxes.length;                                // the city, the airport and everything else beyond 480 m. Also after all others
   buildLived({scene,mat,at,tint,splat});          // furniture, washing lines and other things people left behind
-  buildAround({scene,mat,at,tint});                // roadsides, woods, meadows and the lake shore
+  buildStations({at,tint,scene},false);                          // lanes in to the gas pumps
+  buildAround({scene,mat,at,tint});buildAround({scene,mat,at,tint},true);                // roadsides, woods, meadows and the lake shore
   buildHospital({scene,mat,tint});                  // last: it adds search boxes, and saves remember those by number
-  // bathroom cabinets get the very last box numbers: saved worlds count boxes, so anything added by other buildings goes above this
-  for(const c of cabs){box(c.x,c.z,c.e?.24:.64,c.e?.64:.24,'bathcab');fitDoors(c.x,1.3,c.z,c.ry,.64,.24,.62,'#c9d2d0')}
-  buildLocked({at,tint});                            // safes and chests: after everything, so nothing ends up inside them and saves keep their box numbers
-  for(const q of station)boxes.push(...boxes.splice(boxes.indexOf(q),1));
+  // saved worlds count boxes, so the order is: everything this side of MID, its bathroom cabinets, its safes and chests, the gas station's shop.
+  // Then the same again for what lies beyond MID. New boxes go after all of these
+  {const far=boxes.splice(far0,far1-far0),cab=c=>{box(c.x,c.z,c.e?.24:.64,c.e?.64:.24,'bathcab');fitDoors(c.x,1.3,c.z,c.ry,.64,.24,.62,'#c9d2d0')};
+    cabs.slice(0,cab0).forEach(cab);buildLocked({at,tint});for(const q of station)boxes.push(...boxes.splice(boxes.indexOf(q),1));
+    boxes.push(...far);cabs.slice(cab0).forEach(c=>{cab(c);boxes[boxes.length-1].far=45});const n=boxes.length;buildLocked({at,tint},true);for(const q of boxes.slice(n))q.far=45}
   for(const q of loot)push(q,.3,height(q.x,q.z));      // floor finds never lie inside furniture
   closePockets();
   bakeBlock();
   for(const[k,b]of chunks){if(!b.p.length)continue;const m=new THREE.Mesh(b.geo(),mat);m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;const[i,j]=k.split(',');m.cx=(+i+.5)*CH-HALF;m.cz=(+j+.5)*CH-HALF;m.cr=CH*.72;plants.far2.push(m);scene.add(m)}
+  chunks.clear();      // outland.js keeps at(), and with it everything in here
   for(let v=0;v<3;v++){for(const[k,f]of[['near',true],['far',false]]){const m=new THREE.InstancedMesh(pineGeo(41+v*13,f),plants.mats.pine,f?NEARN:FARN);m.count=0;m.frustumCulled=false;m.castShadow=f;m.receiveShadow=true;plants[k].push(m);scene.add(m)}}
 }
 const FREE=(x,z)=>{for(let i=gi(x-.5);i<=gi(x+.5);i++)for(let j=gi(z-.5);j<=gi(z+.5);j++)for(const o of grid[j*GN+i])if(o.r?Math.hypot(o.x-x,o.z-z)<o.r+.5:x>o.x0-.5&&x<o.x1+.5&&z>o.z0-.5&&z<o.z1+.5)return false;return true};

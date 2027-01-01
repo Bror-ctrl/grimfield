@@ -1,5 +1,5 @@
 // ---------- cars: find the parts, get in and drive. The driver's own PC moves the car, the host decides who sits where and keeps parts and trunks ----------
-const GAS=[[38,14],[42,14]];                 // the pumps of the gas station
+const GAS=STATIONS.flatMap(s=>s.pumps);      // every gas pump on the map
 const cars=carSpots.map((q,i)=>{const K=CARK[q.truck?'truck':'sedan'],m=carModel(q,i),c={i,K,q,m,g:m.g,x:q.x,z:q.z,y:height(q.x,q.z),yaw:q.ry,vx:0,vz:0,w:0,sr:0,pitch:0,roll:0,lean:0,dive:0,bat:0,ty:0,fuel:0,hp:0,items:[],cap:K.cap,seats:K.seats.map(()=>null),on:false,li:0,mv:0,buf:[],play:null,src:'',ex:0,ez:0,ea:0,fix:false,lv:0};
   c.sol=K.rings.map(t=>({x:0,z:0,r:K.W/2,t,y0:0,y1:0,off:false,q:0,car:i,cells:[]}));scene.add(m.g);return c});
 const drives=c=>c.seats[0]===net.id,ready=c=>c.bat&&c.ty>=c.K.tyres&&c.hp>5&&c.fuel>0,kmh=c=>Math.round(Math.hypot(c.vx,c.vz)*3.6),seatOf=id=>{for(const c of cars){const s=c.seats.indexOf(id);if(s>=0)return[c,s]}return null};
@@ -85,7 +85,7 @@ function horn(c){sfx('horn',c.x,c.y+1,c.z,{e:c.K.half>2.5})}
 let noiseT=0;const _sv=new THREE.Vector3();
 function seatAt(c,n){const s=c.K.seats[n];return c.g.localToWorld(_sv.set(s[0],s[1],s[2]))}
 function simCars(dt){if(mode==='menu'||(mode==='solo'&&!playing)||!(dt>0))return;
-  for(const c of cars){c.on=!!c.seats[0]&&!!ready(c);
+  for(const c of cars){c.g.visible=Math.hypot(c.x-cam.position.x,c.z-cam.position.z)<190;c.on=!!c.seats[0]&&!!ready(c);
     const mineC=drives(c);
     if(mineC||(net.host&&!c.seats[0]&&c.mv)){const I=mineC&&!carGetting(net.id)?{th:(keyOn('KeyW')||keyOn('ArrowUp')?1:0)-(keyOn('KeyS')||keyOn('ArrowDown')?1:0),st:(keyOn('KeyA')||keyOn('ArrowLeft')?1:0)-(keyOn('KeyD')||keyOn('ArrowRight')?1:0),hb:keyOn('Space')}:{th:0,st:0,hb:false};
       let r=dt;const y0=c.yaw;while(r>1e-5){const h=Math.min(r,.017);r-=h;const v=driveStep(c,h,I);if(mineC)crash(c,v)}c.ex=c.ez=c.ea=0;c.src='';if(mineC){ram(c);if(c.on){const v=Math.hypot(c.vx,c.vz);c.fuel=Math.max(0,c.fuel-dt*(.008+v*.009*(c.K.half>2.5?1.5:1)));if(!c.fuel)log('Out of fuel')}}

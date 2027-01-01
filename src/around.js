@@ -4,15 +4,18 @@
 // and from nearer still with "Faster graphics" (plants.detail).
 const around={solid:0,small:0,spots:[],shrooms:[]};          // what was placed, for the tests. spots: open meadow, where wildlife.js may put things
 
-function buildAround({scene,mat,at,tint}){
-  const R=rng(4242),pick=a=>a[R()*a.length|0],Q=Math.PI/2,CELL2=60,cells=new Map();
-  const small=(x,z)=>{const i=Math.floor(x/CELL2),j=Math.floor(z/CELL2),k=i+','+j;let c=cells.get(k);if(!c){cells.set(k,c=new Build());c.cx=(i+.5)*CELL2;c.cz=(j+.5)*CELL2}c.M=null;around.small++;return c};
+// far: the same again for everything beyond MID, with its own seed so that nothing inside moves
+function buildAround({scene,mat,at,tint},far=false){
+  const EDGE=far?HALF:MID,R=rng(far?7117:4242),pick=a=>a[R()*a.length|0],Q=Math.PI/2,CELL2=60,cells=new Map();
+  const TILE=70,tiles=new Map(),note=(x,z,k)=>{const i=Math.floor(x/TILE),j=Math.floor(z/TILE),n=i+','+j;let t=tiles.get(n);if(!t)tiles.set(n,t={x:(i+.5)*TILE,z:(j+.5)*TILE,big:new Notes(),small:new Notes()});t[k].M=null;return t[k]};
+  if(far)at=(x,z)=>note(x,z,'big');
+  const small=(x,z)=>{if(far){around.small++;return note(x,z,'small')}const i=Math.floor(x/CELL2),j=Math.floor(z/CELL2),k=i+','+j;let c=cells.get(k);if(!c){cells.set(k,c=new Build());c.cx=(i+.5)*CELL2;c.cz=(j+.5)*CELL2}c.M=null;around.small++;return c};
   const keep=[...dwellings.map(h=>[h.x-h.w/2-6,h.x+h.w/2+6,h.z-h.d/2-6,h.z+h.d/2+6]),[-52,2,168,210],[195,235,75,115],[-240,-200,110,150],[100,140,-260,-220],   // houses, and the trading post and bandit camps
-    [68,122,-118,-62],[-124,-68,-104,-48],[-96,-74,74,96],[250,400,-394,-248],[-112,-22,-372,-286],[76,142,308,366],[300,345,310,346],[-376,-236,236,356],[176,206,-208,-176],[420,446,-76,-44]];
+    [68,122,-118,-62],[-124,-68,-104,-48],[-96,-74,74,96],[250,400,-394,-248],[-112,-22,-372,-286],[76,142,308,366],[300,345,310,346],[-376,-236,236,356],[176,206,-208,-176],[420,446,-76,-44],...PADS.filter(p=>p[4]??true).map(p=>p.slice(0,4)).filter(p=>far&&Math.max(Math.abs(p[0]),Math.abs(p[1]),Math.abs(p[2]),Math.abs(p[3]))>MID)];
   const roadGap=(x,z)=>{const q=roadAt(x,z);return Math.min(q?q.d-q.hw:99,roadD(x,z)-6)};          // metres clear of the nearest road and pavement
   // room for something r wide? No wall, tree, car, search box, loot, pier or road in the way, and ground that is not too steep
-  function free(x,z,r,o={}){if(Math.max(Math.abs(x),Math.abs(z))>HALF-16)return false;if(!o.wet&&(deepWater(x,z)||lakeD(x,z)<r+1))return false;
-    if(roadGap(x,z)<r+(o.verge??1.5))return false;if(keep.some(q=>x>q[0]-r&&x<q[1]+r&&z>q[2]-r&&z<q[3]+r))return false;
+  function free(x,z,r,o={}){if(Math.max(Math.abs(x),Math.abs(z))>EDGE-16)return false;if(!o.wet&&(deepWater(x,z)||lakeD(x,z)<r+1))return false;
+    if(roadGap(x,z)<r+(o.verge??1.5)||laneAt(x,z,r+.3))return false;if(keep.some(q=>x>q[0]-r&&x<q[1]+r&&z>q[2]-r&&z<q[3]+r))return false;
     const y=height(x,z);for(const[a,b]of[[r,0],[-r,0],[0,r],[0,-r]])if(Math.abs(height(x+a,z+b)-y)>.12+r*(o.slope??.22))return false;
     for(let i=gi(x-r-2);i<=gi(x+r+2);i++)for(let j=gi(z-r-2);j<=gi(z+r+2);j++)for(const c of grid[j*GN+i])if(c.r?Math.hypot(c.x-x,c.z-z)<c.r+r+.5:x>c.x0-r-.5&&x<c.x1+r+.5&&z>c.z0-r-.5&&z<c.z1+r+.5)return false;
     const far=(L,m)=>!L.some(q=>Math.abs(q.x-x)<m+r&&Math.abs(q.z-z)<m+r);return far(loot,2)&&far(boxes,2.5)&&far(pumps,2)&&far(carSpots,5)&&!DECKS.some(d=>x>d.x0-r-2&&x<d.x1+r+2&&z>d.z0-r-2&&z<d.z1+r+2)}
@@ -33,6 +36,7 @@ function buildAround({scene,mat,at,tint}){
   for(const[x,z]of[[-210,60],[150,160],[-140,-170],[255,-90],[-250,180],[60,-260]])land(x,z,2.6,(X,Z)=>{const b=big(X,Z,hash(X,Z)*6),H=9;for(const s of[-1,1])for(const t of[-1,1])b.box(s*.75,H/2,t*.75,.12,H+.2,.12,'#7d8280',0,-t*.085,s*.085);for(let y=1.6;y<H;y+=2.2){const w=1.5-y*.14;for(const s of[-1,1]){b.box(0,y,s*w*.5+s*.02,w+.15,.06,.06,'#6d7270');b.box(s*w*.5+s*.02,y,0,.06,.06,w+.15,'#6d7270')}}
     b.box(0,H+.25,0,.35,.35,.8,'#6a6f68');for(let i=0;i<14;i++){const a=i/14*6.283;if(i===3)continue;b.box(Math.cos(a)*.95,H+.25+Math.sin(a)*.95,.52,1.25,.3,.03,'#c3c6bd',0,0,a)}b.cyl(0,H+.25,.52,.18,.18,.14,'#5a5f5c',8,1,Q);b.box(0,H+.3,-1.15,.04,.8,1.1,'#a8443a');b.box(0,H+.25,-.55,.05,.05,.6,'#5a5f5c');
     b.cyl(1.5,.4,0,.8,.8,.8,'#8d8a7e',10);b.cyl(1.5,.805,0,.7,.7,.02,'#3f5a66',10);b.M=null;solid({x:X,z:Z,r:1.1,y0:height(X,Z)-1,y1:height(X,Z)+H});const c=Math.cos(hash(X,Z)*6),s=Math.sin(hash(X,Z)*6);block(X+1.5*c,Z-1.5*s,.8,.85)});
+  if(!far){
   // water towers over the towns
   for(const[x,z,t]of[[-46,48,'GRIMFIELD'],[250,296,'MILLBROOK'],[-48,262,'SOUTHGATE']])land(x,z,3,(X,Z)=>{const b=big(X,Z);for(const s of[-1,1])for(const u of[-1,1]){b.box(s*1.7,4.5,u*1.7,.22,9.2,.22,'#6a6f70',0,-u*.045,s*.045)}for(const y of[2.5,5.5])for(const s of[-1,1]){b.box(0,y,s*1.72,3.5,.08,.08,'#6a6f70',0,0,.45*s);b.box(s*1.72,y,0,.08,.08,3.5,'#6a6f70',0,.45*s)}
     b.box(0,9.1,0,4.4,.25,4.4,'#5f6668');b.cyl(0,11,0,2.3,2.3,3.6,'#a9b4b4',14);b.cyl(0,13.4,0,.25,2.45,1.3,'#7c8c90',14);b.cyl(0,9.9,0,2.34,2.34,.14,'#7c4a3a',14);b.cyl(0,12.2,0,2.34,2.34,.14,'#7c4a3a',14);b.box(0,4.6,2.05,.5,9,.06,'#55483a');b.M=null;for(const s of[-1,1])for(const u of[-1,1])solidBox(X+s*1.7,Z+u*1.7,.4,.4,height(X,Z)-1,height(X,Z)+9);
@@ -51,9 +55,10 @@ function buildAround({scene,mat,at,tint}){
           for(let j=0;j<6;j++){const p=P(j/6),q=P((j+1)/6),dx=q[0]-p[0],dy=q[1]-p[1],dz=q[2]-p[2],l=Math.hypot(dx,dy,dz),w=at((p[0]+q[0])/2,(p[2]+q[2])/2);w.box((p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2,.025,.025,l,'#1d1f20',Math.atan2(dx,dz),-Math.asin(dy/l))}}
         prev=top}}}
 
+  }
   // ================= along the roads =================
   let boards=0;const BOARDS=[['EDEN FOODS','FRESH EVERY DAY','#c9a64c','#3b2a18'],['VISIT HOLLOW LAKE','CABINS TO LET','#3f6a88','#eef0ea'],['STAY HOME','STAY SAFE','#d9d2bc','#7a261f'],['DUNN MOTORS','WE BUY ANY CAR','#a8443a','#eef0ea'],['GRIMFIELD FAIR','SATURDAY 12 JUNE','#57705a','#efece0'],['ARE YOU READY?','HE IS COMING','#26292b','#e6e1d3']];
-  for(const road of ROADS){if(road.old)continue;const P=road.pts,paved=!road.dirt,hw=road.hw;let d=0,nPost=9,nPole=20,nThing=30+R()*30,nBoard=90+R()*120,prevPole=null;
+  for(const road of ROADS){if(road.old||road.own||!!road.out!==far)continue;const P=road.pts,paved=!road.dirt,hw=road.hw;let d=0,nPost=9,nPole=20,nThing=30+R()*30,nBoard=90+R()*120,prevPole=null;
     for(let i=0;i<P.length-1;i++){const[ax,az]=P[i],[bx,bz]=P[i+1],l=Math.hypot(bx-ax,bz-az);if(!l)continue;const dx=(bx-ax)/l,dz=(bz-az)/l,along=Math.atan2(dx,dz);
       // a point s metres to the side of the road, t metres into this piece
       const side=(t,s)=>[ax+dx*t+dz*s,az+dz*t-dx*s];
@@ -102,11 +107,12 @@ function buildAround({scene,mat,at,tint}){
   const WOODS=[[snag,.5],[logpile,1.5],[mushrooms,.6],[mushrooms,.6],[branches,1.1],[branches,1.1],[bones,.9],[rocks,1.4],[camp,3]],
     OPEN=[[rocks,1.4],[rocks,1.4],[flowers,1.5],[flowers,1.5],[flowers,1.5],[bale,.9],[snag,.5],[wall,2.5],[trough,1],[plough,1],[branches,1.1],[bones,.9]];
   const STEP=21;
-  for(let gx=-HALF+24;gx<HALF-24;gx+=STEP)for(let gz=-HALF+24;gz<HALF-24;gz+=STEP){
+  for(let gx=-EDGE+24;gx<EDGE-24;gx+=STEP)for(let gz=-EDGE+24;gz<EDGE-24;gz+=STEP){if(far&&Math.max(Math.abs(gx+STEP/2),Math.abs(gz+STEP/2))<MID-18)continue;
     for(let t=0;t<2;t++){const x=gx+R()*STEP,z=gz+R()*STEP,w=woodAt(x,z),list=w>.45?WOODS:OPEN,[f,r]=pick(list);if(R()<.22)continue;if(!free(x,z,r,{slope:.25}))continue;
-      if(f===camp&&R()<.5)continue;f(x,z);if(w<.15&&around.spots.length<400&&hash(gx,gz)<.35&&t===0)around.spots.push([x,z])}}
+      if(f===camp&&R()<.5)continue;f(x,z);if(w<.15&&around.spots.length<(far?800:400)&&hash(gx,gz)<.35&&t===0)around.spots.push([x,z])}}
 
   // ================= the lake =================
+  if(!far){
   for(let i=0;i<520;i++){const a=i/520*6.283+R()*.01,r=lakeR(a)+(R()-.62)*4,x=LAKE.x+Math.cos(a)*r,z=LAKE.z+Math.sin(a)*r;if(DECKS.some(d=>x>d.x0-2.5&&x<d.x1+2.5&&z>d.z0-2.5&&z<d.z1+2.5)||vn(i*.07,3)<.42||hits(x,z,.6).length)continue;
     const b=small(x,z),y=Math.min(height(x,z),LAKE.y);for(let k=0;k<9;k++){const X=x+(R()-.5)*.9,Z=z+(R()-.5)*.9,h=.7+R()*.8;b.box(X,y+h/2,Z,.025,h,.025,tint('#8f9a4a',.8+R()*.4),0,(R()-.5)*.2,(R()-.5)*.2);if(k<3)b.cyl(X,y+h,Z,.028,.028,.18,'#5b3a24',5)}}
   for(let i=0;i<260;i++){const a=R()*6.283,r=lakeR(a)-1.5-R()*6,x=LAKE.x+Math.cos(a)*r,z=LAKE.z+Math.sin(a)*r;if(vn(i*.09,9)<.5||DECKS.some(d=>x>d.x0-2&&x<d.x1+2&&z>d.z0-2&&z<d.z1+2))continue;const b=small(x,z),s=.18+R()*.2;b.cyl(x,LAKE.y+.012+R()*.004,z,s,s,.008,tint('#4f7a3a',.8+R()*.4),8);if(R()<.12){b.cyl(x,LAKE.y+.05,z,.09,.03,.07,'#eceae0',6);b.cyl(x,LAKE.y+.095,z,.03,.03,.02,'#e0c050',5)}}
@@ -115,9 +121,11 @@ function buildAround({scene,mat,at,tint}){
   // a rowing boat that went down at its mooring
   {const a=5.9,r=lakeR(a)-3.5,x=LAKE.x+Math.cos(a)*r,z=LAKE.z+Math.sin(a)*r,b=at(x,z);b.M=mat4(x,LAKE.y-.28,z,1,1,1,1.1,-.22,.14);b.loft([[0,.34,1.35,0],[.22,.6,1.75,0],[.5,.74,2,0]],'#6d5a48',10,ID,.9);b.loft([[.505,.62,1.84,0],[.51,.58,1.78,0]],'#2a3a3c',10,ID,.9);for(const t of[-.8,.1,.95])b.box(0,.53,t,1.2,.05,.24,'#8a7050');b.M=null}
 
+  }
   // bushes and ferns that would poke through something solid placed here
   {const M=new THREE.Matrix4(),p=new THREE.Vector3(),zero=new THREE.Matrix4().makeScale(0,0,0);
     for(const m of scene.children)if(m.isInstancedMesh&&m.material===plants.mats.leaf)for(let i=0;i<m.count;i++){m.getMatrixAt(i,M);p.setFromMatrixPosition(M);
       if(cols.length&&grid[gi(p.z)*GN+gi(p.x)].some(c=>c.r?c.r>.5&&Math.hypot(c.x-p.x,c.z-p.z)<c.r+.5:p.x>c.x0-.5&&p.x<c.x1+.5&&p.z>c.z0-.5&&p.z<c.z1+.5))m.setMatrixAt(i,zero)}}
+  for(const t of tiles.values())pieces.push({x:t.x,z:t.z,r:TILE*.72,g:null,rooms:null,fn:()=>{t.big.play(part);t.small.play(part.inner)}});
   for(const c of cells.values()){if(!c.p.length)continue;const m=new THREE.Mesh(c.geo(),mat);m.receiveShadow=true;m.matrixAutoUpdate=false;m.cx=c.cx;m.cz=c.cz;plants.clutter.push(m);scene.add(m)}
 }

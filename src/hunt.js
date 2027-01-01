@@ -40,7 +40,7 @@ function spawnDeer(pl){
   return false}
 // rabbits: a handful of burrows out in the open, and only now and then is one at home
 const burrows=[],SLOT=90;          // SLOT: seconds of game time (about four and a half game hours) that a burrow is decided for
-const burrowsReady=()=>{if(burrows.length)return;const L=[...around.spots].sort((a,b)=>dirtAt(b[0],b[1])-dirtAt(a[0],a[1]));for(let i=0;i<L.length&&burrows.length<110;i+=3)if(Math.max(Math.abs(L[i][0]),Math.abs(L[i][1]))>85)burrows.push({x:L[i][0],z:L[i][1],n:burrows.length})};
+const burrowsReady=()=>{if(burrows.length)return;const L=[...around.spots].sort((a,b)=>dirtAt(b[0],b[1])-dirtAt(a[0],a[1]));for(let i=0;i<L.length&&burrows.length<180;i+=3)if(Math.max(Math.abs(L[i][0]),Math.abs(L[i][1]))>85)burrows.push({x:L[i][0],z:L[i][1],n:burrows.length})};
 const atHome=(n,slot)=>hash(n*13.7+slot*.31,slot*7.1+n)<.09;
 
 // ---- the host thinks for them ----
