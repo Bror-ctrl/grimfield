@@ -114,12 +114,13 @@ const styAt=()=>{const ch=chapter(),L=[];for(const c of Object.values(CLUE))if(M
   if(ch===4){if(!knows('power'))L.push({k:'power',x:LEVER.x-.2,z:LEVER.z,r:1.3});if(!knows('door'))L.push({k:'door',x:READ.x,z:READ.z+.1,r:1.7});if(!knows('hut'))L.push({k:'hut',x:76.5,z:HUT.z0,r:1.5})}
   else if(ch){L.push({k:'door',x:READ.x,z:READ.z+.1,r:1.5},{k:'power',x:LEVER.x-.2,z:LEVER.z,r:1.1})}if(ch<4)L.push({k:'hut',x:76.5,z:HUT.z0,r:1.3});
   if(knows('hut')&&!storyEnd()&&!hm.fin)for(const t of TAPES)L.push({k:t.id,x:t.x,z:TAPEZ,r:1.2});return L};
-function storyNear(dt,on){near.sty=null;if(me.car>=0||ui)return false;let b=null,bs=9;const s=Math.sin(me.yaw),c=Math.cos(me.yaw);
-  for(const o of styAt()){const dx=o.x-me.x,dz=o.z-me.z,d=Math.hypot(dx,dz);if(d>o.r||walled(me.x,me.z,o.x,o.z))continue;const f=d<.3?1:(dx*s+dz*c)/d,q=d*.5+(1-f)*4;const on1=styT&&o.k==='power';if(f<(o.f||.25)&&d>.45&&!on1)continue;if(on1){b=o;break}if(q<bs){bs=q;b=o}}
-  near.sty=b;const hold=b&&!b.c&&(b.k==='power'||b.k.startsWith('end'))&&canDo(b.k);
+function storyNear(){near.sty=null;if(me.car>=0||ui)return false;let b=null,bs=9;const s=Math.sin(me.yaw),c=Math.cos(me.yaw);
+  for(const o of styAt()){const dx=o.x-me.x,dz=o.z-me.z,d=Math.hypot(dx,dz);if(d>o.r||walled(me.x,me.z,o.x,o.z))continue;const f=d<.3?1:(dx*s+dz*c)/d,q=d*.5+(1-f)*4;const on1=styT&&o.k==='power';if(f<(o.f||.25)&&d>.45&&!on1)continue;act1('sty',o.c?o.c.id:o.k,d,{sty:o},o.x,o.c?o.c.y+.25:me.y+1.1,o.z);if(o.k==='radio'||o.k==='hi')actL[actL.length-1].same='radio';if(on1){b=o;break}if(q<bs){bs=q;b=o}}
+  near.sty=b;return!!b}
+function storyHold(dt,on){const b=near.sty,hold=b&&!b.c&&(b.k==='power'||b.k.startsWith('end'))&&canDo(b.k);
   if(hold&&on('KeyE')){faceTo(b);if(!styT&&b.k==='power')gesture('lever');styT+=dt;if(b.k==='power'){const e=1-Math.exp(-dt*9),X=LEVER.x-.8;me.x+=(X-me.x)*e;me.z+=(LEVER.z-me.z)*e}      // one step to where the hands reach it
     if(styT>1.4){styT=0;if(b.k==='power')leverT=2;keys.delete('KeyE');if(b.k!=='power'){gesture('press');sfx('tapego',b.x,HUT.y+.8,b.z)}askStory(b.k)}}else styT=0;
-  leverT=Math.max(0,leverT-dt);leverOn=leverT?1:hold&&b.k==='power'?clamp(styT/1.4,0,1):0;return!!b}
+  leverT=Math.max(0,leverT-dt);leverOn=leverT?1:hold&&b.k==='power'?clamp(styT/1.4,0,1):0}
 const askStory=id=>ask({k:'sty',id});
 const faceTo=b=>{if(Math.hypot(b.x-me.x,b.z-me.z)>.15)me.face=Math.atan2(b.x-me.x,b.z-me.z)};      // the body turns to what the hands do
 function useStory(){const b=near.sty;if(!b)return false;faceTo(b);if(b.c){const c=b.c;if(!knows(c.id))askStory(c.id);
