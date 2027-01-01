@@ -36,14 +36,13 @@ function endThrow(o){scene.remove(o.m);if(o.k==='flare')marks.delete('flare'+o.i
 function clearThrows(){for(const o of thrown)endThrow(o);thrown.length=0;thrWait=null;throwGlow.intensity=0}
 // can a blast or flames get from o to this height above x,z without a wall in the way
 function open3(o,x,y,z){const dx=x-o.x,dy=y-(o.y+.35),dz=z-o.z,d=Math.hypot(dx,dy,dz);return d<.6||ray(o.x,o.y+.35,o.z,dx/d,dy/d,dz/d,d,false)>=d-.35}
-function noise(o,r,t){for(const z of zeds.values())if(z.st===0&&!TYPES[z.t].gun&&!z.tg&&Math.hypot(z.x-o.x,z.z-o.z)<r)z.inv={x:o.x,z:o.z,t}}
 function explode(o){sfx('boom',o.x,o.y+.3,o.z);flash(v3(o.x,o.y+.6,o.z));fl.intensity=0;
   for(let i=0;i<40;i++)bit(o.x,o.y+.2,o.z,rand(-6,6),rand(1,8),rand(-6,6),rand(.05,.16),rand(.3,.7),i%3?cf:cs);puff(o.x,o.y+.2,o.z,25);
-  if(net.host){for(const[i,z]of zeds){const dx=z.x-o.x,dz=z.z-o.z,d=Math.hypot(dx,dz);if(z.st!==3&&d<7&&Math.abs(z.y-o.y)<3&&open3(o,z.x,z.y+1,z.z))hitZed(i,220*(1-d/8),dx/(d||1)*9*(1-d/8),dz/(d||1)*9*(1-d/8),o.by,0)}noise(o,70,25)}
+  if(net.host){for(const[i,z]of zeds){const dx=z.x-o.x,dz=z.z-o.z,d=Math.hypot(dx,dz);if(z.st!==3&&d<7&&Math.abs(z.y-o.y)<3&&open3(o,z.x,z.y+1,z.z))hitZed(i,220*(1-d/8),dx/(d||1)*9*(1-d/8),dz/(d||1)*9*(1-d/8),o.by,0)}noise(o.x,o.z,70,o.by)}
   const d=Math.hypot(me.x-o.x,me.z-o.z);if(o.by===net.id&&d<6&&me.car<0&&Math.abs(me.y-o.y)<3&&open3(o,me.x,me.y+1,me.z))hurt(75*(1-d/7))}
 function ignite(o){o.burn=9;o.m.visible=false;const low=floorAt(o.x,o.z),high=o.y-low>1.5;if(!high)o.y=low;sfx('glass',o.x,o.y+.3,o.z);const g=new THREE.Group();
   for(let i=0;i<26;i++){const a=rand(0,6.28),r=Math.sqrt(Math.random())*2.6,x=Math.sin(a)*r,z=Math.cos(a)*r,f=new THREE.Mesh(flameG,flameM[i%3]);if(!open3(o,o.x+x,o.y+.35,o.z+z))continue;f.position.set(x,(high?0:floorAt(o.x+x,o.z+z)-o.y)+.25,z);f.userData.s=rand(.6,1.4);g.add(f)}
-  g.position.set(o.x,o.y,o.z);scene.remove(o.m);o.m=g;scene.add(g)}
+  g.position.set(o.x,o.y,o.z);scene.remove(o.m);o.m=g;scene.add(g);if(net.host)noise(o.x,o.z,22,o.by)}
 // one small step of the flight. Returns true when it has hit something hard
 function fly1(o,s){o.vy-=13*s;const dx=o.vx*s,dy=o.vy*s,dz=o.vz*s,L=Math.hypot(dx,dy,dz);let hit=false;
   if(L>1e-4&&ray(o.x,o.y,o.z,dx/L,dy/L,dz/L,L+.1,false)<L+.09){hit=true;const h=Math.hypot(dx,dz);
@@ -63,7 +62,7 @@ function simThrows(dt){if(thrWait&&(thrWait.t-=dt)<=0)release();let lx=null,li=0
         if(o.by===net.id&&me.car<0&&Math.hypot(me.x-o.x,me.z-o.z)<2.7&&Math.abs(me.y-o.y)<1.6&&open3(o,me.x,me.y+.5,me.z))hurt(4)}
       lx=o;li=2.2*Math.min(1,o.burn/2);if(o.burn<=0){endThrow(o);thrown.splice(n,1)}continue}
     if(o.k==='lure'){if((o.next-=dt)<=0){o.next=.8;sfx('beep',o.x,o.y+.1,o.z)}
-      if(net.host&&o.t>.6)for(const z of zeds.values()){if(z.st===3||TYPES[z.t].gun||Math.hypot(z.x-o.x,z.z-o.z)>32)continue;if(everyone().some(p=>Math.hypot(p.x-z.x,p.z-z.z)<3))continue;z.lure=.5;z.tg=null;z.al=0;z.lk=.5;z.inv={x:o.x,z:o.z,t:3}}
+      if(net.host&&o.t>.6)for(const z of zeds.values()){if(z.st===3||TYPES[z.t].gun||Math.hypot(z.x-o.x,z.z-o.z)>32)continue;if(everyone().some(p=>Math.hypot(p.x-z.x,p.z-z.z)<3))continue;z.lure=.5;z.inv={x:o.x,z:o.z,t:3}}
       if(o.t>=15){endThrow(o);thrown.splice(n,1)}continue}
     if(o.k==='flare'){if((o.next-=dt)<=0){o.next=1.5;sfx('hiss',o.x,o.y+.1,o.z)}if(!o.lit&&(o.rest||o.t>3)){o.lit=1;marks.set('flare'+o.id,{x:o.x,z:o.z,n:'Flare',c:'#ff5030'})}
       bit(o.x,o.y+.1,o.z,rand(-.6,.6),rand(8.5,10),rand(-.6,.6),rand(.03,.08),rand(.15,.4),cr);if(Math.random()<dt*8)bit(o.x,o.y+.3,o.z,rand(-.3,.3),9.4,rand(-.3,.3),rand(.1,.2),1.6,cs);

@@ -226,7 +226,8 @@ function buildWorld(scene,mat){
     if(o.shop){for(const s of[-1,1])if(ns){const sx=s*(w/2-2.4),l=d-4.5;solidBox(x+sx,z,.8,l,0,1.7);b.box(x+sx,.95,z,.08,1.7,l,'#8d8a7e');box(x+sx,z,.8,l,'shelf');const rack=boxes[boxes.length-1].rack=[];for(const y of[.25,.8,1.35]){b.box(x+sx,y,z,.8,.05,l,'#b9b4a4');for(const e of[-1,1])rack.push({x:x+sx+e*.23,y:y+.025,z,len:l-.1,ax:'z'});for(let i=0;i<9;i++)if(R()<.6){R();R();R()}}}}
     else{home.bed={x:x-cx+.1,z:z-cz+.2,hw:.85,hd:.65};home.table={x:x+cx-.1,z:z-cz+.1,hw:.6,hd:.6};f(-cx+.1,-cz+.2,1.7,1.3,.35,'#6d513a');b.box(x-cx+.1,.53,z-cz+.2,1.6,.18,1.2,'#b7b19d');b.box(x-cx+.3,.63,z-cz+.2,1.15,.06,1.24,'#55707f');b.box(x-cx-.45,.66,z-cz+.2,.35,.1,.7,'#dcd6c6');
       {const ew=!ns,fc=med?'#c9d2d0':mil?'#5c6862':'#cfcbbd',fx=-cx-.34,fz=cz+.28,kx=ew?-cx+.72:-cx-.32,kz=ew?cz+.3:cz-.78,kw=ew?1.15:.74,kd=ew?.74:1.15;
-        hollow(b,x+fx,.1,z+fz,Math.PI/2,.7,.72,1.75,fc);solidBox(x+fx,z+fz,.72,.7,0,1.75);box(x+fx,z+fz,.72,.7,med?'medbox':mil?'locker':'fridge');fitDoors(x+fx,.1,z+fz,Math.PI/2,.7,.72,1.75,fc);
+        const fry=ew?Math.PI:Math.PI/2,fw=ew?.7:.72,fd=ew?.72:.7;   // it faces the room, not the side of the counter
+        hollow(b,x+fx,.1,z+fz,fry,.7,.72,1.75,fc);solidBox(x+fx,z+fz,fw,fd,0,1.75);box(x+fx,z+fz,fw,fd,med?'medbox':mil?'locker':'fridge');fitDoors(x+fx,.1,z+fz,fry,.7,.72,1.75,fc);
         {const ry=ew?Math.PI:Math.PI/2;hollow(b,x+kx,.1,z+kz,ry,1.14,.74,.86,med||mil?'#8a918d':'#7d5c3c');solidBox(x+kx,z+kz,kw,kd,0,.86)}b.box(x+kx,.99,z+kz,kw+.06,.06,kd+.06,med||mil?'#b7bab3':'#a59b86');box(x+kx,z+kz,kw,kd,med?'medbox':mil?'locker':'cupboard');fitDoors(x+kx,.1,z+kz,ew?Math.PI:Math.PI/2,1.14,.74,.86,med||mil?'#a0a6a1':'#91704b')}
       box(x+cx,z+cz-.1,1.3,.6,med?'medbox':mil?'locker':'wardrobe');
       {const X=x+cx,Z=z+cz-.1,W='#5f422b',rack=boxes[boxes.length-1].rack=[];solidBox(X,Z,1.3,.6,0,1.9);b.box(X,1.05,Z+.275,1.3,1.9,.05,'#4a3322');for(const e of[-1,1])b.box(X+e*.625,1.05,Z,.05,1.9,.6,W);b.box(X,1.975,Z,1.34,.05,.62,W);for(const y of[.14,.5,1.0,1.5]){b.box(X,y,Z,1.2,.05,.56,'#7a5a3c');rack.push({x:X,y:y+.025,z:Z-.02,len:1.18,ax:'x'})}}
@@ -350,7 +351,7 @@ function buildWorld(scene,mat){
   // the crates got their numbers before the outposts existed, so they go in front of everything built there
   const late=boxes.splice(crates0.cut[0]),lids=L=>{for(const[x,z,s,ry]of L)if(!boxes.some(q=>Math.abs(q.x-x)<.7&&Math.abs(q.z-z)<.7)){box(x,z,s*1.05,s*1.05,'woodbox');boxes[boxes.length-1].ry=ry}};
   lids(crates0.slice(0,crates0.cut[1]));boxes.push(...late);lids(crates0.slice(crates0.cut[1]));
-  for(const q of boxes)if(stacked.some(([x,z])=>Math.abs(q.x-x)<.9&&Math.abs(q.z-z)<.9))q.nolid=true;
+  for(const q of boxes)if(stacked.some(([x,z])=>Math.abs(q.x-x)<.9&&Math.abs(q.z-z)<.9)){q.nolid=true;q.x=1e4}      // a crate with another on top can't be opened, so it isn't searched either
   buildLived({scene,mat,at,tint,splat});          // furniture, washing lines and other things people left behind
   for(const q of loot)push(q,.3,height(q.x,q.z));      // floor finds never lie inside furniture
   bakeBlock();

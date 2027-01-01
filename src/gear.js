@@ -28,11 +28,21 @@ const armor=()=>Math.min(.45,(ITEMS[me.wear?.h]?.arm||0)+(ITEMS[me.wear?.v]?.arm
 function spareMag(w){let b=null;for(const i of me.items){const d=ITEMS[i.k];if(d.mg===w&&(i.r||0)>me.mag[w]&&(!b||i.r>b.r))b=i}return b&&(!me.ammo[w]||b.r*2>=ITEMS[b.k].mcap)?b:null}
 // the new one goes into the gun, and the one that was there goes into the backpack with what is left in it
 function swapMag(it){const d=ITEMS[it.k],w=d.mg,i=me.items.indexOf(it);if(i<0)return;me.items[i]={k:'mag'+w+(me.mods[w]&8?'x':''),n:1,r:me.mag[w]};me.mag[w]=it.r||0;me.mods[w]=d.big?me.mods[w]|8:me.mods[w]&~8;bagDirty=true}
-function loadMag(it){const d=ITEMS[it.k],n=Math.min(d.mcap-(it.r||0),me.ammo[d.mg]);if(n<=0)return;it.r=(it.r||0)+n;me.ammo[d.mg]-=n;bagDirty=true;gesture('mod');sfx('pickup')}
-function gearActs(A,k,it){const d=ITEMS[k];if(d.mg){A.append(btn('Load',()=>{loadMag(it);drawBag()},(it.r||0)>=d.mcap||!me.ammo[d.mg]));if(me.have[d.mg])A.append(btn('Put in the gun',()=>{me.re=0;swapMag(it);gesture('mod');sfx('wrench');drawBag()}))}
+// ---------- rounds go in one at a time ----------
+// the shotgun and the bolt-action rifles have no quick way: unless a spare magazine is swapped in, each round takes this long
+const ONEBY={2:.6,8:.75,9:.75},FILL=.35;
+const roomIn=w=>Math.min(capOf(w,me.mods[w])-me.mag[w],me.ammo[w]);
+function nextRound(){const w=me.w,s=ONEBY[w]*(1-level(0)*.03);me.reN=Math.max(0,roomIn(w));if(!me.reN){me.re=0;return}me.reK=ONEBY[w]/WEP[w].re;me.re=s}
+function oneIn(w){if(roomIn(w)>0){me.mag[w]++;me.ammo[w]--;sfx('shellin')}nextRound()}
+// filling a spare magazine from loose rounds. Moving, shooting, changing weapon or getting hurt stops it, and what is in stays in
+function loadMag(it){const d=ITEMS[it.k],n=Math.min(d.mcap-(it.r||0),me.ammo[d.mg]);if(n<=0)return;me.re=me.reN=0;me.heal=0;me.fill={it,w:d.mg,n,t:FILL};bagDirty=true}
+function simFill(dt,moving,running){if(running&&me.reN)me.re=me.reN=0;const f=me.fill;if(!f)return;const d=ITEMS[f.it.k];
+  if(moving||me.st||me.car>=0||me.bed||me.re||me.heal||me.use||!me.items.includes(f.it)||!me.ammo[f.w]){me.fill=null;bagDirty=true;return}
+  if((f.t-=dt)>0)return;f.t+=FILL;f.it.r=(f.it.r||0)+1;me.ammo[f.w]--;bagDirty=true;sfx('roundin');f.n=Math.min(d.mcap-f.it.r,me.ammo[f.w]);if(f.n<=0){me.fill=null;sfx('magin')}}
+function gearActs(A,k,it){const d=ITEMS[k];if(d.mg){const on=me.fill?.it===it;A.append(btn(on?'Stop':'Load',()=>{if(on)me.fill=null;else loadMag(it);bagDirty=true;drawBag()},!on&&((it.r||0)>=d.mcap||!me.ammo[d.mg])));if(me.have[d.mg])A.append(btn('Put in the gun',()=>{me.re=me.reN=0;me.fill=null;swapMag(it);gesture('mod');sfx('wrench');drawBag()}))}
   if(d.thr)A.append(btn('Ready to throw',()=>{thk=k;closeBag();log(cap1(itemName(k))+' ready. Press G to throw')}));
   if(k==='binoc')A.append(btn('Look',()=>{closeBag();lookFar(true)}))}
-function magNote(w){const n=me.items.filter(i=>ITEMS[i.k].mg===w&&i.r).length;return n?' · '+n+(n>1?' mags':' mag'):''}
+function magNote(w){const f=me.fill;if(f)return' · filling '+(f.it.r||0)+'/'+ITEMS[f.it.k].mcap;const n=me.items.filter(i=>ITEMS[i.k].mg===w&&i.r).length;return n?' · '+n+(n>1?' mags':' mag'):''}
 // fit a part that was just taken from the backpack. What it clashes with comes off first
 function fitPart(w,m){for(const[a,b]of CLASH){const o=m===a?b:m===b?a:0;if(o&&me.mods[w]&o){me.mods[w]&=~o;const k=MODN[Math.log2(o)];if(give(k,1))putDown({k,n:1},true)}}me.mods[w]|=m}
 function lookFar(v){v=!!v&&me.car<0&&!me.st&&!ui&&count('binoc')>0;if(v===!!me.bino)return;me.bino=v;sfx('wear',undefined,0,0,{v:.5})}
