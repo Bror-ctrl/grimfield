@@ -117,7 +117,7 @@ function route(z,p){                          // next step towards player p, aro
   const tight=best===65535,stairs=towerAt(z.x,z.z);for(let k=0;k<(tight?1:3);k++){let bx=cx,bz=cz;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){if(!a&&!b)continue;if(a&&b&&(at(cx+a,cz)===65535||at(cx,cz+b)===65535))continue;const v=at(cx+a,cz+b);if(v<best&&!(tight&&stairs&&walledOff(z,f.x0+cx+a+.5,f.z0+cz+b+.5,0))){best=v;bx=cx+a;bz=cz+b}}if(bx===cx&&bz===cz||k&&stairs&&walledOff(z,f.x0+bx+.5,f.z0+bz+.5,.25))break;cx=bx;cz=bz}
   if(best===65535)return straight;const ax=f.x0+cx+.5-z.x,az=f.z0+cz+.5-z.z,m=Math.hypot(ax,az);return m<.05?straight:[ax/m,az/m];
 }
-const everyone=()=>[{id:net.id,x:me.x,y:me.y,z:me.z,st:me.st,sh:me.sh,w:me.w,safe:me.safe,bed:me.bed,cr:me.cr,nz:me.nz,car:me.car,v:me.v,wear:me.wear,ln:me.ln,tf:me.yaw},...mates.values()];
+const everyone=()=>[{id:net.id,x:me.x,y:me.y,z:me.z,st:me.st,sh:me.sh,w:me.w,safe:me.safe,bed:me.bed,cr:me.cr,nz:me.nz,car:me.car,v:me.v,wear:me.wear,ln:me.ln,tf:me.yaw,re:me.re>0,hp:me.hp},...mates.values()];
 function addZed(x,z,t){const T=TYPES[t];zeds.set(zid,{id:zid,t,x,z,y:height(x,z),yaw:rand(0,6.28),hp:T.hp,st:0,k:0,tg:null,at:0,kx:0,kz:0,stg:0,wa:rand(0,6),wt:0,v:0});zid++}
 function hitZed(i,d,kx,kz,by,hd,kind,part){
   const z=zeds.get(i);if(!z||z.st===3)return;if(z.t===OX)return hitOx(z,d,kx,kz,by,hd,kind,part);z.hp-=z.t===5?d*(hd?.6:.5):d;z.hit=1;hitWith(z,d,kx,kz,kind,part);z.kx+=kx;z.kz+=kz;z.stg=z.t===2?.08:.28;if(by!=='zed'&&by!=='bandit'){z.tg=by;z.al=Math.max(8,z.al||0);z.pal=0;z.shot=1}
@@ -616,6 +616,7 @@ window.GF={wheels:{wrecks,carBy,nearWreck,useWreck,useCar,wheelSeen,wheelAim,min
 //#include tom.js
 //#include residents.js
 //#include trips.js
+//#include wits.js
 //#include app.js
 // The saved worlds are read here, after every included file, because reading them needs code from all of them
 // worlds from before homes existed only had a day count in the survivor's save
