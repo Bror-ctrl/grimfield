@@ -622,6 +622,7 @@ window.GF={pick,receive,packT:{lookBody,ownSet},wheels:{wrecks,carBy,nearWreck,u
 //#include trips.js
 //#include wits.js
 //#include people.js
+//#include survival.js
 //#include lively.js
 //#include app.js
 // The saved worlds are read here, after every included file, because reading them needs code from all of them
