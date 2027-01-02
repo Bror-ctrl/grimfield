@@ -623,6 +623,7 @@ window.GF={pick,receive,packT:{lookBody,ownSet},wheels:{wrecks,carBy,nearWreck,u
 //#include residents.js
 //#include trips.js
 //#include wits.js
+//#include people.js
 //#include lively.js
 //#include sharpen.js
 //#include wash.js
