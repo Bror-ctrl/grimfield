@@ -7,22 +7,29 @@ const BGS={medic:{n:'Medic',t:'First aid level 2. Starts with 2 extra bandages a
   hiker:{n:'Hiker',t:'Carrying level 2. Starts with extra water and a snack bar.',xp:[0,0,150,0],kit:[['water',1],['bar',1]]},
   mechanic:{n:'Mechanic',t:'Melee and Carrying level 1. Starts with 5 scrap and a fuel can.',xp:[0,50,50,0],kit:[['scrap',5],['fuel',1]]}};
 const okBg=k=>own2(BGS,k)?k:'';
-function loadLook(o){me.lk=okLook(o?.lk);me.bg=okBg(o?.bg);save('look',JSON.stringify({lk:me.lk,bg:me.bg}))}
 {let o=null;try{o=JSON.parse(save('look')||'null')}catch{}me.lk=okLook(o?.lk);me.bg=okBg(o?.bg)}
 function bgKit(){for(const[k,n]of BGS[me.bg]?.kit||[])give(k,n)}
 function bgSkills(){BGS[me.bg]?.xp.forEach((x,i)=>me.xp[i]=Math.max(me.xp[i],x))}
-const showLookButton=()=>{$('lookb').textContent=me.lk||save('char')?'Change your survivor':'Make your survivor'};
+const showLookButton=()=>{$('lookb').textContent=me.lk||hasChar()?'Change your survivor':'Make your survivor'};
 
 // ---------- the creator: a screen on the menu, with the survivor standing in the world ----------
 let creator=null;
 const CRTABS=['Face','Hair','Clothes','Background'],CRX=-1.5,CRZ=13;
 // someone who already has a background keeps it until they start over, so the head starts cannot be collected one by one
-const bgLocked=()=>!!(save('char')&&me.bg);
-function openCreator(){if(mode!=='menu'||creator)return;creator={lk:me.lk?[...me.lk]:randomLook(),old:!me.lk&&!!save('char'),bg:me.bg,tab:'Face',x:CRX,z:CRZ,yaw:0,m:null,key:'',zoom:1};
-  if(!me.lk&&!save('char')){creator.lk=okLook([]);Object.assign(creator.lk,{[LI.skin]:2,[LI.hair]:4,[LI.hairc]:2,[LI.top]:1,[LI.topc]:6,[LI.pantc]:1,[LI.boots]:1})}
+const bgLocked=()=>creator?.k==='edit'&&!!(hasChar()&&me.bg);
+// o.k: 'edit' the survivor of the chosen world, 'world' makes a new world with a new survivor, 'join' makes a survivor for a friend's world (o.ok gets the name, or null)
+function openCreator(o={k:'edit'}){if(mode!=='menu')return;if(creator){if(o.k!=='join')return;closeCreator(false)}const made=o.k!=='edit';creator={...o,lk:!made&&me.lk?[...me.lk]:randomLook(),old:!made&&!me.lk&&hasChar(),bg:made?'':me.bg,tab:'Face',x:CRX,z:CRZ,yaw:0,m:null,key:'',zoom:1};
+  if(!made&&!me.lk&&!hasChar()){creator.lk=okLook([]);Object.assign(creator.lk,{[LI.skin]:2,[LI.hair]:4,[LI.hairc]:2,[LI.top]:1,[LI.topc]:6,[LI.pantc]:1,[LI.boots]:1})}
+  const w=made?null:menuWorlds().find(w=>w.id===$('world').value&&readSlots()[w.id]?.own),n=clean($('name').value);$('crt').textContent=o.k==='world'?'New world':o.k==='join'?'New survivor':'Your survivor';
+  $('crh').hidden=o.k!=='join';$('crh').textContent=o.k==='join'?'You are new in '+o.w+'. Your other survivors stay in their own worlds.':'';
+  $('crwl').hidden=!w&&o.k!=='world';$('crw').value=w?worldName(w):o.k==='world'?freeTitle(n):'';$('crnl').hidden=!made;$('crn').value=$('name').value.trim()?n:'';$('crok').textContent=o.k==='world'?'Create world':o.k==='join'?'Join':'Done';
   $('menu').hidden=true;$('creator').hidden=false;drawCreator();dressPreview()}
-function closeCreator(keep){if(!creator)return;if(keep){me.lk=creator.old?null:creator.lk;if(!bgLocked())me.bg=creator.bg;save('look',JSON.stringify({lk:me.lk,bg:me.bg}))}
-  dropPreview();creator=null;$('creator').hidden=true;if(mode==='menu'){$('menu').hidden=false;showLookButton()}}
+const freeTitle=n=>{const has=new Set(menuWorlds().map(worldName)),t=n+'’s world';let s=t;for(let i=2;has.has(s);i++)s=t+' '+i;return s};
+function closeCreator(keep){if(!creator)return;const{k,id,ok}=creator,lk=creator.old?null:creator.lk,bg=creator.bg,n=clean($('crn').value),ti=titleOf($('crw').value);let show=null;
+  if(keep&&k==='edit'){me.lk=lk;if(!bgLocked())me.bg=bg;keepLook();if(readSlots()[sid])setSlot(sid,{lk:me.lk,bg:me.bg});
+    if(!$('crwl').hidden&&ti){const L=worlds(),w=L.find(w=>w.id===sid);if(!w||ti!==worldName(w)){if(w){w.ti=ti;putWorlds(L)}setSlot(sid,{ti})}}show=sid}
+  else if(keep){if(k==='world'){show=newId();setSlot(show,{lk,bg,n,ti:ti||freeTitle(n),nw:1,own:1})}else setSlot(id,{lk,bg,n})}
+  dropPreview();creator=null;$('creator').hidden=true;if(mode==='menu'){$('menu').hidden=false;if(show)showWorlds(show);else showLookButton();if(k==='world'&&keep)$('msg').textContent='Your new world is ready. Press Host a game or Play alone.'}ok?.(keep?n:null)}
 function dropPreview(){const m=creator.m;if(!m)return;scene.remove(m.g);m.skin.skeleton.dispose();m.skin.geometry.dispose();bodyCache.delete(creator.key);creator.m=null}
 function dressPreview(){const o=creator.old?{...PLOOK[0],seed:11,gear:'#5a5138',strap:'#3a3527',boot:'#4a3625'}:lookBody(creator.lk),key=JSON.stringify(o);if(key===creator.key&&creator.m)return;dropPreview();bodyCache.delete(key);
   creator.key=key;const m=creator.m=human(o);m.g.position.set(CRX,floorAt(CRX,CRZ),CRZ);scene.add(m.g)}
@@ -39,7 +46,7 @@ function drawCreator(){const C=creator;
   else $('crbody').replaceChildren(...LOOKF.map((f,i)=>{if(f[2]!==C.tab||(f[0]==='headc'&&!C.lk[LI.head]))return null;const d=el('div','opt'),v=C.lk[i],n=f[3].length;d.append(el('span','',f[1]));
     if(f[3][0][0]==='#'){const s=el('div','sw');f[3].forEach((c,k)=>{const b=btn('',()=>set(i,k));b.style.background=c;b.setAttribute('aria-label',f[1]+' '+(k+1));b.setAttribute('aria-pressed',!C.old&&k===v);s.append(b)});d.append(s)}
     else{const a=btn('◀',()=>set(i,(v+n-1)%n)),z=btn('▶',()=>set(i,(v+1)%n));a.setAttribute('aria-label','Previous '+f[1]);z.setAttribute('aria-label','Next '+f[1]);d.append(a,el('b','',C.old?'Old look':f[3][v]),z)}return d}).filter(Boolean));
-  $('crold').hidden=!save('char')}
+  $('crold').hidden=C.k!=='edit'?!me.lk:!hasChar();$('crold').textContent=C.k!=='edit'?'Same look':'Old look'}
 $('lookb').onclick=()=>{wake();openCreator()};$('crok').onclick=()=>closeCreator(true);$('crno').onclick=()=>closeCreator(false);
-$('crrand').onclick=()=>{creator.old=false;creator.lk=randomLook();drawCreator();dressPreview()};$('crold').onclick=()=>{creator.old=true;drawCreator();dressPreview()};
+$('crrand').onclick=()=>{creator.old=false;creator.lk=randomLook();drawCreator();dressPreview()};$('crold').onclick=()=>{if(creator.k==='edit')creator.old=true;else{creator.old=false;creator.lk=[...me.lk]}drawCreator();dressPreview()};
 {let from=null;$('c').addEventListener('pointerdown',e=>{if(creator)from=e.clientX});addEventListener('pointermove',e=>{if(creator&&from!==null){creator.yaw+=(e.clientX-from)*.012;from=e.clientX}});addEventListener('pointerup',()=>from=null)}
