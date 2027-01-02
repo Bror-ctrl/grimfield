@@ -32,7 +32,7 @@ function viceLive(dt){const t=performance.now()/1000;drk+=(DRK[drunkLv()]-drk)*(
   if(me.amp>0){me.water=Math.max(0,me.water-dt*.06);if((viceBeat-=dt)<0){viceBeat=.48;sfx('beat',undefined,0,0,{e:.55})}if((me.amp-=dt)<=0){me.amp=0;me.come=COME_T;log('The boost is gone. You are worn out for a while')}}
   else if(me.come>0&&(me.come-=dt)<=0){me.come=0;log('You feel like yourself again')}
   if(me.calm>0)me.calm=Math.max(0,me.calm-dt);if(me.cig>0)me.cig=Math.max(0,me.cig-dt);
-  if(me.tar>0){me.tar=Math.max(0,me.tar-dt*.12);if(me.tar>65&&(viceCough-=dt)<0){viceCough=rand(7,15);sfx('cough')}}}
+  if(me.tar>0){me.tar=Math.max(0,me.tar-dt*.12);if(me.tar>65&&(viceCough-=dt)<0){viceCough=rand(7,15);sfx('cough');if(mayGest())gesture('cough')}}}
 const viceConds=()=>[drunkLv()?[['','Tipsy','Drunk','Very drunk'][drunkLv()],drunkLv()<3?'m':'']:0,me.amp>0?['Boosted','m']:me.come>0?['Worn out','']:0,me.calm>0?['Steady hands','m']:0].filter(Boolean);
 // for friends: 16 smoking, 32 and 64 how drunk, 128 boosted, 256 worn out. They share a number with the wounds
 const viceBits=()=>(me.cig>0?16:0)|drunkLv()<<5|(me.amp>0?128:0)|(me.come>0?256:0);
