@@ -1,5 +1,5 @@
 // ---------- leaning round corners, taking cover, and where the barrel really points ----------
-// me.ln runs from -1 (left) to 1 (right): how far I lean. Hold Q or E while aiming, or let cover choose the side.
+// me.ln runs from -1 (left) to 1 (right): how far I lean. Hold Q or E, or let cover choose the side while I aim.
 // me.cv is the cover I am in: {nx,nz: straight out from it, top: how high it is, s: which way along it I face}. Q takes it and lets go.
 // Both are sent to friends (`ln`, `cv`), and the host uses them for what bandits can see and hit.
 const LEAN=.42,COVR=.345,LOWC=1.56,LEANS={q:0,t:0,k:''};
@@ -7,12 +7,17 @@ const shotH=s=>lerp(1.47,1.05,s===me?clamp((1.62-(me.eyeC??1.62))/.4,0,1):s.cr?1
 const lookYaw=s=>s===me?me.yaw:s.tf??s.face??0;
 // how far my head and gun are moved to the side, in the world
 const leanX=s=>-Math.cos(lookYaw(s))*(s.ln||0)*LEAN,leanZ=s=>Math.sin(lookYaw(s))*(s.ln||0)*LEAN;
-const canLean=()=>me.aim&&!me.st&&me.car<0&&!me.lad&&!me.fi&&!me.bed&&!me.bino&&!ui;
+const canLean=()=>!me.st&&me.car<0&&!me.lad&&!me.fi&&!me.bed&&!me.bino&&!ui;
 
-// ---- keys. While aiming, Q and E lean for as long as they are held. A quick tap still closes and uses things
+// ---- keys. Q and E lean for as long as they are held. A quick tap still closes and uses things, and takes cover.
+// Without aiming, E belongs to whatever it can do here. In cover only to what it has to be held for: the rest can wait for a tap
+const EHOLD=['wild','sty','body','box','bld','use'];
+const leanFree=d=>me.aim||!me.rd&&!doing()&&(d<0||!(me.cv?EHOLD:ACTK).some(k=>k!=='op'&&near[k]));
+// not aiming, the lean waits a moment, so that a tap does not make me nod
+const leanNow=()=>LEANS.q&&(me.aim||LEANS.on||performance.now()-LEANS.t>120)?(LEANS.on=1,LEANS.q):0;
 const LEANKEY={KeyQ:-1,KeyE:1};let leanPass=false;
-function leanKey(e){const d=LEANKEY[e.code];if(!d||leanPass||!canLean()||d>0&&(near.mate||near.pat))return false;LEANS.q=d;LEANS.k=e.code;LEANS.t=performance.now();return true}
-addEventListener('keyup',e=>{if(!LEANS.q||e.code!==LEANS.k)return;const tap=performance.now()-LEANS.t<200,c=LEANS.k;LEANS.q=0;LEANS.k='';
+function leanKey(e){const d=LEANKEY[e.code];if(!d||leanPass||!canLean()||!leanFree(d)||d>0&&(near.mate||near.pat))return false;LEANS.q=d;LEANS.k=e.code;LEANS.t=performance.now();LEANS.on=0;LEANS.tap=me.aim?200:250;return true}
+addEventListener('keyup',e=>{if(!LEANS.q||e.code!==LEANS.k)return;const tap=performance.now()-LEANS.t<LEANS.tap,c=LEANS.k;LEANS.q=0;LEANS.k='';
   if(tap&&playing&&!ui&&!me.st){leanPass=true;try{dispatchEvent(new KeyboardEvent('keydown',{code:c}))}finally{leanPass=false}setTimeout(()=>keys.delete(c),120)}});
 addEventListener('blur',()=>{LEANS.q=0;LEANS.k=''});
 
@@ -64,17 +69,17 @@ function coverMove(dt,f,s,l){const c=me.cv;
     else{const sy=Math.sin(me.yaw),cy=Math.cos(me.yaw),ix=l?(sy*f-cy*s)/l:0,iz=l?(cy*f+sy*s)/l:0,tx=c.nz,tz=-c.nx;let a=ix*tx+iz*tz;const out=ix*c.nx+iz*c.nz;
       c.out=out>.7?c.out+dt:0;if(c.out>.22||l&&keys.has('ShiftLeft')&&out>.2){leaveCover();return}
       if(me.aim){if((c.t-=dt)<0){c.t=.08;coverPlan(c)}if(!l&&c.go)a=c.go}else{c.ln=c.up=c.go=c.t=0}
-      if(Math.abs(a)<.25)a=0;const v=me.aim?1.5:me.cr?2:2.8,near_=.03+v*dt;if(a&&!me.aim)c.s=Math.sign(a);if(a&&!coverHold(me.x+tx*Math.sign(a)*near_,me.z+tz*Math.sign(a)*near_))a=c.vx=c.vz=0;      // the end of it: stop there
+      if(Math.abs(a)<.25)a=0;const v=me.aim||leanNow()?1.5:me.cr?2:2.8,near_=.03+v*dt;if(a&&!me.aim)c.s=Math.sign(a);if(a&&!coverHold(me.x+tx*Math.sign(a)*near_,me.z+tz*Math.sign(a)*near_))a=c.vx=c.vz=0;      // the end of it: stop there
       const k=1-Math.exp(-12*dt);me.vx=lerp(c.vx||0,tx*a*v,k);me.vz=lerp(c.vz||0,tz*a*v,k);c.vx=me.vx;c.vz=me.vz;if(!a&&Math.hypot(me.vx,me.vz)<.05)me.vx=me.vz=0;
       if(c.up){if(me.cr){c.was=1;me.cr=0}}else if(c.was){c.was=0;me.cr=1}}}
   me.cu=me.cv?.up?overH(me.cv)-1.47:0;
   // how far I lean: never with the head into a wall
-  let t=canLean()?LEANS.q||me.cv?.ln||0:0;
+  let t=canLean()?leanNow()||me.cv?.ln||0:0;
   if(t){const d=Math.sign(t),h=me.y+(me.cr?1.1:1.55);t*=clamp((ray(me.x,h,me.z,-Math.cos(me.yaw)*d,0,Math.sin(me.yaw)*d,LEAN+.2,false)-.16)/LEAN,0,1)}
   me.ln=lerp(me.ln||0,t,1-Math.exp(-dt*11));if(!t&&Math.abs(me.ln)<.004)me.ln=0}
 function coverKeep(dt){const c=me.cv;if(!c)return;const q=hugAt(me.x,me.z,me.y,c,.75,.12);if(!q){leaveCover();return}
   c.nx=q.nx;c.nz=q.nz;c.top=q.o.y1-me.y;c.car=q.o.car;const d=clamp(q.d-COVR,-2.4*dt,2.4*dt);me.x-=c.nx*d;me.z-=c.nz*d;
-  if(!me.aim&&!fire&&!me.swing&&!(me.cd>0))me.face=turn(me.face,Math.atan2(c.nz*c.s,-c.nx*c.s),dt*9)}
+  if(!me.aim&&!fire&&!leanNow()&&!me.swing&&!(me.cd>0))me.face=turn(me.face,Math.atan2(c.nz*c.s,-c.nx*c.s),dt*9)}
 
 // ---- the body: the shoulder against the wall, and bent out past the corner
 function cornerPose(m,s,a,dt){
