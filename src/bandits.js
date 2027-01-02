@@ -11,7 +11,7 @@ const enemyModel=z=>TYPES[z.t].own?wanderModel(z):TYPES[z.t].gun?banditModel(z.t
 function banditPose(m,z,dt){const T=TYPES[z.t],s=m.s??={x:z.x,y:z.y,z:z.z,face:z.yaw,v:0,w:T.w,st:0,sh:z.sh||0,ml:0,pitch:0,re:0,act:false,cr:0,hp:100,c:0,hv:0,md:0,job:0,car:-1};
   let p=null,bd=60;for(const q of[me,...mates.values()]){const d=Math.hypot(q.x-z.x,q.z-z.z);if(d<bd&&!q.st){bd=d;p=q}}
   Object.assign(s,{x:z.x,y:z.y,z:z.z,face:z.yaw,v:z.v,sh:z.sh||0,re:z.st===5?1:0,act:z.st===4||z.st===2,cr:z.st===2||z.st===5||noLegs(z)?1:0,pitch:p&&z.st===4?clamp(Math.atan2(p.y-z.y-.2,bd),-.6,.6):0});
-  onTop(m,()=>{woundPose(m,z,true);hitPose(m,z,true)});dress(m,s,dt);onTop(m);if(z.hit){m.a.flinch=1;z.hit=0}}
+  onTop(m,()=>{woundPose(m,z,true);hitPose(m,z,true)});if(!isDown(z))punchSeen(m,z,1);dress(m,s,dt);onTop(m);z.hit=0}
 
 // ---- camps ----
 const camps=CAMPS.map(c=>({...c,out:false,dead:[],at:0}));let campT=0;
@@ -36,7 +36,7 @@ function banditShot(e){const z=zeds.get(e.i);if(!z)return;const T=TYPES[z.t];if(
   const p=e.to===net.id?me:mates.get(e.to);if(!p)return;const src=v3(z.x,z.y+(z.st===2?1.15:1.42),z.z),to=v3(p.x,p.y+1.15,p.z);if(!e.h)to.x+=rand(-1.1,1.1),to.y+=rand(-.5,.8),to.z+=rand(-1.1,1.1);
   const d=to.clone().sub(src),L=d.length()||1;d.divideScalar(L);const hit=ray(src.x,src.y,src.z,d.x,d.y,d.z,e.h?L:L+14),end=src.clone().addScaledVector(d,hit);
   gunSound(T.w,{x:z.x,y:z.y,z:z.z});tracer(src.clone().addScaledVector(d,.8),end);flash(src.clone().addScaledVector(d,.7));if(net.host)breakAlong(src,d,hit,'bandit');if(!e.h&&hit<L+13)impact(src,d,hit);
-  if(e.h&&e.to===net.id&&!me.st&&!me.safe){const car=cars[me.car];if(car){sfx('bump');if(drives(car))car.hp=Math.max(0,car.hp-T.dmg*.6)}blood(me.x,me.y+1.2,me.z,car?0:5);hurt(T.dmg*(car?.4:1));if(!car&&Math.random()<.25*(1-Math.min(.6,wearSum(me.wear,'leg'))))shotLeg();if(!car&&!me.st&&!me.cut&&Math.random()<.14){me.cut=80;log('You are bleeding. Press H to use a bandage')}}}
+  if(e.h&&e.to===net.id&&!me.st&&!me.safe){const car=cars[me.car];if(car){sfx('bump');if(drives(car))car.hp=Math.max(0,car.hp-T.dmg*.6)}blood(me.x,me.y+1.2,me.z,car?0:5);const leg=!car&&Math.random()<.25*(1-Math.min(.6,wearSum(me.wear,'leg')));if(leg)shotLeg();hurtBy(T.dmg*(car?.4:1),z,hitKind(T.w),leg?me.gside>0?4:5:[0,0,2,3][Math.random()*4|0]);if(!car&&!me.st&&!me.cut&&Math.random()<.14){me.cut=80;log('You are bleeding. Press H to use a bandage')}}}
 function banditLoot(z){if(TYPES[z.t].own)return wanderLoot(z);const L=[],q=Math.random,T=TYPES[z.t],boss=z.t===B0+3,add=(k,n,p=1)=>{if(q()<p)L.push(ITEMS[k].w?{k,n:1,mag:q()*WEP[ITEMS[k].w].mag*.6|0}:ITEMS[k].mg?{k,n:1,r:q()*ITEMS[k].mcap*.6|0}:{k,n})};
   add('coin',boss?90+(q()*50|0):6+(q()*18|0));add(AMK[T.w],T.w===1?6+(q()*8|0):8+(q()*12|0),.85);add('band',1,.35);add(['bar','cereal','water','beans'][q()*4|0],1,.4);add(WPK[T.w],1,boss?1:.1);add('mag'+T.w,1,.3);   // the gun they fired still has its magazine in it
 
