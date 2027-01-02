@@ -29,7 +29,9 @@ function bedsOf(h){if(h.beds_)return h.beds_;const L=[],free=(x,z)=>roomOf(h).ha
 // a dry, level place for a fire close to the door
 function fireSpot(h){if(h.fireAt!==undefined)return h.fireAt;const o=frontOf(h);for(let r=3.4;r<8;r+=.5)for(const l of[1.6,-1.6,2.8,-2.8,4,-4,0]){const x=o.x+o.nx*r+o.ax*l,z=o.z+o.nz*r+o.az*l;if(inFree(x,z)&&clearAt(x,z,1)&&!roofAt(x,z)&&!onRoad(x,z)&&!deepWater(x,z)&&!h.ops.some(q=>q.k==='d'&&alongOf(q,x,z)<1.2&&sideOf(q,x,z)>0&&sideOf(q,x,z)<3.2)&&[0,1,2,3].filter(i=>{const a=i*1.57+.4;return inFree(x+Math.sin(a)*1.25,z+Math.cos(a)*1.25)&&clearAt(x+Math.sin(a)*1.25,z+Math.cos(a)*1.25,.34)}).length>2)return h.fireAt=[x,z]}return h.fireAt=null}
 const denFire=h=>{const q=fireSpot(h);return q&&[...fires.values()].find(f=>Math.hypot(f.x-q[0],f.z-q[1])<1.2)};
-const denFree=(i,w)=>{const D=dwellings[i],h=D?.home;return!!h&&!D.shop&&!D.loot&&!D.empty&&!D.flat&&h!==hm.h&&!inPost(h.x,h.z,14)&&!CAMPS.some(c=>Math.hypot(c.x-h.x,c.z-h.z)<70)&&!denKeep(h)&&!wander.some(o=>o&&o!==w&&(o.den===i||o.tmp===i))};
+const denFree=(i,w)=>{const D=dwellings[i],h=D?.home;return!!h&&!D.shop&&!D.loot&&!D.empty&&!D.flat&&h!==hm.h&&!inPost(h.x,h.z,14)&&!CAMPS.some(c=>Math.hypot(c.x-h.x,c.z-h.z)<70)&&!denKeep(h)&&!warNear(h.x,h.z)&&!wander.some(o=>o&&o!==w&&(o.den===i||o.tmp===i))};
+// the places camps fight over (war.js)
+function warNear(x,z){return[typeof WARP==='undefined'?null:WARP,typeof HAVEN==='undefined'?null:HAVEN].flat().some(p=>p&&Math.hypot(p.x-x,p.z-z)<60)}
 // houses the story needs
 const QKEEP=[...STASH.map(s=>[s[1],s[2]]),[BUNK.x,BUNK.z],[TRUCK.x,TRUCK.z],[JPOST.x,JPOST.z]],denKeep=h=>QKEEP.some(([x,z])=>Math.hypot(x-h.x,z-h.z)<16);
 function pickDen(w,pl,near){let b=-1,bs=1e9;for(let i=0;i<dwellings.length;i++){const D=dwellings[i];if(i===w.den)continue;const d=Math.hypot(D.x-w.x,D.z-w.z);if(near&&d>near||!denFree(i,w))continue;const pd=nearD(pl,D.x,D.z),s=near?d+rand(0,30):Math.abs(d-170)*.5+rand(0,260)+(pd<150?500:0);if(s<bs&&roomOf(D.home).size>12&&stashOf(D.home)>=0&&bedsOf(D.home).length>=Math.min(2,w.mem.filter(m=>!m.dead).length)){bs=s;b=i}}return b}
