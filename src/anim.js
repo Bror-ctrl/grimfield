@@ -220,7 +220,8 @@ const PROPS={
   map:()=>{const b=new Build().box(0,0,0,.36,.005,.26,'#cdbf94');for(const[x,z,w,d,r,c]of[[-.02,.02,.34,.008,.35,'#6d5b44'],[.05,-.03,.008,.22,.2,'#6d5b44'],[-.09,.05,.07,.06,0,'#7f9163'],[.1,.06,.09,.07,.4,'#7f9163'],[-.1,-.07,.08,.04,0,'#6f93a8'],[.02,.01,.02,.02,0,'#a8341f']])b.box(x,.004,z,w,.002,d,c,r);b.box(-.06,.004,0,.003,.002,.26,'#a8976c');b.box(.06,.004,0,.003,.002,.26,'#a8976c');return b},
   coins:()=>new Build().cyl(0,0,0,.022,.022,.012,'#d0a044',10).cyl(.014,.012,.006,.022,.022,.012,'#c9a23c',10),
   spoon:()=>new Build().box(0,0,0,.012,.13,.006,'#c9ccc8').box(0,.075,0,.032,.04,.008,'#c9ccc8')};
-function prop(m,key,name,sc=1,like){m.cp??={};let o=m.cp[key];if(!o){o=m.cp[key]=like?new THREE.Mesh(like.geometry,like.material):PROPS[name]?new THREE.Mesh(PROPS[name]().geo(),MAT):itemModel(name);o.castShadow=true;m.up.add(o)}o.scale.setScalar(sc);o.visible=true;return o}
+// one of each kind is kept: a hand that held a shell must not keep it when a rifle round is asked for
+function prop(m,key,name,sc=1,like){if(key!==name)key+=' '+name;m.cp??={};let o=m.cp[key];if(!o){o=m.cp[key]=like?new THREE.Mesh(like.geometry,like.material):PROPS[name]?new THREE.Mesh(PROPS[name]().geo(),MAT):itemModel(name);o.castShadow=true;m.up.add(o)}o.scale.setScalar(sc);o.visible=true;return o}
 const noProps=m=>{for(const n in m.cp)m.cp[n].visible=false};
 // the bandage on the left forearm: rings that appear one after another as it is wound
 function wrap_(m,n){

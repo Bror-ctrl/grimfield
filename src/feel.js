@@ -40,7 +40,7 @@ function layFire(f){if(!whoBy(f.x,f.y,f.z,2.8)){f.lit=1;return}f.lit=0;const o=f
 
 // trees: a blow goes up through the trunk and brings needles down
 const treeMove=new Map(),cNeedle=lin('#4f6030'),_tm=new THREE.Matrix4(),_tr=new THREE.Matrix4();
-function chopped(t,s){setTimeout(()=>{if(mode!=='menu'&&!s.st)shakeTree(t,s.x,s.z)},170)}
+function chopped(t,s){setTimeout(()=>{if(mode!=='menu'&&!s.st)shakeTree(t,s.x,s.z)},440/(WEP[AXE].sw||2.6))}
 function shakeTree(t,x,z){if(Math.hypot(t.x-cam.position.x,t.z-cam.position.z)>70)return;const d=Math.hypot(t.x-x,t.z-z)||1,q=treeMove.get(t);treeMove.set(t,{t:0,m:q?.m||t.m.clone(),x:(t.x-x)/d,z:(t.z-z)/d});
   const y=t.m.elements[13];for(let i=0;i<9;i++)bit(t.x+rand(-1.5,1.5),y+rand(2.4,4.5),t.z+rand(-1.5,1.5),rand(-.4,.4),rand(-.3,0),rand(-.4,.4),rand(.02,.045),rand(1,1.9),cNeedle,1.5)}
 function simTrees1(dt){for(const[t,q]of treeMove){q.t+=dt;const k=q.t/.8;if(k>=1){t.m.copy(q.m);treeMove.delete(t)}else{const w=Math.sin(q.t*26)*.022*(1-k)**2,e=q.m.elements;_tr.makeRotationAxis(_ax.set(q.z,0,-q.x),w);t.m.copy(_tm.makeTranslation(e[12],e[13],e[14])).multiply(_tr).multiply(_tm.makeTranslation(-e[12],-e[13],-e[14])).multiply(q.m)}treesNew=true}}
