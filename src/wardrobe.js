@@ -108,7 +108,7 @@ function footWear(b,o,{S,s,vary,sk}){const F=()=>onFoot(b,S),L=()=>b.on(S+'k');c
 const wearGeo=new Map(),WMID={h:[0,1.72,0],f:[0,1.62,.03],e:[0,1.7,.08]};
 // keep only the triangles of one slot, standing upright round its own middle
 function partOf(b,t){const p=[],n=[],c=[],H=BPOS[5][0],g=new THREE.BufferGeometry();b.tg.forEach((q,i)=>{if(q!==t)return;for(let j=i*9;j<i*9+9;j++){let x=b.p[j];if(j%3===0){if(t==='g'){const s=Math.sign(b.p[i*9]);x-=s*(Math.abs(H)-.075)}else if(t==='s')x*=.9}p.push(x);n.push(b.n[j]);c.push(b.c[j])}});
-  g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.computeBoundingBox();const m=g.boundingBox.getCenter(new THREE.Vector3());g.translate(-m.x,-m.y,-m.z);return g}
+  g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.computeBoundingBox();const m=g.boundingBox.getCenter(new THREE.Vector3());g.translate(-m.x,-m.y,-m.z);g.userData.mid=m.toArray();return g}
 // lie: as it lies on the ground. Otherwise upright, for the picture
 function wearPart(k,lie){const id=k+(lie?1:0);let g=wearGeo.get(id);if(!g){const t=ITEMS[k].wear;
     g=buildBody({skin:'#b98461',shirt:'#3a3a36',pants:'#33312c',plain:1,tuck:1,seed:11,...wearLook({[t]:k}),...(t==='b'?{tuck:undefined}:{}),only:t});

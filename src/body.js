@@ -66,7 +66,7 @@ function wearIt(it){const d=ITEMS[it.k],i=me.items.indexOf(it);if(!d?.wear||i<0|
 function unwear(s){const k=me.wear[s];if(!k||me.st)return;const w={...me.wear,[s]:''};if(!pocketRoom(w,me.items.length))return;me.wear=w;wearGesture(s);sfx('wear');if(give(k,1)){putDown({k,n:1},true);log('You put the '+ITEMS[k].n+' on the ground')}bagDirty=true;redress()}
 const wearGesture=s=>gesture({h:'wearh',f:'wearh',e:'wearh',g:'wearg',l:'wearl',s:'wears'}[s]||'wear');
 function tearUp(it){const i=me.items.indexOf(it),n=ITEMS[it.k].rag;if(i<0||!n||me.st)return;me.items.splice(i,1);gesture('craft');sfx('wear');const left=give('cloth',n);if(left)putDown({k:'cloth',n:left},true);log('You tore up the '+ITEMS[it.k].n);bagDirty=true;drawBag()}
-function redress(){if(!mine.m)return;scene.remove(mine.m.g);mine.m.skin.skeleton.dispose();mine.m=outfit(net.slot,me.wear,me.lk)}
+function redress(){if(!mine.m)return;hidKitOff(mine.m);scene.remove(mine.m.g);mine.m.skin.skeleton.dispose();mine.m=outfit(net.slot,me.wear,me.lk)}
 const worn=()=>WSLOT.map(s=>me.wear[s]).filter(k=>k&&!ITEMS[k].mine).map(k=>({k,n:1}));
 function freshBody(){Object.assign(me,freshMe());dressOwn();redress()}
 // put on the clothes of my look. dl says which look they were for: it differs in a new life, after a change in the creator, and in saves from before clothes were things
@@ -90,7 +90,7 @@ function bodyLive(dt){viceLive(dt);const W=warmK(),rain=rainAt(g.t),dry=Math.min
   if(me.numb>0&&(me.numb-=dt)<=0){me.numb=0;if(me.leg)log('Your leg hurts again')}
   if(me.sick>0){const doom=BITE_KILLS&&me.sickB,rest=!doom&&me.warm>50&&me.food>35&&me.water>35,was=me.sick;me.sick=clamp(me.sick+dt*(rest?-.14:.1),0,100);if(was<70&&me.sick>=70)log('You are very sick');
     if(me.sick<=0){me.sick=me.sickB=0;log('You feel healthy again')}else if(me.sick>70&&(doom||me.hp>30)){me.hp-=dt*.15;if(me.hp<=0)return drop()}
-    if((coughT-=dt)<0){coughT=rand(12,26);sfx('cough');if(mayGest())gesture('cough')}}
+    if((coughT-=dt)<0){coughT=rand(12,26);sfx('cough');hidCough();if(mayGest())gesture('cough')}}
   me.limp=lame()?me.leg>0?1:me.gside||1:0}
 
 // ---------- treating a friend ----------
@@ -103,7 +103,7 @@ function patHold(dt,on){const old=patOld;patOld=near.pat?.id;
   if(near.pat&&near.pat.id===(old??near.pat.id)&&on('KeyF')){if((patT+=dt)>1.8){const w=needs(near.pat),e={k:'cure',to:near.pat.id,w};lose(w,1);net.event(e,net.host?e.to:undefined);log('You treated '+near.pat.n);learn(3,15);near.pat.cd&=w==='band'?~1:w==='splint'?~2:~4;patT=0;keys.delete('KeyF')}}else patT=0}
 function bodyEvent(e,from){if(e.k!=='cure'||!['band','splint','pills'].includes(e.w))return;if(e.to===net.id){if(me.st===0){cure(e.w);log((mates.get(from)?.n||'A friend')+' treated you')}}else if(net.host)net.event(e,e.to)}
 const bodyPack=()=>({cd:(me.warm<30?1024:0)|(me.cut?1:0)|(me.leg&&!me.spl?2:0)|(me.sick?4:0)|(lame()?8|(me.limp<0?512:0):0)|viceBits(),wr:WSLOT.map(s=>me.wear[s]),wl:me.wlk|0});
-function mateBody(m,s){m.cd=F(s.cd)|0;m.limp=m.cd&8?m.cd&512?-1:1:0;const w=okWears((_,i)=>s.wr?.[i]),k=WSLOT.map(s=>w[s]).join();m.wear=w;if(k===(m.m.wk||WSLOT.map(()=>'').join()))return;scene.remove(m.m.g);m.m.skin.skeleton.dispose();m.m=outfit(m.c,w,m.lk);m.m.wk=k}
+function mateBody(m,s){m.cd=F(s.cd)|0;m.limp=m.cd&8?m.cd&512?-1:1:0;const w=okWears((_,i)=>s.wr?.[i]),k=WSLOT.map(s=>w[s]).join();m.wear=w;if(k===(m.m.wk||WSLOT.map(()=>'').join()))return;hidKitOff(m.m);scene.remove(m.m.g);m.m.skin.skeleton.dispose();m.m=outfit(m.c,w,m.lk);m.m.wk=k}
 const genHours=()=>{const h=hm.gen.f/20;return h<1?'almost no fuel':Math.round(h)+' h of fuel'};
 const bodyTip=()=>{const w=needs(near.pat);return patT?'Treating '+near.pat.n+' '+Math.round(patT/1.8*100)+'%':'Hold F to '+{band:'bandage ',splint:'put a splint on ',pills:'give antibiotics to '}[w]+near.pat.n};
 const selfTip=()=>me.cut&&me.band?'H: bandage the wound':me.leg&&!me.spl&&count('splint')?'Your leg is broken. Use a splint':'';

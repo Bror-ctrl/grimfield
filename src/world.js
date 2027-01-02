@@ -111,6 +111,15 @@ const lateBox=(x,y,z,ry,w,d,h,col,k,how,more)=>{const e=Math.abs(Math.sin(ry))>.
 const OVEN='#3a3f40';
 // an oven you can look into: y is where its opening starts, h how high it is. The door is hung in opening.js
 function ovenIn(b,y,w,h,d,c){const i='#1b1d1e',bot=y,top=y+h;b.box(0,bot/2+.03,0,w,bot-.06,d,c);b.box(0,top+.11,0,w,.22,d,c);for(const s of[-1,1])b.box(s*(w/2-.05),y+h/2,0,.1,h,d,c);b.box(0,y+h/2,-d/2+.04,w-.2,h,.08,i);for(const s of[-1,1])b.box(s*(w/2-.104),y+h/2,.02,.008,h,d-.1,i);b.box(0,bot+.004,.02,w-.2,.008,d-.1,i);b.box(0,top-.004,.02,w-.2,.008,d-.1,i);b.box(0,y+h*.42,.02,w-.21,.012,d-.14,'#8d9490')}
+// ---- places to hide in (hide.js). A wardrobe or locker for that: shelves down one side, and room for somebody to stand on the other.
+// Under the lowest shelf is where the backpack goes. roomOf gives the measures: sh: the shelves, cx and w: the free side
+const closetRoom=w=>{const sh=w<1.15?.36:.4;return{sh,sx:-w/2+.045+sh/2,cx:(.045+sh+.02-.045)/2,w:w-.09-sh-.02}},SHELFY=[.36,.575,.785];
+const roomyBox=(b,x,y,z,ry,w,d,h,col)=>{b.M=mat4(x,y,z,1,1,1,ry);const T=.045,c=lin(col),dk=c.clone().multiplyScalar(.5),R=closetRoom(w);b.box(0,h/2,-d/2+T/2,w,h,T,c);b.box(0,h/2,-d/2+T+.004,w-2*T,h-2*T,.008,dk);for(const s of[-1,1])b.box(s*(w/2-T/2),h/2,0,T,h,d,c);b.box(0,h-T/2,0,w,T,d,c);b.box(0,T/2,0,w,T,d,c);
+  b.box(R.sx+R.sh/2+.01,h/2,-.015,.02,h-2*T,d-.07,dk);for(const k of SHELFY)b.box(R.sx,h*k-.012,-.02,R.sh,.024,d-.08,dk);b.cyl(R.cx,h-.075,-d/2+.085,.012,.012,R.w,'#8d9490',6,1,0,Math.PI/2);b.M=null};
+const fitRoomy=(x,y,z,ry,w,d,h,col,vents)=>{const R=closetRoom(w),c=Math.cos(ry),s=Math.sin(ry),ax=Math.abs(s)>.5?'z':'x',at=(u,v)=>[x+u*c+v*s,z-u*s+v*c],[X,Z]=at(R.sx,-.01),[U,V]=at(R.cx+R.w/2-.07,-d/2+.13);
+  Object.assign(boxes[boxes.length-1],{roomy:1,fr:{ry,w,d,h,y,col,vents},rack:SHELFY.map(k=>({x:X,y:y+h*k,z:Z,len:R.sh-.04,ax,up:{x:U,y:y+.045,z:V}}))})};
+// beds with room under them: the middle, the floor, which way they lie (the pillow is at -z), and how big they are
+const hideBeds=[],bedRoom=(x,y,z,ry,w,d,h)=>{if(!still)hideBeds.push({x,y,z,ry,w,d,h})};
 const gi=v=>clamp(Math.floor((v+HALF)/CELL),0,GN-1);
 let part=null,still=false;                  // outland.js: part = where shapes go now (instead of the world's own squares), still = drawing only, nothing solid is added
 function solid(o){if(still)return;o.q=0;cols.push(o);const r=o.r||0,a=o.r?o.x-r:o.x0,b=o.r?o.x+r:o.x1,c=o.r?o.z-r:o.z0,d=o.r?o.z+r:o.z1;for(let i=gi(a);i<=gi(b);i++)for(let j=gi(c);j<=gi(d);j++)grid[j*GN+i].push(o)}
@@ -378,15 +387,15 @@ function buildWorld(scene,mat){
     else{
       // the bed, head against the wall
       if(mil){const q=spot(P.bed,.45);home.bed={x:q.x,z:q.z,hw:q.e?.45:.9,hd:q.e?.9:.45};set(q,()=>{const C='#4b4438';b.box(0,.33,0,1.8,.24,.84,'#3a342b');b.bev(0,.66,-.3,1.8,.5,.24,C);for(const u of[-1,1]){b.bev(u*.82,.54,0,.18,.34,.86,C);b.box(u*.8,.17,.3,.08,.1,.08,'#26282a')}for(const u of[-1,1])b.bev(u*.36,.51,.08,.7,.14,.62,'#575043');b.bev(-.52,.66,.02,.36,.14,.4,'#8a8c7a',.2)});block(q,1.8,.86,.7)}
-      else{const q=spot(P.bed,.85),fr=med?'#9aa0a0':'#6d513a';home.bed={x:q.x,z:q.z,hw:q.e?.85:.65,hd:q.e?.65:.85};set(q,()=>{if(med)for(const u of[-.58,.58])for(const v of[-.78,.78])b.box(u,.25,v,.06,.26,.06,fr);b.box(0,med?.41:.275,0,1.3,med?.08:.35,1.7,fr);b.box(0,.53,0,1.2,.18,1.6,med?'#dcdcd2':'#b7b19d');b.box(0,.63,.22,1.24,.06,1.12,med?'#7f9aa0':'#55707f');b.box(0,.66,-.55,.7,.1,.35,med?'#eceae0':'#dcd6c6');b.box(0,.6,-.82,1.34,.6,.06,med?fr:'#5f422b')});block(q,1.3,1.7,.65)}
+      else{const q=spot(P.bed,.85),fr=med?'#9aa0a0':'#6d513a';home.bed={x:q.x,z:q.z,hw:q.e?.85:.65,hd:q.e?.65:.85};set(q,()=>{if(med)for(const u of[-.58,.58])for(const v of[-.78,.78])b.box(u,.25,v,.06,.26,.06,fr);if(!med)for(const u of[-.59,.59])for(const v of[-.79,.79])b.box(u,.29,v,.09,.39,.09,fr);b.box(0,med?.485:.505,0,1.3,.05,1.7,fr);b.box(0,.575,0,1.2,.09,1.6,med?'#dcdcd2':'#b7b19d');b.box(0,.63,.22,1.24,.06,1.12,med?'#7f9aa0':'#55707f');b.box(0,.66,-.55,.7,.1,.35,med?'#eceae0':'#dcd6c6');b.box(0,.6,-.82,1.34,.6,.06,med?fr:'#5f422b')});block(q,1.3,1.7,.65);bedRoom(q.x,.1,q.z,q.ry,1.3,1.7,.38)}
       const[tx,tz]=W(...P.table);home.table={x:tx,z:tz,hw:.6,hd:.6};home.radioAt=P.radio;
       {const fc=med?'#c9d2d0':mil?'#5c6862':'#cfcbbd',F=spot(P.tall,.36),K=spot(P.low,.37);
         hollow(b,F.x,.1,F.z,F.ry,.7,.72,1.75,fc);block(F,.7,.72,1.75);box(F.x,F.z,F.e?.72:.7,F.e?.7:.72,med?'medbox':mil?'locker':'fridge');fitDoors(F.x,.1,F.z,F.ry,.7,.72,1.75,fc);
         hollow(b,K.x,.1,K.z,K.ry,1.14,.74,.86,med||mil?'#8a918d':'#7d5c3c');block(K,1.14,.74,.86);set(K,()=>b.box(0,.99,0,1.2,.06,.8,med||mil?'#b7bab3':'#a59b86'));box(K.x,K.z,K.e?.74:1.14,K.e?1.14:.74,med?'medbox':mil?'locker':'cupboard');fitDoors(K.x,.1,K.z,K.ry,1.14,.74,.86,med||mil?'#a0a6a1':'#91704b')}
       {const q=spot(P.third,.3),c=Math.cos(q.ry),sn=Math.sin(q.ry),at2=(u,v)=>[q.x+c*u+sn*v,q.z-sn*u+c*v],C='#5f422b';
-        box(q.x,q.z,q.e?.6:1.3,q.e?1.3:.6,med?'medbox':mil?'locker':'wardrobe');const rack=boxes[boxes.length-1].rack=[];block(q,1.3,.6,1.9);
-        set(q,()=>{b.box(0,1.05,-.275,1.3,1.9,.05,'#4a3322');for(const e of[-1,1])b.box(e*.625,1.05,0,.05,1.9,.6,C);b.box(0,1.975,0,1.34,.05,.62,C);for(const y of[.14,.5,1,1.5])b.box(0,y,0,1.2,.05,.56,'#7a5a3c')});
-        for(const y of[.14,.5,1,1.5]){const[X,Z]=at2(0,.02);rack.push({x:X,y:y+.025,z:Z,len:1.18,ax:q.e?'z':'x'})}}
+        box(q.x,q.z,q.e?.6:1.3,q.e?1.3:.6,med?'medbox':mil?'locker':'wardrobe');if(!med){roomyBox(b,q.x,.1,q.z,q.ry,1.3,.6,1.9,mil?'#5c6862':C);fitRoomy(q.x,.1,q.z,q.ry,1.3,.6,1.9,mil?'#67736c':'#7a5a3c',mil)}const rack=med?boxes[boxes.length-1].rack=[]:0;block(q,1.3,.6,1.9);
+        if(med)set(q,()=>{b.box(0,1.05,-.275,1.3,1.9,.05,'#4a3322');for(const e of[-1,1])b.box(e*.625,1.05,0,.05,1.9,.6,C);b.box(0,1.975,0,1.34,.05,.62,C);for(const y of[.14,.5,1,1.5])b.box(0,y,0,1.2,.05,.56,'#7a5a3c')});
+        if(med)for(const y of[.14,.5,1,1.5]){const[X,Z]=at2(0,.02);rack.push({x:X,y:y+.025,z:Z,len:1.18,ax:q.e?'z':'x'})}}
       // the table: the group's workbench stands on it
       b.box(tx,.8,tz,1.2,.08,1.2,'#9a7049');for(const a of[-1,1])for(const c of[-1,1])b.box(tx+a*.5,.43,tz+c*.5,.07,.7,.07,'#6d4c30');solidBox(tx,tz,1.2,1.2,0,.74);
     }

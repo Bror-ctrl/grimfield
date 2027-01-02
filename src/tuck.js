@@ -19,7 +19,7 @@ function fold(m,w,i,k){
     const G=GRIP[i],ql=i===1?HOLD.LP:HOLD.L;if(G){hand(m,'R',onGun(w,G[0],HOLD.R),w,HOLD.R);hand(m,'L',onGun(w,G[1],ql),w,ql)}}
   else for(const b in TUCK)m[b].quaternion.slerp(TUCK[b],k)}
 function wallTuck(m,s,dt){
-  if(!m||!m.g.visible||s.bed||s.car>=0||s.up||m.overCar){return}   // overCar: hands meant to be inside a car (caranim.js)
+  if(!m||!m.g.visible||s.bed||s.hid?.ph||s.car>=0||s.up||m.overCar){return}   // overCar: hands meant to be inside a car (caranim.js)
   const x=m.g.position.x,z=m.g.position.z;
   if(Math.hypot(x-cam.position.x,z-cam.position.z)>35||!wallNear(x,z,m.g.position.y)){m.tk=0;return}
   const i=m.wm?m.wm.findIndex(w=>w?.visible):-1,w=i<0?null:m.wm[i];
