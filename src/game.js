@@ -197,7 +197,7 @@ net.on={here:()=>({id:wd.id,n:wd.n,ti:wd.ti||undefined}),join:(id,slot,n)=>{thin
     bodyEvent(e,from);outEvent(e,from);thrEvent(e,from);lockEvent(e,from);lootEvent(e,from);buildEvent(e,from);if(e.k==='rev'){if(e.to===net.id)revived();else if(net.host)net.event(e,e.to)}},
   world:m=>{if(mode!=='join'||!m.g||!Array.isArray(m.z))return;g={t:F(m.g.t),k:m.g.k||{}};
     const up=new Map(Array.isArray(m.h)?m.h:[]);      // those upstairs
-    const got=new Set();for(const a of m.z){const id=a[0];got.add(id);let z=zeds.get(id);const x=F(a[2])/10,zz=F(a[3])/10;if(!z){z={id,t:clamp(a[1]|0,0,TYPES.length-1),x,z:zz,yaw:F(a[4])/10,k:a[6],y:0,v:0};zeds.set(id,z)}z.tx=x;z.tz=zz;z.ty=F(up.get(id))/10;z.tyaw=F(a[4])/10;z.st=a[5];z.k=a[6];z.v=F(a[7])/10;if(z.st===3){z.dx=F(a[8]);z.dz=F(a[9]);z.hd=a[10]}else if(a.length>8){const rn=F(a[8])|0;if(rn!==(z.rn|0)){z.rn=rn;z.rk=clamp(F(a[9])|0,0,9);z.rp=clamp(F(a[10])|0,0,5);z.rd=clamp(F(a[11])|0,0,2);z.r0=z.pt0=performance.now();z.pn=rn;z.pc=clamp(F(a[14])|0,0,639);z.pp=z.rp}z.wd=F(a[12])&15;z.hu=clamp(F(a[13])|0,0,4)}else z.hu=0;const nt=F(a[1])|0;if(nt!==z.t&&nt>=W0&&nt<TYPES.length&&TYPES[z.t].own)z.t=nt}
+    const got=new Set();for(const a of m.z){const id=a[0];got.add(id);let z=zeds.get(id);const x=F(a[2])/10,zz=F(a[3])/10;if(!z){z={id,t:clamp(a[1]|0,0,TYPES.length-1),x,z:zz,yaw:F(a[4])/10,k:a[6],y:0,v:0};zeds.set(id,z)}z.tx=x;z.tz=zz;z.ty=F(up.get(id))/10;z.tyaw=F(a[4])/10;z.st=a[5];z.k=a[6];z.v=F(a[7])/10;if(z.st===3){z.dx=F(a[8]);z.dz=F(a[9]);z.hd=a[10]}else if(a.length>8){const rn=F(a[8])|0;if(rn!==(z.rn|0)){z.rn=rn;z.rk=clamp(F(a[9])|0,0,9);z.rp=clamp(F(a[10])|0,0,5);z.rd=clamp(F(a[11])|0,0,2);z.r0=z.pt0=performance.now();z.pn=rn;z.pc=clamp(F(a[14])|0,0,639);z.pp=z.rp}z.wd=F(a[12])&15;z.hu=clamp(F(a[13])|0,0,6)}else z.hu=0;const nt=F(a[1])|0;if(nt!==z.t&&nt>=W0&&nt<TYPES.length&&TYPES[z.t].own)z.t=nt}
     if(Array.isArray(m.i)){const all=new Set(m.i);for(const[id,z]of zeds)if(!all.has(id)&&!got.has(id)){if(z.st===3&&!corpses.has(id))fell(z);zeds.delete(id)}}   // a slow PC may not have drawn the fall yet
     for(const id in m.p)if(id!==net.id){const s=Thin.join(mates.get(id)?.raw,m.p[id]);if(s)takeState(id,s)}for(const id of[...mates.keys()])if(!m.p[id])mateGone(id);carRolls(m.c);takeAnimals(m.a);takeDogs(m.d);takeJo(m.jn);if(arrive&&Object.keys(m.p).every(id=>id===net.id||mates.has(id))){arrive=false;if(me.safe)place(true)}},
   lost:()=>{if(mode==='join'){quit();$('msg').textContent='The connection to the host was lost.'}}};
@@ -392,7 +392,7 @@ function reload(){const W=WEP[me.w];if(me.st||me.kd||W.melee||me.re)return;const
 
 // ---------- attacks ----------
 const v3=(x,y,z)=>new THREE.Vector3(x,y,z),fwd=()=>v3(Math.sin(me.yaw)*Math.cos(me.pitch),Math.sin(me.pitch),Math.cos(me.yaw)*Math.cos(me.pitch));
-function zedRay(o,d,max){let best=null,bt=max;for(const z of zeds.values()){if(z.st===3||rides(z))continue;if(z.t===OX){const h=oxRay(z,o,d,bt);if(h){bt=h.t;best=h}continue}const T=TYPES[z.t],cr=T.gun&&(z.st===2||z.st===5||z.st===6||z.hu===2||noLegs(z)),ox=o.x-z.x,oz=o.z-z.z,A=d.x*d.x+d.z*d.z,low=T.low||!T.gun&&noLegs(z);
+function zedRay(o,d,max){let best=null,bt=max;for(const z of zeds.values()){if(z.st===3||rides(z))continue;if(z.t===OX){const h=oxRay(z,o,d,bt);if(h){bt=h.t;best=h}continue}const T=TYPES[z.t],cr=T.gun&&(z.st===2||z.st===5||z.st===6||z.hu===2||z.hu>4||noLegs(z)),ox=o.x-z.x,oz=o.z-z.z,A=d.x*d.x+d.z*d.z,low=T.low||!T.gun&&noLegs(z);
   if(low||isDown(z)){const m=models.get(z.id);if(m){const h=bodyRay(z,m,o,d,bt);if(h){bt=h.t;best=h}continue}}
   const hy=z.y+(low?.42:cr?1.26:1.72*T.s),hf=low?.72:0;
   const hx=z.x+Math.sin(z.yaw)*hf-o.x,hh=hy-o.y,hz=z.z+Math.cos(z.yaw)*hf-o.z,tc=hx*d.x+hh*d.y+hz*d.z,q=hx*hx+hh*hh+hz*hz-tc*tc,r=.21*T.s;if(tc>0&&q<r*r&&tc-r<bt){bt=tc-r;best={z,t:bt,head:true};continue}
@@ -623,6 +623,10 @@ window.GF={pick,receive,packT:{lookBody,ownSet},wheels:{wrecks,carBy,nearWreck,u
 //#include wits.js
 //#include people.js
 //#include lively.js
+//#include handover.js
+//#include pushcar.js
+//#include yield.js
+//#include tie.js
 //#include app.js
 // The saved worlds are read here, after every included file, because reading them needs code from all of them
 // worlds from before homes existed only had a day count in the survivor's save
