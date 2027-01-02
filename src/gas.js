@@ -33,8 +33,8 @@ function gasFill(c){const q=carSpot(c,'pump',0),t={x:q.x,z:q.z};carFree(c.i,()=>
 function gasCarAt(p){let b=null,bd=1e9;for(const c of cars){if(!gasReach(p,c))continue;const d=Math.hypot(p.x-c.x,p.z-c.z)+(gasFull(c)?50:0);if(d<bd){bd=d;b=c}}return b}
 function gasNear(){near.gas=null;const shy=near.mate||near.item||near.body||near.use||near.box||near.pat;let bd=near.car?near.carD:1.3;for(const p of GASP){const d=gasDist(p,me.x,me.z);if(d<1.3)act1('gas',p.i,d,{gas:p},p.x,gasBase(p)+1.3,p.z);if(!shy&&d<bd){bd=d;near.gas=p}}if(near.gas){near.car=near.pump=near.fire=null}}
 function gasOffer(p){const c=gasCarAt(p),n=c?'the '+c.K.n:'';
-  if(c&&!gasFull(c))return c.seats[0]?'The driver has to get out before you can fill up':'E: fill up '+n+'. '+Math.floor(c.fuel)+' of '+c.K.tank+' litres';
-  if(count('ecan'))return'E: fill your empty fuel can';return c?'The tank is full. Empty fuel cans can be filled here too':'Gas pump. Park a car next to it, or bring an empty fuel can'}
+  if(c&&!gasFull(c))return c.seats[0]?'The driver has to get out before you can fill up':'F: fill up '+n+'. '+Math.floor(c.fuel)+' of '+c.K.tank+' litres';
+  if(count('ecan'))return'F: fill your empty fuel can';return c?'The tank is full. Empty fuel cans can be filled here too':'Gas pump. Park a car next to it, or bring an empty fuel can'}
 function gasBegin(c,p){if(carBusy())return;p??=GASP.filter(p=>gasReach(p,c)).sort((a,b)=>Math.hypot(a.x-c.x,a.z-c.z)-Math.hypot(b.x-c.x,b.z-c.z)).find(gasSide);
   const sd=p&&gasSide(p);if(!sd)return log('Both hoses are in use');if(c){if(c.seats[0])return log('The driver has to get out first');if(!gasFill(c))return log('There is no room to reach the filler cap. Move the '+c.K.n+' a little')}
   const a=act(net.id,c?'pump':'pcan',c?c.i:0,{j:0,pt:0,pi:p.i,sd,hp0:me.hp,l:0,sent:0});me.vx=me.vz=0;me.use=null;me.re=0;me.swapMag=null;me.heal=0;gasGo(a,0);return a}
@@ -43,8 +43,8 @@ function gasUse(){const p=near.gas,c=gasCarAt(p);if(c&&!gasFull(c))gasBegin(c,p)
 function gasKey(){const a=acts.get(net.id);if(!gasAct(a)){if(!near.gas)return false;gasUse();return true}
   if(a.j<2)actEnd(net.id,a);else if(a.j<4){gasSend(a);gasGo(a,a.k==='pcan'?5:4)}return true}
 function gasTip(){const a=acts.get(net.id),c=cars[a?.c];
-  if(!gasAct(a)){const d=cars[me.car];return d&&me.seat===0&&!gasFull(d)&&Math.hypot(d.vx,d.vz)<1&&atPump(d)?'E: get out, then use the pump to fill up':''}
-  return a.j<2?'Taking the nozzle':a.j===2?'Walking to the '+c.K.n+'. E: stop':a.j>3?'Hanging the nozzle back':a.k==='pcan'?'Filling the can: '+Math.floor(a.l)+' of '+CAN_L+' litres. E: stop':'Filling up: '+Math.floor(Math.min(c.K.tank,a.f0+a.l))+' of '+c.K.tank+' litres. E: stop'}
+  if(!gasAct(a)){const d=cars[me.car];return d&&me.seat===0&&!gasFull(d)&&Math.hypot(d.vx,d.vz)<1&&atPump(d)?'F: get out, then use the pump to fill up':''}
+  return a.j<2?'Taking the nozzle':a.j===2?'Walking to the '+c.K.n+'. F: stop':a.j>3?'Hanging the nozzle back':a.k==='pcan'?'Filling the can: '+Math.floor(a.l)+' of '+CAN_L+' litres. F: stop':'Filling up: '+Math.floor(Math.min(c.K.tank,a.f0+a.l))+' of '+c.K.tank+' litres. F: stop'}
 
 // ---- every step ----
 function gasGo(a,j){a.j=j;a.pt=0;a.way=null;if(j===3)gasFlow(a)}

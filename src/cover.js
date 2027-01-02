@@ -7,18 +7,17 @@ const shotH=s=>lerp(1.47,1.05,s===me?clamp((1.62-(me.eyeC??1.62))/.4,0,1):s.cr?1
 const lookYaw=s=>s===me?me.yaw:s.tf??s.face??0;
 // how far my head and gun are moved to the side, in the world
 const leanX=s=>-Math.cos(lookYaw(s))*(s.ln||0)*LEAN,leanZ=s=>Math.sin(lookYaw(s))*(s.ln||0)*LEAN;
-const canLean=()=>!me.st&&me.car<0&&!me.lad&&!me.fi&&!me.bed&&!me.bino&&!ui;
+const canLean=()=>!me.st&&me.car<0&&!me.lad&&!me.fi&&!me.bed&&!me.bino&&!(me.rd&&CLUE[me.rd]?.kind!=='tape')&&!doing()&&!ui;
 
-// ---- keys. Q and E lean for as long as they are held. A quick tap still closes and uses things, and takes cover.
-// Without aiming, E belongs to whatever it can do here. In cover only to what it has to be held for: the rest can wait for a tap
-const EHOLD=['wild','sty','body','box','bld','use'];
-const leanFree=d=>me.aim||!me.rd&&!doing()&&(d<0||!(me.cv?EHOLD:ACTK).some(k=>k!=='op'&&near[k]));
+// ---- keys. Q and E lean for as long as they are held, aiming or not. F uses things (Bror: the same keys as DayZ).
+// A quick tap of Q still closes what is open, or takes and leaves cover. A tap of E says once where its old job went
 // not aiming, the lean waits a moment, so that a tap does not make me nod
 const leanNow=()=>LEANS.q&&(me.aim||LEANS.on||performance.now()-LEANS.t>120)?(LEANS.on=1,LEANS.q):0;
 const LEANKEY={KeyQ:-1,KeyE:1};let leanPass=false;
-function leanKey(e){const d=LEANKEY[e.code];if(!d||leanPass||!canLean()||!leanFree(d)||d>0&&(near.mate||near.pat))return false;LEANS.q=d;LEANS.k=e.code;LEANS.t=performance.now();LEANS.on=0;LEANS.tap=me.aim?200:250;return true}
+function leanKey(e){const d=LEANKEY[e.code];if(!d||leanPass||!canLean())return false;LEANS.q=d;LEANS.k=e.code;LEANS.t=performance.now();LEANS.on=0;LEANS.tap=me.aim?200:250;return true}
 addEventListener('keyup',e=>{if(!LEANS.q||e.code!==LEANS.k)return;const tap=performance.now()-LEANS.t<LEANS.tap,c=LEANS.k;LEANS.q=0;LEANS.k='';
-  if(tap&&playing&&!ui&&!me.st){leanPass=true;try{dispatchEvent(new KeyboardEvent('keydown',{code:c}))}finally{leanPass=false}setTimeout(()=>keys.delete(c),120)}});
+  if(!tap||!playing||ui||me.st)return;if(c==='KeyE'){if(!save('ftip')&&ACTK.some(k=>k!=='op'&&near[k])){save('ftip','1');log('F uses things now. Q and E lean')}return}
+  {leanPass=true;try{dispatchEvent(new KeyboardEvent('keydown',{code:c}))}finally{leanPass=false}setTimeout(()=>keys.delete(c),120)}});
 addEventListener('blur',()=>{LEANS.q=0;LEANS.k=''});
 
 // ---- what can be cover: anything solid from the knees to at least the belly

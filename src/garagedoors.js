@@ -20,7 +20,7 @@ function mayShut(id){const G=typeof id==='string'&&bayOf(id);if(!G)return true;
   return![me,...mates.values()].some(p=>fromDoor(G,p)<.45)&&![...zeds.values()].some(z=>z.st!==3&&fromDoor(G,z)<.5)&&!cars.some(c=>fromDoor(G,c)<c.K.half+.2)}
 function nearGarage(bd){for(let i=0;i<bays.length;i++){const G=bays[i];if(Math.abs(me.x-G.x)>4||Math.abs(me.z-G.z)>4)continue;const d=fromDoor(G,me);if(d<1.05)act1('use','g'+i,d,{use:{k:'gdoor',g:i,d}},G.x,me.y+1.3,G.z);if(d<bd){bd=d;near.use={k:'gdoor',g:i,d}}}}
 function useGarage(i){const id='g'+i;if(isOpen(id)&&!mayShut(id)){log('Something is in the doorway');return}gesture('door');sfx('cardoor');setOpen(id,!isOpen(id))}
-const garageTip=i=>'E: '+(isOpen('g'+i)?'close':'open')+' the garage door';
+const garageTip=i=>'F: '+(isOpen('g'+i)?'close':'open')+' the garage door';
 // the host: the dead that hammer on a shut door long enough throw it up
 function simGarages(dt){if(!net.host)return;for(const o of openers){const G=bayOf(String(o.id));if(!G||isOpen(o.id))continue;
     const at=[...zeds.values()].some(z=>z.st!==3&&Math.abs(z.x-G.x)<4&&Math.abs(z.z-G.z)<4&&fromDoor(G,z)<.9);
