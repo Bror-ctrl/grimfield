@@ -21,11 +21,17 @@ const _t=new Float64Array(9),flatPts=g=>{if(!g.index)return g.attributes.positio
 // round shapes of the same size are made once
 const shapeOf=new Map(),shape=(C,...a)=>{const k=C.name+a.join();let g=shapeOf.get(k);if(!g){if(shapeOf.size>3000)shapeOf.clear();shapeOf.set(k,g=new C(...a))}return g};
 let knocking=null;      // what is being built right now that a car can knock down (knock.js)
+// what hangs and is moved by the wind: flags, washing, swings. fn draws it. far(x,y,z): how many metres it can move at that spot (under one), dir: which way
+// (an angle), hang: it swings like a pendulum. Each corner keeps this next to its colour, and the graphics card does the moving (grainy())
+let flapping=null;
+function inWind(dir,far,fn,hang){const was=flapping;flapping={n:((Math.round(dir/(Math.PI/8))%8)+8)%8,far,hang};try{fn()}finally{flapping=was}}
+// a cloth on a line, in a few strips so that it can bend
+function hung(b,x,y,z,w,h,d,col,rz=0,n=3){for(let i=0;i<n;i++){const o=h*(.5-(i+.5)/n);b.box(x-Math.sin(rz)*o,y+Math.cos(rz)*o,z,w,h/n+.004,d,col,0,0,rz)}}
 class Build{
   constructor(){this.p=[];this.n=[];this.c=[];this.M=null;this.sk=null;this.bi=0}
   add(geo,m,col,jit=0){
     // every shape in the world goes through here, also while somebody is driving past, so it works on plain numbers and makes no copies
-    const S=flatPts(geo),c=col.isColor?col:lin(col),e=m.elements,E=this.M&&this.M.elements,f=Math.fround,P=this.p,N=this.n,K=this.c,sk=this.sk,kn=this.big&&knocking,t0=kn&&P.length;
+    const S=flatPts(geo),c=col.isColor?col:lin(col),e=m.elements,E=this.M&&this.M.elements,f=Math.fround,P=this.p,N=this.n,K=this.c,sk=this.sk,kn=this.big&&knocking,fl=this.big&&flapping,t0=this.big&&P.length;
     for(let i=0;i<S.length;i+=9){
       for(let j=0;j<9;j+=3){const X=S[i+j],Y=S[i+j+1],Z=S[i+j+2];let w=1/(e[3]*X+e[7]*Y+e[11]*Z+e[15]),x=f((e[0]*X+e[4]*Y+e[8]*Z+e[12])*w),y=f((e[1]*X+e[5]*Y+e[9]*Z+e[13])*w),z=f((e[2]*X+e[6]*Y+e[10]*Z+e[14])*w);
         if(E){w=1/(E[3]*x+E[7]*y+E[11]*z+E[15]);const u=f((E[0]*x+E[4]*y+E[8]*z+E[12])*w),v=f((E[1]*x+E[5]*y+E[9]*z+E[13])*w);z=f((E[2]*x+E[6]*y+E[10]*z+E[14])*w);x=u;y=v}_t[j]=x;_t[j+1]=y;_t[j+2]=z}
@@ -34,7 +40,7 @@ class Build{
       const k=1+(jit?(Math.sin(i*12.9+_t[0]*7.1+_t[2]*3.3)*jit):0),r=c.r*k,g=c.g*k,b=c.b*k;
       if(this.big){this.big.tri(nx,ny,nz,r,g,b);continue}
       P.push(_t[0],_t[1],_t[2],_t[3],_t[4],_t[5],_t[6],_t[7],_t[8]);N.push(nx,ny,nz,nx,ny,nz,nx,ny,nz);K.push(r,g,b,r,g,b,r,g,b);if(sk)for(let j=0;j<3;j++)sk.push(this.bi,0,0,0);
-    }if(kn){const L=P.marks??=[],l=L[L.length-1];if(kn.join&&l&&l.S===kn&&l.b===t0)l.b=P.length;else L.push({S:kn,a:t0,b:P.length})}return this}
+    }if(fl)(P.flaps??=[]).push({f:fl,a:t0,b:P.length});if(kn){const L=P.marks??=[],l=L[L.length-1];if(kn.join&&l&&l.S===kn&&l.b===t0)l.b=P.length;else L.push({S:kn,a:t0,b:P.length})}return this}
   // loft: stacked rings [y, half width, half depth, z shift]; col can be a function(ring, side) and return null to leave a gap. Side 0 faces +z.
   loft(rings,col,n=10,m=ID,e=.8,cap=true){
     const J=this.j||0,P=(r,i)=>{if(J){const q=1+(hash(r[0]*91+r[1]*37,((i%n)+n)%n+(r[4]||0)*50)-.5)*J;r=[r[0],r[1]*q,r[2]*q,r[3],r[4]]}const a=(i+.5)/n*Math.PI*2,s=Math.sin(a),c=Math.cos(a);return[Math.sign(s)*Math.abs(s)**e*r[1]+(r[4]||0),r[0],Math.cos(a)>=0?Math.abs(c)**e*r[2]+r[3]:-(Math.abs(c)**e)*r[2]+r[3]]};
@@ -62,23 +68,24 @@ class Tris{constructor(){this.a=new Float32Array(15*64);this.length=0}      // f
 class BigBuild extends Build{constructor(){super();this.big=this.p=new Tris()}}
 const SIZES=[.6,.42,.3,.21,.15,.1,.07,.04,0],packed={half:true,mat:null,glass:null,px:1.2,all:[]};
 function packGeo(T){const N=T.length,a=T.a,P=new Float32Array(N*9),M=new Int8Array(N*12),C=packed.half?new Uint16Array(N*12):new Float32Array(N*12),I=new Uint32Array(N*3),B=new Uint8Array(N),count=new Array(SIZES.length).fill(0);
-  const marks=T.marks||[];let mi=0,v=0;const old=[0,0,0],now=[0,0,0],H=THREE.DataUtils.toHalfFloat,one=packed.half?H(1):1;let cr=-1,cg=-1,cb=-1,hr=0,hg=0,hb=0;
+  const marks=T.marks||[],flaps=T.flaps||[];let mi=0,v=0,fi=0;const old=[0,0,0],now=[0,0,0],H=THREE.DataUtils.toHalfFloat,one=packed.half?H(1):1;let cr=-1,cg=-1,cb=-1,hr=0,hg=0,hb=0;
   for(let t=0;t<N;t++){let cut=false;if(mi<marks.length){if(t===marks[mi].b){marks[mi++].w=v;cut=true}if(mi<marks.length&&t===marks[mi].a){marks[mi].v=v;cut=true}}      // what can be knocked down shares no corners with anything else
+    while(fi<flaps.length&&t>=flaps[fi].b){fi++;cut=true}const fl=fi<flaps.length&&t>=flaps[fi].a?flaps[fi].f:null;if(fl&&t===flaps[fi].a)cut=true;
     const o=t*15,nx=a[o+9],ny=a[o+10],nz=a[o+11],r=a[o+12],g=a[o+13],b=a[o+14];
     if(r!==cr||g!==cg||b!==cb){cr=r;cg=g;cb=b;hr=packed.half?H(r):r;hg=packed.half?H(g):g;hb=packed.half?H(b):b}
     const q=o-15,same=t&&!cut&&a[q+9]===nx&&a[q+10]===ny&&a[q+11]===nz&&a[q+12]===r&&a[q+13]===g&&a[q+14]===b;
     for(let k=0;k<3;k++){const x=a[o+k*3],y=a[o+k*3+1],z=a[o+k*3+2];let id=-1;if(same)for(let j=0;j<3;j++)if(a[q+j*3]===x&&a[q+j*3+1]===y&&a[q+j*3+2]===z){id=old[j];break}
-      if(id<0){id=v++;P[id*3]=x;P[id*3+1]=y;P[id*3+2]=z;const m=id*4;M[m]=Math.round(nx*127);M[m+1]=Math.round(ny*127);M[m+2]=Math.round(nz*127);C[m]=hr;C[m+1]=hg;C[m+2]=hb;C[m+3]=one}now[k]=id;I[t*3+k]=id}
+      if(id<0){id=v++;P[id*3]=x;P[id*3+1]=y;P[id*3+2]=z;const m=id*4;M[m]=Math.round(nx*127);M[m+1]=Math.round(ny*127);M[m+2]=Math.round(nz*127);C[m]=hr;C[m+1]=hg;C[m+2]=hb;C[m+3]=one;if(fl){const q=1+fl.n+clamp(fl.far(x,y,z),0,.97),s=fl.hang?-q:q;C[m+3]=packed.half?H(s):s}}now[k]=id;I[t*3+k]=id}
     old[0]=now[0];old[1]=now[1];old[2]=now[2];
     const ux=a[o+3]-a[o],uy=a[o+4]-a[o+1],uz=a[o+5]-a[o+2],vx=a[o+6]-a[o],vy=a[o+7]-a[o+1],vz=a[o+8]-a[o+2],s=Math.sqrt(Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx));let k=0;while(s<SIZES[k])k++;B[t]=k;count[k]++}
   if(mi<marks.length)marks[mi].w=v;
   const at=[],ends=[];let e=0;for(const n of count){at.push(e);e+=n;ends.push(e*3)}
   const X=v<65536?new Uint16Array(N*3):new Uint32Array(N*3);for(let t=0;t<N;t++){const o=at[B[t]]++*3;X[o]=I[t*3];X[o+1]=I[t*3+1];X[o+2]=I[t*3+2]}
   const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(P.slice(0,v*3),3));G.setAttribute('normal',new THREE.BufferAttribute(M.slice(0,v*4),4,true));
-  G.setAttribute('color',packed.half?new THREE.Float16BufferAttribute(C.slice(0,v*4),4):new THREE.BufferAttribute(C.slice(0,v*4),4));G.setIndex(new THREE.BufferAttribute(X,1));G.ends=ends;G.computeBoundingSphere();if(marks.length)knockGeo(G,marks);return G}
+  G.setAttribute('color',packed.half?new THREE.Float16BufferAttribute(C.slice(0,v*4),4):new THREE.BufferAttribute(C.slice(0,v*4),4));G.setIndex(new THREE.BufferAttribute(X,1));G.ends=ends;G.computeBoundingSphere();if(flaps.length){G.flaps=true;G.boundingSphere.radius+=1}if(marks.length)knockGeo(G,marks);return G}
 // a mesh that never moves. shadow: throws shadows
 function packMesh(b,shadow,mat=packed.mat){const g=packGeo(b.p),m=new THREE.Mesh(g,mat),S=g.boundingSphere,all=g.index.count,shade=g.ends[4];
-  m.castShadow=!!shadow;m.receiveShadow=true;m.matrixAutoUpdate=false;
+  m.castShadow=!!shadow;m.receiveShadow=true;m.matrixAutoUpdate=false;if(g.flaps&&shadow)m.customDepthMaterial=flapDepth();
   // shadows are drawn before the picture and need no details, so between pictures only the larger part is switched on
   const rest=()=>{g.drawRange.count=shadow?shade:all};rest();
   m.onBeforeRender=(ren,scene,cam)=>{const d=S.center.distanceTo(cam.position)-S.radius;let n=all;
@@ -169,8 +176,13 @@ function groundCol(x,z,c){                     // sRGB colour of the ground
 const wind={value:0},eye={value:new THREE.Vector3()};
 const grassPush=Array.from({length:12},()=>new THREE.Vector4());   // x, z, how far: who is pushing the grass aside
 const NOISE='float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}';
-function grainy(o={}){const m=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,...o});m.shadowSide=THREE.DoubleSide;
-  m.onBeforeCompile=s=>{s.uniforms.uEye=eye;s.vertexShader='varying vec3 vWp;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.)).xyz;');
+// how far a corner with the number A beside its colour is moved by the wind: 1 is not at all, see inWind()
+const FLAP='uniform float uT;vec3 flapAt(vec3 p,float A){if(A>.999&&A<1.001)return vec3(0.);float a=abs(A)-1.,n=floor(a),w=a-n,g=n*.392699,q;if(A>0.)q=sin(uT*3.1-(p.x+p.z)*1.7+p.y*.8)*.62+sin(uT*5.3-(p.x-p.z)*2.3+p.y*1.9)*.24+.3*sin(uT*.43+p.x*.02);else q=sin(uT*1.9+p.x*.12+p.z*.09)*(.65+.35*sin(uT*.31+p.z*.05));return vec3(sin(g),0.,cos(g))*q*w;}\n';
+let flapDep=null;
+function flapDepth(){if(!flapDep){flapDep=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});flapDep.onBeforeCompile=s=>{s.uniforms.uT=wind;s.vertexShader='attribute vec4 color;'+FLAP+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=flapAt(position,color.a);')};flapDep.customProgramCacheKey=()=>'flapdepth'}return flapDep}
+function grainy(o={},flaps){const m=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,...o});m.shadowSide=THREE.DoubleSide;
+  if(flaps)m.customProgramCacheKey=()=>'grainflap';
+  m.onBeforeCompile=s=>{s.uniforms.uEye=eye;if(flaps)s.uniforms.uT=wind;s.vertexShader='varying vec3 vWp;\n'+(flaps?FLAP:'')+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.)).xyz;'+(flaps?'\n#ifdef USE_COLOR_ALPHA\ntransformed+=flapAt(position,color.a);\n#endif':''));
     s.fragmentShader='varying vec3 vWp;uniform vec3 uEye;\n'+NOISE+'\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat gA=n3(vWp*.8),gB=0.,gC=0.,gF=1.-smoothstep(10.,45.,length(vWp-uEye));if(gF>0.){gB=n3(vWp*vec3(5.,9.,5.));gC=h3(floor(vWp*34.));}diffuseColor.rgb*=.8+.24*gA+(.16*gB+.1*gC)*gF;')};return m}
 function foliage(kind){const m=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});m.shadowSide=THREE.DoubleSide;
   m.onBeforeCompile=s=>{s.uniforms.uT=wind;s.uniforms.uEye=eye;s.uniforms.uP={value:grassPush};s.vertexShader='uniform float uT;uniform vec3 uEye;uniform vec4 uP[12];varying float vD;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>

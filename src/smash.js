@@ -16,7 +16,7 @@ const KBITS={wood:[lin('#a58a62'),.13],wire:[lin('#9aa098'),.04],metal:[lin('#c9
 // ---- how a thing lies ----
 // the corners of every body of it. A body moves as one: each plank by itself, or the whole thing
 function bodies(S){const O=S.orig??=new Map(),L=[];for(const[G,R]of S.geos){if(!O.has(G))O.set(G,R.map(([v,w])=>({p:G.attributes.position.array.slice(v*3,w*3),n:G.attributes.normal.array.slice(v*4,w*4)})));
-    R.forEach(([v,w],i)=>{const o=O.get(G)[i],q={G,v,p:o.p,n:o.n};if(S.K.how==='parts'||!L.length)L.push({parts:[q]});else L[0].parts.push(q)})}
+    R.forEach(([v,w],i)=>{const o=O.get(G)[i],q={G,v,p:o.p,n:o.n,o,S};if(S.K.how==='parts'||!L.length)L.push({parts:[q]});else L[0].parts.push(q)})}
   for(const m of S.late){m.at0??=[m.position.clone(),m.quaternion.clone()]}
   return L}
 const groundAt=(x,z)=>Math.max(height(x,z),floorAt(x,z));
@@ -53,9 +53,11 @@ const _t=kv(),_n=kv();
 function rest(b,q,x,z){let y=-1e9;for(const v of b.pts){_t.copy(v).applyQuaternion(q);const g=groundAt(x+_t.x,z+_t.z)-_t.y;if(g>y)y=g}return y+.004}
 // the same while it moves, with the ground taken as a slope: looking up the ground under every corner in every frame is slow
 function skim(b,q,u){let y=-1e9;for(const v of b.pts){_t.copy(v).applyQuaternion(q);const g=_t.x*b.gx+_t.z*b.gz-_t.y;if(g>y)y=g}return y+lerp(b.g0,b.g1,u)+.004+(b.fix||0)*u}
+// what lies on the ground no longer moves in the wind, and does again when it stands
+function stillAir(G,v,o,still){if(!G.flaps||!!o.still===still)return;const C=G.attributes.color,c=C.array,n=o.p.length/3;if(still){o.air=[];for(let i=0;i<n;i++){const j=(v+i)*4+3;o.air.push(c[j]);c[j]=C.isFloat16BufferAttribute?15360:1}}else for(let i=0;i<n;i++)c[(v+i)*4+3]=o.air[i];o.still=still;sendPart(G,C,v*4,n*4)}
 function place1(b,q,x,y,z){for(const o of b.parts){const A=o.G.attributes,P=A.position,N=A.normal,p=P.array,n=N.array,cnt=o.p.length/3;
     for(let i=0;i<cnt;i++){_t.set(o.p[i*3]-b.c.x,o.p[i*3+1]-b.c.y,o.p[i*3+2]-b.c.z).applyQuaternion(q);const a=(o.v+i)*3,c=(o.v+i)*4;p[a]=_t.x+x;p[a+1]=_t.y+y;p[a+2]=_t.z+z;_n.set(o.n[i*4],o.n[i*4+1],o.n[i*4+2]).applyQuaternion(q);n[c]=Math.round(_n.x);n[c+1]=Math.round(_n.y);n[c+2]=Math.round(_n.z)}
-    sendPart(o.G,P,o.v*3,cnt*3);sendPart(o.G,N,o.v*4,cnt*4);if(!o.G.roomy){o.G.roomy=true;o.G.boundingSphere.radius+=7}}}
+    sendPart(o.G,P,o.v*3,cnt*3);sendPart(o.G,N,o.v*4,cnt*4);stillAir(o.G,o.v,o.o,!!o.S.down);if(!o.G.roomy){o.G.roomy=true;o.G.boundingSphere.radius+=7}}}
 // only the corners that moved go to the graphics card
 function sendPart(G,A,at,n){const r=A.updateRange;if(r.count===-1){r.offset=at;r.count=n}else{const e=Math.max(r.offset+r.count,at+n);r.offset=Math.min(r.offset,at);r.count=e-r.offset}A.needsUpdate=true}
 function placeSigns(S,b,q,x,y,z){for(const m of S.late){const[p,r]=m.at0??=[m.position.clone(),m.quaternion.clone()];m.position.copy(p).sub(b.c).applyQuaternion(q);m.position.x+=x;m.position.y+=y;m.position.z+=z;m.quaternion.copy(q).multiply(r);m.updateMatrix();m.updateMatrixWorld(true)}}
