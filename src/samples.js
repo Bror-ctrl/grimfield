@@ -22,8 +22,8 @@ const RECSETS={bird:seq(5).map(i=>'bird-'+i),crow:['crow-1'],owl:seq(3).map(i=>'
   plank:['impactPlank_medium_000','impactPlank_medium_001','impactPlank_medium_002'],
   shot:['gunshot-1','gunshot-2','gunshot-3','gunshot-4'],
   reload:['reload-1','reload-2','reload-3','reload-4'],
-  whoosh:['whoosh-2','whoosh-4','whoosh-5'],
-  slice:['knifeSlice','knifeSlice2'],
+    // melee: mixed from several CC0 recordings (the swish is made in code), see sounds/CREDITS.md
+  ...Object.fromEntries([['swing',4],['punch',3],['smash',3],['cut',3],['stab',3],['head',3],['flesh',3]].map(([k,n])=>['m'+k,seq(n).map(i=>'melee_'+k+'-'+i)])),
   woodchop:['wood_chop-2','wood_chop-3','wood_chop-4','wood_chop-5'],
   hammer:['hammer-1','hammer-2','hammer-3','hammer-4','hammer-5'],
   eat:['eat-1','eat-2','eat-3','eat-4','eat-5'],
@@ -69,8 +69,10 @@ useRec('cardoor','latch',.4,{flat:1});addRec('cardoor','doorshut',.6,{at:.16,rat
 for(const[n,rate]of[['pistol',1.15],['smg',1.3],['rifle',1],['shotgun',.72],['hunt',.8]])useRec(n,'shot',.55,{mix:.6,rate,tune:.04,flat:1});
 useRec('magout','reload',.4,{flat:1});useRec('magin','reload',.5,{at:.05,flat:1,rate:.9});useRec('bow','arrow',.5,{flat:1,mix:.4});
 // hits and work
-useRec('swing','whoosh',.35,{pitch:1});useRec('cut','slice',.45,{flat:1,mix:.5});addRec('cut','squish',.45);useRec('flesh','squish',.55,{flat:1,mix:.4});
-useRec('head','squish',.6,{flat:1,rate:.8});addRec('head','punch',.35);useRec('thud','punch',.7,{flat:1,mix:.3});
+SFX.punch=SFX.smash=SFX.thud;SFX.stab=SFX.cut;        // fists, bat and sledge, spear and screwdriver
+useRec('swing','mswing',.4,{pitch:1,tune:.1});
+for(const[n,v]of[['punch',.65],['smash',.85],['cut',.7],['stab',.6],['head',.8],['flesh',.6]])useRec(n,'m'+n,v,{flat:1});
+useRec('thud','soft',.55,{rate:.8});          // a body or a thing hitting the ground
 useRec('chop','woodchop',.65,{flat:1,mix:.3});useRec('hammer','hammer',.5,{flat:1});for(const at of[.19,.38])addRec('hammer','hammer',.45,{at});
 addRec('bash','plank',.55,{rate:.8});addRec('broke','plank',.7,{rate:.7});addRec('broke','plank',.5,{at:.12});addRec('land','soft',.25);
 // body and backpack
