@@ -22,7 +22,11 @@ function spFind(s){const S=spSets.get(SPSETS[0]);return S?.lines.get(spKey(s))}
 const SPMUTE=new Set(['','#','haha','lol']);
 function spPlan(s,v){let t=s;for(const n of[name,...[...mates.values()].map(m=>m.n)].sort((a,b)=>b.length-a.length))if(n)t=t.replace(new RegExp('(?<![A-Za-z0-9])'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![A-Za-z0-9])','g'),'#');
   const A=t.split(/\s+/).map(spKey).filter(Boolean),B=[...A],F=t.split(/\s+/).filter(w=>spKey(w));WNAMES.forEach(n=>F.forEach((w,i)=>{if(w.replace(/[^A-Za-z]/g,'')===n)B[i]='#'}));
-  const out=[];for(let i=0;i<A.length;){let hit=null,j=Math.min(A.length,i+26);for(;j>i&&!hit;j--)hit=spGet(A.slice(i,j).join(''),v)||spGet(B.slice(i,j).join(''),v);if(hit){out.push(hit);i=j+1}else if(SPMUTE.has(A[i])||SPMUTE.has(B[i]))i++;else return null}return out.length?out:null}
+  // the fewest pieces that cover it all
+  const n=A.length,C=Array(n+1).fill(null);C[n]=[];
+  for(let i=n-1;i>=0;i--){if((SPMUTE.has(A[i])||SPMUTE.has(B[i]))&&C[i+1])C[i]=C[i+1];
+    for(let j=i+1;j<=n&&j<i+30;j++){if(!C[j]||C[i]&&C[i]!==C[i+1]&&C[i].length<=C[j].length+1)continue;const h=spGet(A.slice(i,j).join(''),v)||spGet(B.slice(i,j).join(''),v);if(h)C[i]=[h,...C[j]]}}
+  return C[0]?.length?C[0]:null}
 const spMiss=new Map();      // what was only text, for the tests
 // z says s. Late is worse than silent, so a line that took long to load is dropped. True when there is something to play
 function speak(z,s){if(!spOn||!ready4())return false;spLoad();const V=voiceOf(z.k,z),t0=performance.now();if(!V)return false;spPack(V.v);const L=spPlan(s,V.v);if(!L){if([...spSets.values()].every(S=>S.idx))spMiss.set(s,(spMiss.get(s)||0)+1);return false}
