@@ -15,7 +15,7 @@ function apart(e,ox,oz,list,dt,r,far){     // e has just stepped from (ox,oz). R
   return hit}
 // my own survivor. Someone standing still is moved along by a friend who walks into them, so nobody can block a door by being away
 const TRADER_AT={x:POST.stand.x+.35,y:0,z:POST.stand.z};
-function apartMe(ox,oz,dt,idle){TRADER_AT.y=me.y;const o=apart(me,ox,oz,[...[...mates.values()].filter(standing),...[...zeds.values()].filter(upright),TRADER_AT],dt,.34,idle?o=>o.n!==undefined&&o.v>.5?.14:0:null);
+function apartMe(ox,oz,dt,idle){TRADER_AT.y=me.y;const o=apart(me,ox,oz,[...[...mates.values()].filter(standing),...[...zeds.values()].filter(upright),...joBody(),TRADER_AT],dt,.34,idle?o=>o.n!==undefined&&o.v>.5?.14:0:null);
   if(!o||o.n!==undefined)return;      // leaning on a friend goes on, so that they give way
   const dx=o.x-me.x,dz=o.z-me.z,d=Math.hypot(dx,dz)||1,v=(me.vx*dx+me.vz*dz)/d;if(v>0){me.vx-=dx/d*v;me.vz-=dz/d*v}}
 // host: everyone has said where they want to go this tick (z.x,z.z). Put them back, then let them step one at a time

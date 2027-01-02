@@ -1,15 +1,18 @@
-// ---------- places for the mystery story: a sealed bunker at the quarry, the hut by the radio mast and twelve hidden boxes ----------
+// ---------- places for the quest: Shelter Nine at the quarry, the hut by the radio mast, the truck in the forest, the flat in Harrow and twelve hidden boxes ----------
 // Called last in buildWorld, so saved worlds keep their box numbers. What moves or lights up (doors, lever, lamps, clues) is made in story.js
 const BUNK={x:-594,z:-711,w:24,d:12,door:{x:-582,z:-699.85,w:2},lamps:[]},HUT={x0:74.5,x1:78.5,z0:205.5,z1:209.5,y:HUTY+.05,door:{x:76.5,z:205.5}};
 // [id, x, z, turn]: what a note somewhere else tells you about. New ones go last, like every box
+// the flat where Jonas waits: building, floor, where he sits and which way he looks, the sheet outside, and where he stands at the trading post
+const JFLAT={b:4,i:2,u:18,v:13.45,sheet:[-656.92,7.55,603]},JPOST={x:-33.6,z:198.45,yaw:Math.PI},SBOX=[-223.6,120.4,.35];
+const TRUCK={x:-330.9,z:574,a:3.93};      // the tree it hit, and which way it came from
 const STASH=[['ranger',-81.6,74.9,0],['farm',-342.6,299.4,1.57],['saw',-37.4,-351.8,1.57],['lake',-352,-29.2,.3],['diner',321.3,-11.2,1.57],['motel',-131.4,588.2,0],['air',528,31.4,1.57],['school',-600.4,499.8,1.57],['trailer',-652.4,-197.2,1.57],['orchard',223.4,658.4,.2],['elms',-24.4,-597.9,0],['cinema',-553.3,551.5,1.57]];
 function buildStory(K){
   const{at,tint}=K,Q=Math.PI/2,k=outKit(K),{rect,put,hit,wall,cab,locker,med,J,F,indoors,spot,lamp}=k,{bld}=outBuildings(K,k,pieces.add),iw='#a9aba2',io={T:.24,trim:'#6a6d68',bare:1},dk='#2b2f30';
-  // ---- the bunker. It looks like a pump house somebody heaped earth over ----
+  // ---- the bunker. It looks like a concrete box somebody heaped earth over ----
   const H=3.2;
   bld(BUNK.x,BUNK.z,BUNK.w,BUNK.d,'s',{col:'#8b8d86',H,floor:'#85877f',fo:{tiles:1},bare:1,trim:'#74776f',T:.4,ops:{f:[[11,13,'d',2.5]]}},(w,d)=>{
     wall(false,8.5,.5,11.5,H,iw,[[8,10,'d']],io);wall(false,15.5,.5,11.5,H,iw,[[8,10,'d']],io);wall(true,6.5,8.5,15.5,H,iw,[[11,13,'d']],io);wall(true,6.5,15.5,23.5,H,iw,[[19,21,'d']],io);wall(true,2.5,15.5,18.5,H,iw,[[16,17,'d']],io);wall(false,18.5,.5,2.5,H,iw,[],io);
-    k.sign(14.7,d+.02,1.95,0,'PUMP HOUSE 3',2.1,.34,'#c9c3ae','#3a3226');k.sign(9.3,d+.02,1.95,0,'NO ENTRY',1.4,.34,'#a8382a','#f0ead8');
+    k.sign(14.7,d+.02,1.95,0,'SHELTER 9',2.1,.34,'#c9c3ae','#2f5d46');k.sign(9.3,d+.02,1.95,0,'HALDEN INSTITUTE',1.7,.3,'#2f5d46','#efece0');
     // a yellow and black sill, and pipes that go nowhere
     for(let i=0;i<8;i++)rect(11+i*.25,11.25+i*.25,d-.2,d+.25,F-.02,F+.005,i%2?'#c9a13a':'#26282a');
     for(const u of[16.6,17])put(u,d-.05,0,0,0,0,b=>{b.cyl(0,1.5,.12,.07,.07,3,'#6d7a6a',9);b.cyl(0,.5,.16,.11,.11,.08,'#5a6658',9)});
@@ -60,12 +63,38 @@ function buildStory(K){
     b.box(dx,Y+1.42,z1-T/2-.13,2.3,.04,.24,'#7d5c3c');for(const s of[-1,1])b.box(dx+s*1,Y+1.32,z1-T/2-.1,.04,.18,.18,'#5a4632');b.box(dx-.5,Y+1.6,z1-T/2-.15,.5,.32,.2,'#4b5636');b.box(dx-.5,Y+1.6,z1-T/2-.046,.44,.26,.01,'#39422b');for(let i=0;i<3;i++)b.cyl(dx-.64+i*.14,Y+1.56,z1-T/2-.255,.025,.025,.02,'#c9c3ae',9,1,Q);b.box(dx-.5,Y+1.68,z1-T/2-.256,.3,.05,.01,'#c9b98a');
     for(const[i,a]of[[.3,'#8a4a34'],[.5,'#5d6f74'],[.66,'#8a4a34']])b.cyl(dx+i,Y+1.5,z1-T/2-.14,.05,.05,.11,a,9);
     const bx=x1-T/2-.45,bz=207.35;b.box(bx,Y+.25,bz,.86,.08,2,'#5b6064');for(const s of[-1,1])for(const t of[-1,1])b.box(bx+s*.38,Y+.12,bz+t*.92,.04,.24,.04,'#5b6064');b.box(bx,Y+.36,bz,.8,.14,1.94,'#b7b19d');b.bev(bx,Y+.48,bz-.72,.5,.12,.34,'#dcd6c6',.1);solidBox(bx,bz,.86,2,Y-.5,Y+.6);
-    // she lies under her blanket
-    b.bev(bx,Y+.56,bz-.72,.2,.2,.24,'#5f6e50');b.bev(bx,Y+.55,bz-.18,.5,.26,.86,'#5f6e50');b.bev(bx,Y+.53,bz+.5,.38,.22,.74,'#5f6e50');b.bev(bx,Y+.58,bz+.84,.3,.22,.16,'#5f6e50');b.box(bx,Y+.45,bz+.1,.82,.04,1.5,'#56643f');b.bev(bx-.05,Y+.55,bz-.86,.16,.1,.12,'#8a8378');
+    b.bev(bx,Y+.47,bz+.55,.78,.1,.8,'#5f6e50',.12);b.bev(bx+.06,Y+.54,bz+.72,.6,.09,.4,'#56643f',.3);
     for(const[z,t]of[[208.35,.06],[208.52,-.1]])b.bev(77.25,Y+.06,z,.11,.11,.27,'#3a2d22',Q+t);
     for(const[z,y,a,e]of[[206.5,1.55,.2,.14],[206.8,1.7,.14,.2],[207.2,1.5,.24,.17],[207.6,1.66,.16,.22]])b.box(x1-T/2-.006,Y+y,z,.008,e,a,['#b9a884','#8fa0a8','#d9d4c2','#c9a64c'][(z*10|0)%4],0,(hash(z,1)-.5)*.2);
     b.box(x0+T/2+.006,Y+1.5,208,.008,.7,1,'#d6d0be');for(let i=0;i<9;i++)b.box(x0+T/2+.012,Y+1.72-(i/3|0)*.2,207.7+i%3*.3,.004,.14,.2,i<8?'#b9b09a':'#a8382a');
     b.cyl(74.95,Y+.16,206.1,.16,.14,.32,'#6b6a45',10);b.cyl(75.35,Y+.13,206,.12,.12,.26,'#8a3a2c',9);solidBox(75.1,206.05,.7,.4,Y-.5,Y+.5)}
+
+  // ---- the crew's truck: it came off the road at night and a tree stopped it ----
+  {const{x:tx,z:tz,a}=TRUCK,s=Math.sin(a),c=Math.cos(a),W=(lx,lz)=>[tx+c*lx+s*lz,tz-s*lx+c*lz],L0=.42,[cx,cz]=W(0,3.1),gy=(lx,lz)=>height(...W(lx,lz)),y0=(gy(0,1)+gy(0,5.2))/2,tl=Math.atan2(gy(0,5.2)-gy(0,1.2),4),rl=Math.atan2(gy(-1,3)-gy(1,3),2);
+    // in its own frame: 0,0,0 is the ground under its nose, +z runs back along the truck
+    pieces.add(cx,cz,7,()=>{const b=at(cx,cz),P='#dfe2dc',G='#2f6a4a',K='#23272a',R='#5a3a28';if(!still)for(const z of[1,2.2,3.4,4.6,5.6])for(const q of[-.55,.55]){const[X,Z]=W(q,z+L0);solid({x:X,z:Z,r:.56,y0:y0-1,y1:y0+(z<1.5?1.25:2.5)})}
+      b.M=mat4(tx,y0,tz,1,1,1,a).multiply(mat4(0,.02,L0,1,1,1,0,-tl+.02,rl+.03));
+      b.box(0,.5,3,1.8,.16,5.6,K);                                                                                                       // frame
+      b.bev(0,.86,.62,1.86,.62,1.16,P,0,.1);b.box(0,1.2,.5,1.5,.05,.9,tint(P,.82),.06,-.42,.07);b.box(.1,1.36,.16,1.2,.05,.34,tint(P,.75),.1,-1.05,.1);      // the nose, pushed in, and the bonnet folded up
+      b.box(-.5,.72,.02,.7,.34,.16,K,.3);b.box(.55,.7,.0,.66,.3,.16,K,-.24);b.box(0,.42,-.02,1.9,.2,.14,'#6a6f70',.07,0,.06);for(const q of[-.72,.74])b.box(q,.84,.03,.24,.18,.06,'#3a3f40',q*.3);
+      b.box(0,1,1.72,2,.95,1.2,P);b.box(0,1.86,1.78,1.9,.8,1.06,K);for(const q of[-1,1]){b.box(q*.95,1.86,1.24,.07,.84,.07,P,0,-.24);b.box(q*.95,1.86,2.28,.08,.84,.1,P);b.box(q*1.005,1.08,1.72,.012,.8,1,tint(P,.9));b.box(q*1.02,1.16,2.08,.03,.04,.16,K)}b.box(0,2.28,1.78,1.98,.08,1.14,P);
+      b.box(0,1.88,1.2,1.72,.72,.02,'#4b5658',0,-.24);for(const[x,y,r]of[[.3,1.9,.5],[.26,1.94,-.6],[.34,1.86,1.3],[.2,1.9,2.2]])b.box(x,y,1.185,.9,.008,.006,'#c9d2d2',0,-.24,r);      // the broken windscreen
+      b.box(0,1.52,4.15,2.14,1.96,3.5,P);b.box(0,2.52,4.15,2.18,.06,3.54,tint(P,.86));for(const q of[-1,1]){b.box(q*1.075,1.08,4.15,.012,.26,3.5,G);b.box(q*1.078,1.9,4.1,.012,.1,.1,G);b.box(q*1.078,1.84,4.1,.012,.32,.05,G);for(let i=0;i<3;i++)b.box(q*1.078,1.84+i*.13,4.1,.012,.1,.52-i*.15,G);b.box(q*1.078,1.6,4.1,.012,.05,.34,G)}
+      b.box(0,1.5,5.915,.03,1.86,.02,K);for(const q of[-1,1]){b.box(q*.3,1.4,5.92,.05,.3,.03,'#8d9490');b.box(q*.9,.68,5.92,.2,.12,.03,'#8a2a22');b.box(q*.62,.62,5.9,.3,.1,.04,K)}b.box(0,.42,5.96,2,.12,.12,'#6a6f70');
+      b.cyl(.72,3.1,2.5,.012,.02,1.1,K,6);b.box(.72,2.6,2.5,.1,.08,.1,K);b.cyl(.72,3.66,2.5,.03,.03,.05,'#d6703a',8);                                // the beacon's aerial
+      for(const[x,z,r]of[[-.9,.9,.4],[.9,.92,.12],[-.94,4.9,0],[.94,4.9,0]]){b.cyl(x,.42,z,.42,.42,.26,'#1b1d1e',14,1,0,Math.PI/2,r);b.cyl(x+Math.sign(x)*.02,.42,z,.2,.2,.26,'#7d8486',10,1,0,Math.PI/2,r)}b.box(-.9,.24,.9,.3,.3,.6,'#1b1d1e',.4);
+      for(const[x,y,z,w,h,r]of[[1.01,1.3,2.5,.5,.3,.3],[-1.081,.8,3.2,.9,.2,.05],[1.081,.86,5,.7,.18,-.06]])b.box(x,y,z,.012,h,w,R,0,r);b.M=null;
+      // what it tore up on the way: two tracks, glass and bits of it
+      for(const q of[-.9,.9])for(let i=0;i<17;i++){const z=6.2+i*.62,o=Math.sin(i*.27)*.35,[X,Z]=W(q+o,z),[X1,Z1]=W(q+o,z+.5);b.M=mat4(X,height(X,Z)+.018,Z,1,1,1,a,Math.atan2(height(X,Z)-height(X1,Z1),.5));b.box(0,0,0,.3-i*.005,.012,.66,tint('#4a3d2a',.85+hash(i,q)*.3));b.M=null}
+      for(let i=0;i<26;i++){const[X,Z]=W((hash(i,5)-.5)*3.4,-.6+hash(i,6)*2.6);b.box(X,height(X,Z)+.02,Z,.03+hash(i,7)*.07,.012,.03+hash(i,8)*.05,i%3?'#b9c9c9':i%2?P:K,hash(i,9)*6)}
+      // blood and bandage: somebody walked from here towards Harrow
+      for(let i=0;i<13;i++){const d=2.2+i*1.25,w=-1.66+Math.sin(i*1.7)*.09,X=tx+Math.sin(w)*d-1.2,Z=tz+Math.cos(w)*d+2.6;if(i%3===1){b.M=mat4(X,height(X,Z)+.03,Z,1,1,1,i);b.box(0,0,0,.34,.02,.07,'#d9d2c0');b.box(.1,.004,.03,.12,.02,.06,'#8a2a22',.6);b.M=null}else b.cyl(X,height(X,Z)+.012,Z,.07+hash(i,3)*.07,.07+hash(i,3)*.07,.01,'#4a0f0b',8)}})}
+  // ---- a sheet with a red cross, out of a window on the third floor in Harrow ----
+  {const[x,y,z]=JFLAT.sheet;pieces.add(x,z,3,()=>{const b=at(x,z);for(let i=0;i<7;i++)for(let j=0;j<8;j++){const o=Math.sin(i*1.5+j*.3)*.035*(1+j*.12),Z=z+(i-3)*.23,Y=y-.14-j*.25,cr=Math.abs(i-3)<.6&&j>1&&j<7||Math.abs(i-3)<2.1&&j===4;b.box(x+.06+o,Y,Z,.02,.255,.235,cr?'#a8281e':j===7&&i%2?'#d5d0c2':'#e6e2d6')}b.box(x-.03,y,z,.24,.05,1.64,'#e6e2d6')})}
+  // ---- the radio at the trading post, on a small table between the benches ----
+  {const x=-31.8,z=198.7,b=at(x,z);b.box(x,.7,z,.86,.05,.56,'#8a6a48');for(const s of[-1,1])for(const q of[-1,1])b.box(x+s*.38,.34,z+q*.23,.05,.68,.05,'#6d4c30');solidBox(x,z,.86,.56,0,1.1);b.box(x-.1,.9,z+.04,.48,.34,.28,'#4b5636');b.box(x-.1,.9,z-.105,.44,.3,.012,'#363d28');for(const q of[-.14,-.06,.02])b.cyl(x-.1+q,.84,z-.12,.022,.022,.02,'#c9c3ae',9,1,Math.PI/2);b.box(x-.02,.98,z-.114,.16,.07,.006,'#c9b98a');b.cyl(x-.3,1.5,z+.1,.007,.007,.9,'#1b1d1a',5);b.box(x+.26,.74,z-.06,.07,.05,.13,'#1b1d1a',.3)}
+  // ---- the strongbox at the raiders' camp. What is in it: story.js ----
+  {const[x,z,r]=SBOX;solidBox(x,z,Math.abs(Math.sin(r))>.7?.5:.8,Math.abs(Math.sin(r))>.7?.8:.5,0,.6)}
 
   // ---- the hidden boxes ----
   for(const[id,x,z,ry]of STASH){const e=Math.abs(Math.sin(ry))>.7,y=height(x,z),fn=()=>{const b=at(x,z);b.M=mat4(x,y,z,1,1,1,ry);b.box(0,.17,0,.74,.36,.44,'#56603f');for(const s of[-1,1]){b.box(s*.3,.17,0,.05,.37,.46,'#454d33');b.box(s*.385,.22,0,.03,.03,.16,'#2c2f2a')}b.M=null;solidBox(x,z,e?.48:.78,e?.78:.48,y-.3,y+.42);box(x,z,e?.44:.74,e?.74:.44,'hidden');Object.assign(boxes[boxes.length-1],{stash:id,lid:{y:y+.35,ry,w:.76,d:.46,col:'#5d6845'}})};

@@ -132,10 +132,10 @@ function ownDog(d,dt,pl){const L=leaderOf(d,pl),all=everyone();
   if(d.away>g.t&&!(d.car>=0)){const w=pickWay(d,d.awA,4);d.st=ST.go;d.look=0;if(w!==null)dogTo(d,d.x+Math.sin(w)*4,d.z+Math.cos(w)*4,d.y,5.5,dt);dogMove(d,dt);return}
   // ---- cars: it takes a seat nobody else is using, and moves over when somebody wants it
   const C=L.car>=0&&!L.st?cars[L.car]:null;
-  if(d.car>=0){const c=cars[d.car],seatOk=n=>n>0&&!c.seats[n]&&![...DOGS.values()].some(q=>q!==d&&q.car===d.car&&q.seat===n);if(!seatOk(d.seat)){const n=[3,2,1].find(seatOk);if(n)d.seat=n;else return dogOut(d,c)}
+  if(d.car>=0){const c=cars[d.car],seatOk=n=>n>0&&!c.seats[n]&&!joSits(c.i,n)&&![...DOGS.values()].some(q=>q!==d&&q.car===d.car&&q.seat===n);if(!seatOk(d.seat)){const n=[3,2,1].find(seatOk);if(n)d.seat=n;else return dogOut(d,c)}
     if(C!==c||d.m==='stay'){if(Math.hypot(c.vx,c.vz)<2.5)return dogOut(d,c)}d.st=ST.car;const p=seatAt(c,d.seat);d.x=p.x;d.z=p.z;d.y=p.y-.5;d.yaw=c.yaw;d.v=d.sp=0;d.foe=0;return}
   const r=Math.hypot(L.x-d.x,L.z-d.z);
-  if(d.m==='follow'&&C&&!d.foe){const n=[3,2,1].find(n=>!C.seats[n]&&![...DOGS.values()].some(q=>q!==d&&q.car===C.i&&q.seat===n)),sp=Math.hypot(C.vx,C.vz);
+  if(d.m==='follow'&&C&&!d.foe){const n=[3,2,1].find(n=>!C.seats[n]&&!joSits(C.i,n)&&![...DOGS.values()].some(q=>q!==d&&q.car===C.i&&q.seat===n)),sp=Math.hypot(C.vx,C.vz);
     if(n){const q=exitSpot(C,n)||[C.x,C.z],e=dogTo(d,q[0],q[1],undefined,7.5,dt,.3);if(sp<2.5&&e<1.4||sp<2.5&&d.jam>1&&e<4){d.car=C.i;d.seat=n;d.st=ST.car;d.path=null;d.jam=0;d.want=0;return}d.st=ST.go;dogMove(d,dt);return dogLost(d,L,r,pl)}
     if(!(d.fullT>g.t)){d.fullT=g.t+60;dogSay('There is no free seat for '+d.n,L.id)}}
   if((d.seT=(d.seT||0)-dt)<0){d.seT=.3;dogSense(d,L,pl)}

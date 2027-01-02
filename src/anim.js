@@ -368,6 +368,7 @@ function consumeAnim(m,k,t,jt){if(viceAnim(m,k,t,jt))return;
 // ---------- locks: kneeling square to them, with the tool on the metal ----------
 // the point the tool goes into, the way the front faces, and how: 0 crowbar, 1 key, 2 screwdriver in a lock, 3 screwdriver under a bonnet
 function lockPoint(b){
+  if(styT&&near.sty?.k==='case')return boxPoint();
   if(!b||b.k!=='safe'&&b.k!=='strong'&&b.k!=='bonnet')return null;const L=lockOf(b);if(!L||!L.t)return null;
   if(b.k==='bonnet'){          // work from whichever side of the nose I am on, over the wing
     const{M,truck}=b.bay,e=M.elements,ax=V(e[0],e[1],e[2]).normalize(),sd=(me.x-e[12])*ax.x+(me.z-e[14])*ax.z<0?-1:1,P=(truck?V(sd*.74,1.52,2.72):V(sd*.48,.85,1.43)).applyMatrix4(M);
@@ -548,6 +549,7 @@ function dress(m,s,dt){                       // pose for all survivors
 const TALL=['fridge','cupboard','wardrobe','shelf','medbox','locker','armory','gas','trunk','dumpster','cargo'];
 let lootTall=false;
 function myJob(){
+  if(dial)return 13;
   if(searching){lootTall=(TALL.includes(searching.k)||!!searching.boot)&&!(searching.fr?.h<1.1);if(near.box===searching)me.face=Math.atan2(searching.x-me.x,searching.z-me.z)}
   if(me.heal)return 1;
   if(me.use){const k=me.use.k;return me.use.cook?4:k==='splint'?11:k==='medkit'?1:k==='pills'||k==='pain'?3:ITEMS[k].food>(ITEMS[k].water||0)?2:3}

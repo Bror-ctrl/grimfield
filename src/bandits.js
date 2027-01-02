@@ -48,7 +48,7 @@ JOBP.push({n:'the raider stronghold',x:CAMPS[2].x,z:CAMPS[2].z,r:14,fin:1},{n:'t
 JOBN.final='The last broadcast';
 const FINAL_OFFER=['The last broadcast','Get word out of the valley. The raider leader has the part the mast needs.'];
 const finalText=j=>j.got===0?['Take the radio part','The raider leader has it, at their stronghold']:j.got===1?['Take the part to the radio mast',count('radiopart')?'You are carrying it':'Bring the group']:['Hold the mast while the message goes out',j.left>0?'Stay close for '+Math.ceil(j.left)+' more seconds':''];
-const finalReady=()=>false;      // the last broadcast is the end of the story now (story.js). A world saved in the middle of the old job still finishes it
+const finalReady=()=>false;      // the last broadcast is no longer a radio job. A world saved in the middle of the old job still finishes it
 const finalOffer=()=>({k:'final',p:STRONGP,x:CAMPS[2].x,z:CAMPS[2].z,left:0,got:0,c:0});
 function startFinal(j){const c=camps[2];Object.assign(c,{dead:[],at:0,out:false});for(const z of[...zeds.values()])if(z.cp===2&&z.st!==3)zeds.delete(z.id)}
 let waveAt=0;
@@ -57,7 +57,7 @@ function simFinal(j,st,pl,up){
     if(up.some(p=>Math.hypot(p.x-j.x,p.z-j.z)<7)){if(d){if((waveAt-=st)<0){waveAt=12;tell('Bring the radio part. It still lies at the stronghold')}}else{j.got=2;tell('The message is going out. Hold the mast');howl();net.event({k:'howl'});homeT=0}}}
   else if(j.got===2){const near=up.filter(p=>Math.hypot(p.x-j.x,p.z-j.z)<14);if(!near.length)return;j.left-=st;homeT=Math.min(homeT,performance.now()+900);
     let a=0;for(const z of zeds.values())if(z.st!==3&&!TYPES[z.t].gun)a++;if(a<9+near.length*3&&Math.random()<.5){const q=zedAt(j.x,j.z,22,34,pl);if(q){q.tg=near[Math.random()*near.length|0].id;q.al=30}}
-    if(j.left<=0){if(j===hm.fin)return storyWon();endK='';hm.won=true;finish();tell('The valley heard you');endT=performance.now()+14000;net.event({k:'won'});net.event({k:'say',s:'Help is on the way'});lose('radiopart',9)}}}
+    if(j.left<=0){endK='';hm.won=true;finish();tell('The valley heard you');endT=performance.now()+14000;net.event({k:'won'});net.event({k:'say',s:'Help is on the way'});lose('radiopart',9)}}}
 let endT=0;
 
 // ---------- what the host runs and what everyone hears ----------
