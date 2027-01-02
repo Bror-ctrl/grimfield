@@ -59,7 +59,7 @@ function zedThink(z,T,dt,up,near,nd,gunmen){
         const first=!p||!z.grace;if(!p||near===p||nd<Math.hypot(p.x-z.x,p.z-z.z)-3)z.tg=near.id;p=up.find(q=>q.id===z.tg);
         if(p===near){z.sees=true;z.al=Math.max(z.al,9);z.grace=2.5;z.lx=p.x;z.lz=p.z;z.srch=0;z.lost=0;z.bt=0;
           if(first)for(const o of zeds.values())if(o!==z&&o.st===0&&!o.al&&!TYPES[o.t].gun&&Math.hypot(o.x-z.x,o.z-z.z)<10){o.tg=p.id;o.al=o.pal=7;o.lx=p.x;o.lz=p.z;o.srch=0}}}}        // the ones beside it notice too
-    if(!z.sees&&!z.al&&gunmen.length){let b=null,bd=nightK>.5?22:18;for(const q of gunmen){const d=Math.hypot(q.x-z.x,q.z-z.z);if(d<bd&&!(q.cp===RCP&&(q.hu||d>6&&inHome(q.x,q.z)))&&ray(z.x,z.y+1.5,z.z,(q.x-z.x)/(d||1),0,(q.z-z.z)/(d||1),d,false)>=d-.1){bd=d;b=q}}if(b)z.bt=b.id}}
+    if(!z.sees&&!z.al&&gunmen.length){let b=null,bd=nightK>.5?22:18;for(const q of gunmen){const d=Math.hypot(q.x-z.x,q.z-z.z);if(d*(q.st===6?1.7:1)<bd&&!(q.cp===RCP&&(q.hu||d>6&&inHome(q.x,q.z)))&&ray(z.x,z.y+1.5,z.z,(q.x-z.x)/(d||1),0,(q.z-z.z)/(d||1),d,false)>=d-.1){bd=d;b=q}}if(b)z.bt=b.id}}
   if(z.h&&near){z.tg=near.id;p=near;z.grace=1}                           // the horde always knows
   if(z.al>20&&p)z.grace=1;                                              // and so do those sent after someone
   if((z.sees||z.grace)&&p){z.lx=p.x;z.lz=p.z;z.ly=p.y}
@@ -131,7 +131,7 @@ function simBandit(z,T,dt,up){
         for(const o of mates_(z))if(!o.al&&Math.hypot(o.x-z.x,o.z-z.z)<30){o.al=14;o.tg=p.id;o.lx=z.lx;o.lz=z.lz;o.react=rand(.6,1.2);o.heard=1}}}
   const p=up.find(q=>q.id===z.tg);
   if(!p||!z.al){z.tg=null;z.lx=undefined;z.sees=false;z.react=0;                    // nobody about
-    if(shootDead(z,T,dt,z.cp>=100?20:14))return void(z.y=height(z.x,z.z));
+    if(shootDead(z,T,dt,z.cp>=100?z.cp===RCP?20:deadRange(z):14))return void(z.y=height(z.x,z.z));
     if(z.mag<T.mag){if(z.m!=='load')set(z,'load',WEP[T.w].re+.4);z.st=5;if(z.tm<0){z.mag=T.mag;z.m='post';z.tm=1;z.look=z.yaw}}
     else if(z.cp>=100)calmW(z,T,c,dt);else calmBandit(z,T,c,dt);z.y=height(z.x,z.z);return}
   if(z.lx===undefined){z.lx=p.x;z.lz=p.z}
@@ -142,13 +142,17 @@ function simBandit(z,T,dt,up){
   if(z.m==='post'||z.m==='stroll'){z.n=0;z.role=z.t!==B0+3&&z.slot%3===1?1:0;z.side=0;moveTo(z,coverSpot(z,tEye),'hide',3.5)}
   // badly hurt: get out of the line of fire and patch up, once
   if(!z.healed&&z.hp<T.hp*.4&&z.m!=='back'&&z.m!=='heal'){z.healed=1;moveTo(z,coverSpot(z,tEye,(x,y,r)=>-r*.9),'heal',4)}
+  // too close for comfort: back off to the next cover. And an empty gun on the other side is the moment to shoot
+  if(z.sees&&(z.m==='hide'||z.m==='aim')&&Math.hypot(t.x-z.x,t.z-z.z)<6.5&&!(z.bk>g.t)&&z.t!==B0+3){z.bk=g.t+6;moveTo(z,coverSpot(z,tEye,(x,y,r)=>-r*.6),'hide',3)}
+  if(z.sees&&p.re&&z.m==='hide'&&z.mag>0&&z.tm>.15)z.tm=.15;
   if(z.m==='go'){z.st=1;const running=z.then==='hide'||z.then==='heal';if(!z.go||walkTo(z,z.go[0],z.go[1],T.v*(z.then==='search'?.7:1),dt,!running&&z.sees?toT():null)||z.tm<0){z.m=z.then;z.go=null;z.tm=z.m==='heal'?4.5:z.m==='search'?rand(2,4):rand(.5,1.4)}}
   else if(z.m==='heal'){z.st=5;if(z.tm<0){z.hp=Math.min(T.hp,z.hp+T.hp*.45);z.wd=0;z.ld={};set(z,'hide',rand(.5,1.5))}}
   else if(z.m==='search'){z.st=4;z.yaw+=Math.sin(z.tm*2.1+z.id)*dt*2;if(z.tm<0){if(z.mag<T.mag)set(z,'load',WEP[T.w].re+.4);else{const a=rand(0,6.28),x=z.lx+Math.cos(a)*5,y=z.lz+Math.sin(a)*5;
         if(Math.hypot(x-c.x,y-c.z)<30&&inFree(x,y))moveTo(z,[x,y],'search',6);else set(z,'hide',2)}}}
   else if(z.m==='hide'){z.st=2;face();if(z.tm<0){
       const lost=!z.sees&&g.t-(c.seen||0)>3.5,left=mates_(z).length;
-      if(z.mag<=0||z.mag<T.mag*.3)set(z,'load',WEP[T.w].re+.4);
+      if(z.push>g.t&&z.mag>T.mag*.3){z.push=0;moveTo(z,coverSpot(z,tEye,(x,y,r)=>Math.abs(r-8)*.9),'hide',4)}      // closer, while the player can't shoot back
+      else if(z.mag<=0||z.mag<T.mag*.3)set(z,'load',WEP[T.w].re+.4);
       else if(z.role===1&&left&&!(z.flanked>g.t)){z.flanked=g.t+rand(9,15);const base=Math.atan2(c.x-z.lx,c.z-z.lz),sd=z.id%2?1:-1;   // come round the side while the others keep them busy
         moveTo(z,coverSpot(z,tEye,(x,y,r)=>{const a=wrap(Math.atan2(x-z.lx,y-z.lz)-base);return Math.abs(a-sd*1.35)*7+Math.abs(r-13)*.5}),'hide',6)}
       else if(lost&&(z.slot%2===0||!left||g.t-(c.seen||0)>8)&&z.t!==B0+3){const far=Math.hypot(z.lx-c.x,z.lz-c.z),k=Math.min(1,26/(far||1)),x=c.x+(z.lx-c.x)*k,y=c.z+(z.lz-c.z)*k;    // go and look
