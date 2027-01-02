@@ -2,11 +2,11 @@
 // simMe() (game.js) fills actL with everything in reach and fills `near` with what F would do by itself. choose() then
 // leaves only one thing in `near`: what was scrolled to, or else that first guess. The hints and the F key only look at `near`.
 // An entry: {k: the field in near, id: stays the same from frame to frame, d: distance, f: what to put in near, at: [x,y,z]}
-const ACTK=['wild','mate','pat','sty','item','body','box','bld','use','op','gas','car','trader','pump','fire'];       // the order the hint looks at them
+const ACTK=['wild','mate','pat','sty','item','body','box','bld','use','op','gas','car','trader','pump','fire','dog'];       // the order the hint looks at them
 let actL=[],actId=null,actNow=-1,fightT=-1e9,scrollT=0;
 const act1=(k,id,d,f,x,y,z)=>actL.push({k,id:k+id,d,f,at:[x,y,z]});
 const actSet=c=>{for(const k of ACTK)near[k]=null;near.oi=near.part=null;Object.assign(near,c.f)};
-const doing=()=>!!(me.rv||searching||skinning||styT||patT||claimT||fixT||bHold||gasAct(acts.get(net.id)));      // hands are busy: no scrolling now
+const doing=()=>!!(me.rv||searching||skinning||styT||patT||banding||claimT||fixT||bHold||gasAct(acts.get(net.id)));      // hands are busy: no scrolling now
 const inFight=()=>me.aim||fire||performance.now()-fightT<2500;                         // then the wheel is for weapons
 function choose(){if(me.aim||fire||me.swing)fightT=performance.now();actNow=-1;
   if(me.fi||me.bed||ui||me.rd&&CLUE[me.rd]?.kind!=='tape'){actL=[];actId=null;return}
@@ -21,7 +21,7 @@ const actList=()=>playing&&!ui&&actL.length>1&&actNow>=0&&!inFight();
 // true when the wheel was used here
 function actScroll(e){if(!actList())return false;const t=performance.now();if(doing()||!e.deltaY||t-scrollT<60)return true;scrollT=t;actNow=(actNow+(e.deltaY>0?1:actL.length-1))%actL.length;actId=actL[actNow].id;actSet(actL[actNow]);return true}
 // what F does, in words
-const nearTip=()=>me.lad?ladTip():wildTip()?wildTip():near.mate?'Hold F to revive '+near.mate.n:near.pat?bodyTip():storyTip()?storyTip():near.item?'F: take '+label(near.item.it):searching?'Searching '+Math.min(100,Math.round(searchT/searchNeed*100))+'%':near.body?'Hold F to search the body':near.box?(lockOf(near.box)?.say||'Hold F to search the '+boxName(near.box))+(isOpen(boxId(near.box))?'. Q: close it':''):nearB?buildTip():near.use||near.op?homeTip():near.gas?gasOffer(near.gas):near.car?carTip()+(nearOpen()?'. Q: close the '+nearOpen().name:''):near.trader?'F: trade':near.pump?(count('empty')?'F: fill your empty bottles':near.pump===LAKE?'F: drink from the lake':'F: drink from the pump'):near.fire?'F: cook at the campfire':'';
+const nearTip=()=>me.lad?ladTip():wildTip()?wildTip():near.mate?'Hold F to revive '+near.mate.n:near.pat?bodyTip():storyTip()?storyTip():near.item?'F: take '+label(near.item.it):searching?'Searching '+Math.min(100,Math.round(searchT/searchNeed*100))+'%':near.body?'Hold F to search the body':near.box?(lockOf(near.box)?.say||'Hold F to search the '+boxName(near.box))+(isOpen(boxId(near.box))?'. Q: close it':''):nearB?buildTip():near.use||near.op?homeTip():near.gas?gasOffer(near.gas):near.car?carTip()+(nearOpen()?'. Q: close the '+nearOpen().name:''):near.trader?'F: trade':near.pump?(count('empty')?'F: fill your empty bottles':near.pump===LAKE?'F: drink from the lake':'F: drink from the pump'):near.fire?'F: cook at the campfire':near.dog?dogTip():'';
 // the lines of the list, in few words. At most five show, and the chosen one stays among them
 function actRows(){if(!actList()||doing())return null;const n=actL.length,N=Math.min(5,n),a=clamp(actNow-2,0,n-N),keep=nearB,R=[];
   for(let i=a;i<a+N;i++){actSet(actL[i]);nearB=near.bld;R.push(cap1(nearTip().replace(/^(F: |Hold [FB] to )/,'').split(/\. |, \d of /)[0]))}
