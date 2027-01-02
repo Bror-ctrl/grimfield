@@ -10,15 +10,16 @@ const crawlsZ=z=>TYPES[z.t].low||!TYPES[z.t].gun&&noLegs(z);
 const stumbles=z=>!isDown(z)&&z.rk>9&&hitAge(z)<.95;
 // the ones I would reach, nearest first
 function shvReach(r,cone=.45){const s=Math.sin(me.yaw),c=Math.cos(me.yaw),L=[];for(const z of zeds.values()){if(!shvFoe(z)||isDown(z))continue;const[x,y]=nearBody(z,me.x,me.z),dx=x-me.x,dz=y-me.z,d=Math.hypot(dx,dz)||.01;
-    if(d<r+TYPES[z.t].r-.4&&(dx*s+dz*c)/d>cone&&!walled(me.x,me.z,z.x,z.z))L.push({z,d})}return L.sort((a,b)=>a.d-b.d)}
-const canShove=()=>!me.st&&!me.safe&&!(me.car>=0)&&!me.lad&&!me.bed&&!me.fi&&!me.kd&&!me.rd&&!me.use&&!me.rv&&!me.bino&&!ui&&!(shvT>0)&&!(me.swing>.3);
-function vKey(){if(me.rd==='haul')return;if(!me.bino&&me.car<0&&shvReach(2.5,.2).length){shove();return}lookFar(!me.bino)}
-function shove(){if(!canShove())return false;const L=shvReach(2.3,.2),z=L[0]?.z,k=z&&(crawlsZ(z)||stumbles(z))||me.v>5?'kickz':'shovez',K=SHV[k];
+    if(d<r+TYPES[z.t].r-.4&&(dx*s+dz*c)/d>cone&&!walled(me.x,me.z,z.x,z.z)&&ray(me.x,me.y+1,me.z,dx/d,0,dz/d,d,false)>=d-.1)L.push({z,d})}return L.sort((a,b)=>a.d-b.d)}
+const canShove=()=>!me.st&&!me.safe&&!(me.car>=0)&&!me.lad&&!me.bed&&!me.fi&&!me.kd&&!me.rd&&!me.use&&!me.rv&&!me.bino&&!me.gr&&!ui&&!(shvT>0)&&!(me.swing>.3);
+function vKey(){if(me.rd==='haul')return;if(!me.bino&&me.car<0&&shvReach(2.5,.2).length){shove();return}if(!me.bino&&me.car<0&&doorKick())return;lookFar(!me.bino)}
+function shove(D){if(!canShove())return false;const L=D?[]:shvReach(2.3,.2),z=L[0]?.z,k=D||z&&(crawlsZ(z)||stumbles(z))||me.v>5?'kickz':'shovez',K=SHV[k];
   if(me.stam<K.cost){if(!(shove.t>g.t)){shove.t=g.t+4;log('You are too tired to push')}return false}
   me.stam-=K.cost;me.re=me.reN=0;me.fill=null;me.heal=0;me.cr=0;searching=null;const run=me.v>5;me.cd=Math.max(me.cd,K.cd);shvT=GEST[k];shvK=k;shvTired=1.05;gesture(k);sfx('swing',undefined,0,0,{e:k==='kickz'?.7:1.1});if(z)me.face=me.yaw;
   // a step in, so that it lands on the one who is just out of reach
   {const gap=z?L[0].d-TYPES[z.t].r+.4-(k==='kickz'?1.35:1.15):0;shvGo=gap>.02?{t:K.hit,v:Math.min(4,gap/K.hit),x:(z.x-me.x)/L[0].d,z:(z.z-me.z)/L[0].d}:null}
-  setTimeout(()=>{if(me.st||me.kd||me.gk!==k)return;const H=shvReach(K.r).slice(0,k==='shovez'?2:1);if(!H.length)return;shove.seen=(shove.seen||0)+1;
+  if(D){const gap=doorRel(D,me.x,me.z).n-KICKN;me.face=Math.atan2(-D.nx,-D.nz);if(Math.abs(gap)>.02)shvGo={t:K.hit,v:clamp(gap/K.hit,-3,4),x:-D.nx,z:-D.nz}}
+  setTimeout(()=>{if(me.st||me.kd||me.gk!==k)return;if(D){doorHit(D,run);return}const H=shvReach(K.r).slice(0,k==='shovez'?2:1);if(!H.length)return;shove.seen=(shove.seen||0)+1;
     for(const{z}of H){const l=Math.hypot(z.x-me.x,z.z-me.z)||1,a=Math.atan2(Math.sin(me.yaw)+(z.x-me.x)/l,Math.cos(me.yaw)+(z.z-me.z)/l),e={k:'shv',i:z.id,a:Math.round(a*100)/100,w:k==='kickz'?1:0,r:run?1:0};
       if(net.host)hostShove(e,net.id);else{net.event(e);if(z.t!==OX)punched(z.lo??={},Math.sin(a),Math.cos(a),e.w?11:10,0,1)}sfx(e.w?'punch':'thud',z.x,z.y+1.1,z.z);sfx('wear',z.x,z.y+1.1,z.z,{v:.35})}
     learn(1,.6);landed1(k==='kickz')},K.hit*1000);return true}
