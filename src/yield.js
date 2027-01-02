@@ -8,6 +8,7 @@ function surBegin(){if(me.st||me.car>=0||me.lad||me.kd||me.bed||me.fi||rdBusy()|
 const surEnd=()=>{if(me.sur){me.sur=0;me.cr=0;sfx('wear')}};
 addEventListener('keydown',e=>{if(e.code!=='KeyJ'||e.repeat||!playing||ui||mode==='menu'||me.car>=0||typing(e)||e.ctrlKey||e.metaKey||e.altKey)return;me.sur?surEnd():surBegin()});
 {const was=simMe;simMe=function(dt){if(me.sur){if(me.cr){me.cr=0;me.sur=me.sur===2?1:2;sfx('wear')}if(me.w||fire||me.aim||me.st||me.car>=0||me.re||me.use||me.heal||me.kd||me.lad||me.fi||me.bed||searching||me.rv||me.rd)surEnd()}was(dt);if(me.sur)me.cv=null}}
+{const was=shove;shove=function(...a){if(me.sur)surEnd();if(me.pu)pushStop();return was(...a)}}
 {const was=wildTip;wildTip=function(){return me.sur&&!ACTK.some(k=>near[k])?(me.sur===2?'On your knees. C: stand up. ':'Hands up. C: kneel. ')+'J: take them down':was()}}
 
 // ---- how it looks. Somebody going through your pockets shakes you about ----
