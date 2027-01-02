@@ -171,9 +171,15 @@ function thank(w,z,id,t=1.2){const c=ctx(w,z,id);if(!c)return;trust(w,id,3);fame
 
 // ---- getting into the car and away ----
 function toCar(w,E){E.st='board';E.boardT=g.t+70;for(const z of livingW(w))z.e=null}
+// close to where they should stand, but something or somebody is in the way: after a few seconds that is close enough
+const nearLong=(z,d,r)=>{if(d>r)z.nlT=0;else if(!z.nlT)z.nlT=g.t;return d<=r&&g.t-z.nlT>6};
+// until the driver is in, the others wait a few steps out from their doors: there has to be a way round the car
+const offDoor=(c,q,k=1.9)=>{const d=Math.hypot(q[0]-c.x,q[1]-c.z)||1;return[q[0]+(q[0]-c.x)/d*k,q[1]+(q[1]-c.z)/d*k]};
 function boardTick(w,E,L){const c=cars[E.c],A=L.filter(z=>z.hu!==3);if(!c||!A.length||c.seats.some(s=>s&&s[0]!=='@')||g.t>E.boardT||!ready(c)){for(const z of L)if(z.ride)getOut(z);if(c)c.kept=1;return evOver(w)}
-  if(isOpen(caLid(c))){const z=A[0],q=carSpot(c,'shuthood');z.e={x:q.x,z:q.z,v:2.6,r:.5,snap:1,face:q.face};if(E.shut){if(g.t>E.shut){setOpen(caLid(c),false);z.e=null}}else if(Math.hypot(z.x-q.x,z.z-q.z)<.3){npcDoes(z,'shuthood',c);E.shut=g.t+.35}return}
-  let n=0;for(const z of A){if(z.ride){n++;continue}const s=A.indexOf(z);if(s>=c.seats.length)continue;if(c.seats[s]){continue}const q=exitSpot(c,s)||[c.x,c.z],d=Math.hypot(z.x-q[0],z.z-q[1]);z.e={x:q[0],z:q[1],v:E.sprung?4.6:2.8,r:.5,snap:1,face:c.yaw+(c.K.seats[s][0]>0?-1.57:1.57)};if(d<.35&&(!s||npcD(c)))boardCar(z,c,s)}
+  if(isOpen(caLid(c))){const z=A[0],q=carSpot(c,'shuthood');z.e={x:q.x,z:q.z,v:2.6,r:.5,snap:1,face:q.face};
+    // the others go to their doors, so that nobody stands in the way of the one at the hood
+    A.forEach((o,s)=>{if(!s||o.ride||!c.K.seats[s])return;const q=exitSpot(c,s);if(!q)return;const[x,z]=offDoor(c,q);o.e={x,z,v:2.4,r:.6}});if(E.shut){if(g.t>E.shut){setOpen(caLid(c),false);z.e=null}}else if(Math.hypot(z.x-q.x,z.z-q.z)<.3||nearLong(z,Math.hypot(z.x-q.x,z.z-q.z),3)){z.nlT=0;npcDoes(z,'shuthood',c);E.shut=g.t+.35}return}
+  let n=0;for(const z of A){if(z.ride){n++;continue}const s=A.indexOf(z);if(s>=c.seats.length)continue;if(c.seats[s]){continue}const q=exitSpot(c,s)||[c.x,c.z],d=Math.hypot(z.x-q[0],z.z-q[1]);z.e={x:q[0],z:q[1],v:E.sprung?4.6:2.8,r:.5,snap:1,face:c.yaw+(c.K.seats[s][0]>0?-1.57:1.57)};if(s&&!npcD(c)){const[x,y]=offDoor(c,q);Object.assign(z.e,{x,z:y,snap:0});z.nlT=0;continue}if(d<.35||nearLong(z,d,s?2.2:3.2))boardCar(z,c,s)}
   if(n>=Math.min(A.length,c.seats.length)){if(!E.go)E.go=g.t+1.6;else if(g.t>E.go){E.st='drive';c.npc.wait=0;E.driveAt=g.t}}}
 function driveTick(w,E,L,pl){const c=cars[E.c],d=c?nearD(pl,c.x,c.z):1e9,z=c&&zeds.get(+(c.seats[0]||'@0').slice(1)),D=c?.npc;w.x=c?.x??w.x;w.z=c?.z??w.z;
   const coming=E.k==='pass'&&!E.beep&&g.t-E.at<80;if(d>(coming?310:225)||!coming&&d>165&&unseen(pl,c.x,c.z)||!L.length){if(!L.length&&c)c.kept=1;evDrop();return true}
