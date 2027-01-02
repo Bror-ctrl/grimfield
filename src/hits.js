@@ -5,7 +5,7 @@
 const hitKind=w=>w===2?3:w===8||w===9?2:!w||!WEP[w].melee?1:w===5?5:w===11?6:w===12?7:4;
 const downFor=z=>noLegs(z)?1.4:z.t===2?3.3:2.6;
 const hitAge=z=>(performance.now()-(z.r0||0))/1000;
-const isDown=z=>!!z.rd&&hitAge(z)<downFor(z);
+const isDown=z=>z.hu===3||!!z.rd&&hitAge(z)<downFor(z);
 const noLegs=z=>((z.wd||0)&12)===12;
 const lameK=z=>noLegs(z)?TYPES[z.t].gun?.08:.3:(z.wd||0)&12?.55:1;
 function hitWith(z,d,kx,kz,kind,part){
