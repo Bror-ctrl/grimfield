@@ -2,7 +2,7 @@
 // What is broken is a set of short keys. The host keeps it, says when something breaks, and it is saved with the world.
 // Marks, prints and bent grass are each PC's own and are never sent.
 const broken=new Set(),BROKEN_MAX=1600;
-const okKey=k=>typeof k==='string'&&/^(w-?\d{1,5}_-?\d{1,5}|u-?\d{1,5}_-?\d{1,5}\.\d{1,3}|l-?\d{1,5}_-?\d{1,5}|t-?\d{1,5}_-?\d{1,5}\.-?\d{1,3}|c\d{1,3}\.\d{1,2}|g-?\d{1,5}_-?\d{1,5}\.\d|f\d{1,3}\.[01]|r\d{1,3}|v-?\d{1,5}_-?\d{1,5}\.[0-5]|h)$/.test(k);
+const okKey=k=>typeof k==='string'&&/^(w-?\d{1,5}_-?\d{1,5}|u-?\d{1,5}_-?\d{1,5}\.\d{1,3}|l-?\d{1,5}_-?\d{1,5}|t-?\d{1,5}_-?\d{1,5}\.-?\d{1,3}|c\d{1,3}\.\d{1,2}|g-?\d{1,5}_-?\d{1,5}\.\d|f\d{1,3}\.[01]|r\d{1,3}|v-?\d{1,5}_-?\d{1,5}\.\d|h)$/.test(k);
 function okBroken(a){return Array.isArray(a)?[...a.filter(okKey).slice(0,BROKEN_MAX),...a.filter(okDown).slice(0,DOWN_MAX)]:[]}      // what cars knocked down (smash.js) is in the same list
 let reactVer=1,drawnVer=0,lampBack=0;
 function reactLoad(a){broken.clear();const L=okBroken(a);for(const k of L)if(okKey(k))broken.add(k);downLoad(L.filter(k=>!okKey(k)));lampBack=0;reactVer++}
@@ -64,7 +64,7 @@ function spotOf(k){const p=paneBy.get(k);if(p)return{x:p.x,y:(p.y0+p.y1)/2,z:p.z
   if(k==='h')return hm.h&&{x:hm.h.x,y:2.45,z:hm.h.z,r:18};
   if(k[0]==='r'){const s=RSETS[+k.slice(1)];return s&&{x:s.x,y:s.y,z:s.z,r:16}}
   if(k[0]==='g'){const w=wreckGlass.find(q=>q.k===k);return w&&{x:w.x,y:height(w.x,w.z)+1.2,z:w.z,r:26}}
-  if(k[0]==='v')return null;      // a wheel somebody took off a wreck (wheels.js) does not break
+  if(k[0]==='v')return null;      // a wheel somebody took off a wreck (wheels.js), or fuel out of it (siphon.js), does not break
   const c=cars[+k.slice(1).split('.')[0]];return c&&{x:c.x,y:height(c.x,c.z)+1.2,z:c.z,r:26}}
 function showBreak(k){const s=spotOf(k);if(!s||Math.hypot(s.x-me.x,s.z-me.z)>90)return;const lamp=k[0]==='l'||k[0]==='t'||k[0]==='r'||k==='h';
   sfx('glass',s.x,s.y,s.z);spray(s.x,s.y,s.z,lamp?8:16,cGlassBit,1.8,1.6,.07,.9);if(lamp)spray(s.x,s.y,s.z,14,cSparkBit,2.6,2.4,.035,.6)}
