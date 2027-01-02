@@ -88,10 +88,10 @@ function buildTowers(K){
 
   // ================= Meridian House =================
   const M=blds.find(b=>b[3]===26&&b[4]===26&&b[0]==='n');
-  if(M){const[,x,z]=M;piece(x+13,z+13,20,()=>frame(x,z,26,26,'n',(w,d)=>{const hole=[14.62,18.38,1.62,7.38],Y=MERI,T=tower(0,26,0,26,Y),con='#a5a69e',g3=a=>[[a+1,a+7,'g',2.5],[a+8,a+15,'g',2.5],[a+16,a+22,'g',2.5]];
+  if(M){const[,x,z]=M;piece(x+13,z+13,20,()=>frame(x,z,26,26,'n',(w,d)=>{const hole=[14.62,18.38,1.62,7.38],Y=MERI,T=tower(0,26,0,26,Y),con='#a5a69e',g3=a=>[[a+1,a+7,'g',2.5],[a+8,a+15,'g',2.5],[a+16,a+22,'g',2.5]],gl=L=>L.map(q=>[...q,'g',2.5]);      // inner walls end between the windows, so floors with rooms have their own
     shaft(14.5,18.5,1.5,7.5,Y[0],Y[1]-Y[0]-.25,con,[[15,17,'d']]);
-    for(let i=1;i<=13;i++){const open=MOPEN.includes(i);if(open)storey(Y[i],w,d,1,hole,{col:'#6f7c84',trim:'#8fa0a6',floor:i===13?'#6b4a38':i===7?'#77736a':'#7d858a',f:g3(1),b:[[2,8,'g',2.5],[9,13,'g',2.5],[20,24,'g',2.5]],l:g3(1),r:g3(1)});
-      shaft(14.5,18.5,1.5,7.5,Y[i],3.05-.25,con,open?[[15,17,'d']]:[]);if(!open)shut(16.5,7.38,Y[i],'#7a3a30',Math.PI)}
+    for(let i=1;i<=13;i++){const open=MOPEN.includes(i);if(open)storey(Y[i],w,d,1,hole,{col:'#6f7c84',trim:'#8fa0a6',floor:i===13?'#6b4a38':i===7?'#77736a':'#7d858a',f:i===2?gl([[2,8],[12,16],[17,23]]):i===13?gl([[2,8],[9,12],[13,16],[17,23]]):g3(1),b:gl([[2,8],i===2?[11,13]:[9,13],[20,24]]),l:i===2?gl([[2,7],[9,16],[18,23]]):i===13?gl([[2,8],[9,15],[17,23]]):g3(1),r:g3(1)});
+      shaft(14.5,18.5,1.5,7.5,Y[i],3.05-.25,con,open?[[15,17,'d']]:[],{skip:open?'b':''});if(!open)shut(16.5,7.38,Y[i],'#7a3a30',Math.PI)}
     // the roof: a stairhead with a door
     plate(1.2,w-1.2,1.2,d-1.2,hole,'#6e6d67',Y[14],.15);shaft(14.5,18.5,1.5,7.5,Y[14],2.7,con,[[15,17,'d']]);level(Y[14],()=>{rect(14.2,18.8,1.2,7.8,F+2.57,F+2.75,'#8fa0a6',true);for(const[a,b,c,e]of[[1,25,1,1.3],[1,25,24.7,25],[1,1.3,1.3,24.7],[24.7,25,1.3,24.7]])rect(a,b,c,e,F-.1,F+1.05,'#8fa0a6',true)});
     stairwell(T,...hole,Y,{col:'#98958a',n:['G',1,2,3,4,5,6,7,8,9,10,11,12,13],cover:'#98958a'});cover(1,25,1,25,Y[14]-.1);cover(14.4,18.6,1.4,7.6,Y[14]+2.7);
@@ -117,7 +117,7 @@ function buildTowers(K){
   const N=blds.find(b=>b[3]===32&&b[4]===18&&b[0]==='s');
   if(N){const[,x,z]=N;piece(x+16,z+9,21,()=>frame(x,z,32,18,'s',(w,d)=>{const A=[17.62,21.38,.62,6.38],B=[13.62,18.38,7.62,12.38],Y=HALL,T=tower(0,32,0,18,Y),C='#cbbf9f',tr='#e6dfcb',con='#b9ae92',W=(a,b)=>{const L=[];for(let i=a;i+2<=b;i+=3)L.push([i,i+2,'w']);return L};
     shaft(17.5,21.5,.5,6.5,Y[0],Y[1]-Y[0]-.25,con,[[18,20,'d']],{skip:'br'});
-    for(const i of[1,2]){storey(Y[i],w,d,0,A,{col:C,trim:tr,floor:i===1?'#7a5f45':'#8a8272',f:W(2,31),b:[...W(2,17),...W(23,31)],l:W(2,17),r:W(2,17)});shaft(17.5,21.5,.5,6.5,Y[i],2.8,con,[[18,20,'d']],{skip:'b'})}
+    for(const i of[1,2]){storey(Y[i],w,d,0,A,{col:C,trim:tr,floor:i===1?'#7a5f45':'#8a8272',f:W(2,31).map(q=>q[0]===20?[19.5,21.3,'w']:q),b:[...W(2,17),...W(23,31)],l:W(2,17),r:W(2,17)});shaft(17.5,21.5,.5,6.5,Y[i],2.8,con,[[18,20,'d']],{skip:'b'})}
     stairwell(T,...A,Y.slice(0,3),{col:'#a9a293',n:['G','1']});
     // the clock tower stands on the second floor
     shaft(13.5,18.5,7.5,12.5,Y[2],2.85,con,[[15,17,'d']]);

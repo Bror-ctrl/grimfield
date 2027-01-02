@@ -56,6 +56,8 @@ function buildLived({scene,mat,at,tint,splat}){
     function fits(W,a,len,dep,tall){const r=span(W,a,len,dep),q=room.r;
       if(r[0]<q[0]-.01||r[1]>q[1]+.01||r[2]<q[2]-.01||r[3]>q[3]+.01)return null;
       if(doorZones.some(q=>over(r,q)))return null;if(things().some(o=>over(r,rectOf(o),.06)))return null;
+      if(boxes.some(q=>q.fr&&Math.abs(q.x-r[0])<4&&Math.abs(q.z-r[2])<4&&over(r,[q.x+Math.sin(q.fr.ry)*.5-.3,q.x+Math.sin(q.fr.ry)*.5+.3,q.z+Math.cos(q.fr.ry)*.5-.3,q.z+Math.cos(q.fr.ry)*.5+.3])))return null;      // a cabinet door has to open
+
       if(ring.some(q=>over(r,q,.5))||pts.some(l=>ptD(l.x,l.z,r)<.45))return null;
       if(tall>.9&&W.ops.some(o=>o.k==='w'&&Math.abs(o.c-a)<(o.w+len)/2+.1))return null;if(tall>1.2&&over(r,radio))return null;return open(r)?r:null}
     function place(len,dep,tall,build){const spots=[];for(const W of room.walls)for(let a=W.a0+len/2+.03;a<=W.a1-len/2-.02;a+=.2)spots.push([R(),W,a]);
@@ -66,7 +68,7 @@ function buildLived({scene,mat,at,tint,splat}){
       const k=len>1.4?2:1;for(let i=0;i<k;i++)b.bev((i-(k-1)/2)*(l-.4)/k,F+.42,.08,(l-.44)/k,.14,dp-.24,tint(c,1.12));for(const s of[-1,1])for(const t of[-1,1])b.box(s*(l/2-.08),F+.05,t*(dp/2-.08),.07,.1,.07,wood);
       if(sheet){b.box(0,F+.78,-dp/2+.13,l+.04,.03,.3,'#c9c6ba');b.box(.15*l,F+.45,dp/2+.005,.5,.4,.02,'#c2bfb2',0,0,.12)}else if(R()<.6)b.bev(-l/2+.34,F+.58,-.08,.3,.28,.12,'#a58846',.25,-.2)});
     const armchair=()=>sofa(.85);
-    const tv=()=>place(1.1,.48,1.02,()=>{b.box(0,F+.23,0,1.1,.4,.44,'#4d3a2b');b.box(0,F+.445,0,1.14,.03,.48,'#6b4f33');for(const s of[-1,1]){b.box(s*.27,F+.22,.223,.5,.32,.008,'#3f2f22');b.box(s*.07,F+.22,.23,.02,.07,.01,'#8d9490')}
+    const tv=()=>place(1.1,.48,1.02,()=>{b.box(0,F+.23,0,1.1,.4,.44,'#4d3a2b');b.box(0,F+.445,0,1.14,.03,.48,'#6b4f33');b.box(0,F+.22,.223,1,.3,.008,'#2b1f16');b.box(0,F+.22,.226,1,.02,.012,'#6b4f33');b.box(-.2,F+.29,.23,.34,.07,.012,'#3a3c3c');b.box(.24,F+.11,.23,.3,.1,.012,'#8a8778');
       b.box(0,F+.65,-.02,.62,.38,.34,'#2c2f30');b.box(-.05,F+.65,.155,.46,.3,.008,'#162226');b.box(.25,F+.72,.16,.05,.05,.012,'#8d9490');b.box(.25,F+.63,.16,.05,.05,.012,'#8d9490');b.box(-.14,F+.7,.161,.012,.17,.004,'#8fa6ad',0,0,.8);for(const s of[-1,1])b.box(s*.11,F+.98,-.06,.012,.3,.012,'#9aa0a0',0,0,-s*.55)});
     const lamp=()=>place(.42,.42,1.65,()=>{b.cyl(0,F+.02,0,.16,.18,.04,'#3a3c3c',10);b.cyl(0,F+.72,0,.018,.018,1.4,'#6d6a63',6);b.cyl(0,F+1.42,0,.11,.2,.24,pick(['#cbbd96','#a8845a','#8a9c86']),10)});
     const plant=()=>place(.46,.46,.95,()=>{b.cyl(0,F+.17,0,.18,.13,.34,'#8a4a34',10);b.cyl(0,F+.345,0,.17,.17,.02,'#3b2c20',10);for(let i=0;i<7;i++){const a=i*2.4,l=.25+hash(i,n)*.3;b.box(Math.sin(a)*.07,F+.34+l/2,Math.cos(a)*.07,.018,l,.018,'#6a5a34',0,Math.cos(a)*.45,-Math.sin(a)*.45);b.box(Math.sin(a)*(.07+l*.2),F+.3+l*.9,Math.cos(a)*(.07+l*.2),.1,.01,.06,'#8a7038',a,.5)}});
@@ -172,8 +174,9 @@ function buildLived({scene,mat,at,tint,splat}){
     return!(loot.some(l=>ptD(l.x,l.z,r)<1)||boxes.some(q=>ptD(q.x,q.z,r)<1.5)||pumps.some(q=>ptD(q.x,q.z,r)<1.6)||carSpots.some(q=>ptD(q.x,q.z,r)<4))}
   // set something down turned by ry (quarter turns), lx wide and lz deep. solids: [x,z,lx,lz,h] in its own frame
   function set(name,X,Z,ry,lx,lz,build,solids=[],gap){const s=Math.abs(Math.sin(ry))>.5,W=s?lz:lx,D=s?lx:lz,r=[X-W/2,X+W/2,Z-D/2,Z+D/2];if(!open(r,gap))return false;
-    const b=at(X,Z),y=height(X,Z),c=Math.cos(ry),q=Math.sin(ry);b.M=mat4(X,y,Z,1,1,1,ry);build(b,y);b.M=null;
-    for(const[px,pz,w,d,h]of solids)solidBox(X+px*c+pz*q,Z-px*q+pz*c,s?d:w,s?w:d,y,y+h);lived.push({out:name,r});return true}
+    const kind={washing:'y',swing:'y',picnic:'n',doghouse:'n',bench:'n',trampoline:'y',barrow:'t',phone:'u',notice:'e',parasol:'y',deckchair:'p'}[name],f=()=>{const b=at(X,Z),y=height(X,Z),c=Math.cos(ry),q=Math.sin(ry);b.M=mat4(X,y,Z,1,1,1,ry);build(b,y);b.M=null;
+    for(const[px,pz,w,d,h]of solids)solidBox(X+px*c+pz*q,Z-px*q+pz*c,s?d:w,s?w:d,y,y+h)};
+    if(kind)knock(kind,X,Z,f,{n:ry});else f();lived.push({out:name,r});return true}
   const post=(b,x,z,h,col='#6e4c30',t=.09)=>b.box(x,h/2,z,t,h,t,col);
   const YARD={
     washing:(X,Z,ry,n)=>set('washing',X,Z,ry,4.6,1,b=>{for(const s of[-1,1]){post(b,s*2.1,0,2.05);b.box(s*2.1,2,0,.07,.07,.7,'#6e4c30')}for(const t of[-.24,.24]){b.box(0,2,t,4.2,.012,.012,'#cfcbbd')}
@@ -213,8 +216,9 @@ function buildLived({scene,mat,at,tint,splat}){
     if(!h.flat&&n%3!==1&&!h.busy?.includes(sides[n%2])){const s=sides[n%2],[X,Z,ry]=on(s,(s==='e'||s==='w'?h.d:h.w)*.31,.06);b.M=mat4(X,y+2.5,Z,1,1,1,ry);b.box(0,0,.12,.05,.05,.3,'#6a6f68');b.add(new THREE.CylinderGeometry(.3,.3,.04,14),mat4(0,.08,.28,1,1,1,0,Q-.35),'#c9ccc4');b.box(0,.1,.46,.02,.02,.34,'#6a6f68');b.box(0,.14,.62,.06,.06,.06,'#3a3c3c');b.M=null}
     // flower pots on the porch, one of them knocked over
     if(!h.flat){const[X,Z,ry]=on(h.face,0,.28);b.M=mat4(X,y+.13,Z,1,1,1,ry);for(const s of[-1,1]){const px=s*1.42;if(s>0&&n%2){b.cyl(px,.09,.05,.08,.11,.24,'#8a4a34',9,1,Q,0,.6);for(let i=0;i<6;i++)b.box(px+(hash(i,n)-.5)*.4,.008,.1+hash(n,i)*.25,.07,.012,.06,'#3b2c20',i)}else{b.cyl(px,.12,0,.13,.09,.24,'#8a4a34',9);for(let i=0;i<5;i++)b.box(px+(hash(i,n)-.5)*.12,.32,(hash(n,i)-.5)*.12,.014,.2,.014,'#7c6431',0,(hash(i,2)-.5),(hash(i,3)-.5))}}b.M=null}
-    // words painted on a side wall
-    if(!h.flat&&(n*5)%4===1&&said<say.length&&!h.busy?.includes(sides[(n>>1)%2])){const s=sides[(n>>1)%2],W=(s==='e'||s==='w'?h.d:h.w),[X,Z,ry]=on(s,(n%2?1:-1)*W*.28,.035),t=say[said++],m=paint(t,2.2,.5*t.length,'#6a1a14');m.position.set(X,y+1.75,Z);m.rotation.y=ry;late(scene,m,X,Z,2)}});
+    // words painted on a side wall, clear of its windows and doors
+    const spotW=(h,s,a,W)=>{const no=h.ops.filter(o=>o.side===s),ok=v=>Math.abs(v)<W/2-1.2&&!no.some(o=>Math.abs(o.c-v)<o.w/2+1.25);for(let d=0;d<W;d+=.1)for(const v of[a+d,a-d])if(ok(v))return v;return a};
+    if(!h.flat&&(n*5)%4===1&&said<say.length&&!h.busy?.includes(sides[(n>>1)%2])){const s=sides[(n>>1)%2],W=(s==='e'||s==='w'?h.d:h.w),[X,Z,ry]=on(s,spotW(h,s,(n%2?1:-1)*W*.28,W),.035),t=say[said++],m=paint(t,2.2,.5*t.length,'#6a1a14');m.position.set(X,y+1.75,Z);m.rotation.y=ry;late(scene,m,X,Z,2)}});
 
   // bushes and ferns were planted before any of this: take out the ones that would poke through it
   {const M=new THREE.Matrix4(),p=new THREE.Vector3(),zero=new THREE.Matrix4().makeScale(0,0,0),taken=lived.filter(l=>l.out).map(l=>l.r);
@@ -231,7 +235,7 @@ function buildLived({scene,mat,at,tint,splat}){
   for(const[x,z,ry]of[[-30,-8,0],[34,-8,0],[-52,8,Math.PI],[30,8,Math.PI],[8,32,-Q],[-8,-22,Q]])first('bench',around2(x,z,ry),(X,Z,r)=>YARD.bench(X,Z,r,.5));
   // notices: where to go, who is missing. Words people put up when it all began
   const notice=(lines,bg,fg)=>(X,Z,ry)=>{const m=paint(lines,1.3,.9,fg,lines.length>2?70:90);if(!set('notice',X,Z,ry,1.7,.5,b=>{for(const s of[-1,1])post(b,s*.72,0,1.9,'#6e4c30');b.box(0,1.35,0,1.5,1.05,.06,bg);b.box(0,1.94,0,1.66,.08,.18,'#6e4c30');for(let i=0;i<3;i++)b.box(-.55+i*.5,.86,.035,.2,.24,.006,'#c9c3ae',0,0,(i-1)*.3)},[[0,0,1.6,.14,1.9]],.4))return false;
-    m.position.set(X+Math.sin(ry)*.045,height(X,Z)+1.38,Z+Math.cos(ry)*.045);m.rotation.y=ry;late(scene,m,X,Z,2);return true};
+    m.position.set(X+Math.sin(ry)*.045,height(X,Z)+1.38,Z+Math.cos(ry)*.045);m.rotation.y=ry;knock('e',X,Z,()=>late(scene,m,X,Z,2));return true};
   first('notice',around2(-66,-8.4,0),notice(['EVACUATION','BUSES LEAVE 08:00','ONE BAG EACH'],'#d9d2bc','#7a261f'));
   first('notice',around2(8.4,66,-Q),notice(['HAVE YOU SEEN','MY FAMILY?','ASK AT NO. 14'],'#e6e1d0','#2a2b2c'));
   first('notice',around2(-9,268,Q),notice(['HOSPITAL FULL','DO NOT QUEUE'],'#c9a64c','#2a2b2c'));
@@ -243,7 +247,7 @@ function buildLived({scene,mat,at,tint,splat}){
   // loose newspapers blown about the towns
   for(const[cx,cz,rx,rz]of[[-20,0,60,14],[0,40,10,50],[-2,282,16,40],[318,296,40,24]])for(let i=0;i<40;i++){const x=cx+(hash(i,cx)-.5)*rx*2,z=cz+(hash(i,cz+7)-.5)*rz*2,q=roadAt(x,z);if(hits(x,z,.3).length)continue;at(x,z).box(x,height(x,z)+(roadD(x,z)<6.3||(q&&q.d<q.hw+1)?.19:.03),z,.28,.006,.2,i%3?'#c9c3ae':'#b3ad99',hash(i,9)*3,(hash(i,4)-.5)*.1)}
   // St. Brigid: wheelchairs and drip stands
-  const wheelchair=(X,Z,ry)=>{const b=at(X,Z);if(hits(X,Z,.75).length||boxes.some(q=>Math.hypot(q.x-X,q.z-Z)<1.4)||loot.some(l=>Math.hypot(l.x-X,l.z-Z)<1))return false;b.M=mat4(X,height(X,Z)+.13,Z,1,1,1,ry);for(const s of[-1,1]){b.cyl(s*.31,.3,-.05,.3,.3,.04,'#26282a',14,1,0,Q);b.cyl(s*.335,.3,-.05,.24,.24,.008,'#8d9490',14,1,0,Q);b.cyl(s*.24,.1,.34,.09,.09,.04,'#26282a',9,1,0,Q);b.box(s*.24,.64,-.04,.05,.04,.42,'#3a3f40');b.box(s*.24,.55,.12,.04,.18,.04,'#9a9d98')}b.box(0,.46,0,.46,.05,.44,'#3f5266');b.box(0,.74,-.23,.46,.52,.05,'#3f5266');for(const s of[-1,1])b.box(s*.15,.2,.42,.14,.025,.14,'#8d9490');b.M=null;solid({x:X,z:Z,r:.38,y0:0,y1:1});lived.push({out:'wheelchair',r:[X-.4,X+.4,Z-.4,Z+.4]});return true};
+  const wheelchair=(X,Z,ry)=>{const b=at(X,Z);if(hits(X,Z,.75).length||boxes.some(q=>Math.hypot(q.x-X,q.z-Z)<1.4)||loot.some(l=>Math.hypot(l.x-X,l.z-Z)<1))return false;knock('t',X,Z,()=>{b.M=mat4(X,height(X,Z)+.13,Z,1,1,1,ry);for(const s of[-1,1]){b.cyl(s*.31,.3,-.05,.3,.3,.04,'#26282a',14,1,0,Q);b.cyl(s*.335,.3,-.05,.24,.24,.008,'#8d9490',14,1,0,Q);b.cyl(s*.24,.1,.34,.09,.09,.04,'#26282a',9,1,0,Q);b.box(s*.24,.64,-.04,.05,.04,.42,'#3a3f40');b.box(s*.24,.55,.12,.04,.18,.04,'#9a9d98')}b.box(0,.46,0,.46,.05,.44,'#3f5266');b.box(0,.74,-.23,.46,.52,.05,'#3f5266');for(const s of[-1,1])b.box(s*.15,.2,.42,.14,.025,.14,'#8d9490');b.M=null;solid({x:X,z:Z,r:.38,y0:0,y1:1})});lived.push({out:'wheelchair',r:[X-.4,X+.4,Z-.4,Z+.4]});return true};
   for(const[x,z,ry]of[[97.5,339,.7],[112,345,-1.9],[101,331,2.6],[87,345,1.4]])wheelchair(x,z,ry)||wheelchair(x+1.2,z,ry)||wheelchair(x-1.2,z+.6,ry);
   // the diner's tables outside, under faded parasols
   const table=(X,Z,ry,c)=>set('parasol',X,Z,ry,2.4,2.4,b=>{b.cyl(0,.75,0,.55,.55,.05,'#c9ccc4',14);b.cyl(0,.38,0,.04,.06,.74,'#6a6f70',8);b.cyl(0,1.5,0,.025,.025,1.5,'#6a6f70',6);b.cyl(0,2.3,0,.06,1.15,.4,c,8);for(const s of[-1,1]){b.box(s*.85,.46,0,.42,.05,.42,'#a8443a');b.box(s*1.04,.74,0,.05,.5,.42,'#a8443a');for(const t of[-1,1])for(const u of[-1,1])b.box(s*.85+t*.17,.23,u*.17,.035,.46,.035,'#6a6f70')}},[[0,0,1.1,1.1,.8],[-.85,0,.42,.42,.5],[.85,0,.42,.42,.5],[0,0,.12,.12,2.2]],.3);
@@ -252,5 +256,5 @@ function buildLived({scene,mat,at,tint,splat}){
   const deckchair=(X,Z,ry,c)=>set('deckchair',X,Z,ry,2,1.6,b=>{for(const s of[-1,1]){b.box(s*.28-.3,.3,0,.05,.05,1.15,'#8d7150',0,.35);b.box(s*.28-.3,.25,-.02,.05,.05,.9,'#8d7150',0,-.6)}b.box(-.3,.33,-.06,.52,.025,.95,c,0,.62);for(let i=-1;i<=1;i+=2)b.box(-.3+i*.13,.345,-.06,.08,.02,.96,'#d9d2c0',0,.62);b.box(.6,.012,.1,.75,.015,1.4,['#4f7a8c','#a8584a','#c2a352'][Math.abs(X|0)%3],.15);b.ball(.6,.14,-.9,.14,'#c5552f')},[[-.3,0,.6,1.1,.6]],.5);
   for(const[x,z,ry,c]of[[-296,-27,-Q,'#a8382a'],[-325,-22,-.6,'#3f6a88'],[-292,-152,-Q,'#57705a'],[-353,-160,0,'#a8782a']])first('deckchair',around2(x,z,ry),(X,Z,r)=>deckchair(X,Z,r,c));
   // Ashdown: scarecrows standing over the fields
-  for(const[x,z]of[[-357,259],[-257,296],[-257,330]]){if(hits(x,z,.4).length)continue;const b=at(x,z),y=height(x,z);b.box(x,y+1.15,z,.1,2.3,.1,'#6e4c30');b.box(x,y+1.72,z,1.6,.08,.08,'#6e4c30');b.box(x,y+1.45,z,.6,.7,.24,'#6b4a3a');for(const s of[-1,1]){b.box(x+s*.55,y+1.72,z,.52,.2,.18,'#6b4a3a');for(let i=0;i<4;i++)b.box(x+s*(.84+i*.02),y+1.66+i*.035,z,.16,.014,.014,'#c9a64c',0,0,(i-1.5)*.35*s)}b.ball(x,y+2.06,z,.2,'#c2a66a');b.cyl(x,y+2.22,z,.34,.34,.03,'#54412c',12);b.cyl(x,y+2.34,z,.14,.19,.24,'#54412c',10);for(const s of[-1,1])b.box(x+s*.07,y+2.08,z+.18,.035,.035,.03,'#26221c');solid({x,z,r:.18,y0:y,y1:y+2.3})}
+  for(const[x,z]of[[-357,259],[-257,296],[-257,330]]){if(hits(x,z,.4).length)continue;const b=at(x,z),y=height(x,z);knock('m',x,z,()=>{b.box(x,y+1.15,z,.1,2.3,.1,'#6e4c30');b.box(x,y+1.72,z,1.6,.08,.08,'#6e4c30');b.box(x,y+1.45,z,.6,.7,.24,'#6b4a3a');for(const s of[-1,1]){b.box(x+s*.55,y+1.72,z,.52,.2,.18,'#6b4a3a');for(let i=0;i<4;i++)b.box(x+s*(.84+i*.02),y+1.66+i*.035,z,.16,.014,.014,'#c9a64c',0,0,(i-1.5)*.35*s)}b.ball(x,y+2.06,z,.2,'#c2a66a');b.cyl(x,y+2.22,z,.34,.34,.03,'#54412c',12);b.cyl(x,y+2.34,z,.14,.19,.24,'#54412c',10);for(const s of[-1,1])b.box(x+s*.07,y+2.08,z+.18,.035,.035,.03,'#26221c');solid({x,z,r:.18,y0:y,y1:y+2.3})})}
 }

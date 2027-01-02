@@ -19,10 +19,20 @@ function lidParts(w,d,col){const b=new Build();b.box(0,.04,d/2,w,.075,d,col);for
 // a lid on a crate whose top is at y. Returns the opener
 function lidOn(parent,y,w,d,col,max=1.75){const[lid,tray]=lidParts(w,d,col),hinge=new THREE.Group();hinge.position.set(0,y,-d/2);hinge.add(lid);tray.position.y=y;tray.visible=false;parent.add(tray,hinge);
   return{a:0,set(a){hinge.rotation.x=-a*max;tray.visible=a>.02}}}
+// what opens in its own way: an oven (the door folds down), a dumpster (two lids) and a shipping container (two tall doors at the end)
+const cast=(b,sh)=>{const m=new THREE.Mesh(b.geo(),MAT);m.castShadow=!!sh;m.receiveShadow=true;return m};
+const HOW={
+  oven(g,f){const b=new Build();b.box(0,f.h/2,0,f.w,f.h-.01,.03,f.col);b.box(0,f.h*.45,.017,f.w*.66,f.h*.46,.006,'#101416');b.box(0,f.h-.05,.045,f.w*.9,.028,.028,'#8d9490');for(const s of[-1,1])b.box(s*f.w*.4,f.h-.05,.025,.02,.02,.04,'#8d9490');
+    const m=cast(b);m.position.set(0,0,f.d/2+.016);g.add(m);return a=>{m.rotation.x=a*1.5}},
+  bin(g,f){const L=[-1,1].map(s=>{const b=new Build();b.box(0,.04,.5,.74,.06,1.02,f.col);b.box(0,.08,.5,.5,.02,.8,'#33483a');b.box(0,.05,1.02,.3,.04,.04,'#1f2c24');const m=cast(b,1);m.position.set(s*.378,f.h-.02,-.5);g.add(m);return m});return a=>{L[0].rotation.x=-1.5*clamp(a*1.25,0,1);L[1].rotation.x=-1.42*clamp(a*1.25-.25,0,1)}},
+  cargo(g,f,sw){const L=[-1,1].map(s=>{const b=new Build(),w=f.w/2;b.box(-s*w/2,f.h/2,0,w-.02,f.h-.02,.05,f.col);for(const t of[.3,.7]){b.cyl(-s*w*t,f.h/2,.05,.022,.022,f.h-.1,'#9a9d98',6);b.box(-s*(w*t-.09),f.h*.42,.06,.2,.035,.03,'#9a9d98')}for(const y of[.2,.5,.8])b.box(-s*.02,f.h*y,.03,.1,.12,.03,'#3a3f40');const m=cast(b);m.position.set(s*w,0,f.d/2+.01);g.add(m);return[m,s,sw(s,w,2)]});return Object.assign(a=>{for(const[m,s,x]of L)m.rotation.y=s*a*x},{max:Math.max(...L.map(q=>q[2]))})}};
 for(let i=0;i<boxes.length;i++){const B=boxes[i],f=B.fr;
   if(f){const g=new THREE.Group(),n=f.w>.72?2:1,w=f.w/n,D=[],c=Math.cos(f.ry),k2=Math.sin(f.ry);g.position.set(B.x,f.y,B.z);g.rotation.y=f.ry;
-    for(let k=0;k<n;k++){const hinge=k?1:-1,m=doorMesh(w,f.h,f.col,hinge,f.vents);m.position.set(hinge*f.w/2,0,f.d/2+.018);g.add(m);
-      D.push([m,hinge,swingMax(1.6,t=>along(w,s=>{const lx=hinge*(f.w/2-s*Math.cos(t)),lz=f.d/2+.018+s*Math.sin(t);return[B.x+lx*c+lz*k2,f.y,B.z-lx*k2+lz*c]}))])}
+    const swing=(hinge,w,full=1.6)=>swingMax(full,t=>along(w,s=>{const lx=hinge*(f.w/2-s*Math.cos(t)),lz=f.d/2+.018+s*Math.sin(t);return[B.x+lx*c+lz*k2,f.y,B.z-lx*k2+lz*c]}));
+    if(f.how){const set=HOW[f.how](g,f,(h,w,full)=>swing(h,w,full));scene.add(g);openers.push({id:i,box:B,name:boxName(B),x:B.x,z:B.z,g,a:0,set,max:set.max});continue}
+    const one=n===1&&swing(-1,w)<1.2&&swing(1,w)>swing(-1,w);      // a single door is hung on the side where it opens widest
+    for(let k=0;k<n;k++){const hinge=k||one?1:-1,m=doorMesh(w,f.h,f.col,hinge,f.vents);m.position.set(hinge*f.w/2,0,f.d/2+.018);g.add(m);
+      D.push([m,hinge,swing(hinge,w)])}
     scene.add(g);openers.push({id:i,box:B,name:boxName(B),x:B.x,z:B.z,g,D,a:0,set(a){for(const[m,h,max]of D)m.rotation.y=h*a*max}})}
   else if(B.lid){const L=B.lid,g=new THREE.Group();g.position.set(B.x,L.y,B.z);g.rotation.y=L.ry;const o=lidOn(g,0,L.w,L.d,L.col);scene.add(g);openers.push(Object.assign(o,{id:i,box:B,name:boxName(B),x:B.x,z:B.z,g}))}
   else if((B.k==='crate'||B.k==='woodbox'||B.k==='stash')&&B.hw>.4&&!B.nolid){const s=B.k==='stash'?1.1:Math.min(1,B.hw*2-.02),g=new THREE.Group(),y=height(B.x,B.z)+(B.top??s),ry=B.ry??.3;g.position.set(B.x,y,B.z);g.rotation.y=ry;
