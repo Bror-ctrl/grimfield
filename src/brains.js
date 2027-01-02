@@ -37,13 +37,13 @@ function noise(x,z,r,by){spook(x,z,r);const who=everyone().find(p=>p.id===by&&Ma
     if(TYPES[q.t].gun){if(!q.al){q.react=rand(.7,1.3);q.tg=by;q.al=16;q.lx=X;q.lz=Z;q.heard=1}continue}
     if(q.al>20)continue;q.tg=by;q.al=Math.max(q.al||0,10);q.pal=q.al;q.lx=X;q.lz=Z;q.ly=Y;q.srch=0;q.lost=0;q.bt=0}}
 // camouflage shortens how far they can see you, bright colours do the opposite. Nobody sees clothes in a car
-const seenK=p=>p.car>=0?1:clamp(1-wearSum(p.wear,'hide'),.45,1.3);
+const seenK=p=>p.car>=0?1:clamp(1-wearSum(p.wear,'hide'),.45,1.3)*dimK(p);
 let stepT=0;const heardShots=new Map();
 function hearing(dt,pl){
   pBudget=4;
   for(const p of pl){const o=heardShots.get(p.id);if(o!==undefined&&o!==p.sh)noise(p.x,p.z,p.nz||38,p.id);heardShots.set(p.id,p.sh)}
   if((stepT-=dt)>0)return;stepT=.5;
-  for(const p of pl){if(p.st||p.safe||p.car>=0)continue;const v=p.v||0,r=(v>5?15:v>1.5?(p.cr?2:6):0)*(1-wearSum(p.wear,'quiet'));if(r)noise(p.x,p.z,inHome(p.x,p.z)?r*.5:r,p.id)}}
+  for(const p of pl){if(p.st||p.safe||p.car>=0)continue;const v=p.v||0,r=(v>5?15:v>1.5?(p.cr?2:6):0)*(1-wearSum(p.wear,'quiet'))*quietK(p);if(r)noise(p.x,p.z,inHome(p.x,p.z)?r*.5:r,p.id)}}
 
 // ---- the dead ----
 const bandits=()=>[...zeds.values()].filter(q=>TYPES[q.t].gun&&q.st!==3&&!rides(q));

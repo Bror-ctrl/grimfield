@@ -72,7 +72,7 @@ function drawYou(){txt($('youn'),name);ivDoll();
     ivGrab(b,{gun:i,img:WPK[i]});e.append(L?.trade?sellGun(i):btn(L?.chest?'Store':'Drop',()=>ivGun(i,L?.chest?'chest':'')));
     const M=el('div','mods');for(const k of[0,1,2,4,5,6,7])if(me.mods[i]>>k&1){const q=btn((ITEMS[MODN[k]].s||MODN[k])+' ×',()=>{if(give(MODN[k],1))return noRoom();me.mods[i]&=~(1<<k);bagDirty=true;gesture('mod');sfx('wrench');drawBag()});q.dataset.tip='Take it off the gun';M.append(q)}if(me.mods[i]&8)M.append(el('span','',ITEMS['mag'+i+'x'].s));if(M.firstChild)e.append(M);return e}));
   drawBody();
-  $('skills').replaceChildren(...SKN.map((n,i)=>{const l=level(i),a=l?lvAt(l):0,b=lvAt(l+1),d=el('div'),u=el('u'),q=el('i');d.dataset.tip=['Steadier aim and faster reloading','Harder hits and less tiring','More room for your things','Bandages heal more, and you revive faster'][i];q.style.width=(l>9?100:(me.xp[i]-a)/(b-a)*100)+'%';u.append(q);d.append(el('span','',n+' '+l),u);return d}))}
+  drawSkills()}
 
 // ---- the backpack
 // Every thing keeps the space it lies in, so there can be empty spaces between them. me.items stays a plain list without holes: where a thing lies is only kept here.

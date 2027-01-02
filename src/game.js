@@ -63,14 +63,12 @@ let mode='menu',playing=false,nolock=false,hadLock=false,name=save('name')||'Sur
 let g={t:0,k:{}};const zeds=new Map(),mates=new Map();   // mates: the other players
 const SPAWN=[[-3,14],[3,-14],[-66,3],[66,-3],[3,76],[-70,-7]];
 const bareHands=()=>{const h=none();h[0]=1;return h};      // you start with no weapon at all
-const me={hj:{},x:0,y:0,z:0,vy:0,v:0,face:0,yaw:0,pitch:-.05,hp:100,stam:100,st:0,bleed:0,w:0,have:bareHands(),mag:none(),mods:none(),xp:[0,0,0,0],cr:0,nz:0,items:[],cap:BAG0,food:80,water:80,starve:0,use:null,bags:[],cd:0,re:0,heal:0,sh:0,ml:0,swing:0,fl:0,rv:null,rvT:0,rev:0,recoil:0,aim:false,hurt:0};
+const me={hj:{},x:0,y:0,z:0,vy:0,v:0,face:0,yaw:0,pitch:-.05,hp:100,stam:100,st:0,bleed:0,w:0,have:bareHands(),mag:none(),mods:none(),xp:[0,0,0,0,0,0,0,0],cr:0,nz:0,items:[],cap:BAG0,food:80,water:80,starve:0,use:null,bags:[],cd:0,re:0,heal:0,sh:0,ml:0,swing:0,fl:0,rv:null,rvT:0,rev:0,recoil:0,aim:false,hurt:0};
 // ammo and bandages live in the backpack; me.ammo[2] and me.band read and change what is in there
 const count=k=>me.items.reduce((s,i)=>s+(i.k===k?i.n:0),0);
 function give(k,n){const d=ITEMS[k],mx=d.max||1;for(const i of me.items)if(i.k===k&&i.n<mx&&n>0){const a=Math.min(n,mx-i.n);i.n+=a;n-=a}while(n>0&&me.items.length<room()){const a=Math.min(n,mx);me.items.push({k,n:a});n-=a}bagDirty=true;return n}
 function lose(k,n){while(n>0){let b=null;for(const i of me.items)if(i.k===k&&(!b||i.n<=b.n))b=i;if(!b)break;const a=Math.min(n,b.n);b.n-=a;n-=a;if(!b.n)me.items.splice(me.items.indexOf(b),1)}bagDirty=true}
-// skills: shooting, melee, carrying, first aid. They grow with use and survive death
-const SKN=['Shooting','Melee','Carrying','First aid'],lvAt=l=>25*l*(l+1),level=i=>{let l=0;while(l<10&&me.xp[i]>=lvAt(l+1))l++;return l},room=()=>me.cap+(level(2)>>1)+wearSum(me.wear,'pk');
-function learn(i,n){const a=level(i);me.xp[i]=Math.min(3000,me.xp[i]+n);const b=level(i);if(b>a){log(SKN[i]+' is now level '+b);sfx('level');bagDirty=true}}
+//#include skills.js
 const setCount=(k,v)=>{const d=v-count(k);d>0?give(k,d):lose(k,-d)};
 let bagDirty=true;me.ammo=none();for(const a of[1,2,3,6,7,8,9])Object.defineProperty(me.ammo,a,{enumerable:true,get:()=>count(AMK[a]),set:v=>setCount(AMK[a],v)});Object.defineProperty(me,'band',{get:()=>count('band'),set:v=>setCount('band',v)});
 const weak=()=>me.food<20||me.water<20||me.warm<30||me.sick>45;
@@ -264,7 +262,7 @@ const boxDist=b=>Math.hypot(Math.max(0,Math.abs(me.x-b.x)-b.hw),Math.max(0,Math.
 
 // ---------- eating, drinking, cooking ----------
 const rawOk=i=>ITEMS[i.k].food>0||ITEMS[i.k].water>0;
-function consume(k){const d=ITEMS[k];if(!count(k)||me.st)return;if(d.ill&&me.hp<=d.ill){log('Too weak to drink that');return}if(bodyUse(k))return;lose(k,1);me.food=clamp(me.food+(d.food||0),0,100);me.water=clamp(me.water+(d.water||0),0,100);if(d.ill){me.hp-=d.ill;log((d.raw||'That water')+' made you ill')}else log((d.food>(d.water||0)?'Ate ':'Drank ')+d.n);if(d.stam)me.stam=100;if(d.left&&give(d.left,1))putDown({k:d.left,n:1},true);sfx(d.food>10?'eat':'drink')}
+function consume(k){const d=ITEMS[k];if(!count(k)||me.st)return;const ill=perk(SKI.wild,10)?0:d.ill;if(ill&&me.hp<=ill){log('Too weak to drink that');return}if(bodyUse(k))return;lose(k,1);me.food=clamp(me.food+(d.food||0),0,100);me.water=clamp(me.water+(d.water||0),0,100);if(ill){me.hp-=ill;log((d.raw||'That water')+' made you ill')}else log((d.food>(d.water||0)?'Ate ':'Drank ')+d.n);if(d.stam)me.stam=100;if(d.left&&give(d.left,1))putDown({k:d.left,n:1},true);sfx(d.food>10?'eat':'drink')}
 function startUse(k,cook){if(me.st||me.use||!count(k))return;const T=cook?2.2:useTime(k);me.use={k,cook,t:T,T};me.heal=0;if(me.gk==='puke')gesture('')}
 function quick(w){const o=w==='water'?'food':'water';let b=null,bs=-1e9;for(const i of me.items){const d=ITEMS[i.k];if(!(d[w]>0)||d[w]<=(d[o]||0)||d.ill||d.booze)continue;const need=100-me[w],s=-Math.abs(need-d[w])+(d[w]<=need?8:0);if(s>bs){bs=s;b=i}}if(!b){log(w==='food'?'You have no food':count('dirty')?'Only dirty water. Boil it over a campfire':'You have nothing to drink');return}if(me[w]>94){log(w==='food'?'You are not hungry':'You are not thirsty');return}startUse(b.k)}
 function buildFire(){if(count('wood')<3||me.st)return;if(tooHigh())return;const p={x:me.x+Math.sin(me.face)*1.25,z:me.z+Math.cos(me.face)*1.25},q={...p};push(q,.4,me.y);if(Math.hypot(p.x-q.x,p.z-q.z)>.05){log('No room for a fire here');return}lose('wood',3);gesture('fire');net.host?hostFire(p.x,p.z):net.event({k:'fire',x:r1(p.x),z:r1(p.z)});sfx('place')}
@@ -272,7 +270,7 @@ function fuel(f){if(!count('wood')||!f)return;lose('wood',1);gesture('feed');net
 function pump(){const n=count('empty');gesture('pump');if(near.pump)me.face=Math.atan2(near.pump.x-me.x,near.pump.z-me.z);toPump(near.pump);sfx('water');if(n){lose('empty',n);const l=give('dirty',n);if(l)give('empty',l);log('Filled '+(n-l)+(n-l===1?' bottle':' bottles')+' with dirty water')}else if(me.hp>8){me.water=Math.min(100,me.water+30);me.hp-=8;log('You drank the water as it was. It made you a little ill')}}
 const chops=new Map();
 function chop(){let b=null,bd=2.3;const s=Math.sin(me.yaw),c=Math.cos(me.yaw);for(const t of plants.trees){const dx=t.x-me.x,dz=t.z-me.z,d=Math.hypot(dx,dz);if(d<bd&&(dx*s+dz*c)/d>.6){bd=d;b=t}}if(!b)return;const q=chops.get(b)||{h:0,n:0,at:Date.now()};if(Date.now()-q.at>REFILL)q.h=q.n=0,q.at=Date.now();chops.set(b,q);sfx('chop',b.x,me.y+1,b.z);
-  const y=me.y+1.1;for(let i=0;i<7;i++)bit(b.x-s*.35,y,b.z-c*.35,rand(-1.5,1.5)-s,rand(0,2.4),rand(-1.5,1.5)-c,rand(.03,.07),rand(.4,.8),cWood);if(q.n>=3){log('No more loose wood on this tree');return}if(++q.h%3===0){q.n++;if(give('wood',1))putDown({k:'wood',n:1});else log('Got a piece of wood');flyTo(itemModel('wood'),b.x-s*.4,me.y+1.3,b.z-c*.4,me)}landed1()}
+  const y=me.y+1.1;for(let i=0;i<7;i++)bit(b.x-s*.35,y,b.z-c*.35,rand(-1.5,1.5)-s,rand(0,2.4),rand(-1.5,1.5)-c,rand(.03,.07),rand(.4,.8),cWood);if(q.n>=3){log('No more loose wood on this tree');return}learn(SKI.wild,.7);if(++q.h%3===0){q.n++;if(give('wood',1))putDown({k:'wood',n:1});else log('Got a piece of wood');flyTo(itemModel('wood'),b.x-s*.4,me.y+1.3,b.z-c*.4,me)}landed1()}
 const cWood=lin('#a57b4c');
 
 // ---------- the backpack screen ----------
@@ -304,11 +302,11 @@ const readSave=()=>charOf(readSlots()[sid]?.c);
 function charOf(o){try{if(!o||o.v!==1)return null;if(Array.isArray(o.have)&&o.have.length===14)o.have.push(1);   // saves from when everyone had the axe
   const gun=(h,m,q)=>({have:WEP.map((_,i)=>!i||h?.[i]?1:0),mag:WEP.map((W,i)=>W.mag?clampN(m?.[i],0,capOf(i,okMods(i,q?.[i])),0)|0:0),mods:WEP.map((W,i)=>okMods(i,q?.[i]))}),oldPack={12:'bags',18:'bag2',24:'bag3'},body=okBody(o.body);if(!body.wear.p&&oldPack[o.cap])body.wear.p=oldPack[o.cap];      // saves from when everyone had a backpack, and only its size was kept
  
-  return{hp:clampN(o.hp,15,100,100),food:clampN(o.food,0,100,80),water:clampN(o.water,0,100,80),items:(Array.isArray(o.items)?o.items:[]).slice(0,120).flatMap(q=>okItems([q],1).map(i=>{if(Number.isInteger(q.at)&&q.at>=0)ivPos.set(i,q.at);return i})),...gun(o.have,o.mag,o.mods),xp:[0,1,2,3].map(i=>clampN(o.xp?.[i],0,3000,0)),w:clampN(o.w,0,NW-1,0)|0,x:clampN(o.x,-LIM,LIM,0),z:clampN(o.z,-LIM,LIM,14),y:clampN(o.y,-5,60,0),dead:!!o.dead,t:clampN(o.t,0,1e7,0),wd:typeof o.wd==='string'?o.wd:'',body,
+  return{hp:clampN(o.hp,15,100,100),food:clampN(o.food,0,100,80),water:clampN(o.water,0,100,80),items:(Array.isArray(o.items)?o.items:[]).slice(0,120).flatMap(q=>okItems([q],1).map(i=>{if(Number.isInteger(q.at)&&q.at>=0)ivPos.set(i,q.at);return i})),...gun(o.have,o.mag,o.mods),xp:okXp(o.xp),w:clampN(o.w,0,NW-1,0)|0,x:clampN(o.x,-LIM,LIM,0),z:clampN(o.z,-LIM,LIM,14),y:clampN(o.y,-5,60,0),dead:!!o.dead,t:clampN(o.t,0,1e7,0),wd:typeof o.wd==='string'?o.wd:'',body,
     bags:(Array.isArray(o.bags)?o.bags:[]).slice(0,3).map(b=>({x:clampN(b.x,-LIM,LIM,0),z:clampN(b.z,-LIM,LIM,0),y:clampN(b.y,-5,60,0),items:[...okItems(b.items,90),...(oldPack[b.cap]?[{k:oldPack[b.cap],n:1}]:[])],...gun(b.have,b.mag,b.mods)}))}}catch{return null}}
 function addBag(o){const s={...o,y:standAt(o.x,o.z,o.y||0)+.1,m:null,it:null};stock(s,{bag:1,bk:o.items.find(q=>ITEMS[q.k].cap)?.k});me.bags.push(s);while(me.bags.length>3){const q=me.bags.shift();scene.remove(q.m)}}
 function wakeUp(){                              // continue with the saved survivor, or start a new one
-  for(const b of me.bags)scene.remove(b.m);me.bags=[];me.lad=null;const o=fromSave=readSave();fresh(true);me.xp=o?o.xp:[0,0,0,0];bgSkills();if(!o)return;
+  for(const b of me.bags)scene.remove(b.m);me.bags=[];me.lad=null;const o=fromSave=readSave();fresh(true);me.xp=o?o.xp:okXp();bgSkills();if(!o)return;
   for(const b of o.bags)addBag(b);if(o.dead)return;
   Object.assign(me,{hp:o.hp,food:o.food,water:o.water,items:o.items,have:o.have,mag:o.mag,mods:o.mods,w:o.have[o.w]?o.w:0},o.body);dressOwn();redress();bagDirty=true;if(net.host&&(!o.wd||o.wd===wd.id)){me.x=o.x;me.z=o.z;me.y=standAt(o.x,o.z,o.y);push(me,.34,me.y);me.y=standAt(me.x,me.z,me.y)}}
 let sure=0;
@@ -407,13 +405,13 @@ const swingSnd=(w,...a)=>{const t=WEP[w].sw<2?230/WEP[w].sw:0;t?setTimeout(()=>s
 function attack(){
   const W=WEP[me.w];me.fill=null;if(me.re&&me.reN&&me.mag[me.w])me.re=me.reN=0;if(me.cd||me.re||me.heal||me.st)return;
   if(W.melee){const cost=(W.stam||8)*(1-level(1)*.04);if(me.stam<cost)return;me.cd=W.rate;me.ml++;me.swing=1;me.stam-=cost;swingSnd(me.w,undefined,0,0,{e:!me.w?1.8:me.w===4?1.5:me.w===5?.75:me.w===11?.55:me.w===AXE?.68:me.w===10?1.25:me.w===13?1.7:1});
-    const wide=W.heavy&&!(me.ml&1),many=W.heavy?(wide?3:1):W.many||2,hard=W.heavy&&!wide?1.35:1;   // a sledgehammer takes turns: down on one, then across
+    const wide=W.heavy&&!(me.ml&1),many=(W.heavy?(wide?3:1):W.many||2)+(perk(SKI.melee,10)?1:0),hard=W.heavy&&!wide?1.35:1;   // a sledgehammer takes turns: down on one, then across
     setTimeout(()=>{if(me.st||me.w!==WEP.indexOf(W))return;swingBreak();let n=0;const s=Math.sin(me.yaw),c=Math.cos(me.yaw);
       for(const z of[...zeds.values()].filter(z=>z.st!==3).sort((a,b)=>Math.hypot(a.x-me.x,a.z-me.z)-Math.hypot(b.x-me.x,b.z-me.z))){const[zx,zy]=nearBody(z,me.x,me.z),dx=zx-me.x,dz=zy-me.z,d=Math.hypot(dx,dz)||.1;if(d>W.range+TYPES[z.t].r-.4||(dx*s+dz*c)/d<(W.cone||.5)||Math.abs(z.y-me.y)>2||n>=many)continue;n++;const at=zedRay(cam.position,fwd(),camD+W.range+1.5),part=at&&at.z===z?at.head?1:at.part:0;const back=me.w===4&&z.t!==OX&&(Math.sin(z.yaw)*dx+Math.cos(z.yaw)*dz)/d>.35,sly=me.w===4&&(back||z.st===0);if(sly)log(back?'Silent kill':'Silent hit');deal(z,back?200:W.d*hard*(n>1?.6:1)*(1+level(1)*.05)*(sly?4:1),s*(W.kb||4),c*(W.kb||4),false,part);blood(z.x-dx/d*.3,z.y+1.2,z.z-dz/d*.3,9)}if(n)landed1(W.heavy||me.w===5||me.w===AXE);if(!animalSwing(W,s,c)&&!n&&!dogSwing(W,s,c)&&me.w===AXE)chop()},440/(W.sw||2.6));return}
   if(!me.mag[me.w]){if(!fired){sfx('dry');fired=true}reload();return}
   me.bino=false;me.cd=W.rate;me.lastShot=performance.now();me.mag[me.w]--;me.sh++;fired=true;const quiet=me.mods[me.w]&1;me.nz=Math.round(W.ns*(quiet?.3:1));gunSound(me.w,null,quiet);if(!quiet&&W.snd)setTimeout(()=>scareBirds(me.x,me.z),0);
   const ads=sighted(),f=ads?cam.getWorldDirection(v3(0,0,0)):fwd(),o=cam.position.clone(),skip=ads?.15:camD+.2;o.addScaledVector(f,skip);let t=ray(o.x,o.y,o.z,f.x,f.y,f.z,140);const zh=zedRay(o,f,t);if(zh)t=zh.t;{const q=animalRay(o,f,t);if(q)t=q.t}{const q=birdRay(o,f,t);if(q)t=q.t}{const q=dogRay(o,f,t);if(q)t=q.t}const aim=o.addScaledVector(f,Math.max(t,1.2));
-  const B=barrel(),src=B?B.o:ads?cam.position.clone():shotFrom(),base=B?B.d:aim.sub(src).normalize(),from=B?src:ads?cam.position.clone().addScaledVector(f,.6).setY(cam.position.y+f.y*.6-.09):src,sp=W.sp*spreadK(me.mods[me.w],me.aim)*aimWobble()*(1+me.v*.25)*(me.cr?.75:1)*(1-level(0)*.045)*(ads?.6:1);
+  const B=barrel(),src=B?B.o:ads?cam.position.clone():shotFrom(),base=B?B.d:aim.sub(src).normalize(),from=B?src:ads?cam.position.clone().addScaledVector(f,.6).setY(cam.position.y+f.y*.6-.09):src,sp=W.sp*spreadK(me.mods[me.w],me.aim)*aimWobble()*(1+me.v*(perk(SKI.shoot,5)?.1:.25))*(me.cr?.75:1)*(1-level(0)*.045)*(ads?.6:1);
   for(let i=0;i<(W.pel||1);i++){const d=base.clone().add(v3(rand(-sp,sp),rand(-sp,sp),rand(-sp,sp))).normalize();let m=ray(src.x,src.y,src.z,d.x,d.y,d.z,140);const h=zedRay(src,d,m);if(h)m=h.t;const q=animalRay(src,d,m);if(q)m=q.t;const bq=birdRay(src,d,m);if(bq)m=bq.t;const dq=dogRay(src,d,m);if(dq)m=dq.t;
     const e=src.clone().addScaledVector(d,m);if(dq){const n=W.d*(dq.head?2.2:1)*(W.pel?clamp(1.3-m/22,.25,1):1);dogHit(dq.d,n,d.x,d.z);blood(e.x,e.y,e.z,W.pel?4:8)}else if(bq)shootBird(bq.B,d,me.w===6);else if(q){hurtAnimal(q.a,W.d*(q.head?2.2:1)*(W.pel?clamp(1.3-m/22,.25,1):1),d.x,d.z);blood(e.x,e.y,e.z,W.pel?4:8)}else if(h){deal(h.z,W.d*(h.head?2.6:1)*(W.pel?clamp(1.3-m/22,.25,1):1),d.x*(W.pel?1.5:2),d.z*(W.pel?1.5:2),h.head,h.part);blood(e.x,e.y,e.z,W.pel?4:8)}else{impact(src,d,m);if(m<139)for(const c of corpses.values())if(Math.hypot(c.rag.p[0].x-e.x,c.rag.p[0].z-e.z)<1.3)c.rag.kick(e.x,e.y,e.z,{x:d.x*2.4,y:1.1,z:d.z*2.4})}
     if(me.w===6&&!bq&&m<100&&Math.random()<.65){const x=e.x-d.x*.3,z=e.z-d.z*.3;net.host?hostDrop({k:'arrow',n:1},x,z,e.y):net.event({k:'drop',it:{k:'arrow',n:1},x:r1(x),z:r1(z),y:r1(e.y)})}
@@ -454,7 +452,7 @@ function simMe(dt){
   else{
     kdStep(dt);const on=k=>playing&&!ui&&!me.kd&&keys.has(k);if(!me.safe){live(dt);if(!me.st)bodyLive(dt)}if(me.st)return;let f=on('KeyW')+0-on('KeyS')||on('ArrowUp')-on('ArrowDown'),s=on('KeyD')-on('KeyA')||on('ArrowRight')-on('ArrowLeft');
     const C=me.car>=0;if(C)me.cr=0;if(me.rv||searching||me.skin||me.bed||patT||dial||pan9||C)f=s=0;const l=Math.hypot(f,s),run=l&&f>=0&&!me.cr&&!lame()&&!me.aim&&!leanNow()&&!me.heal&&!me.use&&!handsFull()&&(on('ShiftLeft')||on('ShiftRight'))&&me.stam>(me.tired?25:0);me.tired=me.stam<1||(me.tired&&me.stam<25);
-    const sp=l?(run?(weak()?5.8:6.6):me.aim||me.heal||me.use||leanNow()?2.2:me.cr?2.3:4.1)*wade()*legK()*limpStep()*drunkPace()*shvSlow()*haulPace()*(me.rd==='jon'?.5:1):0;if(l&&me.items.length>room()*.6)learn(2,dt*(run?.5:.3));me.stam=clamp(me.stam+(run?-15*stamCost():(shvTired?0:l?11:18)*(weak()?.5:1)*stamGain())*dt,0,100);
+    const sp=l?(run?(weak()?5.8:6.6):me.aim||me.heal||me.use||leanNow()?2.2:me.cr?2.3:4.1)*wade()*legK()*limpStep()*drunkPace()*shvSlow()*skillPace(run)*haulPace()*(me.rd==='jon'?.5:1):0;if(l&&me.items.length>room()*.6)learn(2,dt*(run?.5:.3));me.stam=clamp(me.stam+(run?-15*stamCost():(shvTired?0:l?11:18)*(weak()?.5:1)*stamGain())*dt,0,100);
     const wy=me.yaw+weave(),sy=Math.sin(wy),cy=Math.cos(wy),k=1-Math.exp(-(me.kd?me.y>standAt(me.x,me.z,me.y)+.08?.6:4.5:12)*dt);me.vx=lerp(me.vx||0,l?(sy*f-cy*s)/l*sp:0,k);me.vz=lerp(me.vz||0,l?(cy*f+sy*s)/l*sp:0,k);
     shvLunge(dt);haulMove(dt);if(!C&&!me.kd)coverMove(dt,f,s,l);else me.ln=0;if(!C&&!ladMe(dt,f,on('ShiftLeft')||on('ShiftRight'),on('Space'))){const gy=standAt(me.x,me.z,me.y),y0=me.y;if(on('Space')&&!handsFull()&&me.y<=gy+.05&&me.stam>8&&!lame()){me.cr=0;me.vy=5.4;me.stam-=8}
     me.vy-=15*dt;me.y+=me.vy*dt;const px=me.x,pz=me.z;me.x+=me.vx*dt;me.z+=me.vz*dt;push(me,.34,me.y);if(!me.safe)apartMe(px,pz,dt,!l);const g2=standAt(me.x,me.z,Math.max(y0,me.y));if(me.y<g2||(me.vy<0&&me.y<g2+(g2>height(me.x,me.z)+.2?.42:.25)&&gy-me.y<.3&&me.vy>-3)){const v=me.vy;me.y=g2;me.vy=0;if(v<-10.5){breakLeg();if(v<-11.5)hurt((-v-11)*9)}}if(me.st)return;
@@ -462,7 +460,7 @@ function simMe(dt){
     if(me.reN&&!me.re)me.reN=0;simFill(dt,l,run);
     if(me.re&&(me.re-=dt)<=0){me.re=0;const w=me.w,sp=me.swapMag;me.swapMag=null;if(me.reN)oneIn(w);else if(sp&&me.items.includes(sp)&&ITEMS[sp.k].mg===w)swapMag(sp);else{const n=Math.max(0,Math.min(capOf(w,me.mods[w])-me.mag[w],me.ammo[w]));me.mag[w]+=n;me.ammo[w]-=n}}
     if(me.heal&&(me.heal-=dt)<=0){me.heal=0;if(me.band){me.band--;cure('band');learn(3,12)}}
-    if(me.use&&(me.use.t-=dt)<=0){const u=me.use;me.use=null;bagDirty=true;if(u.cook){if((nearFire()||stove())&&count(u.k)){lose(u.k,1);const to=ITEMS[u.k].cook;if(give(to,1))putDown({k:to,n:1},true);log(cap1(itemName(to))+' is ready');learn(3,3);sfx('water')}}else consume(u.k)}
+    if(me.use&&(me.use.t-=dt)<=0){const u=me.use;me.use=null;bagDirty=true;if(u.cook){if((nearFire()||stove())&&count(u.k)){lose(u.k,1);const to=ITEMS[u.k].cook;if(give(to,1))putDown({k:to,n:1},true);log(cap1(itemName(to))+' is ready');learn(SKI.wild,4);sfx('water')}}else consume(u.k)}
     if(C)carMe(dt);else{nearHome();nearLad();const op0=near.op,oi0=near.oi;
     if(playing&&fire&&!me.bed&&!me.lad&&!me.kd&&(WEP[me.w].auto||WEP[me.w].melee||!fired))overIt(attack);
     // reviving a friend
@@ -476,7 +474,7 @@ function simMe(dt){
     if(near.item&&near.use&&near.use.d<.7&&Math.hypot(near.item.x-me.x,near.item.z-me.z)>1)near.item=null;   // the closest thing wins
     traderNear();if(near.trader)act1('trader','',1.3,{trader:true},POST.counter.x,me.y+1.3,POST.counter.z);patNear();if(near.mate)near.body=null;if(near.item)near.body=near.box=near.use=null;if(near.body)near.box=near.use=null;if(near.box&&near.use){if(near.use.d<bd)near.box=null;else near.use=null}const tg0=near.body||near.box;if(tg0||near.use)near.pump=near.fire=null;if(tg0||near.use?.k==='gen')near.op=null;nearCar();if(near.car)carActs();nearWreck();if(tg0||near.use||near.item||near.mate)near.car=null;if(near.box||near.body||near.use||near.item||near.mate)near.wheel=null;gasNear();wildNear(dt,on);buildNear();dogNearMe();
     choose();dogHoldKey(dt,on);simHomeMe(dt,on,op0,oi0);storyHold(dt,on);patHold(dt,on);const tg=near.body||near.box;
-    if(near.mate&&on('KeyF')){if(me.rv!==near.mate.id){me.rv=near.mate.id;me.rvT=0}me.rvT+=dt;if(me.rvT>reviveT()){learn(3,40);const e={k:'rev',to:me.rv};net.event(e,net.host?me.rv:undefined);me.rv=null;me.rvT=-2;keys.delete('KeyF')}}else me.rv=null;
+    if(near.mate&&on('KeyF')){if(me.rv!==near.mate.id){me.rv=near.mate.id;me.rvT=0}me.rvT+=dt;if(me.rvT>reviveT()){learn(3,40);const e={k:'rev',to:me.rv,q:perk(SKI.aid,10)?1:0};net.event(e,net.host?me.rv:undefined);me.rv=null;me.rvT=-2;keys.delete('KeyF')}}else me.rv=null;
     const lk=near.box?lockOf(near.box):null;if(lk&&!lk.t&&on('KeyF')){keys.delete('KeyF');log(lk.say);sfx('dry');tug(near.box)}
     if(tg&&on('KeyF')){if(searching!==tg){searching=tg;searchT=0;sfx('search');if(!lk)lootReady(lootId(tg));if(tg===near.box&&!lk)setOpen(boxId(tg),true)}searchNeed=lk?lk.t:near.body?.9:1.1;searchT+=dt;if(lk?.pry)prying(tg,dt);if(lk?.pick)picking(tg,dt);if(searchT>searchNeed&&lootReady(lootId(tg))){keys.delete('KeyF');searching=null;if(lk){if(lk.use)lose(lk.use,1);unlock(tg);setOpen(boxId(tg),true);if(lk.pry)lockGives(tg)}const bx=near.box,id=lootId(tg),L=lootList(id)||[];if(bx?.cid)ask({k:'opened',id:bx.cid});if(!L.length){log(bx?'The '+boxName(bx)+' is empty':'Nothing on this body')}else{const show=()=>openBag({box:bx,n:bx?cap1(boxName(bx)):'Body',id,get items(){return lootList(id)||[]}});lk?setTimeout(()=>{if(!ui&&boxDist(bx)<2)show()},700):show()}}}else searching=null;}
     wildHold(dt,on);if(ui?.loot&&me.hurt>.9)closeBag();
@@ -626,6 +624,7 @@ window.GF={pick,receive,packT:{lookBody,ownSet},wheels:{wrecks,carBy,nearWreck,u
 //#include people.js
 //#include survival.js
 //#include lively.js
+//#include skilluse.js
 //#include app.js
 // The saved worlds are read here, after every included file, because reading them needs code from all of them
 // worlds from before homes existed only had a day count in the survivor's save

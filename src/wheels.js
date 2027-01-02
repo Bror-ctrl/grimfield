@@ -40,7 +40,7 @@ function nearWreck(){near.wheel=null;let bd=.95;for(const W of wrecks){const dx=
   if(near.wheel&&(near.box?.bay||near.box?.boot)&&bd<boxDist(near.box))near.box=null}
 const wreckTip=()=>near.wheel.c.wheels[near.wheel.w].low?'This wheel has a flat tyre. It is no use':'F: take this wheel off';
 function useWreck(){const{c,w}=near.wheel;if(carBusy())return;if(c.wheels[w].low)return log('The tyre is flat. Try another wheel');carBy(c.i);if(!wheelFree(c,w))return;
-  carWork('xtyre',c,{j:w,done:()=>{const e={k:'wreckw',i:c.i,w};net.host?hostWreck(e,net.id):net.event(e);bagDirty=true}})}
+  carWork('xtyre',c,{j:w,done:()=>{const e={k:'wreckw',i:c.i,w};learn(SKI.fix,8);net.host?hostWreck(e,net.id):net.event(e);bagDirty=true}})}
 // the host: the wheel is gone for everybody, and whoever took it gets it
 function hostWreck(e,by){const W=wrecks[(e.i|0)-WRECK0],j=e.w|0,P=by===net.id?me:mates.get(by);if(!W||!P||!(j>=0&&j<W.wheels.length)||W.wheels[j].low||!wreckOn(W,j)||Math.hypot(P.x-W.x,P.z-W.z)>W.K.half+5)return;
   const b=W.key+'.'+j;broken.add(b);reactVer++;net.event({k:'brk',b});const it=okItem({k:'tyre',n:1});by===net.id?receive(it,true):net.event({k:'got',it},by)}

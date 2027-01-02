@@ -18,7 +18,7 @@ function haulStep(dt){const q=me.hl;if(!q){if(me.rd==='haul')me.rd=0;return}cons
   if(fire||me.aim||me.heal||me.use||searching||ui){fire=me.aim=me.ads=false;me.heal=0;me.use=null;haulDown()}
   learn(2,dt*.8)}
 // my own steps and where I look: I stand still while I get hold, and drag walking backwards
-const haulPace=()=>!me.hl?1:me.hl.t<HT[me.hl.k]||me.hl.k===3?0:me.hl.k===1?.4:.62;
+const haulPace=()=>!me.hl?1:me.hl.t<HT[me.hl.k]||me.hl.k===3?0:me.hl.k===1?.4:perk(SKI.carry,5)?.82:.62;
 function haulMove(dt){const q=me.hl,b=q&&mates.get(q.id)?.hb;if(!b||q.k===3||q.k===2&&q.t>.6)return;const dx=b.dx-me.x,dz=b.dz-me.z,d=Math.hypot(dx,dz)||1,v=(me.vx*dx+me.vz*dz)/d;if(q.k===1&&v>0){me.vx-=dx/d*v;me.vz-=dz/d*v}}
 function haulFace(dt){const q=me.hl,b=q&&mates.get(q.id)?.hb;if(b&&(q.k===1||q.k===2&&q.t<.6)&&Math.hypot(b.dx-me.x,b.dz-me.z)>.15)me.face=q.face=turn(q.face??me.face,Math.atan2(b.dx-me.x,b.dz-me.z),dt*8)}
 // ---- what F offers

@@ -1,11 +1,14 @@
 // ---------- your own survivor: starting background and the creator screen. How the look is built is in look.js ----------
 // ---------- backgrounds: a small head start. Skill points survive death, the extra things come with every new life ----------
-// xp: Shooting, Melee, Carrying, First aid. 150 is level 2, 50 is level 1
-const BGS={medic:{n:'Medic',t:'First aid level 2. Starts with 2 extra bandages and antibiotics.',xp:[0,0,0,150],kit:[['band',2],['pills',1]]},
-  soldier:{n:'Soldier',t:'Shooting level 2. Starts with binoculars.',xp:[150,0,0,0],kit:[['binoc',1]]},
-  lumber:{n:'Lumberjack',t:'Melee level 2. Starts with 4 wood, enough for a campfire.',xp:[0,150,0,0],kit:[['wood',4]]},
-  hiker:{n:'Hiker',t:'Carrying level 2. Starts with extra water and a snack bar.',xp:[0,0,150,0],kit:[['water',1],['bar',1]]},
-  mechanic:{n:'Mechanic',t:'Melee and Carrying level 1. Starts with 5 scrap and a fuel can.',xp:[0,50,50,0],kit:[['scrap',5],['fuel',1]]}};
+// xp: in the order of SKILLS (skills.js). 150 is level 2, 50 is level 1. fast: the skill that is learned a quarter faster
+const bgXp=o=>SKN.map((_,i)=>o[i]||0);
+const BGS={medic:{n:'Medic',t:'First aid level 2. Starts with 2 extra bandages and antibiotics.',xp:bgXp({[SKI.aid]:150}),fast:SKI.aid,kit:[['band',2],['pills',1]]},
+  soldier:{n:'Soldier',t:'Shooting level 2. Starts with binoculars.',xp:bgXp({[SKI.shoot]:150}),fast:SKI.shoot,kit:[['binoc',1]]},
+  lumber:{n:'Lumberjack',t:'Melee level 2. Starts with 4 wood, enough for a campfire.',xp:bgXp({[SKI.melee]:150}),fast:SKI.melee,kit:[['wood',4]]},
+  hiker:{n:'Hiker',t:'Carrying level 2, Fitness level 1. Starts with extra water and a snack bar.',xp:bgXp({[SKI.carry]:150,[SKI.fit]:50}),fast:SKI.fit,kit:[['water',1],['bar',1]]},
+  mechanic:{n:'Mechanic',t:'Repairs level 2. Starts with 5 scrap and a fuel can.',xp:bgXp({[SKI.fix]:150}),fast:SKI.fix,kit:[['scrap',5],['fuel',1]]},
+  hunter:{n:'Hunter',t:'Outdoors level 2. Starts with a fishing rod.',xp:bgXp({[SKI.wild]:150}),fast:SKI.wild,kit:[['rod',1]]},
+  burglar:{n:'Burglar',t:'Sneaking level 2. Starts with 2 safe keys.',xp:bgXp({[SKI.sneak]:150}),fast:SKI.sneak,kit:[['safekey',2]]}};
 const okBg=k=>own2(BGS,k)?k:'';
 {let o=null;try{o=JSON.parse(save('look')||'null')}catch{}me.lk=okLook(o?.lk);me.bg=okBg(o?.bg)}
 function bgKit(){for(const[k,n]of BGS[me.bg]?.kit||[])give(k,n)}
@@ -42,7 +45,7 @@ function creatorView(dt){const m=creator.m;if(!m)return;walk(m,0,dt);m.R.rotatio
 function drawCreator(){const C=creator;
   $('crtabs').replaceChildren(...CRTABS.map(t=>{const b=btn(t,()=>{C.tab=t;drawCreator()});b.setAttribute('role','tab');b.setAttribute('aria-selected',t===C.tab);return b}));
   const set=(i,v)=>{C.old=false;C.lk[i]=v;drawCreator();dressPreview()};
-  if(C.tab==='Background'){const lock=bgLocked();$('crbody').replaceChildren(...['',...Object.keys(BGS)].map(k=>{const B=BGS[k],b=btn(B?B.n:'No background',()=>{C.bg=k;drawCreator()},lock&&k!==C.bg);b.className='bgo';b.setAttribute('aria-pressed',k===C.bg);b.append(el('span','',B?B.t:'Two bandages, beans and water.'));return b}),el('p','hint',lock?'Your survivor keeps this background. Start over to pick another.':'You keep your background until you start over.'))}
+  if(C.tab==='Background'){const lock=bgLocked();$('crbody').replaceChildren(...['',...Object.keys(BGS)].map(k=>{const B=BGS[k],b=btn(B?B.n:'No background',()=>{C.bg=k;drawCreator()},lock&&k!==C.bg);b.className='bgo';b.setAttribute('aria-pressed',k===C.bg);b.append(el('span','',B?B.t+' Learns '+SKN[B.fast].toLowerCase()+' faster.':'Two bandages, beans and water.'));return b}),el('p','hint',lock?'Your survivor keeps this background. Start over to pick another.':'You keep your background until you start over.'))}
   else $('crbody').replaceChildren(...LOOKF.map((f,i)=>{if(f[2]!==C.tab||f[0]==='pack'||(f[0]==='headc'&&!C.lk[LI.head]))return null;const d=el('div','opt'),v=C.lk[i],n=f[3].length;d.append(el('span','',f[1]));
     if(f[3][0][0]==='#'){const s=el('div','sw');f[3].forEach((c,k)=>{const b=btn('',()=>set(i,k));b.style.background=c;b.setAttribute('aria-label',f[1]+' '+(k+1));b.setAttribute('aria-pressed',!C.old&&k===v);s.append(b)});d.append(s)}
     else{const a=btn('◀',()=>set(i,(v+n-1)%n)),z=btn('▶',()=>set(i,(v+1)%n));a.setAttribute('aria-label','Previous '+f[1]);z.setAttribute('aria-label','Next '+f[1]);d.append(a,el('b','',C.old?'Old look':f[3][v]),z)}return d}).filter(Boolean));
