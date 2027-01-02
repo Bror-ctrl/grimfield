@@ -17,13 +17,13 @@ function buy(k,n){const price=worth(k)*n,d=ITEMS[k];if(count('coin')<price)retur
   if(d.w){if(me.have[d.w])return;pay(price);receive(foundGun(k),true);log('Bought a '+d.n)}
   else if(d.cap){if(d.cap<=me.cap)return;pay(price);receive({k,n:1},true)}
   else{pay(price);const left=give(k,n);if(left){give('coin',worth(k)*left);if(left===n){log('Backpack is full');return drawBag()}}log('Bought '+itemName(k,n-left))}
-  gesture('give');deal_()}
-function sell(it,n){const price=payFor(it.k,n);if(!price||!me.items.includes(it))return;it.n-=n;if(!it.n)me.items.splice(me.items.indexOf(it),1);const left=give('coin',price);if(left)putDown({k:'coin',n:left},true);log('Sold for '+itemName('coin',price));gesture('give');deal_()}
+  gesture('give');postDid(dealKind(k));deal_()}
+function sell(it,n){const price=payFor(it.k,n);if(!price||!me.items.includes(it))return;it.n-=n;if(!it.n)me.items.splice(me.items.indexOf(it),1);const left=give('coin',price);if(left)putDown({k:'coin',n:left},true);log('Sold for '+itemName('coin',price));gesture('give');postDid('sell');deal_()}
 function sellActs(A,it){if(it.k==='coin')return;const one=payFor(it.k,1),all=payFor(it.k,it.n);if(!all){A.append(el('span','','The trader will not buy this'));return}
   if(one&&it.n>1&&!ITEMS[it.k].sip)A.append(btn('Sell one, '+one,()=>sell(it,1)));A.append(btn((it.n>1?'Sell all '+it.n+', ':'Sell, ')+all,()=>sell(it,it.n)))}
 function sellGun(w){const k=WPK[w],price=payFor(k,1),b=btn('Sell, '+price,()=>{if(!me.have[w])return;for(const q of strip(w,me.mods[w],me.mag[w]))if(stash(q))putDown(q,true);
-    me.have[w]=0;me.mods[w]=0;me.mag[w]=0;if(me.w===w){me.w=0;me.re=0}const l=give('coin',price);if(l)putDown({k:'coin',n:l},true);log('Sold the '+WEP[w].n.toLowerCase()+' for '+itemName('coin',price));deal_()});return b}
-function openTrade(){openBag({trade:1,n:'Trader',items:[]})}
+    me.have[w]=0;me.mods[w]=0;me.mag[w]=0;if(me.w===w){me.w=0;me.re=0}const l=give('coin',price);if(l)putDown({k:'coin',n:l},true);log('Sold the '+WEP[w].n.toLowerCase()+' for '+itemName('coin',price));postDid('sellgun');deal_()});return b}
+function openTrade(){postDid('look');openBag({trade:1,n:'Trader',items:[]})}
 function drawTrade(){const box=$('recs');box.hidden=false;$('lootg').hidden=true;$('lall').hidden=true;$('lootn').textContent='Trader';const coins=count('coin');
   const row=([k,n])=>{const d=ITEMS[k],price=worth(k)*n,have=d.w&&me.have[d.w]||d.cap&&d.cap<=me.cap,e=el('div','rec'),m=el('img');m.src=icons[k];m.alt='';const t=el('div');
     t.append(el('b','',cap1(itemName(k,n))),el('span','',price+(price===1?' coin':' coins')+(have?', you have one':'')));e.append(m,t,btn('Buy',()=>buy(k,n),have||coins<price));return e};
