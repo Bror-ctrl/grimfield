@@ -583,6 +583,7 @@ window.GF={feel:{hab:k=>hash(k,0)*6|0,CF,flies,moves1,shells,treeMove,builds,gon
 //#include together.js
 //#include walkie.js
 //#include chat.js
+//#include ears.js
 //#include app.js
 makeIcons();drawSlots();
 // draw one of everything once, so nothing has to be prepared in the middle of a fight

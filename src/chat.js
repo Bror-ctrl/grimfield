@@ -13,21 +13,23 @@ function chatLine(n,s,c){const p=el('p'),b=el('b','',n+': ');b.style.color=c;p.a
 function hearSay(key,n,s,z){s=chatText(s);if(!s||z&&Math.hypot(z.x-me.x,z.z-me.z)>60)return;sayings.set(key,{s,until:performance.now()+2800+s.length*55});chatLine(n,s,z?'#e8dcb8':PCOL[mates.get(key)?.c??net.slot])}
 function chatShow(v){if(v===!chatIn.hidden)return;chatIn.hidden=!v;$('tip').style.visibility=v?'hidden':'';if(v){keys.clear();fire=me.aim=false;chatIn.value='';opts=[];optKey='';optPage=0;optT=0;chatIn.focus()}else chatIn.blur()}
 // what can be said to whoever is near. The host knows; it is asked again now and then while the list is open
-let optKey='',optAt=0,optOwn=0,optSeen=0;
+let optKey='',optAt=0,optOwn=0,optSeen=0,optPrev=[],optCur=[];
 const askOpts=()=>{if(net.host)takeOpts(sayOptions(net.id));else net.event({k:'wask'})};
 function takeOpts(o){opts=(Array.isArray(o.L)?o.L:[]).slice(0,45).filter(a=>Array.isArray(a)&&typeof a[0]==='string').map(a=>[a[0].slice(0,30),chatText(a[1])]);optWho=clean(o.n);optI=F(o.i);drawOpts()}
-function drawOpts(){const n=Math.ceil(opts.length/OPTN);if(optPage>=n)optPage=0;const L=opts.slice(optPage*OPTN,optPage*OPTN+OPTN),key=JSON.stringify([L,optPage,n,optWho]);optBox.hidden=chatIn.hidden||!L.length||!!chatIn.value;if(key===optKey)return;if(optKey&&!optOwn&&optSeen)optAt=performance.now()+450;optOwn=0;optSeen=L.length;optKey=key;
+function drawOpts(){const n=Math.ceil(opts.length/OPTN);if(optPage>=n)optPage=0;const L=opts.slice(optPage*OPTN,optPage*OPTN+OPTN),key=JSON.stringify([L,optPage,n,optWho]);optBox.hidden=chatIn.hidden||!L.length||!!chatIn.value;if(key===optKey)return;if(optKey&&!optOwn&&optSeen)optAt=performance.now()+450;optPrev=optCur;optCur=L;optOwn=0;optSeen=L.length;optKey=key;
   const row=(k,s,f)=>{const b=el('button');b.type='button';b.append(el('kbd','',k),document.createTextNode(s));b.addEventListener('mousedown',e=>{e.preventDefault();e.stopPropagation();f()});return b};
   optBox.replaceChildren(el('h4','','Talk to '+optWho),...L.map((o,i)=>row(String(i+1),o[1],()=>pickOpt(i))),...(n>1?[row('9','More ('+(optPage+1)+' of '+n+')',()=>{optPage=(optPage+1)%n;optOwn=1;drawOpts()})]:[]))}
 const GIVEK={food:i=>ITEMS[i.k].food>4&&!ITEMS[i.k].ill,water:i=>ITEMS[i.k].water>20&&!ITEMS[i.k].ill&&!ITEMS[i.k].booze,band:i=>i.k==='band',ammo:i=>!!ITEMS[i.k].am};
+// something from my backpack, for whoever optI is. s: what I say with it
+function handGift(a,k,n,s){let it=null,c=1;if(a==='need'){c=clamp(+n|0,1,99);if(Object.hasOwn(ITEMS,k)&&count(k)>=c)it=k}else{const q=me.items.filter(GIVEK[k]||(()=>false)).sort((x,y)=>(ITEMS[x.k].food||0)-(ITEMS[y.k].food||0))[0];if(q){it=q.k;c=k==='ammo'?Math.min(8,count(q.k)):1}}
+    if(!it){chatMay=performance.now()+300;log('You don\'t have that');return}lose(it,c);gesture('give');log('Gave away '+itemName(it,c));if(s)chatSend(s,'-');if(net.host)gotGift(net.id,a==='need'?'need':k,optI);else net.event({k:'wgive',c:a==='need'?'need':k,i:optI})}
 function pickOpt(i){const o=opts[optPage*OPTN+i],now=performance.now();if(!o||now<chatMay)return;const[a,k,n]=o[0].split(':');
-  if(a==='give'||a==='need'){let it=null,c=1;if(a==='need'){c=clamp(+n|0,1,99);if(Object.hasOwn(ITEMS,k)&&count(k)>=c)it=k}else{const q=me.items.filter(GIVEK[k]||(()=>false)).sort((x,y)=>(ITEMS[x.k].food||0)-(ITEMS[y.k].food||0))[0];if(q){it=q.k;c=k==='ammo'?Math.min(8,count(q.k)):1}}
-    if(!it){chatMay=now+300;log('You don\'t have that');return}lose(it,c);gesture('give');log('Gave away '+itemName(it,c));chatSend(o[1],'-');if(net.host)gotGift(net.id,a==='need'?'need':k,optI);else net.event({k:'wgive',c:a==='need'?'need':k,i:optI})}
+  if(a==='give'||a==='need')handGift(a,k,n,o[1]);
   else chatSend(o[1],o[0]);optT=now+900;opts=[];drawOpts()}
-function talkHint(){if(me.st||me.car>=0||!chatIn.hidden)return'';for(const z of zeds.values())if(TYPES[z.t].own&&z.st!==3&&z.vis&&Math.hypot(z.x-me.x,z.z-me.z)<(z.st===4?28:14))return'Enter: talk to '+whoIs(z.k).n;return''}
+function talkHint(){if(me.st||me.car>=0||!chatIn.hidden)return'';for(const z of zeds.values())if(TYPES[z.t].own&&z.st!==3&&z.vis&&Math.hypot(z.x-me.x,z.z-me.z)<(z.st===4?28:14))return'Enter: talk to '+whoIs(z.k).n+earsHint();return''}
 function chatSend(s,q){s=chatText(s);const now=performance.now();if(!s||now<chatMay)return;chatMay=now+500;chatLine(name,s,PCOL[net.slot]);if(q!=='-'&&mayGest())gesture('talk');if(together())net.event(net.host?{k:'chat',s}:{k:'chat',s,q});if(net.host&&q!=='-')heardChat(net.id,s,q)}
 chatIn.addEventListener('input',drawOpts);
-chatIn.addEventListener('keydown',e=>{e.stopPropagation();const d=/^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1];if(d&&!chatIn.value&&opts.length){e.preventDefault();if(!e.repeat){if(d!=='9'&&performance.now()<optAt);else if(d==='9'){optPage++;optOwn=1;drawOpts()}else pickOpt(d-1)}return}if(e.code==='Enter'||e.code==='NumpadEnter'){e.preventDefault();if(!e.repeat){chatSend(chatIn.value);chatShow(false)}}else if(e.code==='Escape'||e.code==='Tab'){e.preventDefault();chatShow(false)}});
+chatIn.addEventListener('keydown',e=>{e.stopPropagation();const d=/^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1];if(d&&!chatIn.value&&opts.length){e.preventDefault();if(!e.repeat){if(d!=='9'&&performance.now()<optAt&&optPrev[d-1]?.[0]!==optCur[d-1]?.[0]);else if(d==='9'){optPage++;optOwn=1;drawOpts()}else pickOpt(d-1)}return}if(e.code==='Enter'||e.code==='NumpadEnter'){e.preventDefault();if(!e.repeat){chatSend(chatIn.value);chatShow(false)}}else if(e.code==='Escape'||e.code==='Tab'){e.preventDefault();chatShow(false)}});
 chatIn.addEventListener('blur',()=>{chatIn.hidden=true;optBox.hidden=true});
 addEventListener('keydown',e=>{if(e.code!=='Enter'&&e.code!=='NumpadEnter'||e.repeat||!playing||ui||mode==='menu'||typing(e))return;e.preventDefault();chatShow(true)});
 const event1=net.on.event;
