@@ -101,7 +101,7 @@ const SP={
   shot:['Got it','One less','Stay inside the fence! They\'re out there','That one was getting too close','Clean shot. Did you see that?'],
   fire:['Hey! No shooting in here!','Stop that! You\'ll bring every dead thing in the valley!'],
   solo:['Nothing on the road','Movement in the trees. No. Just a bird','My feet are numb','Four hundred and twelve. That\'s how many so far. Not that I\'m counting'],
-  any:['Can\'t talk. Watching the road','Ask the trader. I just shoot','Mm-hm'],
+  any:['Can\'t talk. Watching the road','Ask the trader. I just shoot','Not now'],
   who:['I\'m the one who keeps you alive while you shop','Just the guard. That\'s enough'],
   how:['Cold, tired, and up a tower. Same as always','Better than the ones down there'],
   job:['I was a biathlete. Skis and a rifle. Only the rifle turned out to be useful','Night watch at a warehouse. Eleven years, and nothing ever happened. I miss that'],

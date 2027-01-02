@@ -10,7 +10,7 @@ lines=json.load(open(sys.argv[1]));model=pathlib.Path(sys.argv[2]);work=pathlib.
 out=pathlib.Path(__file__).resolve().parent.parent/'voice'/'more';SR=24000;ROUNDS=5
 VOICES={'g1':'ref8','g2':'ref6','g3':'ref9','g4':'calm9','t1':'calm5','s1':'ref4','s2':'ref2','b1':'','b2':'ref7'}
 HOW={'talk':(.6,.5),'firm':(.7,.5),'shout':(1.05,.35)}
-SAY={'Mm-hm':'Mm-hmm.','...No':'No.','Now!':'Now! Now!'}
+SAY={'...No':'No.','Now!':'Now! Now!','Traitor!':'You traitor!','Happy birthday, by the way':'Hey. Happy birthday, by the way.','You\'re a bandit!':'You are a bandit!'}      # written for the eye, or too hard to say
 def spoken(l):
     s=SAY.get(l['s'],l['s']).lstrip('.').strip().replace('...',', ') if l['s'] not in SAY else SAY[l['s']]
     s=re.sub(r'\bok\b','okay',s,flags=re.I).replace('St. ','Saint ').replace(' ,',',').replace(',  ',', ').replace('?, ','? ').replace('., ','. ').replace('!, ','! ')
