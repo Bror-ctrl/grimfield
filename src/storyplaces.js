@@ -33,7 +33,7 @@ function buildStory(K){
       // the office
       J.desk(21.2,8.5,0,1.7);J.office(21.2,9.5,Math.PI);J.board(23.32,9.2,-Q,2.2,1.1,'#e6e4da','#7c2f24');cab(16.8,7,0,'wardrobe');J.plant(22.9,11);J.chair(18.2,10.9,Math.PI);J.litter(16,23,7,11,16);
       // where they slept
-      J.bunk(22.9,1.75,0);J.bunk(21.2,1.75,0);J.table(18,5.4,0,1.3,.8,2);locker(20.4,6.03,0);J.toilet(17.85,.95,0);J.basin(16.1,.83,0);J.litter(16,23,3,6,10);J.blood(19.9,4,.8)});
+      J.bunk(22.9,1.75,0);J.bunk(21.2,1.75,0);J.table(18,5.4,0,1.3,.8,2);locker(22.6,6.03,Math.PI);J.toilet(17.85,.95,0);J.basin(16.1,.83,0);J.litter(16,23,3,6,10);J.blood(19.9,4,.8)});
     spot(13.2,4.6,'mil');spot(3.2,9.4,'med')});
   // earth over it, held back by two walls beside the door
   pieces.add(-582,-706,22,()=>{const b=at(-582,-705);if(!still){for(const s of[-1,1]){const x=s<0?BUNK.x-1.3:BUNK.x+BUNK.w+1.3;solidBox(x,-705.4,3.6,12.4,-1,2.4);solidBox(s<0?BUNK.x-2:BUNK.x+BUNK.w+2,-699.3,4.4,.5,-1,2)}return}

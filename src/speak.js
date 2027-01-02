@@ -17,11 +17,14 @@ function spPack(v){let P=spPacks.get(v);if(P||!spIdx?.voices[v])return P;const V
 function speak(z,s){if(!spOn||!ready4())return;spLoad();if(!spIdx)return;const i=spFind(s);if(i===undefined)return;const V=voiceOf(z.k),P=spPack(V.v),t0=performance.now();if(!P)return;
   P.p.then(()=>P.b&&ac.decodeAudioData(P.b.slice(P.at[i],P.at[i]+P.n[i]))).then(b=>{if(!b||performance.now()-t0>900||z.st===3||zeds.get(z.id)!==z||mode==='menu')return;
     hush(z.id);const H=SPHOW[spIdx.lines[i][1]]||SPHOW.talk,o=voice(z.x,z.y+1.6,z.z,{...H,len:b.duration,wall:700,echo:H===SPHOW.shout?.12:.04});if(!o)return;
-    const q=ac.createBufferSource();q.buffer=b;q.playbackRate.value=V.r;q.connect(o.out);q.start(o.t);const e={q,g:o.out,s,at:ac.currentTime};spNow.set(z.id,e);q.onended=()=>{if(spNow.get(z.id)===e)spNow.delete(z.id)}}).catch(()=>{})}
+    const q=ac.createBufferSource();q.buffer=b;q.playbackRate.value=V.r;q.connect(o.out);q.start(o.t);const e={q,g:o.out,s,at:ac.currentTime};spNow.set(z.id,e);spSaid.push([s.toLowerCase().match(/[a-z']+/g)||[],performance.now()+b.duration*1e3+2000]);q.onended=()=>{if(spNow.get(z.id)===e)spNow.delete(z.id)}}).catch(()=>{})}
+// the microphone may pick up a survivor from the loudspeakers, also a short shout. True when all the words were just said out loud (ears.js)
+const spSaid=[];
+function spEcho(s){const now=performance.now(),W=s.toLowerCase().match(/[a-z']+/g)||[];while(spSaid[0]&&spSaid[0][1]<now)spSaid.shift();return W.length>0&&spSaid.some(([b])=>W.every(w=>b.includes(w)))}
 // nobody talks over themselves, and nobody finishes a sentence after they die
 function hush(id){const e=spNow.get(id);if(!e)return;spNow.delete(id);try{e.g.gain.setTargetAtTime(0,ac.currentTime,.025);e.q.stop(ac.currentTime+.12)}catch{}}
 setInterval(()=>{for(const id of spNow.keys()){const z=zeds.get(id);if(!z||z.st===3||mode==='menu')hush(id)}
   // have the voices ready before they open their mouths
   if(spOn&&ready4()&&mode!=='menu')for(const z of zeds.values())if(TYPES[z.t].own&&z.st!==3&&Math.hypot(z.x-me.x,z.z-me.z)<90){spLoad();if(spIdx)spPack(voiceOf(z.k).v)}},500);
 $('talk').checked=spOn;$('talk').onchange=e=>{spOn=e.target.checked;save('talk',spOn?'1':'0');if(!spOn)for(const id of[...spNow.keys()])hush(id)};
-Object.assign(window.GFS,{spNow,spPacks,spLines,spFind,voiceOf,speak,spIndex:()=>spIdx});
+Object.assign(window.GFS,{spNow,spPacks,spLines,spFind,voiceOf,speak,spEcho,spIndex:()=>spIdx});

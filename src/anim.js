@@ -92,10 +92,10 @@ function gunPose(m,s,dt,v){
     if(loose&&(rl<.47&&!bare||rl>.53)){const o=prop(m,'mag'+i,'mag'+i,1,mag);o.quaternion.copy(w.quaternion);o.position.copy(palm).sub(W.applyQuaternion(w.quaternion))}
     if(i!==1)setPart(w,'bolt','z',-.07*pulse(.85,.9,.93,.98,rl))}
   else if(one){                               // one round at a time: to the pocket, to the gun, pushed home
-    const sh=i===2,S=sh?'L':'R',port=V(...(sh?[0,-.05,.09]:[0,.085,-.01])).applyMatrix4(w.matrix),pocket=V(sh?.22:-.24,-.06,.13),out=V(sh?.3:-.36,.14,.24),q=sh?ql:HOLD.R,off=PALM.clone().applyQuaternion(_hq.copy(w.quaternion).multiply(q));
+    const sh=i===2,S=sh?'L':'R',port=V(...(sh?[0,-.05,.09]:[0,.085,-.01])).applyMatrix4(w.matrix),pocket=V(sh?.22:-.24,-.06,.13),out=V(sh?.3:-.36,.14,.24),q=sh?ql:HOLD.R,off=V(sh?-PINCH.x:PINCH.x,PINCH.y,PINCH.z).applyQuaternion(_hq.copy(w.quaternion).multiply(q));
     const over=port.clone().add(V(0,.07,0)),home=(sh?tl:tr).clone().add(off),palm=track(rl,[[0,port],[.25,pocket],[.4,pocket],[.6,out],[.76,over],[.86,port],[1,port]]);
     const hp=palm.clone().sub(off);if(sh)tl=hp;else tr=hp;
-    if(rl>.34&&rl<.86){const o=prop(m,'rnd',sh?'shell':'round',1.7);o.quaternion.copy(w.quaternion).multiply(_rq.setFromAxisAngle(_ax.set(1,0,0),Math.PI/2));o.position.copy(palm).add(_wq.set(0,.02,.03))}
+    if(rl>.34&&rl<.86){const o=prop(m,'rnd',roundOf(i));o.quaternion.copy(w.quaternion).multiply(_rq.setFromAxisAngle(_ax.set(1,0,0),Math.PI/2));o.position.copy(palm)}
     m.head.rotation.x+=.1*up;
     if(bolt){const first=a.rn0===undefined;if(first)a.rn0=s.reN;const opening=s.reN===a.rn0&&rl<.22,closing=s.reN===1&&rl>.86;
       const b=opening?ease(.04,.18,rl):closing?1-ease(.88,.98,rl):1;setPart(w,'bolt','z',-.09*b);if(opening||closing)tr=onGun(w,[-.04,.08,-.05-b*.09],HOLD.R)}
@@ -206,8 +206,11 @@ function hammerAt(m,t,P){
 // ---------- bandaging, eating and drinking: big enough to read from behind ----------
 // things I hold that are not in one hand: a bandage roll and its loose end, cans, bottles, a spoon. They live in chest space
 const PROPS={
-  shell:()=>new Build().cyl(0,.008,0,.014,.014,.056,'#c2362a',8).cyl(0,-.028,0,.0155,.0155,.016,'#d0a044',8),
-  round:()=>new Build().cyl(0,-.006,0,.011,.011,.06,'#d0a044',8).cyl(0,.036,0,.002,.01,.028,'#a8653a',8),
+  // true to size (a hair over, so they can be seen): 12 gauge, 9 mm, 5.56 and 7.62
+  shell:()=>new Build().cyl(0,.006,0,.0108,.0108,.054,'#c2362a',10).cyl(0,-.027,0,.0112,.0112,.014,'#d0a044',10).cyl(0,-.0345,0,.0122,.0122,.002,'#b08a36',10),
+  rd9:()=>new Build().cyl(0,-.004,0,.0056,.0058,.022,'#d0a044',8).cyl(0,.012,0,.002,.0052,.011,'#a8653a',8),
+  rd5:()=>new Build().cyl(0,-.009,0,.0052,.0055,.044,'#d0a044',8).cyl(0,.016,0,.0034,.0052,.006,'#d0a044',8).cyl(0,.0265,0,.0008,.0032,.017,'#a8653a',8),
+  rd7:()=>new Build().cyl(0,-.011,0,.0062,.0066,.054,'#d0a044',8).cyl(0,.0195,0,.0044,.0062,.007,'#d0a044',8).cyl(0,.0325,0,.001,.0042,.021,'#a8653a',8),
   box:()=>new Build().box(0,0,0,.035,.12,.07,'#33352d'),
   roll:()=>new Build().cyl(0,0,0,.045,.045,.07,'#e4dfd0',12).cyl(0,0,0,.016,.016,.074,'#a89f8a',8),
   tail:()=>new Build().box(0,0,0,.006,1,.055,'#e4dfd0'),
@@ -240,16 +243,21 @@ function bandage(m,t,jt){
   const tl=prop(m,'tail','tail'),mid=at.clone().addScaledVector(_y.copy(hp).sub(at).normalize(),.05),len=mid.distanceTo(hp);
   tl.position.copy(mid).lerp(hp,.5);tl.scale.set(1,len,1);tl.quaternion.setFromUnitVectors(V(0,1,0),_y.copy(hp).sub(mid).normalize());
   wrap_(m,Math.ceil(done*6))}
+const roundOf=w=>w===2?'shell':w===3?'rd5':w>7?'rd7':'rd9';
 // pressing rounds into a magazine: one every .35 s, from the pocket to the lips and thumbed down
 function fillPose(m,s,dt){
   const a=m.a,F=s.fill;if(a.fn!==F.n){a.fd=clamp(a.ft||.35,.19,.35);a.fn=F.n;a.ft=0}const p=Math.min(1,(a.ft+=dt)/a.fd);   // keeps time with how fast the rounds go in
   hideArms(m);const turned=-.55*(1-m.gait.k);m.hips.rotation.y+=turned;m.up.rotation.y+=turned*.3;m.up.rotation.x+=.1;m.head.rotation.set(.38,.1,0);
-  const part=m.wm[F.w]?.parts?.mag,at=V(.03,.2,.32),press=pulse(.55,.75,.82,1,p);
-  const o=prop(m,'fill'+F.w,part?'fill'+F.w:'box',1.35,part);o.rotation.set(0,0,0);o.position.copy(at);if(part)o.position.sub(_wq.fromArray(magMid(part)).multiplyScalar(1.35));
-  grab(m,'L',at.x+.035,at.y-.03,at.z);
-  const over=V(-.02,.31-press*.035,.31),palm=track(p,[[0,V(-.02,.3,.31)],[.3,V(-.27,-.02,.16)],[.55,over],[1,over]]);
-  gripHand(m,'R',palm.clone().add(V(-.03,0,0)),V(0,0,1),[-1,-.45,-.1]);
-  if(p>.3&&p<.8){const r=prop(m,'rnd',F.w===2?'shell':'round',1.7);r.rotation.set(Math.PI/2,0,0);r.position.copy(palm)}}
+  const part=m.wm[F.w]?.parts?.mag,mid=part&&magMid(part),tall=part?part.geometry.boundingBox.max.y-mid[1]:.06,lip=.285,at=V(.03,lip-tall,.34),press=pulse(.6,.78,.84,1,p);
+  const o=prop(m,'fill'+F.w,part?'fill'+F.w:'box',1,part);o.rotation.set(0,0,0);o.position.copy(at);if(part)o.position.sub(_wq.fromArray(mid));o.position.y-=press*.006;
+  grab(m,'L',at.x+.03,Math.min(at.y-.01,lip-.07)-press*.006,at.z);
+  // the round is pinched between thumb and finger, set on the lips of the magazine and pushed down with the thumb
+  const over=V(.03,lip+.03-press*.032,.335),tip=track(p,[[0,V(.03,lip+.03,.335)],[.3,V(-.25,-.06,.19)],[.55,over],[1,over]]);
+  pinch(m,tip,V(0,0,1),[-1,-.45,-.1]);
+  if(p>.3&&p<.82){const r=prop(m,'rnd',roundOf(F.w));r.rotation.set(Math.PI/2,0,0);r.position.copy(tip)}}
+// the right hand holds something small between thumb and first finger, at P in chest space
+const PINCH=V(-.03,-.1,.045),_tipv=V(0,0,0);
+function pinch(m,P,d,pl){gripHand(m,'R',P,d,pl);_tipv.copy(PINCH).sub(PALM).applyQuaternion(_hq.copy(m.R.quaternion).multiply(m.Re.quaternion).multiply(m.Rh.quaternion));gripHand(m,'R',_wq.copy(P).sub(_tipv).clone(),d,pl)}
 
 // binoculars up to the eyes, elbows out
 function binoPose(m,s){hideArms(m);const y=.6,z=.17,p=s.pitch||0;m.up.rotation.x-=p*.4;m.head.rotation.set(-p*.4,0,0);
@@ -460,7 +468,7 @@ function dress(m,s,dt){                       // pose for all survivors
   blend(m,car+'w'+s.w,dt)}
 // what my hands are busy with, so friends can see it too: 1 bandage, 2 eat, 3 drink, 4 crouch at a fire, 5 hammer, 6 search a cupboard,
 // 7 treat a friend, 8 backpack, 9 workbench, 11 splint, 12 storage chest, 13 radio
-const TALL=['fridge','cupboard','wardrobe','shelf','medbox','locker','armory','gas','trunk'];
+const TALL=['fridge','cupboard','wardrobe','shelf','medbox','locker','armory','gas','trunk','dumpster','cargo'];
 let lootTall=false;
 function myJob(){
   if(searching){lootTall=(TALL.includes(searching.k)||!!searching.boot)&&!(searching.fr?.h<1.1);if(near.box===searching)me.face=Math.atan2(searching.x-me.x,searching.z-me.z)}

@@ -48,11 +48,11 @@ function buildStreets({car,at,tint,scene}){
       for(const s of(hash(px,pz)<.5?[1,-1]:[-1,1]))for(const off of[1.15,1.45]){const nx=uz*s,nz=-ux*s,W=(a,o)=>[px+ux*a+nx*(road.hw+o),pz+uz*a+nz*(road.hw+o)],[x,z]=W(0,off);
         let ok=true;for(const a of[-1.4,-.7,0,.7,1.4])for(const o of[off-.6,off,off+.6]){const[X,Z]=W(a,o);if(!clear(X,Z,.25,.6)||kerbGap(X,Z)<.35)ok=false}
         const[sx,sz]=W(2.3,.4);if(!ok||blocked(sx,sz,.2)||kerbGap(sx,sz)<.2||Math.abs(height(x+ux*1.5,z+uz*1.5)-height(x-ux*1.5,z-uz*1.5))>.25)continue;
-        const ry=Math.atan2(-nx,-nz),c=Math.cos(ry),q=Math.sin(ry),y=stand(x,z,ry,b=>shelter(b,x));
+        const ry=Math.atan2(-nx,-nz),c=Math.cos(ry),q=Math.sin(ry);knock('u',x,z,()=>{const y=stand(x,z,ry,b=>shelter(b,x));
         for(const[u,v]of[[-1.45,-.65],[-1.45,.55],[1.45,-.65],[1.45,.55]])post(x+u*c+v*q,z-u*q+v*c,.09,2.4,y);
-        for(let u=-1.2;u<=1.2;u+=.3)post(x+u*c-.62*q,z-u*q-.62*c,.15,2.1,y);
+        for(let u=-1.2;u<=1.2;u+=.3)post(x+u*c-.62*q,z-u*q-.62*c,.15,2.1,y)});
         // the sign at the kerb
-        stand(sx,sz,ry,b=>{b.cyl(0,1.35,0,.045,.045,2.7,'#8a8f8c',6);b.box(0,2.5,0,.62,.62,.05,'#e0b83a');b.box(0,2.6,.031,.42,.2,.006,'#26282a');for(const e of[-.13,.13])b.cyl(e,2.47,.032,.05,.05,.008,'#26282a',8,1,Q);b.box(0,1.7,.03,.34,.46,.012,'#e6e1d0');for(let i=0;i<5;i++)b.box(0,1.86-i*.08,.038,.26,.016,.004,'#5a5d58')});post(sx,sz,.09,2.8);
+        knock('s',sx,sz,()=>{stand(sx,sz,ry,b=>{b.cyl(0,1.35,0,.045,.045,2.7,'#8a8f8c',6);b.box(0,2.5,0,.62,.62,.05,'#e0b83a');b.box(0,2.6,.031,.42,.2,.006,'#26282a');for(const e of[-.13,.13])b.cyl(e,2.47,.032,.05,.05,.008,'#26282a',8,1,Q);b.box(0,1.7,.03,.34,.46,.012,'#e6e1d0');for(let i=0;i<5;i++)b.box(0,1.86-i*.08,.038,.26,.016,.004,'#5a5d58')});post(sx,sz,.09,2.8)});
         // where the bus pulls in, painted on the road
         for(let a=-5;a<=5;a+=1.25){const[X,Z]=W(a,-.35),[X1,Z1]=W(a,-1.9);const b=at(X,Z);b.box(X,height(X,Z)+.07,Z,.12,.012,.8,'#c9a94a',Math.atan2(ux,uz));if(Math.abs(a)===5){const mx=(X+X1)/2,mz=(Z+Z1)/2;at(mx,mz).box(mx,height(mx,mz)+.07,mz,.12,.012,1.5,'#c9a94a',Math.atan2(nx,nz))}}
         streets.stops.push({x,z,name,gap:+(off-.75).toFixed(2)});return true}}
@@ -100,11 +100,11 @@ function buildStreets({car,at,tint,scene}){
           else if(h>.75)spot(a+.3,off+DEEP-3.2,h*6,b=>{for(let j=0;j<9;j++)b.box((hash(j,x)-.5)*1.4,.065,(hash(z,j)-.5)*2,.1,.006,.08,['#d6d2c4','#b08d5c','#8a2f28','#5a6f80'][j%4],j)})}
         // the sign by the way in, and a lamp post at the back corner
         const in0=[3.5,Math.min(off-.5,1)];
-        {const[x,z]=W(...in0),r=Math.atan2(-ux,-uz);stand(x,z,r,b=>{b.cyl(0,1.2,0,.05,.05,2.4,'#8a8f8c',6);b.box(0,2.35,0,.7,.7,.06,'#2f5d8f');for(const f of[-.034,.034]){b.box(-.1,2.35,f,.09,.46,.006,'#e6e6e0');b.box(.03,2.54,f,.22,.08,.006,'#e6e6e0');b.box(.03,2.34,f,.22,.08,.006,'#e6e6e0');b.box(.13,2.44,f,.08,.2,.006,'#e6e6e0')}});post(x,z,.08,2.7)}
-        {const[x,z]=W(A/2-.25,off+DEEP-.25);if(!blocked(x,z,.2)){stand(x,z,ry,b=>{b.cyl(0,2.4,0,.07,.1,4.8,'#5a6062',7);b.box(0,4.8,-.4,.1,.1,.9,'#5a6062');b.box(0,4.72,-.86,.34,.14,.46,'#3a3f40');b.box(0,4.64,-.86,.26,.02,.36,'#cfd2c8')});post(x,z,.12,4.8)}}
+        {const[x,z]=W(...in0),r=Math.atan2(-ux,-uz);knock('s',x,z,()=>{stand(x,z,r,b=>{b.cyl(0,1.2,0,.05,.05,2.4,'#8a8f8c',6);b.box(0,2.35,0,.7,.7,.06,'#2f5d8f');for(const f of[-.034,.034]){b.box(-.1,2.35,f,.09,.46,.006,'#e6e6e0');b.box(.03,2.54,f,.22,.08,.006,'#e6e6e0');b.box(.03,2.34,f,.22,.08,.006,'#e6e6e0');b.box(.13,2.44,f,.08,.2,.006,'#e6e6e0')}});post(x,z,.08,2.7)})}
+        {const[x,z]=W(A/2-.25,off+DEEP-.25);if(!blocked(x,z,.2))knock('l',x,z,()=>{stand(x,z,ry,b=>{b.cyl(0,2.4,0,.07,.1,4.8,'#5a6062',7);b.box(0,4.8,-.4,.1,.1,.9,'#5a6062');b.box(0,4.72,-.86,.34,.14,.46,'#3a3f40');b.box(0,4.64,-.86,.26,.02,.36,'#cfd2c8')});post(x,z,.12,4.8)})}
         // a ticket machine and a bin
-        {const[x,z]=W(-A/2+.6,off+.6);if(!blocked(x,z,.4)){stand(x,z,ry,b=>{b.box(0,.65,0,.42,1.3,.3,'#3a4a58');b.box(0,1.05,-.16,.26,.2,.012,'#8fa2a8');b.box(0,.78,-.16,.16,.05,.012,'#191a1b');b.box(0,1.36,0,.46,.08,.34,'#c9a13a')});post(x,z,.24,1.4)}}
-        {const[x,z]=W(-A/2+1.5,off+.55);if(!blocked(x,z,.4)){stand(x,z,ry,b=>{b.cyl(0,.45,0,.28,.25,.9,'#3f5a4a',10);b.cyl(0,.93,0,.31,.31,.06,'#2f4438',10)});post(x,z,.28,.95)}}
+        {const[x,z]=W(-A/2+.6,off+.6);if(!blocked(x,z,.4))knock('t',x,z,()=>{stand(x,z,ry,b=>{b.box(0,.65,0,.42,1.3,.3,'#3a4a58');b.box(0,1.05,-.16,.26,.2,.012,'#8fa2a8');b.box(0,.78,-.16,.16,.05,.012,'#191a1b');b.box(0,1.36,0,.46,.08,.34,'#c9a13a')});post(x,z,.24,1.4)})}
+        {const[x,z]=W(-A/2+1.5,off+.55);if(!blocked(x,z,.4))knock('t',x,z,()=>{stand(x,z,ry,b=>{b.cyl(0,.45,0,.28,.25,.9,'#3f5a4a',10);b.cyl(0,.93,0,.31,.31,.06,'#2f4438',10)});post(x,z,.28,.95)})}
         streets.lots.push({x:px,z:pz,ux,uz,A,off,hw:road.hw,name,at:W(0,off+DEEP/2),road:[nx,nz]});return true}}
     return false}
   const lotNear=(x,z,n,name)=>{let best=null;for(const road of ROADS){if(road.dirt||/Runway|Taxiway|Apron/.test(road.n))continue;let d=0;const P=road.pts;

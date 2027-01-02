@@ -9,9 +9,9 @@ const upYs=(H,fl,roof)=>[.13,...Array.from({length:fl+(roof?1:0)},(_,i)=>H+.43+i
 // the shell of a house of flats, m: half its width. Stairs at the back of the hall, up to the roof; balconies at the back
 // Some flats are nailed shut (Bror's wish), never both on a floor
 const flatShut=(no,k,s)=>{const a=hash(no*.37+k*2.9,k*1.3+1);return a<.36&&(a<.18?1:-1)===s};
-function flatShell(m,no){const hole=[m-1.4,m+1.4,.62,6];return{kind:'flats',hole,lid:hole,roofy:1,gap:m===11?2.8:2.4,cut:(side,k,i,c)=>{const hall=side==='f'&&Math.abs(c-m)<1;if(!hall&&flatShut(no,k,side==='l'?-1:side==='r'?1:c<m?-1:1)||side==='b'&&inGap([[m-1.6,m+1.6]],c))return 0;return side==='b'&&i%2===0?'d':'w'}}}
-const SCHOOL={kind:'school',hole:[17.8,20.38,.62,6.6],gapS:2.6,cut:(side,k,i,c)=>side==='b'&&inGap([[17.5,20.6]],c)||k===1&&side==='f'&&c>22.3&&c<34.8||k===2&&(side==='b'&&c<12.4||side==='l'&&c<8.5)?0:'w'};
-const POLICE={kind:'police',hole:[6.62,9.38,13.6,19.38],gapS:2.6,cut:(side,k,i,c)=>side==='f'&&inGap([[6.4,9.6]],c)||k===2&&(side==='f'&&c>20||side==='r'&&c>11.4)?0:'w'};
+function flatShell(m,no){const hole=[m-1.4,m+1.4,.62,6];return{kind:'flats',hole,lid:hole,roofy:1,gap:m===11?2.8:2.4,gapS:2.4,cut:(side,k,i,c)=>{const hall=side==='f'&&Math.abs(c-m)<1;if(!hall&&flatShut(no,k,side==='l'?-1:side==='r'?1:c<m?-1:1)||side==='b'&&inGap([[m-1.6,m+1.6]],c))return 0;return side==='b'&&i%2===0?'d':'w'}}}
+const SCHOOL={kind:'school',hole:[17.8,20.38,.62,6.6],gapS:2.6,cut:(side,k,i,c)=>side==='b'&&inGap([[17.5,20.6],[34.7,34.86]],c)||k===1&&side==='f'&&c>22.3&&c<34.8||k===2&&(side==='b'&&c<12.4||side==='l'&&c<8.5)?0:'w'};
+const POLICE={kind:'police',hole:[6.62,9.38,13.6,19.38],gapS:2.6,cut:(side,k,i,c)=>side==='f'&&inGap([[6.4,9.6]],c)||side==='b'&&c>17.6&&c<25.6||k===2&&(side==='f'&&c>20||side==='r'&&c>11.4)?0:'w'};
 // the hotel: seven rooms along the front and six along the back on every floor. About two in five are locked for good
 const roomOpen=(k,zone,j)=>!(!zone&&j===4)&&(k===7&&zone?true:hash(k*3.7+j,zone*5.1+2)>.4);
 const HOTEL={kind:'hotel',hole:[21.62,25.38,.62,6.7],lid:[21.62,25.38,.62,6.7],roofy:1,gapS:2.1,cut:(side,k,i,c)=>side==='l'||side==='r'?c>6.9&&c<9.1?'w':roomOpen(k,c>8?1:0,side==='r'?6:0)?'w':0:!roomOpen(k,side==='f'?1:0,i>>1)?0:side==='f'&&i%2===0?'d':'w'};
@@ -25,10 +25,10 @@ const PRISON={kind:'prison',hole:[61.5,67.5,11.6,14.4],cut:()=>'w'};
 function buildUppers(K){
   const k=outKit(K),{P,frame,level,rect,put,wall,ring,lamp,indoors,spot,cab,fridge,counter,locker,med,J,words,tn,pick,h1,F,Q}=k,tk=towerKit(k),{plate,rail,stairwell,shaft,shut,tower,crew,cover}=tk,io={T:.16,trim:'#8a7a62'},PI=Math.PI,H=2.83,ceil=(a,b,c,e,hole,y)=>{ring(a,b,c,e,hole,(p,q,r,s)=>rect(p,q,r,s,y-.005,y+.1,tn('#b4c0f2',1.6)));if(hole){const[p,q,r,s]=hole,t=.012,E=(...o)=>rect(...o,y-.01,y+.1,'#aaa89c');E(p,p+t,r,s);E(q-t,q,r,s);E(p,q,r,r+t);E(p,q,s-t,s)}};
   const wallsC=['#cdc6b4','#b9c0b0','#c9b6a0','#b4bcc0','#cbbf9a','#c0aeb0'],floorsC=['#7d5d3e','#8a7a5c','#6f5a48','#8d8878','#75684f'];
-  const mine=(fn,Y)=>{const a=boxes.length,b=loot.length;fn();for(let i=a;i<boxes.length;i++){boxes[i].inn=1;boxes[i].far=26}for(let i=b;i<loot.length;i++)loot[i].inn=1};
+  const mine=(fn,Y)=>{const a=boxes.length,b=loot.length,l=lateBoxes.length;fn();for(const q of lateBoxes.slice(l)){q.inn=1;q.far=26}for(let i=a;i<boxes.length;i++){boxes[i].inn=1;boxes[i].far=26}for(let i=b;i<loot.length;i++)loot[i].inn=1};
   // one floor as a piece of its own
   const storeyPiece=(U,k,Y,fn)=>{const{x,z,w,d,face}=U;mine(()=>pieces.add(x+w/2,z+d/2,Math.hypot(w,d)/2,()=>frame(x,z,w,d,face,(w,d)=>{for(let i=0;i<k*7+1;i++)h1();level(Y,()=>fn(w,d))})));
-    Object.assign(pieces[pieces.length-1],{fl:{x0:x,x1:x+w,z0:z,z1:z+d,y:Y}});for(const b of boxes)if(b.inn&&b.far!==26)b.far=26};
+    Object.assign(pieces[pieces.length-1],{fl:{x0:x,x1:x+w,z0:z,z1:z+d,y:Y}});for(const b of[...boxes,...lateBoxes])if(b.inn&&b.far!==26)b.far=26};
   // the shell: plates, stairs and the roof. Always drawn, the stairs from near by
   const shell=(U,Y,fn)=>{const{x,z,w,d,face}=U;pieces.add(x+w/2,z+d/2,Math.hypot(w,d)/2+3,()=>frame(x,z,w,d,face,fn))};
   // paint and window sills on the inside of an outer wall. side as in cut(), from a to b
@@ -41,7 +41,7 @@ function buildUppers(K){
   // a small cabinet on a bathroom wall
   const bathcab=(u,v,ry,Y)=>put(u,v,ry,0,0,0,(b,x,z)=>{const a=k.A()+ry,e=Math.abs(Math.sin(a))>.7;hollow(b,x,Y+1.3,z,a,.64,.24,.62,'#dcdcd4');box(x,z,e?.24:.64,e?.64:.24,'bathcab');fitDoors(x,Y+1.3,z,a,.64,.24,.62,'#c9d2d0')});
   const mattress=(u,v,ry,c)=>put(u,v,ry,0,0,0,b=>{b.box(0,.07,0,.9,.14,1.9,'#b7b19d');b.box(0,.16,.22,.92,.06,1.35,c);b.bev(0,.19,-.72,.5,.1,.32,'#dcd6c6')});
-  const night=(u,v,ry)=>put(u,v,ry,.42,.38,.5,b=>{b.box(0,.25,0,.42,.5,.38,'#6d4c30');for(const y of[.14,.36])b.box(0,y,.195,.36,.17,.01,'#7d5c3c');b.cyl(0,.56,0,.05,.07,.12,'#8d7a5a',8);b.cyl(0,.68,0,.08,.13,.15,'#d9cfae',10)});
+  const night=(u,v,ry)=>put(u,v,ry,.42,.38,.5,b=>{const c='#6d4c30';for(const s of[-1,1])b.box(s*.195,.25,0,.03,.5,.38,c);b.box(0,.25,-.18,.36,.5,.02,c);for(const y of[.05,.25,.485])b.box(0,y,0,.42,.03,.38,c);b.box(.03,.3,.02,.2,.05,.14,'#7c2f24',.3);b.cyl(0,.56,0,.05,.07,.12,'#8d7a5a',8);b.cyl(0,.68,0,.08,.13,.15,'#d9cfae',10)});
   const fallen=(u,v,ry)=>put(u,v,ry,0,0,0,b=>{const c='#6d4c30';b.box(0,.22,0,.42,.42,.05,c);b.box(0,.05,-.22,.42,.04,.44,c);for(const s of[-1,1])for(const t of[.06,.38])b.box(s*.17,t,.24,.04,.04,.44,c)});
   const candles=(u,v)=>put(u,v,0,0,0,0,b=>{for(let i=0;i<4;i++){const a=i*1.7;b.cyl(Math.sin(a)*.13,.05+(i%3)*.02,Math.cos(a)*.13,.025,.03,.1+(i%3)*.04,'#e6e0cc',8)}});
   const paint=(u,v)=>put(u,v,.4,0,0,0,b=>{for(const[x,z,c]of[[0,0,'#dcdcd4'],[.34,.1,'#b9c0b0'],[.1,.36,'#dcdcd4']]){b.cyl(x,.15,z,.13,.12,.3,'#9aa0a0',12);b.cyl(x,.305,z,.12,.12,.012,c,12)}b.box(-.5,.02,.1,.9,.015,.7,'#cfc8b4',.3)});
@@ -157,7 +157,7 @@ function buildUppers(K){
         // the art room
         for(const u of[15,19])J.table(u,15.5,0,2.2,1.1,4);J.sink(13,13.4,Q);cab(12.9,17.4,Q,'cupboard',1.2,.55,1.9,'#a8782a');paint(20.9,18.6);J.board(17.4,B+.09,0,2.6,1.1,'#dcdcd4','#a8382a');lamp(17.4,15.5,H-.08);J.litter(13,22,12,19,14);spot(17,18);
         // the shelter: people slept here
-        for(let a=0;a<6;a++)for(const v of[13,18.3])if(hash(a,v)<.85)mattress(26.2+a*2.9,v,v<15?0:PI,['#7a4f45','#55707f','#5f6e50','#8a7a5a'][(a+v|0)%4]);J.table(30,15.7,0,2.2,.9,2);J.table(38,15.7,0,2.2,.9,2);med(22.8,14.6,Q);locker(22.8,16.4,Q);cab(47.3,15.6,-Q,'trunk',1.4,.55,1.9,'#7b4a30');candles(34,15.7);for(const u of[27,35,43])lamp(u,15.6,H-.08);words(35,B+.1,F+1.9,0,'SAFE ZONE. WASH YOUR HANDS',4,.45,'#cdc6b4','#2f4f6a');J.litter(23,47,12,19,40);J.blood(42,15.6,1.2);J.blood(33,14.8,.8);spot(33.6,17);spot(25,15.6,'med');spot(44.6,14.9,'mil');
+        for(let a=0;a<6;a++)for(const v of[13,18.3])if(hash(a,v)<.85)mattress(26.2+a*2.9,v,v<15?0:PI,['#7a4f45','#55707f','#5f6e50','#8a7a5a'][(a+v|0)%4]);J.table(30,15.7,0,2.2,.9,2);J.table(38,15.7,0,2.2,.9,2);med(22.8,14.6,Q);locker(22.8,16.4,Q);cab(47.3,14.28,-Q,'trunk',1.4,.55,1.9,'#7b4a30');candles(34,15.7);for(const u of[27,35,43])lamp(u,15.6,H-.08);words(35,B+.1,F+1.9,0,'SAFE ZONE. WASH YOUR HANDS',4,.45,'#cdc6b4','#2f4f6a');J.litter(23,47,12,19,40);J.blood(42,15.6,1.2);J.blood(33,14.8,.8);spot(33.6,17);spot(25,15.6,'med');spot(44.6,14.9,'mil');
         if(!still)crew(T,y,[5,10],[30,10],[40,10],[34.6,15],[41,16.8],[28,16.9],[15,13.4])}})};
 
   // ================= the police station =================

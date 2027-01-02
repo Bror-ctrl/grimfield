@@ -138,9 +138,9 @@ function buildYards({at,tint}){
         box(0,0,2.5,2.62,W+.1,L+.1,'#b9ae98');b.M=mat4(X,y+2.62,Z,1,1,1,F[1]?Math.PI/2:0);b.roof(0,0,0,L+.4,.9,W+.45,tint(['#495158','#74443a','#59402f'][Math.floor(hash(h.x,h.z*.3)*3)],1));b.M=null;solidBox(X,Z,F[1]?W:L,F[1]?L:W,y+2.5,y+3.1);
         const bu=1.05-W/2;box(bu,-L/2+.39,.86,.92,1.8,.5,'#6d5a44');for(const u of[-.82,.82])box(bu+u,-L/2+.39,0,.86,.08,.44,'#4d3a2b');box(bu,-L/2+.39,0,.92,1.8,.5,null,true);          // the workbench
         box(.3,.4,.14,.145,1.1,1.6,'#4a4a47')}
-      for(const[x,z,alongX]of Y.fence){const y=height(x,z),b=at(x,z),c=tint(col,.88+hash(x,z)*.2),put=(o,yy,len,hh,wd,cc=c)=>alongX?b.box(x+o,y+yy,z,len,hh,wd,cc):b.box(x,y+yy,z+o,wd,hh,len,cc);
+      for(const[x,z,alongX]of Y.fence)knock('f',x,z,()=>{const y=height(x,z),b=at(x,z),c=tint(col,.88+hash(x,z)*.2),put=(o,yy,len,hh,wd,cc=c)=>alongX?b.box(x+o,y+yy,z,len,hh,wd,cc):b.box(x,y+yy,z+o,wd,hh,len,cc);
         for(const o of[-.46,.46])put(o,.52,.09,1.04,.09);for(const yy of[.34,.78])put(0,yy,1,.07,.035);for(let i=0;i<4;i++){const o=-.3+i*.2;put(o,.52,.09,.92+(hash(x+i,z)>.93?-.35:0),.02)}
-        alongX?solidBox(x,z,1,.1,y,y+1):solidBox(x,z,.1,1,y,y+1)}})}}
+        alongX?solidBox(x,z,1,.1,y,y+1):solidBox(x,z,.1,1,y,y+1)},{tag:alongX?'':'z'})})}}
 
 // ---- what is inside them. Built after every other box, so that the numbers saved worlds know stay as they are ----
 function buildGarages({at,tint,car}){
