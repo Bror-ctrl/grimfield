@@ -107,7 +107,7 @@ function blastFeel(x,z){const d=Math.hypot(x-me.x,z-me.z);if(d<45){const k=(1-d/
 
 // ---------- signs on the screen ----------
 let crossS=-1,ammoN='',bigK='',hpWas=100,fadeWas='';
-const calm=matchMedia('(prefers-reduced-motion: reduce)'),anim1=(e,K,t)=>{if(!calm.matches)e.animate?.(K,{duration:t,easing:'ease-out'})};
+const lessMove=matchMedia('(prefers-reduced-motion: reduce)'),anim1=(e,K,t)=>{if(!lessMove.matches)e.animate?.(K,{duration:t,easing:'ease-out'})};
 const fadeE=el('div');fadeE.id='fade';$('hud').before(fadeE);
 {const s=el('i');s.id='hplost';$('hp').before(s)}
 function hudFeel(dt){
@@ -126,7 +126,7 @@ function ivPop(it,s){const now=performance.now();if(!ivBorn.has(it))ivBorn.set(i
 
 // a shake of the head when something can't be done, a tug at what is locked
 const mayGest=()=>feelOn()&&!me.st&&!(me.car>=0)&&!me.bed&&!me.use&&!me.heal&&!me.re&&!(mine.m?.a?.g);
-const cantDo=/^(No |Backpack is full|There is no |Nothing to |You have no |You are not |This gun has no|The tank is full|Not |Too )/;
+const cantDo=/^(No |Backpack is full|There is no |Nothing to |You have no |You don't have |You are not |This gun has no|The tank is full|Not |Too )/;
 function tug(b){if(mayGest())gesture('rattle');const o=b&&openers.find(q=>q.id===boxId(b));if(o)o.tug=.5}
 const tugA=(o,dt)=>{o.tug=Math.max(0,o.tug-dt);return Math.abs(Math.sin(o.tug*26))*.03*Math.min(1,o.tug*4)};
 

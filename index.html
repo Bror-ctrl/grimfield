@@ -164,7 +164,7 @@ body.bagon :is(#styl,#vit,#gun,#jobl,#team,#cross,#tip,#top,#tags,#fps,#room,#ma
  <div class="row play"><button id="resume" class="hot">Play</button><button id="leave">Leave game</button></div>
  <p id="pmsg" role="status"></p>
  <div class="tabs" role="tablist"><button type="button" role="tab" id="ptk" aria-selected="true">Controls</button><button type="button" role="tab" id="pts" aria-selected="false">Settings</button></div>
- <div class="keys" id="pkeys"><h4>Moving</h4><b><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></b><span>Move</span><b><kbd>Shift</kbd></b><span>Sprint</span><b><kbd>Space</kbd></b><span>Jump</span><b><kbd>C</kbd></b><span>Crouch</span><h4>Fighting</h4><b>Left click</b><span>Attack</span><b>Right click</b><span>Aim</span><b><kbd>1</kbd> to <kbd>0</kbd></b><span>Pick a weapon. Scroll works too, and 1 again takes the next hand weapon</span><b>Scroll</b><span>Choose what E does when several things are near. While you aim or fight it switches weapons</span><b><kbd>R</kbd></b><span>Reload</span><b><kbd>G</kbd></b><span>Throw</span><b><kbd>T</kbd></b><span>Next throwable</span><b><kbd>V</kbd></b><span>Binoculars</span><h4>Things and people</h4><b><kbd>Tab</kbd></b><span>Backpack, and everything near you. There, S stacks and sorts, and R fills your magazines</span><b><kbd>E</kbd></b><span>Use, search, revive</span><b><kbd>Q</kbd></b><span>Close what you searched</span><b><kbd>B</kbd></b><span>Board up, repair</span><b><kbd>F</kbd></b><span>Flashlight</span><h4>Staying alive</h4><b><kbd>H</kbd></b><span>Bandage</span><b><kbd>Z</kbd></b><span>Eat</span><b><kbd>X</kbd></b><span>Drink</span><h4>Finding your way, and friends</h4><b><kbd>M</kbd></b><span>Map</span><b><kbd>O</kbd></b><span>Notebook</span><b><kbd>P</kbd> or middle click</b><span>Ping (click the map too)</span><b><kbd>Y</kbd> then <kbd>1</kbd> to <kbd>7</kbd></b><span>Emotes. Other survivors understand them too</span><b><kbd>Enter</kbd></b><span>Write to friends, and to survivors near you</span><b><kbd>N</kbd></b><span>Microphone</span><b><kbd>Esc</kbd></b><span>Open or close this menu</span></div>
+ <div class="keys" id="pkeys"><h4>Moving</h4><b><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></b><span>Move</span><b><kbd>Shift</kbd></b><span>Sprint</span><b><kbd>Space</kbd></b><span>Jump</span><b><kbd>C</kbd></b><span>Crouch</span><h4>Fighting</h4><b>Left click</b><span>Attack</span><b>Right click</b><span>Aim</span><b><kbd>1</kbd> to <kbd>0</kbd></b><span>Pick a weapon. Scroll works too, and 1 again takes the next hand weapon</span><b>Scroll</b><span>Choose what E does when several things are near. While you aim or fight it switches weapons</span><b><kbd>R</kbd></b><span>Reload</span><b><kbd>G</kbd></b><span>Throw</span><b><kbd>T</kbd></b><span>Next throwable</span><b><kbd>V</kbd></b><span>Binoculars</span><h4>Things and people</h4><b><kbd>Tab</kbd></b><span>Backpack, and everything near you. There, S stacks and sorts, and R fills your magazines</span><b><kbd>E</kbd></b><span>Use, search, revive</span><b><kbd>Q</kbd></b><span>Close what you searched</span><b><kbd>B</kbd></b><span>Board up, repair</span><b><kbd>F</kbd></b><span>Flashlight</span><h4>Staying alive</h4><b><kbd>H</kbd></b><span>Bandage</span><b><kbd>Z</kbd></b><span>Eat</span><b><kbd>X</kbd></b><span>Drink</span><h4>Finding your way, and friends</h4><b><kbd>M</kbd></b><span>Map</span><b><kbd>O</kbd></b><span>Notebook</span><b><kbd>P</kbd> or middle click</b><span>Ping (click the map too)</span><b><kbd>Y</kbd> then <kbd>1</kbd> to <kbd>7</kbd></b><span>Emotes. Other survivors understand them too</span><b><kbd>Enter</kbd></b><span>Talk. Near survivors, 1 to 8 picks something to say, or type your own</span><b><kbd>N</kbd></b><span>Microphone</span><b><kbd>Esc</kbd></b><span>Open or close this menu</span></div>
  <div id="psets" hidden>
  <label for="sens">Mouse speed<input type="range" id="sens" min="0.3" max="2.5" step="0.1" value="1"></label>
  <label for="vol">Sound<input type="range" id="vol" min="0" max="1" step="0.05" value="0.6"></label>
@@ -4251,7 +4251,7 @@ function planeModel(){const b=new Build();b.loft([[-7,.25,.3,.5],[-4,.7,.8,.2],[
 </script>
 <script>
 // Network: the host's browser runs the world; friends connect straight to it with a room code (WebRTC through PeerJS).
-const PROTO=38,PFX='grimfield-'+PROTO+'-';
+const PROTO=39,PFX='grimfield-'+PROTO+'-';
 const net={peer:null,host:true,code:'',id:'host',slot:0,conns:new Map(),up:null,last:0,on:{},
   opts(){return{debug:0,...(window.GF_PEER||{})}},
   makeCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ';return Array.from(crypto.getRandomValues(new Uint8Array(5)),v=>a[v%a.length]).join('')},
@@ -4421,9 +4421,12 @@ const carStart=i=>{const q=carSpots[i];return q.truck?TRUCKSTART:CARSTART[i%CARS
 // which wheels are on, one bit each. A save or message without it, or one that disagrees with the count, gets the first ty wheels
 function tyreMask(m,ty,n){m=Number.isInteger(m)&&m>=0&&m<1<<n?m:-1;let k=0;for(let j=0;j<n;j++)if(m>>j&1)k++;return m>=0&&k===ty?m:(1<<ty)-1}
 // where a car with this much engine left is dented (see dents.js): for cars as they are found, and for saves from before there were dents
-function dentGuess(i,hp){let dm=0;for(let n=Math.round((100-hp)/11),k=0;n>0&&k<40;k++){const z=hash(i*3+k,7)*6|0;if((dm>>z*2&3)<2){dm+=1<<z*2;n--}}return dm}
+function dentGuess(i,hp){let dm=0;for(let n=Math.round((100-hp)/14),k=0;n>0&&k<40;k++){const z=hash(i*3+k,7)*14|0;if((dm>>z*2&3)<2){dm+=1<<z*2;n--}}return dm}
+const DMAX=2**30-1;      // the highest number dents can have
+// for a day there were six places: front left and right, the sides, back left and right
+const dentOld=d=>[0,2,7,11,3,5].reduce((v,z,i)=>v|(d>>i*2&3)<<z*2,0);
 function okCar(o,i){const q=carSpots[i];if(!q||!o||typeof o!=='object')return null;const K=CARK[q.truck?'truck':'sedan'],n=(v,a,b,d)=>Number.isFinite(v)?clamp(v,a,b):d,s=carStart(i);
-  return{x:n(o.x,-HALF,HALF,q.x),z:n(o.z,-HALF,HALF,q.z),a:n(o.a,-1e4,1e4,q.ry),b:o.b?1:0,y:n(o.y,0,K.tyres,s[1])|0,f:n(o.f,0,K.tank,s[2]),h:n(o.h,0,100,s[3]),it:okItems(o.it,K.cap),m:tyreMask(o.m,n(o.y,0,K.tyres,s[1])|0,K.tyres),d:Number.isInteger(o.d)&&o.d>=0&&o.d<4096?o.d:dentGuess(i,n(o.h,0,100,s[3]))}}
+  return{x:n(o.x,-HALF,HALF,q.x),z:n(o.z,-HALF,HALF,q.z),a:n(o.a,-1e4,1e4,q.ry),b:o.b?1:0,y:n(o.y,0,K.tyres,s[1])|0,f:n(o.f,0,K.tank,s[2]),h:n(o.h,0,100,s[3]),it:okItems(o.it,K.cap),m:tyreMask(o.m,n(o.y,0,K.tyres,s[1])|0,K.tyres),dn:Number.isInteger(o.dn)&&o.dn>=0&&o.dn<=DMAX?o.dn:Number.isInteger(o.d)&&o.d>=0&&o.d<4096?dentOld(o.d):dentGuess(i,n(o.h,0,100,s[3]))}}
 const okCars=a=>Array.isArray(a)?a.slice(0,60).map(okCar):[];
 
 const carMats={};
@@ -5800,7 +5803,7 @@ function simZeds(dt){
     const T=TYPES[z.t];if(z.st===3){if(!z.cnt){z.cnt=1;areaKill(z)}if(T.gun&&!z.bd){z.bd=1;banditDied(z)}if(z.j&&!z.jd){z.jd=1;jobKill(z)}z.dt+=dt;if(z.dt>2.5){if(!corpses.has(z.id))fell(z);zeds.delete(z.id)}continue}
     let near=null,nd=1e9;for(const p of up){const d=Math.hypot(p.x-z.x,p.z-z.z);if(d<nd){nd=d;near=p}}
     if(!pl.some(p=>Math.hypot(p.x-z.x,p.z-z.z)<(T.own?WFAR:95))){zeds.delete(z.id);continue}
-    if(T.own){simPerson(z,T,dt,up);continue}if(T.gun){simBandit(z,T,dt,up);continue}
+    if(T.own){simPerson(z,T,dt,up);continue}if(T.gun){simBandit(z,T,dt,banditUp(z,up));continue}
     let p=null;if(z.lure>0&&!(nd<3)){z.lure-=dt;z.tg=z.lx=undefined;z.al=z.pal=z.grace=z.bt=0;z.sees=false}else p=zedThink(z,T,dt,up,near,nd,gunmen);   // a noise lure has its ear
     if(!p||!(z.sees||z.grace||Math.hypot(p.x-z.x,p.z-z.z)<2.5))p=null;             // out of sight: it only has the last place
     if(z.t===3){z.scr=(z.scr??rand(0,2))-dt;if(z.sc){z.sc-=dt;z.v=0;if(z.sc<=0){z.sc=0;z.st=1}else continue}else if(p&&nd<20&&z.scr<0){z.scr=14;z.sc=1.7;z.st=5;z.v=0;z.cl=null;for(const o of zeds.values())if(o.st===0&&!TYPES[o.t].gun&&Math.hypot(o.x-z.x,o.z-z.z)<45){o.tg=p.id;o.al=14;o.pal=0}if(zeds.size<44)spawnZeds(2,32,60,pl);continue}}
@@ -6328,16 +6331,16 @@ function simDoors(dt){if(hm.h)for(const o of hm.h.ops)if(o.k==='d'){const w=o.op
 
 // ---------- saved worlds. Everyone who plays in a world keeps a copy, so any of you can continue it ----------
 const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),v=>v.toString(36)).join('').slice(0,12);
-function okWorld(o){if(!o||typeof o!=='object'||o.v!==1||!/^[a-z0-9]{3,20}$/.test(o.id))return null;const A=a=>Array.isArray(a)?a:[],h=o.h&&homes[o.h.i]?o.h:null;return{v:1,id:o.id,pt:okWander(o.pt),n:clean(o.n),t:clampN(o.t,0,1e7,0),at:clampN(o.at,0,1e14,0),nx:clampN(o.nx,0,1e5,0)|0,od:(Array.isArray(o.od)?o.od:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<1e5).slice(0,300),
+function okWorld(o){if(!o||typeof o!=='object'||o.v!==1||!/^[a-z0-9]{3,20}$/.test(o.id))return null;const A=a=>Array.isArray(a)?a:[],h=o.h&&homes[o.h.i]?o.h:null;return{v:1,id:o.id,pt:okWander(o.pt),wr:okFame(o.wr),n:clean(o.n),t:clampN(o.t,0,1e7,0),at:clampN(o.at,0,1e14,0),nx:clampN(o.nx,0,1e5,0)|0,od:(Array.isArray(o.od)?o.od:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<1e5).slice(0,300),
     h:h&&{i:h.i,h:A(h.h).slice(0,12).map(F),o:A(h.o).slice(0,12).map(v=>v?1:0)},jb:okJob(o.jb),jd:clampN(o.jd,0,9999,0)|0,won:o.won?1:0,sy:okStory(o.sy),dt:clampN(o.dt,0,1e7,0),it:okItems(o.it,48),cap:o.cap===48?48:24,gen:Array.isArray(o.gen)?[o.gen[0]?1:0,clampN(o.gen[1],0,TANK,0)]:null,tr:A(o.tr).slice(0,20).filter(Array.isArray).map(a=>a.slice(0,4).map(F)),dr:A(o.dr).slice(0,70).filter(Array.isArray).map(a=>[okItem(a[0]),F(a[1]),F(a[2]),F(a[3])]).filter(a=>a[0]),cr:okCars(o.cr),bk:okBroken(o.bk),zc:okAreas(o.zc),bx:okBx(o.bx),bd:okBuilds(o.bd)}}
 function worlds(){try{return(JSON.parse(save('worlds')||'[]')).map(okWorld).filter(Boolean).sort((a,b)=>b.at-a.at)}catch{return[]}}
 const putWorlds=L=>save('worlds',JSON.stringify(L.sort((a,b)=>b.at-a.at).slice(0,8)));
-function snapshot(){return{v:1,id:wd.id,n:wd.n,t:Math.round(g.t),at:Date.now(),nx:hm.next,h:hm.h&&{i:hm.i,h:hm.h.ops.map(o=>Math.round(o.hp)),o:hm.h.ops.map(o=>o.open?1:0)},jb:hm.job,jd:hm.done,won:hm.won?1:0,sy:[...hm.sy],dt:Math.round(hm.drop),it:hm.items,cap:hm.cap,gen:genPack(),od:[...opened].filter(Number.isInteger),bx:bxSave(),tr:[...traps.values()].map(t=>[r1(t.x),r1(t.z),r1(t.a),t.hp]),dr:[...drops.values()].map(d=>[d.it,r1(d.x),r1(d.z),r1(d.y)]),cr:carSave(),bk:[...broken],zc:areaPack(),pt:packWander(),bd:buildsSave()}}
+function snapshot(){return{v:1,id:wd.id,n:wd.n,t:Math.round(g.t),at:Date.now(),nx:hm.next,h:hm.h&&{i:hm.i,h:hm.h.ops.map(o=>Math.round(o.hp)),o:hm.h.ops.map(o=>o.open?1:0)},jb:hm.job,jd:hm.done,won:hm.won?1:0,sy:[...hm.sy],dt:Math.round(hm.drop),it:hm.items,cap:hm.cap,gen:genPack(),od:[...opened].filter(Number.isInteger),bx:bxSave(),tr:[...traps.values()].map(t=>[r1(t.x),r1(t.z),r1(t.a),t.hp]),dr:[...drops.values()].map(d=>[d.it,r1(d.x),r1(d.z),r1(d.y)]),cr:carSave(),bk:[...broken],zc:areaPack(),pt:packWander(),wr:packFame(),bd:buildsSave()}}
 function storeWorld(){if(!wd.id||(!net.host&&me.safe))return;putWorlds([snapshot(),...worlds().filter(w=>w.id!==wd.id)])}
 function keepNewer(o){const L=worlds().filter(w=>w.id!==o.id);putWorlds([...L,{...o,id:newId(),n:o.n}]);log('Your newer copy of this world was kept as well')}
 const opened=new Set();              // containers standing open
 function clearHome(){bxLoad();areaTake();opened.clear();reactLoad();resetCars();setHome(-1);clearBuilds();Object.assign(hm,{items:[],cap:24,next:3,left:0,job:null,offers:[],done:0,drop:0,gen:null,won:false});loadStory([]);resetCamps();resetWander();showBeacon();hordeOn.on=false;hordeKey='';me.bed=false;for(const id of[...traps.keys()])gone(traps,id)}
-function loadWorld(id){clearHome();const o=worlds().find(w=>w.id===id);wd={id:o?o.id:newId(),n:o?o.n:name};if(!o)return;bxLoad(o.bx);loadCars(o.cr);reactLoad(o.bk);g.t=o.t;areaTake(o.zc);loadWander(o.pt);hm.next=Math.max(o.nx,0)||Math.max(3,dayOf(o.t)+2);hm.cap=o.cap;hm.gen=okGen(o.gen);hm.items=o.it.slice(0,o.cap);hm.job=o.jb;hm.done=o.jd;hm.won=!!o.won;loadStory(o.sy);hm.drop=o.dt;for(const i of o.od)opened.add(i);showBeacon();
+function loadWorld(id){clearHome();const o=worlds().find(w=>w.id===id);wd={id:o?o.id:newId(),n:o?o.n:name};if(!o)return;bxLoad(o.bx);loadCars(o.cr);reactLoad(o.bk);g.t=o.t;areaTake(o.zc);loadWander(o.pt);loadFame(o.wr);hm.next=Math.max(o.nx,0)||Math.max(3,dayOf(o.t)+2);hm.cap=o.cap;hm.gen=okGen(o.gen);hm.items=o.it.slice(0,o.cap);hm.job=o.jb;hm.done=o.jd;hm.won=!!o.won;loadStory(o.sy);hm.drop=o.dt;for(const i of o.od)opened.add(i);showBeacon();
   if(o.h){setHome(o.h.i);hm.h.ops.forEach((q,n)=>{setOp(q,clamp(F(o.h.h[n]),0,OPMAX(q)),!!o.h.o[n]);if(q.k==='d')q.a=q.open?q.ang+.2:0;drawOp(q)})}
   for(const t of o.tr)showTrap(oid++,...unwall(t[0],t[1],.3),t[2],clamp(t[3]|0,1,TRAPHP));for(const[it,x,z,y]of o.dr)showDrop(oid++,it,...(loftAt(x,z,y)>1?[x,z]:unwall(x,z,.3)),y);loadBuilds(o.bd)}
 const unwall=(x,z,r)=>{const q={x,z};if(dwellings.some(h=>Math.abs(x-h.x)<h.w/2&&Math.abs(z-h.z)<h.d/2||inWing(h,x,z)))push(q,r,height(x,z));return[q.x,q.z]};
@@ -6537,9 +6540,9 @@ function carLamps(c,vf){const m=c.m,S=m.sig,D=m.dials,bat=!!c.bat,li=bat&&!!c.li
   D.high.visible=hi;D.warn.visible=bat&&(c.hp<25||c.fuel<5);
   const turn_=(g,u)=>g.rotation.z=-2.3+4.6*clamp(u,0,1);turn_(D.spd,Math.abs(vf)*3.6/100);turn_(D.fuel,bat?c.fuel/c.K.tank:0);turn_(D.temp,bat?c.hp/100:0)}
 function resetCars(){for(const c of cars){const s=carStart(c.i);Object.assign(c,{x:c.q.x,z:c.q.z,yaw:c.q.ry,vx:0,vz:0,w:0,sr:0,bat:s[0],ty:s[1],tm:(1<<s[1])-1,fuel:s[2],hp:s[3],dm:dentGuess(c.i,s[3]),died:0,hpWas:0,items:[],on:false,li:0,hb:0,bl:0,hz:0,br:0,rv:0,mv:0,buf:[],play:null,src:'',ex:0,ez:0,ea:0,fix:false});c.seats.fill(null);noHoles(c);c.fresh=1;pose(c,0)}me.car=-1;leaving=false;carsT=0}
-function loadCars(a){(a||[]).forEach((o,i)=>{const c=cars[i];if(!o||!c)return;Object.assign(c,{x:o.x,z:o.z,yaw:o.a,bat:o.b,ty:o.y,tm:tyreMask(o.m,o.y,c.K.tyres),fuel:o.f,hp:o.h,dm:o.d,hpWas:0,items:o.it});
+function loadCars(a){(a||[]).forEach((o,i)=>{const c=cars[i];if(!o||!c)return;Object.assign(c,{x:o.x,z:o.z,yaw:o.a,bat:o.b,ty:o.y,tm:tyreMask(o.m,o.y,c.K.tyres),fuel:o.f,hp:o.h,dm:o.dn,hpWas:0,items:o.it});
     const p={};let bad=0;carFree(i,()=>{for(const t of c.K.rings){const x=p.x=c.x+Math.sin(c.yaw)*t,z=p.z=c.z+Math.cos(c.yaw)*t;push(p,c.K.W/2-.05,height(x,z));bad=Math.max(bad,Math.hypot(p.x-x,p.z-z))}});if(bad>.35)Object.assign(c,{x:c.q.x,z:c.q.z,yaw:c.q.ry});pose(c,0)})}      // something stands there now: back to where it was found
-const carSave=()=>cars.map(c=>({x:r1(c.x),z:r1(c.z),a:r3(c.yaw%6.28319),b:c.bat,y:c.ty,m:c.tm,f:r1(c.fuel),h:r1(c.hp),d:c.dm,it:c.items}));
+const carSave=()=>cars.map(c=>({x:r1(c.x),z:r1(c.z),a:r3(c.yaw%6.28319),b:c.bat,y:c.ty,m:c.tm,f:r1(c.fuel),h:r1(c.hp),dn:c.dm,it:c.items}));
 
 // ---------- driving ----------
 const tyreGrip=(x,z)=>typeof onRoad==='function'?onRoad(x,z)>0:roadD(x,z)<4.6||pathD(x,z)<1.8;
@@ -6553,7 +6556,7 @@ function driveStep(c,dt,I){                        // one small step. I: th thro
   vl*=Math.exp(-(I.hb?1.5:road?9:4.5)*dt);c.slip=Math.abs(vl)+(I.hb&&av>4?2:0);c.yaw+=c.w*dt;s=Math.sin(c.yaw);k=Math.cos(c.yaw);c.vx=vf*s+vl*k;c.vz=vf*k-vl*s;c.x+=c.vx*dt;c.z+=c.vz*dt;
   // walls, trees and other cars push back where they touch, which also turns the car
   let hit=0;const p={};carFree(c.i,()=>{for(const t of K.rings){const ax=Math.sin(c.yaw)*t,az=Math.cos(c.yaw)*t,x=p.x=c.x+ax,z=p.z=c.z+az;push(p,K.W/2,floorAt(x,z));const dx=p.x-x,dz=p.z-z,l=Math.hypot(dx,dz);if(l<1e-4)continue;const nx=dx/l,nz=dz/l,arm=(az*nx-ax*nz);c.x+=dx;c.z+=dz;c.yaw+=arm*Math.min(l,.2)*.16;
-      const vn=(c.vx+az*c.w)*nx+(c.vz-ax*c.w)*nz;if(vn<0){c.vx-=nx*vn*1.12;c.vz-=nz*vn*1.12;c.w+=clamp(arm*-vn*.16,-1.6,1.6);if(-vn>hit){hit=-vn;c.hitAt=[-(nx*k-nz*s)*K.W/2,t-(nx*s+nz*k)*K.W/2]}}}});
+      const vn=(c.vx+az*c.w)*nx+(c.vz-ax*c.w)*nz;if(vn<0){c.vx-=nx*vn*1.12;c.vz-=nz*vn*1.12;c.w+=clamp(arm*-vn*.16,-1.6,1.6);if(-vn>hit){hit=-vn;c.hitAt=[-(nx*k-nz*s)*K.W/2,t-(nx*s+nz*k)*K.W/2,-(nx*k-nz*s),-(nx*s+nz*k)]}}}});
   return hit}
 function crash(c,v){if(v<3.5||(c.ct||0)>performance.now())return;c.ct=performance.now()+350;c.hp=Math.max(0,c.hp-(v-3)*1.9);crashDent(c,v,c.hitAt);sfx('crash',c.x,c.y+.8,c.z,{e:Math.min(1,v/16)});const s=Math.sin(c.yaw),q=Math.cos(c.yaw),d=(c.vx*s+c.vz*q)<0?-1:1;for(let i=0;i<8;i++)bit(c.x+s*c.K.half*d,c.y+.6,c.z+q*c.K.half*d,rand(-2,2),rand(.5,3),rand(-2,2),rand(.03,.08),.7,cGlass);
   if(v>10&&!me.safe){hurt((v-9)*3);if(v>16&&typeof breakLeg==='function'&&Math.random()<.35)breakLeg()}if(c.hp<=5)log('The engine is broken. Repair it with scrap metal')}
@@ -6586,7 +6589,7 @@ function follow(c,dt){const B=c.buf,n=B.length;let X=c.x-c.ex,Z=c.z-c.ez,A=c.yaw
   const k=Math.exp(-dt*7);c.ex*=k;c.ez*=k;c.ea*=k;c.x=X+c.ex;c.z=Z+c.ez;c.yaw=A+c.ea}
 const sample=c=>[Math.round(performance.now()),r1(c.x),r1(c.z),r3(c.yaw),r1(c.vx),r1(c.vz),r3(c.w),r3(c.sr)];
 function wire(c){c.out=(c.out||[]).filter(a=>performance.now()-a[0]<400).slice(-2);c.out.push(sample(c));return[c.i,c.out,r1(c.fuel),r1(c.hp),carF(c),c.dm]}
-const unwire=(a,src)=>{const c=cars[a?.[0]];if(!c||drives(c))return;feed(c,src,a[1]);c.fuel=clamp(F(a[2]),0,c.K.tank);c.hp=clamp(F(a[3]),0,100);carSetF(c,a[4]);c.dm=F(a[5])&4095};
+const unwire=(a,src)=>{const c=cars[a?.[0]];if(!c||drives(c))return;feed(c,src,a[1]);c.fuel=clamp(F(a[2]),0,c.K.tank);c.hp=clamp(F(a[3]),0,100);carSetF(c,a[4]);c.dm=F(a[5])&DMAX};
 const carPack=()=>{const c=cars[me.car];return{...(c&&drives(c)?{cs:wire(c)}:{}),...caPack()}};                     // sent by a driver, and by anyone working on a car
 const carTake=(id,s)=>{if(Array.isArray(s.cs)&&cars[s.cs[0]]?.seats[0]===id)unwire(s.cs,id);caTake(id,s)};        // received from a driver
 const carRoll=()=>cars.filter(c=>c.mv&&!c.seats[0]).map(wire),carRolls=L=>{if(Array.isArray(L))for(const a of L)if(Array.isArray(a)&&!cars[a[0]]?.seats[0])unwire(a,'host')};      // empty cars still rolling
@@ -6594,7 +6597,7 @@ const carsMsg=()=>({k:'cars',d:cars.map(c=>[r1(c.x),r1(c.z),r3(c.yaw),c.bat,c.ty
 function carNet(now){if(now<carsT||now<carsAt+120)return;carsT=now+4000;carsAt=now;net.event(carsMsg())}
 function takeCars(e){if(!Array.isArray(e.d))return;e.d.forEach((a,i)=>{const c=cars[i];if(!c||!Array.isArray(a))return;const was=c.seats[0];c.bat=a[3]?1:0;c.ty=clamp(F(a[4])|0,0,c.K.tyres);c.tm=tyreMask(a[11],c.ty,c.K.tyres);c.items=okItems(a[8],c.cap);const mineNow=drives(c);
     if(!(leaving&&me.car<0&&Array.isArray(a[7])&&a[7].includes(net.id)))c.seats=c.K.seats.map((_,n)=>typeof a[7]?.[n]==='string'?a[7][n]:null);
-    if(!mineNow||!drives(c)){c.fuel=clamp(F(a[5]),0,c.K.tank);c.hp=clamp(F(a[6]),0,100);c.dm=F(a[12])&4095}
+    if(!mineNow||!drives(c)){c.fuel=clamp(F(a[5]),0,c.K.tank);c.hp=clamp(F(a[6]),0,100);c.dm=F(a[12])&DMAX}
     if(!c.seats[0])carSetF(c,F(a[10]));
     if(!c.seats[0]&&!a[9]){const r=[clamp(F(a[0]),-HALF,HALF),clamp(F(a[1]),-HALF,HALF),F(a[2])];if(!c.rest||c.src!=='rest'||r.some((v,n)=>Math.abs(v-c.rest[n])>.002)){c.rest=r;c.src='rest';c.buf=[];c.play=null;c.fix=true}}else if(c.src==='rest'&&!c.seats[0])c.fix=true});
   if(leaving&&!e.d.some(a=>a?.[7]?.includes?.(net.id)))leaving=false;bagDirty=true}
@@ -6747,48 +6750,61 @@ function carRows(L){const c=cars[L.cid],K=c.K,row=(ic,t,s,...B)=>{const d=el('di
 resetCars();
 
 // ---------- cars that show what they have been through: dents, bare metal, loose bumpers, cracked glass, bullet holes, smoke and fire ----------
-// c.dm holds six places with two bits each, 0 (whole) to 3 (wrecked): front left, front right, left side, right side, back left, back right. +x is left.
+// c.dm holds fourteen places with two bits each, 0 (whole) to 3 (wrecked): front left, middle, right; back left, middle, right; then four along the left side,
+// front to back, and four along the right. Above them two bits say where the windscreen is cracked (right, middle, left). +x is left.
 // The PC that keeps the car's condition (driver, or host without a driver) changes it, and it travels and is saved with the rest of the car.
 // Windows and headlights are in `broken` (reactions.js). Everything you see is worked out from those numbers, so all PCs show the same car.
-const DZ={FL:0,FR:1,L:2,R:3,BL:4,BR:5},dentAt=(c,z)=>c.dm>>z*2&3,withDent=(dm,z,v)=>dm&~(3<<z*2)|v<<z*2;
+const dentAt=(c,z)=>c.dm>>z*2&3,withDent=(dm,z,v)=>dm&~(3<<z*2)|v<<z*2,crackAt=c=>c.dm>>28&3;
 const lampGone=(c,s)=>broken.has('f'+c.i+'.'+s),carGlassGone=c=>{for(let j=0;j<12;j++)if(broken.has('c'+c.i+'.'+j))return true;return lampGone(c,0)||lampGone(c,1)};
 const carWorn=c=>c.dm>0||carGlassGone(c);
 const ownsCar=c=>drives(c)||net.host&&!c.seats[0];
-// which places a blow at [lx,lz] on the car reaches
-function dentZones(c,lx,lz){const e=c.K.half-.65,m=Math.abs(lx)<.32;if(lz>e)return m?[0,1]:[lx>0?0:1];if(lz<-e)return m?[4,5]:[lx>0?4:5];return[lx>0?2:3]}
+// the middle of each place, and which way it faces
+const dentSides=K=>K.half>2.5?[2.5,1.6,-.4,-2]:[1.5,.25,-.75,-1.7],spotCache=new Map();
+function dentSpots(c){const K=c.K,w=K.W/2,x=w*.7;if(!spotCache.has(K))spotCache.set(K,[...[x,0,-x].map(v=>[v,K.half,0,1]),...[x,0,-x].map(v=>[v,-K.half,0,-1]),...[1,-1].flatMap(s=>dentSides(K).map(z=>[s*w,z,s,0]))]);return spotCache.get(K)}
+// the one place a blow at [lx,lz] on the car lands on. dir: which way the thing it hit lies, if that is known
+function dentZone(c,lx,lz,dir){let b=0,bd=1e9;dentSpots(c).forEach(([x,z,nx,nz],i)=>{const d=Math.hypot(x-lx,z-lz)+(dir?(1-(nx*dir[0]+nz*dir[1]))*.8:0);if(d<bd){bd=d;b=i}});return b}
+// a crash can reach several places: those near the contact, facing it, that really have something solid in front of them. A pole dents one, a wall the whole front
+function crashZones(c,lx,lz,dir){const s=Math.sin(c.yaw),k=Math.cos(c.yaw),q={},L=[];carFree(c.i,()=>dentSpots(c).forEach(([x,z,nx,nz],i)=>{if(Math.hypot(x-lx,z-lz)>.95||nx*dir[0]+nz*dir[1]<.5)return;const u=x+nx*.05,v=z+nz*.05,X=q.x=c.x+k*u+s*v,Z=q.z=c.z-s*u+k*v;push(q,.24,floorAt(X,Z));if(Math.hypot(q.x-X,q.z-Z)>.01)L.push(i)}));return L.length?L:[dentZone(c,lx,lz,dir)]}
 // harder blows go straight to a deeper dent, lighter ones add up to `cap` at most
-function dent(c,lx,lz,want,cap){if(!ownsCar(c))return;let dm=c.dm;for(const z of dentZones(c,lx,lz)){const v=dentAt(c,z);dm=withDent(dm,z,Math.max(v,want>v?want:Math.min(cap,v+1)))}if(dm!==c.dm){c.dm=dm;if(!drives(c))carsT=Math.min(carsT,performance.now()+300)}}
+function dent(c,Z,want,cap){if(!ownsCar(c))return;let dm=c.dm;for(const z of Z){const v=dentAt(c,z);dm=withDent(dm,z,Math.max(v,want>v?want:Math.min(cap,v+1)))}putDm(c,dm)}
+function putDm(c,dm){if(dm===c.dm)return;c.dm=dm;if(!drives(c))carsT=Math.min(carsT,performance.now()+300)}
 // the windows: doors in seat order, then the windscreen, and for a car the back window and the two small ones behind
-const paneNo=(c,w)=>c.m.doors.length+w,breakPane=(c,j)=>smash('c'+c.i+'.'+j,net.id);
-function sidePane(c,lx,lz){const r=lx>0?0:1;return c.K.half>2.5?(lz>1.1?r:-1):Math.abs(lz)>1.3?-1:lz>-.35?r:r+2}
-function crashDent(c,v,at){const[lx,lz]=at,Z=dentZones(c,lx,lz),want=v<6?1:v<11?2:3;dent(c,lx,lz,want,v<6?1:3);
-  if(Z[0]<2){for(const z of Z)if(dentAt(c,z)>1)smash('f'+c.i+'.'+(z?0:1),net.id);if(v>13)breakPane(c,paneNo(c,0))}
-  else if(Z[0]>3){if(v>8&&c.K.half<2.5)breakPane(c,paneNo(c,1))}
-  else if(v>7){const j=sidePane(c,lx,lz);if(j>=0)breakPane(c,j)}
+const breakPane=(c,j)=>smash('c'+c.i+'.'+j,net.id),lampOf=(c,z)=>{if((z===0||z===2)&&dentAt(c,z)>1)smash('f'+c.i+'.'+(z?0:1),net.id)};
+function sidePane(c,lx,lz){const r=lx>0?0:1;return c.K.half>2.5?(lz>1.1?r:-1):Math.abs(lz)>1.25?-1:lz>-.35?r:r+2}
+// something lands on the windscreen: it cracks there, and breaks the second time
+function hitScreen(c,lx){const j=c.m.doors.length;if(broken.has('c'+c.i+'.'+j))return;if(crackAt(c)){putDm(c,c.dm&~(3<<28));breakPane(c,j)}else putDm(c,c.dm|(lx<-.25?1:lx>.25?3:2)<<28)}
+const blow=v=>v<6?[1,1]:v<11?[2,3]:[3,3];
+function crashDent(c,v,at){const[lx,lz,...dir]=at,Z=crashZones(c,lx,lz,dir);dent(c,Z,...blow(v));
+  for(const z of Z){lampOf(c,z);if(z>5&&v>7){const j=sidePane(c,lx,lz);if(j>=0)breakPane(c,j)}}
   // what was hit, if that was a parked car, is dented too
   const s=Math.sin(c.yaw),k=Math.cos(c.yaw),x=c.x+k*lx+s*lz,z=c.z-s*lx+k*lz;
   for(const o of cars){if(o===c||o.seats[0]||Math.hypot(o.x-x,o.z-z)>o.K.half+.6)continue;const q=carNear(o,x,z);if(Math.hypot(q.x-x,q.z-z)<.6)askCar({k:'cardent',c:o.i,x:r1(q.lx),z:r1(q.lz),v:r1(Math.min(v,20))})}}
-function hostDent(c,e,P){if(c.seats[0]||Math.hypot(P.x-c.x,P.z-c.z)>12)return;const v=clamp(F(e.v),0,20);if(v<3.5)return;const x=clamp(F(e.x),-c.K.W/2,c.K.W/2),z=clamp(F(e.z),-c.K.half,c.K.half);dent(c,x,z,v<6?1:v<11?2:3,v<6?1:3);c.hp=Math.max(0,c.hp-(v-3)*1.2);carsT=0}
-// the dead: fists leave shallow dents and sooner or later a window, a brute goes all the way
-function beatDent(c,lx,lz,e){if(Math.random()>.28+.5*e)return;const Z=dentZones(c,lx,lz);dent(c,lx,lz,1,e>.9?3:2);
-  if(dentAt(c,Z[0])&&Math.random()<.35+.4*e){if(Z[0]===2||Z[0]===3){const j=sidePane(c,lx,lz);if(j>=0)breakPane(c,j)}else if(Z[0]<2){if(dentAt(c,Z[0])>1)Math.random()<.5?smash('f'+c.i+'.'+(Z[0]?0:1),net.id):breakPane(c,paneNo(c,0))}else if(c.K.half<2.5)breakPane(c,paneNo(c,1))}}
-function ramDent(c,lx,lz,big,v){if(Math.random()<(big?.9:.2+v*.012))dent(c,clamp(lx,-.8,.8),Math.sign(lz)*c.K.half,1,big?3:2);if(lz>0&&v>12&&Math.random()<(big?.6:.12))breakPane(c,paneNo(c,0))}
+function hostDent(c,e,P){if(c.seats[0]||Math.hypot(P.x-c.x,P.z-c.z)>12)return;const v=clamp(F(e.v),0,20);if(v<3.5)return;const Z=dentZone(c,clamp(F(e.x),-c.K.W/2,c.K.W/2),clamp(F(e.z),-c.K.half,c.K.half));dent(c,[Z],...blow(v));lampOf(c,Z);c.hp=Math.max(0,c.hp-(v-3)*1.2);carsT=0}
+// the dead: fists leave shallow dents and sooner or later the window or lamp in front of them, a brute goes all the way
+function beatDent(c,lx,lz,e){if(Math.random()>.28+.5*e)return;const z=dentZone(c,lx,lz),had=dentAt(c,z);dent(c,[z],1,e>.9?3:2);
+  if(had&&Math.random()<.35+.4*e){if(z>5){const j=sidePane(c,lx,lz);if(j>=0)breakPane(c,j)}else lampOf(c,z)}}
+function ramDent(c,lx,lz,big,v){const z=dentZone(c,clamp(lx,-.8,.8),Math.sign(lz)*c.K.half);if(Math.random()<(big?.9:.2+v*.012)){dent(c,[z],1,big?3:2);lampOf(c,z)}
+  if(lz>0&&v>11&&Math.random()<(big?.6:.14))hitScreen(c,lx)}      // thrown over the bonnet
 // each repair of the engine beats out the worst dents as well. At 100% the windows, lamps and bumpers are new
-function mendDents(c){const top=Math.ceil((100-c.hp)/25);for(let z=0;z<6;z++)c.dm=withDent(c.dm,z,Math.min(top,dentAt(c,z)));
-  if(c.hp>=100&&carGlassGone(c)){for(const k of[...broken])if(k.startsWith('c'+c.i+'.')||k.startsWith('f'+c.i+'.'))broken.delete(k);reactVer++;net.event({k:'brkl',l:[...broken]})}}
+function mendDents(c){const top=Math.ceil((100-c.hp)/25);for(let z=0;z<14;z++)c.dm=withDent(c.dm,z,Math.min(top,dentAt(c,z)));if(c.hp<100)return;c.dm=0;
+  if(carGlassGone(c)){for(const k of[...broken])if(k.startsWith('c'+c.i+'.')||k.startsWith('f'+c.i+'.'))broken.delete(k);reactVer++;net.event({k:'brkl',l:[...broken]})}}
 const DENT_TELL='Repairs take out dents too. At 100% it gets new windows and lamps';
 
 // ---------- the shape ----------
 const DENTD={front:[0,.055,.14,.25],side:[0,.03,.065,.1],back:[0,.04,.09,.15]},st01=(a,b,v)=>smooth(clamp((v-a)/(b-a),0,1));
 // how far a point of the body has moved, and how badly the metal is scraped there. Parts that touch move together, because it only depends on the place
-function dentField(c){const K=c.K,T=K.half>2.5,W=K.W/2,h=K.half,L=Array.from({length:6},(_,z)=>dentAt(c,z)),tf=T?.62:1,q=c.i*1.7,belt=T?1.5:.93,z0=h-.52;
-  const f=L.slice(0,2).map(v=>DENTD.front[v]*tf),s=L.slice(2,4).map(v=>DENTD.side[v]),b=L.slice(4).map(v=>DENTD.back[v]*(T?.7:1));
-  return(x,y,z,o)=>{const l=st01(-.4,.4,x),F=lerp(f[1],f[0],l),B=lerp(b[1],b[0],l),n=Math.sin(x*6.1+q)*Math.sin(y*8.3+q*2)+Math.sin(z*7.7+x*4.2+q*3)*.8,n2=Math.sin(x*15.3+z*11+q)*Math.sin(y*17+z*13.1);let dx=0,dy=0,dz=0,w=0;
+function dentField(c){const K=c.K,T=K.half>2.5,W=K.W/2,h=K.half,L=Array.from({length:14},(_,z)=>dentAt(c,z)),tf=T?.62:1,q=c.i*1.7,belt=T?1.5:.93,z0=h-.52;
+  const f=L.slice(0,3).map(v=>DENTD.front[v]*tf),s=L.slice(6).map(v=>DENTD.side[v]),b=L.slice(3,6).map(v=>DENTD.back[v]*(T?.7:1));
+  const zs=dentSides(K),Lg=s.slice(0,4),Rg=s.slice(4),anyF=f.some(Boolean),anyB=b.some(Boolean),anyS=[Lg.some(Boolean),Rg.some(Boolean)];
+  // a side dent is deepest in the middle of its place and gone before it reaches the middle of the next. Over a wheel only the metal above it gives way
+  const along=(S,z)=>{let v=0;for(let i=0;i<4;i++)if(S[i]){const g=z>zs[i]?(i?zs[i-1]-zs[i]:.9):i<3?zs[i]-zs[i+1]:.9;v=Math.max(v,S[i]*st01(Math.min(1.1,g),.25*Math.min(1.1,g),Math.abs(z-zs[i])))}return v};
+  const clearW=(y,z)=>{let v=1;for(const w of K.wz)v=Math.min(v,Math.max(st01(K.rr+.08,K.rr+.26,Math.abs(z-w)),st01(K.rr*2+.02,K.rr*2+.12,y)));return v};
+  return(x,y,z,o)=>{const l=st01(.1,.5,x),r=st01(.1,.5,-x),F=anyF?f[0]*l+f[2]*r+f[1]*(1-l-r):0,B=anyB?b[0]*l+b[2]*r+b[1]*(1-l-r):0,n=Math.sin(x*6.1+q)*Math.sin(y*8.3+q*2)+Math.sin(z*7.7+x*4.2+q*3)*.8,n2=Math.sin(x*15.3+z*11+q)*Math.sin(y*17+z*13.1);let dx=0,dy=0,dz=0,w=0;
     if(F&&z>h-1.5){const a=st01(z0,h-.05,z);dz-=F*a*(1+.22*n);dx-=Math.sign(x)*Math.abs(x)/W*F*a*.35;dy-=F*a*.12*n;
       // the bonnet folds up in the middle
-      const u=clamp((z-(h-1.34))/1.3,0,1),up=st01(T?1.42:.78,T?1.5:.86,y)*(1-Math.min(1,Math.abs(x/W))**4);dy+=F*Math.sin(u*Math.PI)**2*(.62+.3*n+.16*n2)*up;w=Math.max(w,F/.25/tf*Math.max(a,up*Math.sin(u*Math.PI)*.8))}
+      const len=.45+.85*Math.min(1,F/.25/tf),u=clamp((z-(h-.04-len))/len,0,1),up=st01(T?1.42:.78,T?1.5:.86,y)*(1-Math.min(1,Math.abs(x/W))**4);dy+=F*Math.sin(u*Math.PI)**2*(.62+.3*n+.16*n2)*up;w=Math.max(w,F/.25/tf*Math.max(a,up*Math.sin(u*Math.PI)*.8))}
     if(B&&z<-h+1&&y<belt+.1){const a=st01(-h+.62,-h+.05,z);dz+=B*a*(1+.2*n);dy+=B*a*.25*n;dx-=Math.sign(x)*B*a*.25;w=Math.max(w,a*B/.15)}
-    const S=x>0?s[0]:s[1];if(S&&Math.abs(x)>W*.7&&y<belt){const a=st01(W*.72,W*.9,Math.abs(x))*st01(belt,belt-.24,y)*st01(.3,.5,y)*st01(-h+.95,-h+1.5,z)*st01(h-1.1,h-1.6,z);dx-=Math.sign(x)*S*a*(.75+.4*n+.14*n2);dy+=S*a*.18*n2;w=Math.max(w,a*S/.1)}
+    const S=anyS[x>0?0:1]&&Math.abs(x)>W*.7&&y<belt?along(x>0?Lg:Rg,z):0;if(S){const a=st01(W*.72,W*.9,Math.abs(x))*st01(belt,belt-.24,y)*st01(.3,.5,y)*clearW(y,z);dx-=Math.sign(x)*S*a*(.75+.4*n+.14*n2);dy+=S*a*.18*n2;w=Math.max(w,a*S/.1)}
     o[0]=dx;o[1]=dy;o[2]=dz;o[3]=w;return o}}
 const _df=[0,0,0,0];
 // the triangles of a part, the big ones cut up where the metal bends. Two neighbours cut a shared edge at the same place
@@ -6804,7 +6820,7 @@ function fineGeo(g,D){const P=g.attributes.position.array,N=g.attributes.normal?
 const METAL=lin('#77746e'),RUST=lin('#54341f'),SOOT=lin('#0e0d0c'),DARK=lin('#161513');
 function bendMesh(c,m,D,burnt){const g0=m.whole??=m.geometry;if(m.geometry!==g0)m.geometry.dispose();if(!c.dm&&!burnt&&!lampGone(c,0)&&!lampGone(c,1)){m.geometry=g0;return}
   const f=fineGeo(g0,D),p=new Float32Array(f.p),n=new Float32Array(f.n),k=new Float32Array(f.c),K=c.K,T=K.half>2.5,W=K.W/2,lamp=m.material!==CMAT,mir=T?W+.04:W*.9+.035,my=T?1.5:.94;
-  for(let i=0;i<p.length;i+=9){let w=0,moved=false;const x=(f.p[i]+f.p[i+3]+f.p[i+6])/3,y=(f.p[i+1]+f.p[i+4]+f.p[i+7])/3,z=(f.p[i+2]+f.p[i+5]+f.p[i+8])/3,side=x>0?2:3;
+  for(let i=0;i<p.length;i+=9){let w=0,moved=false;const x=(f.p[i]+f.p[i+3]+f.p[i+6])/3,y=(f.p[i+1]+f.p[i+4]+f.p[i+7])/3,z=(f.p[i+2]+f.p[i+5]+f.p[i+8])/3,side=x>0?7:11;
     // a mirror on a badly hit side is torn off
     if(m.door&&Math.abs(x)>mir&&y>my&&z>.4&&dentAt(c,side)>1){for(let j=0;j<9;j+=3){p[i+j]=Math.sign(x)*(mir-.03);p[i+j+1]=y;p[i+j+2]=z}continue}
     for(let j=0;j<9;j+=3){const o=D(f.p[i+j],f.p[i+j+1],f.p[i+j+2],_df);if(o[0]||o[1]||o[2]){p[i+j]+=o[0];p[i+j+1]+=o[1];p[i+j+2]+=o[2];moved=true}w+=o[3]/3}
@@ -6815,7 +6831,7 @@ function bendMesh(c,m,D,burnt){const g0=m.whole??=m.geometry;if(m.geometry!==g0)
       if(h<w*.75*near1)mix_(h<w*.3*near1?RUST:METAL,.3+.4*hash(i,c.i));else mix_(DARK,w*.3*hash(c.i,i))}
     // dead lamps: the glass is gone and the hole is dark
     const ax=Math.abs(x),s=x>0?1:0;if(z>K.front-.2&&Math.abs(ax-K.lx)<.19&&Math.abs(y-K.ly)<.13&&lampGone(c,s))mix_(DARK,.92);
-    if(z<-h0(K)&&dentAt(c,x>0?4:5)>1&&ax>W*.5&&Math.abs(y-(T?.86:.74))<.08)mix_(DARK,.8);
+    if(z<-h0(K)&&dentAt(c,x>0?3:5)>1&&ax>W*.5&&Math.abs(y-(T?.86:.74))<.08)mix_(DARK,.8);
     if(burnt){const u=st01(K.half-1.6,K.half-1,z)*st01(T?1.2:.62,T?1.5:.84,y);if(u>0)mix_(SOOT,u*(.55+.4*hash(i+5,c.i)))}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(n,3));g.setAttribute('color',new THREE.BufferAttribute(k,3));m.geometry=g}
 const h0=K=>K.half-.06;
@@ -6830,20 +6846,20 @@ function carShape(c){const key=shapeKey(c);if(c.shape===key)return;
   const D=dentField(c),m=c.m,T=c.K.half>2.5,h=c.K.half;for(const o of bendParts(c))bendMesh(c,o,D,key&1);
   // things that keep their shape but give way
   const at=(o,dz)=>{const q=o.home??=o.position.clone(),d=D(q.x,q.y,q.z+dz,_df);o.position.set(q.x+d[0],q.y+d[1]*.3,q.z+d[2])};at(m.batt,T?.1:.12);at(m.dead,T?.1:.12);
-  const back=Math.max(DENTD.back[dentAt(c,4)],DENTD.back[dentAt(c,5)])*(T?.7:1),k=back/(h-1.2);m.cargo.scale.z=1-k;m.cargo.position.z=-1.2*k;m.hoodCut=D(0,T?1.47:.77,h-.14,_df)[2];
+  const back=Math.max(...[3,4,5].map(z=>DENTD.back[dentAt(c,z)]))*(T?.7:1),k=back/(h-1.2);m.cargo.scale.z=1-k;m.cargo.position.z=-1.2*k;m.hoodCut=D(0,T?1.47:.77,h-.14,_df)[2];
   // a bumper hangs from its good end, and is gone when both ends are
-  m.bumps.forEach((b,i)=>{const l=dentAt(c,i?4:0),r=dentAt(c,i?5:1);b.visible=!(l>2&&r>2);const s=l>2?1:r>2?-1:0,y=.45,x=-s*.8;b.rotation.z=-s*.15;b.position.set(x-(x*Math.cos(b.rotation.z)-y*Math.sin(b.rotation.z)),y-(x*Math.sin(b.rotation.z)+y*Math.cos(b.rotation.z)),s?(i?-.05:.05):0)});
-  m.sig.brake.children[1].visible=dentAt(c,4)<2;m.sig.brake.children[0].visible=dentAt(c,5)<2;
+  m.bumps.forEach((b,i)=>{const l=dentAt(c,i?3:0),r=dentAt(c,i?5:2);b.visible=!(l>2&&r>2);const s=l>2?1:r>2?-1:0,y=.45,x=-s*.8;b.rotation.z=-s*.15;b.position.set(x-(x*Math.cos(b.rotation.z)-y*Math.sin(b.rotation.z)),y-(x*Math.sin(b.rotation.z)+y*Math.cos(b.rotation.z)),s?(i?-.05:.05):0)});
+  m.sig.brake.children[1].visible=dentAt(c,3)<2;m.sig.brake.children[0].visible=dentAt(c,5)<2;
   if(c.holes)for(const q of c.holes.values())q.fit(D);glassLook(c)}
 // ---------- glass ----------
 const inQuad=(Q,u,v)=>{const[a,b,d,e]=Q,X=i=>lerp(lerp(a[i],b[i],u),lerp(e[i],d[i],u),v);return[X(0),X(1),X(2)]};
-function starGeo(Q){const p=[],cx=.3,cy=.5,A=[];for(let i=0;i<11;i++){const a=i*.571+hash(i,3)*.35,R=.22+hash(i,5)*.34;A.push([a,R]);let u=cx,v=cy;for(let k=1;k<=3;k++){const t=a+(hash(i,k)-.5)*.3,U=clamp(u+Math.cos(t)*R/3*.8,.01,.99),V_=clamp(v+Math.sin(t)*R/3*1.5,.01,.99);strip(u,v,U,V_);u=U;v=V_}}
+function starGeo(Q,cx){const p=[],cy=.5,A=[];for(let i=0;i<11;i++){const a=i*.571+hash(i,3)*.35,R=.22+hash(i,5)*.34;A.push([a,R]);let u=cx,v=cy;for(let k=1;k<=3;k++){const t=a+(hash(i,k)-.5)*.3,U=clamp(u+Math.cos(t)*R/3*.8,.01,.99),V_=clamp(v+Math.sin(t)*R/3*1.5,.01,.99);strip(u,v,U,V_);u=U;v=V_}}
   function strip(u0,v0,u1,v1){const l=Math.hypot(u1-u0,(v1-v0)*.5)||1,ox=-(v1-v0)*.5/l*.0032,oy=(u1-u0)/l*.0065,a=inQuad(Q,u0-ox,v0-oy),b=inQuad(Q,u1-ox,v1-oy),d=inQuad(Q,u1+ox,v1+oy),e=inQuad(Q,u0+ox,v0+oy);p.push(...a,...b,...d,...a,...d,...e)}
   for(const r of[.045,.1,.17])for(let i=0;i<11;i++){const[a]=A[i],[b]=A[(i+1)%11],P=t=>[cx+Math.cos(t)*r*.8,clamp(cy+Math.sin(t)*r*1.5,.01,.99)];if(hash(i,r*99)<.75)strip(...P(a),...P(b))}
   const g=tri(p);g.computeVertexNormals();return g}
 const jagGeo=Qs=>{const p=[];for(const Q of Qs)for(const[x,y]of jag)p.push(...inQuad(Q,x+.5,y+.5));const g=tri(p);g.computeVertexNormals();return g};
 function glassLook(c){const G=carGlassOf(c);G.forEach((m,j)=>{const out=broken.has('c'+c.i+'.'+j);m.visible=!out;if(out&&!m.jag){m.jag=new THREE.Mesh(jagGeo(m.quads),jagM);m.jag.renderOrder=2;m.parent.add(m.jag)}if(m.jag)m.jag.visible=out;
-    if(j===c.m.doors.length){const cr=!out&&Math.max(dentAt(c,0),dentAt(c,1))>1;if(cr&&!m.star){m.star=new THREE.Mesh(starGeo(m.quads[0]),jagM);m.star.position.set(0,.005,.009);m.star.renderOrder=3;m.parent.add(m.star)}if(m.star)m.star.visible=cr}})}
+    if(j===c.m.doors.length){const cr=out?0:crackAt(c);if(cr&&m.starAt!==cr){m.starAt=cr;const G2=starGeo(m.quads[0],[0,.24,.5,.76][cr]);if(m.star){m.star.geometry.dispose();m.star.geometry=G2}else m.star=new THREE.Mesh(G2,jagM);m.star.position.set(0,.005,.009);m.star.renderOrder=3;m.parent.add(m.star)}if(m.star)m.star.visible=cr>0}})}
 // ---------- bullet holes: each PC's own, like the marks on walls ----------
 const HOLES=14,_hr=new THREE.Raycaster(),_hv=new THREE.Vector3(),_hinv=new THREE.Matrix4(),_hz=new THREE.Vector3(0,0,1);
 // one small mesh for each part that was hit, so the holes in a door swing with it
@@ -8189,8 +8205,9 @@ function banditDied(z){if(z.cp>=100)return wanderDied(z);const c=camps[z.cp];if(
   if(j?.k==='final'&&!j.got&&z.t===B0+3){hostDrop({k:'radiopart',n:1},z.x,z.z);Object.assign(j,{got:1,c:oid-1,x:MAST.x,z:MAST.z,p:MASTP,left:FINAL_HOLD});showBeacon();tell('The leader is down. Take the radio part to the mast');homeT=0}}
 
 // gentle: they miss a lot, more when you are far, crouched or running, and at night
-function banditFire(z,T,p){const d=Math.hypot(p.x-z.x,p.z-z.z),clear=sight(z.x,z.y+1.45,z.z,p.x,p.y+eyeH(p)-.25,p.z);
+function banditFire(z,T,p){if(z.cp>=100)drawDead(z);const d=Math.hypot(p.x-z.x,p.z-z.z),clear=sight(z.x,z.y+1.45,z.z,p.x,p.y+eyeH(p)-.25,p.z);
   const speed=p.v||0,odds=clamp(.52-d*.009,.06,.42)*(p.cr?.7:1)*(speed>5?.55:speed>2?.8:1)*(nightK>.5?.65:1)*(z.t===B0+3||T.own?1.15:1)*((z.wd||0)&3?.55:1);
+  if(p.zi){const h=clear&&Math.random()<odds*1.25?1:0,e={k:'bshot',i:z.id,zi:p.zi,h};net.event(e);banditShot(e);if(h)hitZed(p.zi,T.dmg*(z.cp>=100&&zeds.get(p.zi)?.cp<100?2.8:1.7),(p.x-z.x)/d,(p.z-z.z)/d,'bandit',false,1,[0,0,2,3,4,5][Math.random()*6|0]);return}
   const e={k:'bshot',i:z.id,to:p.id,h:clear&&Math.random()<odds?1:0};net.event(e);banditShot(e);
   for(const o of zeds.values())if(o.st===0&&!TYPES[o.t].gun&&Math.hypot(o.x-z.x,o.z-z.z)<35)o.inv={x:z.x,z:z.z,t:25}}
 function banditShot(e){const z=zeds.get(e.i);if(!z)return;const T=TYPES[z.t];if(!T?.gun)return;z.sh=(z.sh||0)+1;
@@ -8611,7 +8628,7 @@ function zedThink(z,T,dt,up,near,nd,gunmen){
         const first=!p||!z.grace;if(!p||near===p||nd<Math.hypot(p.x-z.x,p.z-z.z)-3)z.tg=near.id;p=up.find(q=>q.id===z.tg);
         if(p===near){z.sees=true;z.al=Math.max(z.al,9);z.grace=2.5;z.lx=p.x;z.lz=p.z;z.srch=0;z.lost=0;z.bt=0;
           if(first)for(const o of zeds.values())if(o!==z&&o.st===0&&!o.al&&!TYPES[o.t].gun&&Math.hypot(o.x-z.x,o.z-z.z)<10){o.tg=p.id;o.al=o.pal=7;o.lx=p.x;o.lz=p.z;o.srch=0}}}}        // the ones beside it notice too
-    if(!z.sees&&!z.al&&gunmen.length){let b=null,bd=12;for(const q of gunmen){const d=Math.hypot(q.x-z.x,q.z-z.z);if(d<bd&&ray(z.x,z.y+1.5,z.z,(q.x-z.x)/(d||1),0,(q.z-z.z)/(d||1),d,false)>=d-.1){bd=d;b=q}}if(b)z.bt=b.id}}
+    if(!z.sees&&!z.al&&gunmen.length){let b=null,bd=nightK>.5?22:18;for(const q of gunmen){const d=Math.hypot(q.x-z.x,q.z-z.z);if(d<bd&&ray(z.x,z.y+1.5,z.z,(q.x-z.x)/(d||1),0,(q.z-z.z)/(d||1),d,false)>=d-.1){bd=d;b=q}}if(b)z.bt=b.id}}
   if(z.h&&near){z.tg=near.id;p=near;z.grace=1}                           // the horde always knows
   if(z.al>20&&p)z.grace=1;                                              // and so do those sent after someone
   if((z.sees||z.grace)&&p){z.lx=p.x;z.lz=p.z;z.ly=p.y}
@@ -8628,7 +8645,7 @@ function zedSeek(z,T,dt){
   if(Math.hypot(z.sx-z.x,z.sz-z.z)<.9||(z.legT-=dt)<0){z.sx=undefined;z.wait=rand(.5,1.8);return{v:0}}
   return{x:z.sx,z:z.sz,y:z.y,v:Math.max(T.idle,T.v*.4)}}
 // the dead fall on bandits too
-function zedBite(z,T,dt){const b=zeds.get(z.bt);if(!b||b.st===3||!TYPES[b.t].gun){z.bt=0;return null}const d=Math.hypot(b.x-z.x,b.z-z.z);if(d>20){z.bt=0;return null}
+function zedBite(z,T,dt){const b=zeds.get(z.bt);if(!b||b.st===3||!TYPES[b.t].gun){z.bt=0;return null}const d=Math.hypot(b.x-z.x,b.z-z.z);if(d>(z.sw?60:42)){z.bt=z.sw=0;return null}
   if(d<1.4*T.s){z.yaw=turn(z.yaw,Math.atan2(b.x-z.x,b.z-z.z),dt*8);if(z.st!==2&&!z.at){z.st=2;z.at=1.15;z.done=1;z.op=null;hitZed(b.id,12,(b.x-z.x)*.4,(b.z-z.z)*.4,'zed')}return{v:0}}
   return{x:b.x,z:b.z,v:T.v*.9}}
 // chasers that are close spread out a little, so that a group comes from several sides
@@ -8662,7 +8679,7 @@ function calmBandit(z,T,c,dt){
 function shootDead(z,T,dt,range){let q=null,bd=range;for(const o of zeds.values())if(o.st!==3&&foeW(z,o)){const d=Math.hypot(o.x-z.x,o.z-z.z);if(d<bd&&sight(z.x,z.y+1.45,z.z,o.x,o.y+1.2,o.z)){bd=d;q=o}}
   if(!q)return false;z.yaw=turn(z.yaw,Math.atan2(q.x-z.x,q.z-z.z),dt*9);
   if(z.m==='load'){z.st=5;if(z.tm<0){z.mag=T.mag;z.m='post';z.tm=1}return true}
-  z.st=4;if((z.zt=(z.zt||.5)-dt)<0){if(z.mag<=0){set(z,'load',WEP[T.w].re+.4);return true}z.zt=T.gap*3;z.mag--;const h=Math.random()<clamp(.8-bd*.04,.25,.75)?1:0,e={k:'bshot',i:z.id,zi:q.id,h};net.event(e);banditShot(e);
+  z.st=4;if((z.zt=(z.zt||.5)-dt)<0){if(z.mag<=0){set(z,'load',WEP[T.w].re+.4);return true}z.zt=T.gap*3;z.mag--;if(z.cp>=100)drawDead(z);const h=Math.random()<clamp(.8-bd*.04,.25,.75)?1:0,e={k:'bshot',i:z.id,zi:q.id,h};net.event(e);banditShot(e);
     if(h)hitZed(q.id,TYPES[q.t].gun?T.dmg*2:T.dmg*5,(q.x-z.x)/bd,(q.z-z.z)/bd,'bandit',Math.random()<.2,1,[0,0,2,3,4,5][Math.random()*6|0])}
   return true}
 function simBandit(z,T,dt,up){
@@ -8687,7 +8704,7 @@ function simBandit(z,T,dt,up){
   const t=z.sees?p:{x:z.lx,z:z.lz,y:height(z.lx,z.lz),cr:0},tEye={x:t.x,y:t.y+eyeH(t),z:t.z},toT=()=>Math.atan2(t.x-z.x,t.z-z.z),face=()=>z.yaw=turn(z.yaw,toT(),dt*8);
   if(z.react>0){z.react-=dt;face();z.st=4;return}
   if(z.stg>.15){z.st=2;z.y=height(z.x,z.z);return}
-  if(!z.sees&&shootDead(z,T,dt,6))return void(z.y=height(z.x,z.z));
+  if(z.cp>=100?shootDead(z,T,dt,z.sees?4:6):!z.sees&&shootDead(z,T,dt,6))return void(z.y=height(z.x,z.z));
   if(z.m==='post'||z.m==='stroll'){z.n=0;z.role=z.t!==B0+3&&z.slot%3===1?1:0;z.side=0;moveTo(z,coverSpot(z,tEye),'hide',3.5)}
   // badly hurt: get out of the line of fire and patch up, once
   if(!z.healed&&z.hp<T.hp*.4&&z.m!=='back'&&z.m!=='heal'){z.healed=1;moveTo(z,coverSpot(z,tEye,(x,y,r)=>-r*.9),'heal',4)}
@@ -8723,9 +8740,10 @@ function simBandit(z,T,dt,up){
 // They look and move like players and use the same zombie list as bandits, so hits, bodies, searching and the network work the same way.
 // z.k is who they are: face, clothes and name all come from that number, so friends need nothing more than the list.
 // A group (wander) is only a point on a road until somebody is near; then its people are put into the world.
+// style: 'open' greets you, 'wary' keeps its distance until it trusts you, 'rob' wants your things first (talk.js).
 // mood: 'friend' or 'foe'. fake: acts as a friend until turn runs out, then the group attacks.
-const W0=TYPES.length,WN=3,WFAR=130;   // pistol, hunting rifle, shotgun, rifle, bat, axe, machete
-for(const[w,d,gap,burst]of[[1,9,.4,3],[8,22,1.6,1],[2,16,1.1,1],[3,8,.2,4],[5,13],[14,15],[10,14]])TYPES.push({hp:100,v:w===5||w===14||w===10?4.9:3.7,idle:1.3,d,r:.4,s:1,gun:1,w,gap:gap||1,burst:burst||1,mag:WEP[w].mag||1,dmg:d,own:1,hand:WEP[w].melee});
+const W0=TYPES.length,WN=3,WFAR=130;   // pistol, hunting rifle, shotgun, rifle, bat, axe, machete, submachine gun
+for(const[w,d,gap,burst]of[[1,9,.4,3],[8,22,1.6,1],[2,16,1.1,1],[3,8,.2,4],[5,13],[14,15],[10,14],[7,5,.13,5]])TYPES.push({hp:100,v:w===5||w===14||w===10?4.9:3.7,idle:1.3,d,r:.4,s:1,gun:1,w,gap:gap||1,burst:burst||1,mag:WEP[w].mag||1,dmg:d,own:1,hand:WEP[w].melee});
 const wanderT=z=>!!TYPES[z.t].own,WNAMES=['Mags','Rook','Dani','Kit','Sasha','Robin','Jules','Moss','Tove','Nix','Ash','Bo','Alex','Sam','Wren','Frankie','Charlie','Remy','Sky','Noor','Ike','Billie','Jo','Max','Kim','Lou','Toni','Marlo','Reese','Quinn','Echo','Jonas','Linn','Viggo','Petra','Hale','Mika','Odd','Runa','Teo'];
 const whoMemo=new Map();
 function whoIs(k){let q=whoMemo.get(k);if(q)return q;const R=rng(k*7919+13),r=n=>R()*n|0,a=LOOKF.map(f=>r(f[3].length));if(R()<.6||a[LI.extra]===6)a[LI.extra]=0;
@@ -8755,20 +8773,25 @@ function wayTo(x,z,X,Z){const a=wayNear(x,z),b=wayNear(X,Z),D=new Float32Array(w
 let wander=[],wanT=0;
 const goalOk=p=>p.danger<3&&!/camp|stronghold|Trading/i.test(p.n)&&!CAMPS.some(c=>Math.hypot(c.x-p.x,c.z-p.z)<30);
 const nearD=(pl,x,z)=>pl.reduce((b,p)=>Math.min(b,Math.hypot(p.x-x,p.z-z)),1e9);
-function newWander(i,pl){const day=dayOf(g.t),others=wander.filter((w,j)=>w&&j!==i),foes=others.filter(w=>w.mood==='foe'||w.fake).length,good=others.filter(w=>w.mood==='friend'&&!w.fake).length,q=Math.random();
-  const kind=others.length>1&&!good?0:others.length>1&&!foes?1+(q<.5):q<.42?0:q<.72?1:2;              // 0 friendly, 1 friendly until they turn, 2 hostile. Never all three alike
+function newWander(i,pl){const day=dayOf(g.t),others=wander.filter((w,j)=>w&&j!==i),good=others.filter(w=>w.mood==='friend'&&!w.fake&&w.style!=='rob').length,q=Math.random();
+  // three groups are never all good or all bad
+  const kind=others.length>1&&!good?(q<.5?'open':'wary'):others.length>1&&good>1?(q<.38?'fake':q<.66?'rob':'foe'):q<.3?'open':q<.58?'wary':q<.74?'fake':q<.86?'rob':'foe';
   let at=wayN[0];for(let k=0;k<60;k++){at=wayN[Math.random()*wayN.length|0];if(nearD(pl,at[0],at[1])>(k<40?260:140)&&!others.some(w=>Math.hypot(w.x-at[0],w.z-at[1])<200))break}
-  const n=1+(Math.random()*4|0),mem=[],k0=1+(Math.random()*9e4|0),maxGun=kind===2&&day<2||n<2?1:2;let guns=0;
-  for(let j=0;j<n;j++){const gun=guns<maxGun&&Math.random()<(j?.35:.6),t=W0+(gun?[0,0,0,1,2,3][Math.random()*(day<2?4:6)|0]:4+(Math.random()*3|0));if(gun)guns++;mem.push({k:k0+j*7,t,hp:100,dead:0,z:0})}
-  return wander[i]=freshW({x:at[0],z:at[1],mood:kind===2?'foe':'friend',fake:kind===1,mem})}
-const freshW=w=>Object.assign(w,{path:[],rest:0,stop:0,go:'walk',who:null,ang:0,angAt:0,gift:0,talk:0,chatT:0,coolTo:0,said:0,turn:rand(18,70),q:[],back:w.back||0,stuck:0,seen:0});
-const resetWander=()=>{wander=[]};
-const packWander=()=>wander.map(w=>({m:w.mood==='foe'?1:0,f:w.fake?1:0,x:Math.round(w.x),z:Math.round(w.z),b:Math.round(w.back),q:w.mem.map(m=>[m.k,m.t-W0,Math.round(m.hp),m.dead?1:0])}));
-const okWander=L=>(Array.isArray(L)?L:[]).slice(0,WN).map(w=>({m:w?.m?1:0,f:w?.f?1:0,x:clampN(w?.x,-LIM,LIM,0),z:clampN(w?.z,-LIM,LIM,0),b:clampN(w?.b,0,1e7,0),q:(Array.isArray(w?.q)?w.q:[]).slice(0,4).filter(Array.isArray).map(m=>[clampN(m[0],1,1e6,1)|0,clampN(m[1],0,6,0)|0,clampN(m[2],1,100,100),m[3]?1:0])})).filter(w=>w.q.length);
-const loadWander=L=>{wander=okWander(L).map(w=>freshW({x:w.x,z:w.z,mood:w.m?'foe':'friend',fake:!!w.f,back:w.b,mem:w.q.map(m=>({k:m[0],t:W0+m[1],hp:m[2],dead:m[3],z:0}))}))};
+  const bad=kind==='foe'||kind==='rob',n=Math.max(kind==='rob'?2:1,1+(Math.random()*4|0)),mem=[],k0=1+(Math.random()*9e4|0),maxGun=bad&&day<2?1:n<2?1:kind==='open'?2:3,p={open:.45,wary:.65,fake:.5,rob:.65,foe:.6}[kind];let guns=0;
+  for(let j=0;j<n;j++){const gun=guns<maxGun&&(Math.random()<p||!guns&&kind!=='open'&&j===n-1),t=W0+(gun?[0,0,0,1,2,7,3][Math.random()*(day<2?5:7)|0]:4+(Math.random()*3|0));if(gun)guns++;mem.push({k:k0+j*7,t,hp:100,dead:0,z:0})}
+  return wander[i]=freshW({x:at[0],z:at[1],mood:kind==='foe'?'foe':'friend',fake:kind==='fake',style:kind==='wary'||kind==='rob'?kind:'open',need:Math.random()<.6?newNeed():null,know:{},mem})}
+let wanId=1;
+const freshW=w=>Object.assign(w,{id_:wanId++,path:[],rest:0,stop:0,go:'walk',who:null,ang:0,angAt:0,gift:0,talk:0,chatT:0,coolTo:0,said:0,turn:rand(18,70),q:[],back:w.back||0,stuck:0,seen:0});
+const resetWander=()=>{wander=[];fame.clear();killSeen.clear()};
+const packWander=()=>wander.map(w=>({m:w.mood==='foe'?1:0,f:w.fake?1:0,y:['open','wary','rob'].indexOf(w.style),d:w.need?[w.need.k,w.need.g[0]]:0,u:packKnow(w),x:Math.round(w.x),z:Math.round(w.z),b:Math.round(w.back),q:w.mem.map(m=>[m.k,m.t-W0,Math.round(m.hp),m.dead?1:0])}));
+const okWander=L=>(Array.isArray(L)?L:[]).slice(0,WN).map(w=>({m:w?.m?1:0,f:w?.f?1:0,y:clampN(w?.y,0,2,0)|0,d:(n=>n?[n.k,n.g[0]]:0)(okNeed(w?.d)),u:okKnow(w?.u),x:clampN(w?.x,-LIM,LIM,0),z:clampN(w?.z,-LIM,LIM,0),b:clampN(w?.b,0,1e7,0),q:(Array.isArray(w?.q)?w.q:[]).slice(0,4).filter(Array.isArray).map(m=>[clampN(m[0],1,1e6,1)|0,clampN(m[1],0,7,0)|0,clampN(m[2],1,100,100),m[3]?1:0])})).filter(w=>w.q.length);
+const loadWander=L=>{wander=okWander(L).map(w=>freshW({x:w.x,z:w.z,mood:w.m?'foe':'friend',fake:!!w.f,style:['open','wary','rob'][w.y],need:okNeed(w.d),know:loadKnow(w.u),back:w.b,mem:w.q.map(m=>({k:m[0],t:W0+m[1],hp:m[2],dead:m[3],z:0}))}))};
 const wanderOf=z=>wander[z.cp-100],campOf=z=>z.cp>=100?wanderOf(z):camps[z.cp],memOf=z=>wanderOf(z)?.mem[z.slot],livingW=w=>w.mem.map(m=>zeds.get(m.z)).filter(z=>z&&z.st!==3);
+const goal_=(t,L)=>L.reduce((b,p)=>Math.hypot(p.x-t.x,p.z-t.z)<Math.hypot(b.x-t.x,b.z-t.z)?p:b);
 function pickGoal(w,pl){const L=PLACES.filter(p=>goalOk(p)&&Math.hypot(p.x-w.x,p.z-w.z)>70);if(!L.length)return;let c=Array.from({length:5},()=>L[Math.random()*L.length|0]);
   const quiet=g.t<w.coolTo||w.mood==='foe'&&g.t<480;      // hostile ones do not come looking on the first day, and nobody comes straight back
+  // now and then the way goes past another group
+  const o=wander.filter(o=>o&&o!==w&&o.mem.some(m=>!m.dead)&&!(w.cd?.get(o.id_)>g.t));if(o.length&&!(g.t<w.coolTo)&&Math.random()<.35){const t=one(o),q=goal_(t,L);w.path=wayTo(w.x,w.z,t.x,t.z);if(w.path.length>2){w.goal=q.n;return}}
   const p=!quiet&&Math.random()<.6?c.sort((a,b)=>nearD(pl,a.x,a.z)-nearD(pl,b.x,b.z))[0]:quiet?c.sort((a,b)=>nearD(pl,b.x,b.z)-nearD(pl,a.x,a.z))[0]:c[0];
   w.path=wayTo(w.x,w.z,p.x,p.z);w.goal=p.n}
 function wanderIn(w,i,j,x,z){for(let k=0;k<30;k++){const a=rand(0,6.28),d=.4+k*.3,X=x+Math.cos(a)*d,Z=z+Math.sin(a)*d;if(!inFree(X,Z)||deepWater(X,Z)||[...zeds.values()].some(o=>Math.hypot(o.x-X,o.z-Z)<.8))continue;
@@ -8798,45 +8821,18 @@ const WS={
   got:['Got one','lol','Too easy','Should have stayed home'],warn:['Hey! Watch where you hit!','Ow! What was that for?','Stop that! I\'m friendly!'],angry:['That\'s it!','They\'re hostile! Shoot back!','You asked for it'],
   killed:n=>['You killed '+n+'!',n+'! No!','They got '+n+'!'],aim:['Easy. Point that somewhere else','Could you lower that gun?','Hey, guns down please'],
   dead:['Zombie!','Behind you!','I got it','One less'],cheer:['haha nice','Good moves','That made my day'],idle:[['How far is it?','Not far','You said that an hour ago'],['I\'m hungry','You\'re always hungry'],['What day is it?','Does it matter?'],['Did you lock the door?','What door?','Exactly'],['Shh. Did you hear that?','It\'s just the wind'],['If we find a car, I\'m driving','No chance'],['You snore, you know','I do not','You do']]};
-const ANS=[     // the first that fits answers. f: what happens as well
-  [/\b(kill|die|dead man|rob|hands up|give me your|drop your|idiot|stupid|noob|loser|fuck|shit|bitch|dumb)\b/i,['Careful what you say','Wow. Ok','Let\'s all stay calm','Say that again and we have a problem'],'rude'],
-  [/\bfriendly\b.*\?|\bare (you|u) (friend|hostile|bandit)/i,['Yes, friendly. You?','Friendly, promise','As long as you are'],'wave'],
-  [/\b(don'?t shoot|friendly|peace|ally|allies|trust|ikke skyt|snill|venn)\b/i,['Good. Us too','Same here. No trouble','Friendly is good'],'nod'],
-  [/\b(follow|come with|join|team up|come here|come along|bli med|f[øo]lg|kom)\b/i,['Sure, we can walk with you for a bit','Ok, lead the way','Alright, a little while'],'follow'],
-  [/\b(stop|wait|stay|leave|go away|vent|stopp|g[åa] bort)\b/i,['Ok, ok','Fine, we\'ll leave you to it'],'leave'],
-  [/\b(food|hungry|eat|beans|mat|sulten)\b/i,null,'food'],[/\b(water|thirsty|drink|vann|t[øo]rst)\b/i,null,'water'],[/\b(bandage|medic|heal|hurt|bleeding|bandasje|hjelp meg)\b/i,null,'band'],[/\b(ammo|bullets?|rounds|mag|magazine|weapon|guns?)\b/i,['We hardly have enough ourselves, sorry','Try the police station. Or the army places, if you dare','Can\'t spare any'],''],
-  [/\b(trade|sell|buy|coins?|trader|bytte)\b/i,['There\'s a trading post just south of Grimfield. They take coins','We don\'t trade, but the trading post south of town does'],''],
-  [/\b(help|hjelp)\b/i,['What do you need? Food, water, a bandage?','We can walk with you for a while. Just say follow'],''],
-  [/\b(bandits?|raiders?|danger|safe|hostile|careful|news|seen|anything)\b/i,null,'news'],
-  [/\b(where.*(going|headed|off to)|going where|hvor skal)\b/i,null,'goal'],[/\b(where.*from|live|base|home|hvor)\b/i,['Here and there. We don\'t stay long anywhere','Nowhere with walls, sadly','We had a cabin. Not any more'],''],
-  [/\b(who are you|your name|who r u|names?|hvem|heter)\b/i,null,'name'],[/\b(how are you|how'?s it|you ok|you alright|hvordan)\b/i,['Alive, so pretty good','Tired. You?','Better now that I see someone who isn\'t rotting'],''],
-  [/\b(how many|are you alone|alone)\b/i,null,'many'],[/\b(thanks?|thx|ty|takk)\b/i,['No problem','Any time','Just pay it forward'],'nod'],[/\b(sorry|unnskyld|beklager|my bad)\b/i,['It\'s ok','Don\'t worry about it'],'calm'],
-  [/\b(bye|later|see you|good luck|cya|ha det|hade)\b/i,['Bye! Stay safe','Good luck!','See you'],'bye'],[/\b(dance|party|dans)\b/i,['haha ok','Only because nobody is watching'],'dance'],[/\b(lol|haha|lmao|xd)\b/i,['haha','lol'],''],
-  [/\b(hi|hey|hello|yo|sup|hallo|hei|heisann|halla|morning|evening)\b/i,['Hey!','Hi!','Hello there'],'wave'],[/\?/,['No idea, honestly','Good question','Not sure. Why?','Wish I knew'],''],[/./,['Yeah','Mhm','True','If you say so','I hear you'],'']];
-const WGIFT={food:['beans','bar','cereal'],water:['water'],band:['band']};
-function talkTo(w,z,id,s){                 // somebody near typed something
-  const L=livingW(w),solo=L.length<2,p=everyone().find(q=>q.id===id);if(!p)return;
-  if(w.mood==='foe'){if(!w.plead&&!w.fake&&!w.hurt&&/don'?t shoot|friendly|peace|please|sorry|surrender|ikke skyt|snill|v[æa]r s[åa] snill/i.test(s)){w.plead=1;if(Math.random()<.4){standDown(w);answer(w,z,'Hold fire! ... Fine. Walk away, and we do too',()=>leaveW(w,300));return}}answer(w,z,one(['Too late for talking','Nope','Should have thought of that before','Nice try']));return}
-  if(w.go!=='follow'){w.go='meet';w.who=id;w.stop=g.t+80}w.talk=g.t;w.chatT=g.t+rand(14,24);
-  const a=ANS.find(a=>a[0].test(s)),k=a[2];let t=a[1]?one(a[1]):'',f=null;
-  if(solo)t=t.replace(/\bUs too\b/,'Me too').replace(/\bwe'll\b/g,'I\'ll').replace(/\b[Ww]e (can|hardly|don't|had|have)\b/g,(m,v)=>'I '+v).replace('ourselves','myself');
-  if(k==='rude'){w.ang+=.5;f=()=>{if(w.ang>=2)anger(w,id)}}
-  if(k==='nod'||k==='wave')f=()=>gestW(z,k==='nod'?'em_thumb':'em_wave');if(k==='calm')w.ang=0;
-  if(k==='follow')f=()=>{w.go='follow';w.who=id;w.until=g.t+240;for(const q of L)doW(q,'')};if(k==='leave')f=()=>leaveW(w,240);if(k==='bye')f=()=>{gestW(z,'em_wave');leaveW(w,200)};if(k==='dance')f=()=>L.forEach((q,i)=>soonW(w,i*.5,q,null,()=>gestW(q,'em_dance')));
-  if(WGIFT[k]){const n={food:'food',water:'water',band:'a bandage'}[k];if(w.fake){t='Sure. Come a bit closer and I\'ll give you some';w.turn=Math.min(w.turn,6)}else if(w.gift<2){w.gift++;t=one(['Here, take this','We can spare one. Here','Sure, I have some '+(k==='band'?'bandages':n)+' left. Here']);if(solo)t=t.replace('We can','I can');f=()=>{gestW(z,'give');const d=Math.hypot(p.x-z.x,p.z-z.z)||1;hostDrop({k:one(WGIFT[k]),n:1},z.x+(p.x-z.x)/d*.9,z.z+(p.z-z.z)/d*.9,z.y)}}else t='Sorry, that\'s all we could spare'}
-  if(k==='name')t=solo?'I\'m '+whoIs(z.k).n:'I\'m '+whoIs(z.k).n+'. That\'s '+L.filter(q=>q!==z).map(q=>whoIs(q.k).n).join(' and ');
-  if(k==='many')t=solo?'Just me':L.length===2?'Just the two of us':'There\'s '+L.length+' of us';
-  if(k==='goal')t=w.goal?'Heading for '+w.goal:'Wherever there\'s food';
-  if(k==='news'){const o=wander.find(q=>q!==w&&q.mood==='foe'&&q.mem.some(m=>!m.dead)),c=CAMPS.slice().sort((a,b)=>Math.hypot(a.x-z.x,a.z-z.z)-Math.hypot(b.x-z.x,b.z-z.z))[0],q=o&&placeAt(o.x,o.z,60);t=q&&Math.random()<.6?'There\'s a group around '+q.n+' that shoots first. Stay away':'The '+c.n.toLowerCase()+' is to the '+['south','southeast','east','northeast','north','northwest','west','southwest'][Math.round(Math.atan2(c.x-z.x,c.z-z.z)/(Math.PI/4))+8&7]+' of here. Bandits. Keep clear'}
-  answer(w,z,t||'Hm?',f)}
 function leaveW(w,cool){w.go='walk';w.who=null;w.coolTo=g.t+cool;w.path=[];w.rest=0;for(const z of livingW(w))if(z.gk||z.ju)doW(z,'')}
 function standDown(w){w.mood='friend';w.fake=false;for(const z of livingW(w)){z.al=0;z.tg=null;z.m='post';z.tm=1;z.react=0}}
 function anger(w,id,line,t=.9){if(w.mood==='foe')return;w.mood='foe';w.go='walk';w.q=[];w.hurt=1;w.seen=g.t;const L=livingW(w),p=everyone().find(q=>q.id===id);if(line!=='')sayW(w,one(L)||null,line||one(WS.angry));
   for(const z of L){doW(z,'');if(p){z.tg=id;z.al=14;z.lx=p.x;z.lz=p.z;z.react=t+Math.random()*.5}}}
 // a player who types or makes a gesture near them
 const nearW=(p,r)=>{let b=null,bd=r;for(const z of zeds.values())if(z.cp>=100&&z.st!==3){const d=Math.hypot(z.x-p.x,z.z-p.z);if(d<bd){bd=d;b=z}}return b};
-function heardChat(id,s){const p=everyone().find(q=>q.id===id);if(!p||p.st===2||p.safe)return;const z=nearW(p,30),w=z&&wanderOf(z);if(w)talkTo(w,z,id,s)}
-function sawEmote(p,id,k){const z=nearW(p,24),w=z&&wanderOf(z);if(!w||w.mood==='foe')return;if(w.go!=='follow'){w.go='meet';w.who=id;w.stop=g.t+70}w.talk=g.t;
+// those who shoot at you hear you from further off
+const hearsW=p=>nearW(p,30)||(z=>z&&wanderOf(z)?.mood==='foe'?z:null)(nearW(p,48));
+function heardChat(id,s,key){const p=everyone().find(q=>q.id===id);if(!p||p.st===2||p.safe)return;const z=hearsW(p),w=z&&wanderOf(z);if(w)talkTo(w,z,id,s,key)}
+function sawEmote(p,id,k){const z=nearW(p,24),w=z&&wanderOf(z);if(!w||w.mood==='foe'||w.go==='rob')return;
+  if(w.go==='guard'){w.talk=g.t;const c=ctx(w,z,id);if(c)gain(c,k,k==='em_wave'||k==='em_sit'?.9:.4);answer(w,z,k==='em_dance'?'...Are you dancing? At gunpoint?':one(['I see you waving. Keep your hands where they are','Ok. Ok. Hi']));return}
+  trust(w,id,.15);if(w.go!=='follow'){w.go='meet';w.who=id;w.stop=g.t+70}w.talk=g.t;
   if(k==='em_come'){answer(w,z,one(['Ok, coming','Sure, lead the way']),()=>{w.go='follow';w.until=g.t+180});return}
   if(k==='em_point'){answer(w,z,one(['Where?','What is it?','I see it']));return}
   livingW(w).forEach((q,i)=>soonW(w,.7+i*.6+Math.random()*.5,q,null,()=>gestW(q,k==='em_thumb'?'em_thumb':k)));if(k!=='em_wave'&&Math.random()<.5)answer(w,z,one(WS.cheer))}
@@ -8848,30 +8844,35 @@ function simWander(dt,pl,up){
   if((wanT-=dt)>0)return;const st=.25-wanT;wanT=.25;
   for(let i=wander.length;i<WN;i++)newWander(i,pl);
   const all=[[net.id,me],...mates];for(const[id,p]of all){const n=p.gn||0,o=emoSeen.get(id);if(o!==undefined&&o!==n&&p.gk?.startsWith('em_')&&!p.st)sawEmote(p,id,p.gk);emoSeen.set(id,n)}
+  clashSim(st,pl);teamSim(st,pl);
   wander.forEach((w,i)=>{
     if(w.mem.every(m=>m.dead)){if(!w.back)w.back=g.t+rand(700,1100);else if(g.t>w.back)newWander(i,pl);return}
     for(const m of w.mem){const z=zeds.get(m.z);if(z&&z.st!==3){m.hp=z.hp;if(!z.al&&z.hp<100&&!z.hurtT)z.hp=Math.min(100,z.hp+st*.5)}else m.z=0}
     const L=livingW(w),d=nearD(pl,w.x,w.z);
     // ---- put them into the world, one at a time
     const miss=w.mem.findIndex(m=>!m.dead&&!m.z);if(miss>=0&&(L.length?nearD(pl,L[0].x,L[0].z)<WFAR-15:d<WFAR-15)){const x=L[0]?.x??w.x,z=L[0]?.z??w.z,fd=nearD(pl,x,z);if(w.part||fd>75||fd>16&&!pl.some(p=>Math.hypot(p.x-x,p.z-z)<80&&inView(p,x,z))){wanderIn(w,i,miss,x,z);w.part=w.mem.some(m=>!m.dead&&!m.z)}}
-    if(!L.length){w.go='walk';w.q=[];if(w.rest>g.t)return;if(!w.path.length){if(w.goal)w.rest=g.t+rand(30,70);w.goal='';pickGoal(w,pl);return}
+    if(!L.length&&w.team)return;if(!L.length){w.go='walk';w.q=[];if(w.rest>g.t)return;if(!w.path.length){if(w.goal)w.rest=g.t+rand(30,70);w.goal='';pickGoal(w,pl);return}
       const[X,Z]=w.path[0],D=Math.hypot(X-w.x,Z-w.z),s=2.3*st;if(D<=s)w.path.shift(),w.x=X,w.z=Z;else w.x+=(X-w.x)/D*s,w.z+=(Z-w.z)/D*s;return}
     const A=L[0],solo=L.length<2,fight=L.some(z=>z.al>0);
     if(!fight){w.x=A.x;w.z=A.z}
     if(w.mood==='foe'){const s=L.find(z=>z.sees);if(s&&g.t-w.seen>40){const id=s.tg;if(!w.hurt)sayW(w,s,one(solo?WS.foe1:WS.foe));w.seen=g.t}else if(fight)w.seen=Math.max(w.seen,g.t-20);
       for(const[id,p]of all){const k='dn'+id;if(p.st===1&&!w[k]&&L.some(z=>Math.hypot(z.x-p.x,z.z-p.z)<50&&z.tg===id)){w[k]=1;soonW(w,1.2,one(L),one(WS.got));if(L[1])soonW(w,2.4,L[1],null,()=>gestW(L[1],'em_cheer'))}else if(!p.st)w[k]=0}
-      if(!fight)w.hurt=0;walkW(w,L,pl);return}
+      if(!fight)w.hurt=0;if(!w.feud)walkW(w,L,pl);return}
     // ---- friendly, or acting friendly
     if(w.ang&&g.t-w.angAt>60)w.ang=0;
     let q=null,qd=26;for(const p of up)if(!(p.car>=0&&p.v>2)){const e=Math.hypot(p.x-A.x,p.z-A.z);if(e<qd&&(w.go!=='walk'||sight(A.x,A.y+1.6,A.z,p.x,p.y+eyeH(p),p.z))){qd=e;q=p}}
+    if(w.feud){w.who=null;return}
     const danger=L.some(z=>[...zeds.values()].some(o=>o.st!==3&&o.cp!==z.cp&&Math.hypot(o.x-z.x,o.z-z.z)<15));
-    for(const[id,p]of all){if(p.st||!p.act||WEP[p.w].melee)continue;const z=L.find(z=>{const a=Math.atan2(z.x-p.x,z.z-p.z);return Math.hypot(z.x-p.x,z.z-p.z)<13&&Math.cos(a-(p.tf??p.face))>.985});if(z&&!danger){w.aimT=(w.aimT||0)+st;if(w.aimT>1.3&&!(w.aimSaid>g.t)){w.aimSaid=g.t+25;w.aimT=0;sayW(w,z,one(WS.aim))}}}
-    if(q&&w.go==='walk'&&!danger&&(w.coolTo<g.t||w.who===q.id)){w.go='meet';w.who=q.id;w.talk=g.t;w.stop=g.t+rand(60,90);w.chatT=g.t+rand(9,15);const z=L[Math.random()*L.length|0];soonW(w,.4,z,one(solo?WS.hi1:WS.hi),()=>gestW(z,'em_wave'));L.forEach((o,i)=>o!==z&&Math.random()<.7&&soonW(w,1+i*.6,o,null,()=>gestW(o,'em_wave')))}
+    if(w.ask&&g.t>w.ask.until)w.ask=null;if(w.go!=='guard'&&w.go!=='rob')for(const[id,p]of all){if(p.st||!p.act||WEP[p.w].melee)continue;const z=L.find(z=>{const a=Math.atan2(z.x-p.x,z.z-p.z);return Math.hypot(z.x-p.x,z.z-p.z)<13&&Math.cos(a-(p.tf??p.face))>.985});if(z&&!danger){w.aimT=(w.aimT||0)+st;if(w.aimT>1.3&&!(w.aimSaid>g.t)){w.aimSaid=g.t+25;w.aimT=0;trust(w,id,-.5);sayW(w,z,one(WS.aim))}}}
+    sawKills(w,L);if(q&&w.go==='walk'&&!danger&&(w.coolTo<g.t||w.who===q.id)&&!(w.flee>g.t))meetW(w,L,q);
     const p=up.find(p=>p.id===w.who),pd=p?Math.hypot(p.x-A.x,p.z-A.z):99;
     if(w.fake&&(w.go==='meet'||w.go==='follow')&&pd<15&&!danger&&(w.turn-=st)<0){const z=one(L);w.fake=false;sayW(w,z,one(solo?WS.turn1:WS.turn));anger(w,w.who,'',1.5);return}
+    if(w.go==='guard'||w.go==='rob'){guardW(w,L,p,pd,st);return}
     if(w.go==='meet'){if(w.fake)w.stop=Math.max(w.stop,g.t+5);
       if(pd>34||g.t>w.stop&&g.t-w.talk>20){if(pd<34){const z=one(L);soonW(w,.1,z,one(solo?WS.bye1:WS.bye),()=>gestW(z,'em_wave'))}w.go='walk';w.coolTo=g.t+240;w.who=null;w.path=[]}
-      else if(g.t>w.chatT&&!danger&&pd<18){w.chatT=g.t+rand(12,22);const z=one(L),r=Math.random();if(r<.62)sayW(w,z,one(w.fake?Math.random()<.65?WS.fish:WS.small:Math.random()<.12?WS.fish:WS.small));else doW(z,one(['eat','drink','smoke','map']))}}
+      else if(g.t>w.chatT&&!danger&&!w.sw&&pd<18){w.chatT=g.t+rand(12,22);const z=one(L),r=Math.random();if(r<.45&&!w.ask)askSome(w,z,w.who);else if(r<.72)sayW(w,z,one(w.fake&&r<.6?WS.fish:WS.small));else doW(z,one(['eat','drink','smoke','map']))}}
+    else if(w.go==='hold'){if(!w.team)w.go='walk'}
+    else if(w.go==='follow'&&w.team){if(p&&g.t>w.chatT&&!danger&&!fight&&!w.sw&&!raidOn(w)&&pd<20){w.chatT=g.t+rand(25,45);if(Math.random()<.35&&!w.ask&&!w.job)askSome(w,one(L),w.who);else sayW(w,one(L),one(w.fake?WS.fish:WS.small))}}
     else if(w.go==='follow'){if(!p||pd>60||g.t>w.until){if(p&&pd<60)soonW(w,.1,A,one(solo?WS.bye1:WS.bye),()=>gestW(A,'em_wave'));w.go='walk';w.coolTo=g.t+300;w.who=null;w.path=[]}else if(g.t>w.chatT){w.chatT=g.t+rand(30,50);sayW(w,one(L),one(w.fake?WS.fish:WS.small))}}
     else walkW(w,L,pl)})}
 // where the group is heading. At a place they rest: sit, eat, look at the map, talk
@@ -8885,15 +8886,23 @@ function walkW(w,L,pl){
 // ---- one of them ----
 function calmW(z,T,w,dt){
   const L=livingW(w),A=L[0],n=L.indexOf(z),p=w.who!==null&&everyone().find(q=>q.id===w.who),now=performance.now();if(z.m!=='post'){z.m='post';z.path=null}z.st=0;
+  if(w.feud){rowPose(z,w,L,n,dt);return}
+  if(raidOn(w)&&!(w.pull>g.t)){let b=null,bd=90;for(const o of zeds.values())if(o.cp===w.job.c&&o.st!==3){const d=Math.hypot(o.x-z.x,o.z-z.z);if(d<bd){bd=d;b=o}}if(b){z.st=1;walkTo(z,b.x,b.z,bd>30?4.4:2.6,dt);return}}
   const face=a=>z.yaw=turn(z.yaw,a,dt*5),to=(x,y,v,r)=>{const d=Math.hypot(x-z.x,y-z.z);if(d<r){z.mv=0;return true}if(d<r+1.1&&!z.mv)return true;if(z.gt>g.t&&w.go!=='follow')return true;      // finishes the wave first
     z.mv=1;if(z.gk||z.ju>now)doW(z,'');z.st=1;walkTo(z,x,y,v,dt);return false};
+  if((w.go==='guard'||w.go==='rob')&&p){const a=Math.atan2(p.x-z.x,p.z-z.z),d=Math.hypot(p.x-z.x,p.z-z.z),rob=w.go==='rob',s=(n-(L.length-1)/2)*2.2;face(a);z.mv=0;
+    if(!rob&&d<8){z.st=1;walkTo(z,z.x-Math.sin(a)*3,z.z-Math.cos(a)*3,1.9,dt,a)}      // backs away, still looking at you
+    else if(rob&&d>7.5||!rob&&d>17){const x=p.x-Math.sin(a)*6+Math.cos(a)*s,y=p.z-Math.cos(a)*6-Math.sin(a)*s;z.st=1;walkTo(z,x,y,rob?2.6:1.4,dt,a)}
+    else if(n&&Math.hypot(z.x-A.x,z.z-A.z)<1.7){z.st=1;walkTo(z,z.x+Math.cos(a)*(n%2?2:-2),z.z-Math.sin(a)*(n%2?2:-2),1.5,dt,a)}
+    if(rob||knowOf(w,w.who).v<1.2)z.st=4;return}
   if(w.go==='meet'&&p){const a=Math.atan2(p.x-z.x,p.z-z.z),d=Math.hypot(p.x-z.x,p.z-z.z);const s=(n-(L.length-1)/2)*1.5,b=Math.atan2(w.x-p.x,w.z-p.z);
     if(n&&L.length>1){if(to(A.x+Math.cos(b)*s*(n%2?1:-1)+Math.sin(b)*.6,A.z-Math.sin(b)*s*(n%2?1:-1)+Math.cos(b)*.6,T.idle*1.3,.9))face(a)}else if(d<1.3)face(a);else if(d>9&&d<26&&z.gk!=='em_sit')to(p.x,p.z,T.idle*1.2,7)&&face(a);else face(a);return}
-  if(w.go==='follow'&&p){const b=(p.face??p.tf??(p.id===net.id?me.face:mates.get(p.id)?.face)??0)+Math.PI+(n-(L.length-1)/2)*.75,d=Math.hypot(p.x-z.x,p.z-z.z);if(to(p.x+Math.sin(b)*3.2,p.z+Math.cos(b)*3.2,d>14?6.2:d>7?4.8:2.6,1.2))face(z.look=(z.look??z.yaw)+Math.sin(g.t*.6+z.id)*dt*.4);return}
+  if(w.go==='hold'){holdPose(z,w,L,n,dt,to,face);return}
+  if(w.go==='follow'&&p){z.out=undefined;const b=(p.face??p.tf??(p.id===net.id?me.face:mates.get(p.id)?.face)??0)+Math.PI+(n-(L.length-1)/2)*.75,d=Math.hypot(p.x-z.x,p.z-z.z);if(to(p.x+Math.sin(b)*3.2,p.z+Math.cos(b)*3.2,d>14?6.2:d>7?4.8:2.6,1.2))face(z.look=(z.look??z.yaw)+Math.sin(g.t*.6+z.id)*dt*.4);return}
   if(w.rest>g.t){if(!z.spot){z.spot=[z.x,z.z];for(let k=0;k<12;k++){const a=n/L.length*6.28+rand(-.3,.3),x=A.x+Math.sin(a)*1.7,y=A.z+Math.cos(a)*1.7;if(n&&inFree(x,y)){z.spot=[x,y];break}}z.cx=A.x;z.cz=A.z;if(!n)z.spot=[z.x,z.z]}
     if(to(z.spot[0],z.spot[1],T.idle*1.2,.5))face(L.length>1?n?Math.atan2(A.x-z.x,A.z-z.z):Math.atan2(L[1].x-z.x,L[1].z-z.z):z.yaw+Math.sin(g.t*.5)*.3);return}
   if(!w.path.length)return;const[X,Z]=w.path[0];
-  if(!n){const slow=L.some(q=>Math.hypot(q.x-z.x,q.z-z.z)>9);to(X,Z,slow?1.2:2.3,.5);return}
+  if(!n){const slow=L.some(q=>Math.hypot(q.x-z.x,q.z-z.z)>9);to(X,Z,w.flee>g.t?5.2:slow?1.2:2.3,.5);return}
   const a=Math.atan2(X-A.x,Z-A.z),o=n%2?-1:1,x=A.x-Math.sin(a)*(1+n*.9)+Math.cos(a)*o*.9,y=A.z-Math.cos(a)*(1+n*.9)-Math.sin(a)*o*.9,d=Math.hypot(x-z.x,y-z.z);to(x,y,d>7?4.8:d>2.5?3.1:2.3,.6)}
 // someone with a bat, an axe or a machete: runs up and swings
 function meleeW(z,T,w,dt,up){
@@ -8902,26 +8911,401 @@ function meleeW(z,T,w,dt,up){
   const p=z.al>0?up.find(q=>q.id===z.tg):null;let t=null;
   if(p){if(z.sees){z.lx=p.x;z.lz=p.z}t=z.sees?p:{x:z.lx??p.x,y:z.y,z:z.lz??p.z,gone:1}}else z.al=0;
   let dd=p?3.5:w.go==='follow'||w.mood==='foe'?10:8;for(const o of zeds.values())if(o.st!==3&&foeW(z,o)&&Math.abs(o.y-z.y)<1.5){const d=Math.hypot(o.x-z.x,o.z-z.z);if(d<dd&&(d<2||sight(z.x,z.y+1.45,z.z,o.x,o.y+1.2,o.z))){dd=d;t=o;zi=o.id}}
+  if(p?.zi&&t===p)zi=p.zi;
   if(!t)return false;if(z.react>0){z.react-=dt;z.st=4;z.yaw=turn(z.yaw,Math.atan2(t.x-z.x,t.z-z.z),dt*8);return true}
   const d=Math.hypot(t.x-z.x,t.z-z.z);z.cdw=(z.cdw||0)-dt;if(z.gk||z.ju>performance.now())doW(z,'');
   if(t.gone&&d<1.5){z.al=Math.min(z.al,2);z.st=4;z.yaw+=Math.sin(g.t*2)*dt*2;return true}
   if(!t.gone&&d<1.75){z.st=4;z.yaw=turn(z.yaw,Math.atan2(t.x-z.x,t.z-z.z),dt*10);if(z.cdw<0&&!z.stg&&!(p&&!zi&&p.car>=0)){z.cdw=zi?.8:1.15+Math.random()*.5;weEvent(zi?{k:'wml',i:z.id,zi}:{k:'wml',i:z.id,to:p.id})}return true}
   z.st=1;walkTo(z,t.x,t.z,z.cdw>.5?T.v*.5:zi&&!p?3.4:T.v*(z.hp<35?.8:1),dt);return true}
 // who shoots at whom: the dead always, and bandits and these groups at each other. Friendly groups leave other survivors alone
-const foeW=(z,o)=>{if(!TYPES[o.t].gun)return true;if(z.cp===o.cp)return false;const a=z.cp>=100,b=o.cp>=100;if(!a&&!b)return false;if(a&&b)return wanderOf(z)?.mood==='foe'&&!wanderOf(o)?.fake||wanderOf(o)?.mood==='foe'&&!wanderOf(z)?.fake;return true};
+const foeW=(z,o)=>{if(!TYPES[o.t].gun)return true;if(z.cp===o.cp)return false;const a=z.cp>=100,b=o.cp>=100;if(!a&&!b)return false;if(a&&b)return!!wanderOf(z)?.foes?.has(o.id);return true};
 function simPerson(z,T,dt,up){const w=wanderOf(z);if(!w){zeds.delete(z.id);return}
-  if(z.shot&&w.mood==='friend'){z.shot=0;const id=z.tg;z.tg=null;z.al=0;if(up.some(p=>p.id===id)){if(g.t-w.angAt>.8||z.hp<45){w.ang++;w.angAt=g.t;if(w.ang>=2||z.hp<45)anger(w,id);else sayW(w,z,one(WS.warn))}}}
-  const list=w.mood==='foe'?up:[];if(w.mood!=='foe'){z.tg=null;z.al=0}
+  if(z.shot)helpedW(w,z.tg);
+  if(z.shot&&w.mood==='friend'){z.shot=0;const id=z.tg;z.tg=null;z.al=0;if(up.some(p=>p.id===id)){if(g.t-w.angAt>.8||z.hp<45){w.ang++;w.angAt=g.t;trust(w,id,-2.5);if(w.go==='guard'||w.go==='rob')w.ang=2;if(w.ang>=2||z.hp<45)anger(w,id);else sayW(w,z,one(WS.warn))}}}
+  if(w.mood==='foe'&&w.hold>g.t){if(z.shot){w.hold=0;w.deaf=1}else{const p=up.find(p=>p.id===z.tg)||up[0];z.stg=Math.max(0,z.stg-dt);z.v=0;z.st=4;if(p)z.yaw=turn(z.yaw,Math.atan2(p.x-z.x,p.z-z.z),dt*6);z.al=Math.max(z.al||0,6);return}}
+  const foes=w.pull>g.t?[]:foesW(w),list=w.mood==='foe'?[...up,...foes]:foes;if(w.mood!=='foe'&&!foes.length){z.tg=null;z.al=0}
   if(!T.hand)return simBandit(z,T,dt,list);
   z.kx*=Math.exp(-7*dt);z.kz*=Math.exp(-7*dt);z.x+=z.kx*dt*.4;z.z+=z.kz*dt*.4;z.stg=Math.max(0,z.stg-dt);z.v=0;z.al=Math.max(0,(z.al||0)-dt);z.shot=0;
   if(!isDown(z)&&!meleeW(z,T,w,dt,list))calmW(z,T,w,dt);z.y=standAt(z.x,z.z,z.y)}
-function wanderDied(z){const w=wanderOf(z),m=w?.mem[z.slot];if(!m||m.dead)return;m.dead=1;m.z=0;const L=livingW(w),n=whoIs(z.k).n,by=everyone().some(p=>p.id===z.tg);if(!L.length)return;
-  if(by&&w.mood==='friend')anger(w,z.tg,one(WS.killed(n)),.5);else soonW(w,.8,one(L),by?one([n+' is down!','They got '+n+'!']):one(['No, '+n+'!',n+'! Damn it']))}
+function wanderDied(z){const w=wanderOf(z),m=w?.mem[z.slot];if(!m||m.dead)return;m.dead=1;m.z=0;const L=livingW(w),n=whoIs(z.k).n,by=everyone().some(p=>p.id===z.tg);if(!L.length){if(by&&w.mood==='friend')fameAdd(nameOf(z.tg),-3);return}
+  if(by&&w.mood==='friend')fameAdd(nameOf(z.tg),-3);if(by&&w.mood==='friend')anger(w,z.tg,one(WS.killed(n)),.5);else soonW(w,.8,one(L),by?one([n+' is down!','They got '+n+'!']):one(['No, '+n+'!',n+'! Damn it']))}
 function wanderLoot(z){const L=[],q=Math.random,T=TYPES[z.t],add=(k,n,p=1)=>{if(q()<p)L.push(ITEMS[k].w?{k,n:1,mag:0}:ITEMS[k].mg?{k,n:1,r:q()*ITEMS[k].mcap*.6|0}:{k,n})};
   add(['beans','bar','cereal','soup'][q()*4|0],1,.7);add('water',1,.6);add('band',1,.5);add('coin',3+(q()*12|0),.5);add(WPK[T.w],1,T.hand?.6:.15);if(!T.hand){add(AMK[T.w],T.w===1||T.w===3?5+(q()*9|0):2+(q()*4|0),.8);if(ITEMS['mag'+T.w])add('mag'+T.w,1,.25)}return viceLoot(L,1)}
 // their names, like anyone else's
-function wanderTags(now){for(const z of zeds.values()){if(!TYPES[z.t].own||z.st===3)continue;const d=Math.hypot(z.x-me.x,z.z-me.z);if(d>30)continue;if(!(z.visT>now)){z.visT=now+300;const c=cam.position;z.vis=sight(c.x,c.y,c.z,z.x,z.y+1.6,z.z)}if(z.vis)tag('w'+z.id,z.x,z.y+(z.gk==='em_sit'&&z.v<.1?1.4:2.15),z.z,whoIs(z.k).n,'#fff')}}
+function wanderTags(now){for(const z of zeds.values()){if(!TYPES[z.t].own||z.st===3)continue;const d=Math.hypot(z.x-me.x,z.z-me.z);if(d>30)continue;if(!(z.visT>now)){z.visT=now+300;const c=cam.position;z.vis=sight(c.x,c.y,c.z,z.x,z.y+1.6,z.z)}if(z.vis)tag('w'+z.id,z.x,z.y+(z.gk==='em_sit'&&z.v<.1?1.4:2.15),z.z,whoIs(z.k).n,teamIds.get(z.id)>now?'#a9e07a':'#fff')}}
 setTimeout(()=>Object.defineProperty(Object.assign(GF,{newWander,whoIs,wanderModel,wayN,wayE,wayTo,talkTo,heardChat,packWander,okWander,loadWander,livingW,anger,W0,gestAs:gestW,doAs:doW,sayAs:(z,s)=>sayW(wanderOf(z),z,s)}),'wander',{get:()=>wander}),0);
+
+// ---------- talking with other survivors: who they are, what they think of you, and everything there is to say ----------
+// Included after wanderers.js; the host runs it. Lines may hold [for a group|for one alone]. Nothing here is an AI: typed words are matched to the same topics as the menu (chat.js).
+const nameOf=id=>id===net.id?name:mates.get(id)?.n||'Survivor',plur=(s,solo)=>s.replace(/\[([^|\]]*)\|([^\]]*)\]/g,(m,a,b)=>solo?b:a);
+
+// ---- a person: temper and past come from the same number as the face ----
+const TEMPER=['warm','grumpy','nervous','joker','quiet','old hand'],
+  PAST=[['a mechanic','I can still tell a bad gearbox by the sound'],['a school cook','Two hundred portions a day. Now I open one can'],['a nurse','Keep wounds clean. Cloth is not a bandage'],['a teacher','Geography. Turns out maps are useful'],['a truck driver','Thirty years of roads, and now I walk them'],['a bus driver','Route 9. I still know every stop'],['an electrician','If a house hums, somebody has a generator'],['a fisherman','Hollow Lake still has fish, if you can wait'],['a postal worker','I know who lived in every one of these houses'],['a guard at the prison','Don\'t go in there. Really'],['a hairdresser','Yes, I do my own'],['an accountant','I count cans now'],['a student','Two exams left. I think I passed'],['a soldier, for a while','I left before it all went wrong. I don\'t talk about it'],['a carpenter','Good doors save lives. Board up the windows too'],['a farmer out at Ashdown','The animals were the first to notice'],['a pilot, small planes','No, I can\'t fly the big ones at Harrow'],['a musician','Badly paid then, badly paid now']],
+  FROM=['Grimfield, two streets from the church','Millbrook','Harrow, up on the fourth floor','Elmsworth','a trailer in Pinewood','the coast, a long way from here','over the mountains','Harrow, near the station'],
+  LOST=['My brother went for help the first week. I still look at every face','Everyone I knew was in the city','I had a dog. I like to think it\'s fine','My neighbours. I locked the door and heard them knock. I think about that','Nobody close. That makes it easier, and it doesn\'t','My kids are with their grandparents, up north. That\'s what I believe'],
+  WISH=['A hot shower','Real coffee, in a real cup','To sleep one whole night','Fresh bread','To hear a phone ring','A boat, and somewhere to go with it','My own bed','A quiet beach with nobody on it. Nobody at all'],
+  FEAR=['The ones that scream','Hordes. You hear them before you see them','The dark. Everybody says it isn\'t, but it is','Stairs. You never know what\'s at the top','People, mostly','The big ones. A bat does nothing','Getting sick. It\'s such a stupid way to go'],
+  HOB=['playing cards','whittling spoons','reading old newspapers','naming the crows','singing, quietly','collecting key rings','drawing maps','chess, against myself'],
+  TIPS=['Crouch when you go past them. They hear feet before they see you','Aim for the head, or don\'t bother','Boil the water. Always','Close doors behind you. It buys you seconds, and seconds are everything','Keep one can for the day you find nothing','Shoot once, move twice. Every shot calls them','Screwdrivers open locks quietly','Check the trunks of cars. Everyone forgets the trunks','Wear something thick on your arms','Dark clothes at night, not red ones','Never fight in a doorway you can\'t leave by','If you\'re cold and wet, find a fire first and food second','Cleared streets stay quiet for a while. Use that time'],
+  JOKES=[['Why did the zombie cross the road?','It heard you reload'],['What does a zombie eat at a restaurant?','The waiter'],['Know why I trust zombies?','They only want you for your brain'],['What\'s the worst thing about living on canned beans?','Sharing a tent'],['I asked a zombie how it was doing','It said it was dead tired']];
+const factMemo=new Map();
+function factsOf(k){let f=factMemo.get(k);if(f)return f;const R=rng(k*104729+7),o=L=>L[R()*L.length|0];f={t:o(TEMPER),job:o(PAST),from:o(FROM),lost:o(LOST),wish:o(WISH),fear:o(FEAR),hob:o(HOB),tip:o(TIPS),joke:o(JOKES)};factMemo.set(k,f);return f}
+// the same answer sounds different from different people
+function flavour(s,t){const r=Math.random();if(t==='nervous'&&r<.4)return'Uh... '+s;if(t==='grumpy'&&r<.35)return'Hmpf. '+s;if(t==='joker'&&r<.2)return s+' haha';if(t==='old hand'&&r<.15&&s.length>28)return'Listen. '+s;if(t==='warm'&&r<.15)return s+' :)';return s}
+
+// ---- what a group thinks of somebody, by name. Kept with the world ----
+// v: below 0 they don't want you near, 2 and up they relax, 6 and up you are a friend. fame: what people say about you everywhere
+const fame=new Map();
+const famous=n=>fame.get(n)||0,fameAdd=(n,d)=>fame.set(n,clamp(famous(n)+d,-9,9));
+function knowOf(w,id){const n=nameOf(id);w.know??={};if(!Object.hasOwn(w.know,n))w.know[n]={v:(w.style==='open'||w.fake?3:0)+clamp(famous(n)/2,-3,2),met:0};const K=w.know[n];K.asked??=new Set();return K}
+const trust=(w,id,d)=>{const K=knowOf(w,id);K.v=clamp(K.v+d,-6,10);return K};
+const packKnow=w=>Object.entries(w.know||{}).slice(-6).map(([n,k])=>[n,r1(k.v),k.met]),okKnow=L=>(Array.isArray(L)?L:[]).slice(0,6).filter(Array.isArray).map(a=>[clean(a[0]),clampN(a[1],-6,10,0),clampN(a[2],0,999,0)|0]);
+const loadKnow=L=>Object.fromEntries(L.map(a=>[a[0],{v:a[1],met:a[2]}]));
+const packFame=()=>[...fame].slice(-12).map(([n,v])=>[n,r1(v)]),okFame=L=>(Array.isArray(L)?L:[]).slice(0,12).filter(Array.isArray).map(a=>[clean(a[0]),clampN(a[1],-9,9,0)]),loadFame=L=>{fame.clear();for(const[n,v]of okFame(L))fame.set(n,v)};
+
+// ---- what they need, and what they give for it ----
+const NEEDS=[['band',2,'bandages'],['water',2,'bottles of water'],['beans',1,'a can of beans'],['soup',1,'a can of soup'],['pills',1,'antibiotics'],['cloth',3,'cloth'],['pain',1,'painkillers'],['cig',3,'cigarettes'],['am9',10,'9 mm rounds']],
+  PAYS=[['am9',18],['shell',6],['am5',20],['am7',6],['medkit',1],['mag1',1],['machete',1],['knife',1],['band',3],['cig',5],['coin',40],['vodka',3],['pistol',1]];
+function newNeed(){const n=one(NEEDS);let p=one(PAYS);while(p[0]===n[0])p=one(PAYS);return{k:n[0],n:n[1],s:n[2],g:p}}
+const okNeed=o=>{const n=o&&NEEDS.find(n=>n[0]===o[0]),p=o&&PAYS.find(p=>p[0]===o[1]);return n&&p?{k:n[0],n:n[1],s:n[2],g:p}:null};
+const payText=w=>{const[k,n]=w.need.g;return n>1?n+' '+(ITEMS[k].p||ITEMS[k].n+'s'):'a '+ITEMS[k].n};
+function handOver(z,p,it){gestW(z,'give');const d=Math.hypot(p.x-z.x,p.z-z.z)||1;hostDrop(ITEMS[it.k].w?{...foundGun(it.k),...it}:it,z.x+(p.x-z.x)/d*.9,z.z+(p.z-z.z)/d*.9,z.y)}
+const GIVES={food:['beans','bar','cereal','crack'],water:['water'],band:['band'],med:['pills','pain'],parts:['cloth','scrap','wood'],smoke:['cig']};
+
+// ---- where things are ----
+const COMP=['south','southeast','east','northeast','north','northwest','west','southwest'],wayOf=(z,o)=>COMP[Math.round(Math.atan2(o.x-z.x,o.z-z.z)/(Math.PI/4))+8&7];
+const GOODS=[[/Hospital/,'medicine','Full of the dead, though'],[/Garrick|Army camp/,'army guns and ammo','You\'ll have to fight soldiers for them'],[/Airport/,'bags nobody came back for','Big, open, nowhere to hide'],[/Farm|barn/i,'food and tools','Quiet, usually'],[/Sawmill/,'tools and an axe or two','Watch the corners'],[/Prison/,'guns in the guard rooms','One way in and one way out'],[/Motel|Diner|trailer/i,'snacks and forgotten bags','Try the back rooms'],[/Power station/,'scrap and tools','Keep your hands off the cables'],[/Helicopter|convoy/i,'army crates','Others know about it too'],[/^Harrow$/,'everything, if you dare','The city never sleeps any more']];
+const markFor=(id,x,z,n)=>{const e={k:'wmark',x:Math.round(x),z:Math.round(z),n};id===net.id?wanderMark(e):net.event(e,id)};
+const wMarks=[];      // my own map: what I have been told. Gone after ten minutes
+function wanderMark(e){const k='told'+Math.round(F(e.x))+'_'+Math.round(F(e.z));marks.set(k,{x:clamp(F(e.x),-HALF,HALF),z:clamp(F(e.z),-HALF,HALF),n:chatText(e.n).slice(0,40),c:'#e8dcb8'});mapDraw=0;wMarks.push([k,performance.now()+6e5]);log('Marked on your map: '+chatText(e.n).slice(0,40))}
+function toldTick(now){while(wMarks[0]&&wMarks[0][1]<now){marks.delete(wMarks.shift()[0]);mapDraw=0}}
+
+// ---- topics. say: the words in the menu, re: how it is typed, a(c): the answer, as a line or a list of lines. ok(c): when it is on offer ----
+// c: w the group, z who answers, id and p the player, n their name, K what the group thinks of them, f the speaker's facts, solo, L the group, then(fn): happens with the answer
+const calm=c=>c.K.v>=2,pals=c=>c.K.v>=5,other=c=>one(c.L.filter(q=>q!==c.z));
+const TOPIC={
+  hi:{re:/\b(hi|hey|hello|yo|sup|hallo|hei|heisann|halla|morning|evening)\b/i,a:c=>{c.then(()=>gestW(c.z,'em_wave'));return c.K.met>1?['Hey, '+c.n,'Hi again, '+c.n]:['Hey!','Hi there','Hello. Good to hear a voice']}},
+  name:{say:'Who are you?',re:/\b(who are you|your name|who r u|names?|hvem|heter)\b/i,a:c=>c.solo?'I\'m '+whoIs(c.z.k).n+'. And you\'re '+c.n+'?':'I\'m '+whoIs(c.z.k).n+'. That\'s '+c.L.filter(q=>q!==c.z).map(q=>whoIs(q.k).n).join(' and ')},
+  how:{say:'How are you holding up?',re:/\b(how are you|how'?s it|you ok|you alright|holding up|hvordan g)/i,a:c=>{const d=c.w.mem.filter(m=>m.dead);if(d.length)return'We lost '+whoIs(d[0].k).n+'. So, not great';return c.z.hp<60?'I\'ve been better. It only hurts when I laugh':nightK>.5?'Better when the sun is up':{warm:'Good, actually. Better with company',grumpy:'How does it look like I\'m doing?',nervous:'Fine! Fine. Did you hear that?',joker:'Living the dream. Well. Living',quiet:'Alive',['old hand']:'Still standing. That\'s the only score that counts'}[c.f.t]}},
+  job:{say:'What did you do before all this?',re:/\b(before (all )?this|your job|for a living|used to (do|be)|work as|jobb)/i,a:c=>'I was '+c.f.job[0]+'. '+c.f.job[1]},
+  from:{say:'Where are you from?',re:/\b(where.*from|hvor.*fra|home ?town)\b/i,a:c=>cap1(c.f.from)},
+  lost:{say:'Did you lose anyone?',ok:calm,re:/\b(family|lost|lose|brother|sister|parents|kids|wife|husband|familie|mistet)\b/i,a:c=>c.f.lost},
+  story:{say:'How did you survive this long?',ok:calm,re:/\b(surviv\w* (this|so)|your story|how long|made it|what happened)\b/i,a:c=>c.solo?['Alone. You make less noise and you eat less','I had someone with me until last month. Then I didn\'t','Luck, and not being curious']:['I met '+whoIs(other(c).k).n+' on a roof. We were both too stubborn to jump','We take turns sleeping. That\'s the whole secret','There were more of us in spring','By leaving early. Every place, every time. Always leave early']},
+  mate:{say:'What are the others like?',ok:c=>calm(c)&&!c.solo,re:/\b(others? like|your friends?|the others|your group)\b/i,a:c=>{const q=other(c),n=whoIs(q.k).n,f=factsOf(q.k);c.then(()=>soonW(c.w,2.2,q,one(['I can hear you, you know','Lies. All of it','Thanks... I think']),()=>gestW(q,'em_wave')));return{warm:n+' would give you the last can. I have to stop it happening',grumpy:n+' complains all day and then carries everyone\'s bags',nervous:n+' wakes up if a leaf falls. Best guard we\'ve got',joker:n+' never shuts up. Some days that\'s what keeps me going',quiet:n+' said eleven words last week. I counted','old hand':n+' has seen worse than this. Won\'t say what'}[f.t]}},
+  wish:{say:'What do you miss the most?',ok:calm,re:/\b(miss|wish|savner)\b/i,a:c=>c.f.wish},
+  fear:{say:'What scares you out here?',ok:calm,re:/\b(scare\w*|afraid|fear|redd)\b/i,a:c=>c.f.fear},
+  hob:{say:'What do you do to pass the time?',ok:calm,re:/\b(hobb\w+|pass the time|bored|for fun)\b/i,a:c=>cap1(c.f.hob)+'. Don\'t laugh'},
+  tip:{say:'Any advice?',re:/\b(tips?|advice|teach|r[åa]d)\b/i,a:c=>{let t=one(TIPS);for(let i=0;i<9&&c.w.told?.has(t);i++)t=one(TIPS);(c.w.told??=new Set()).add(t);return t}},
+  joke:{say:'Know any jokes?',ok:calm,re:/\b(jokes?|funny|vits)\b/i,a:c=>{const j=one(JOKES);c.then(()=>{soonW(c.w,2.6,c.z,j[1]);const q=other(c);if(q)soonW(c.w,4.4,q,one(['haha','Every. Single. Day.','Please don\'t encourage it','That one was ok']))});return j[0]}},
+  need:{say:'Do you need anything?',re:/\b(need (any|some)|you need|can i help|trenger)\b/i,a:c=>c.w.need?[cap1('[we|I] could use '+(c.w.need.n>1?c.w.need.n+' ':'')+c.w.need.s+'. I\'d give you '+payText(c.w)+' for it')]:['We\'re good for now, thanks','Just some quiet']},
+  food:{say:'Could you spare some food?',ok:calm,re:/\b(food|hungry|eat|beans|mat|sulten)\b/i,a:c=>begs(c,'food')},water:{say:'Do you have any water?',ok:calm,re:/\b(water|thirsty|drink|vann|t[øo]rst)\b/i,a:c=>begs(c,'water')},band:{say:'I\'m hurt. Got a bandage?',ok:c=>calm(c)&&(c.p.hp??(c.id===net.id?me.hp:100))<80,re:/\b(bandage|medic|heal|hurt|bleeding|bandasje|hjelp meg)\b/i,a:c=>begs(c,'band')},
+  ammo:{say:'Any ammo to spare?',ok:calm,re:/\b(ammo|bullets?|rounds|mag|magazine|weapon)\b/i,a:c=>{const q=c.L.find(z=>!TYPES[z.t].hand);if(q&&!c.w.fake&&c.K.v<6)return begs(c,'ammo');if(c.K.v>=6&&q&&!c.w.ammoGift&&!c.w.fake){c.w.ammoGift=1;const w=TYPES[q.t].w;c.then(()=>handOver(q,c.p,{k:AMK[w],n:w===1||w===3||w===7?12:4}));return'For you? Yeah. Make them count'}return q?'We count every round. Sorry':'If we had any, I wouldn\'t be holding this'}},
+  med:{say:'Do you have any medicine?',ok:calm,re:/\b(medicine|pills|antibiotics|painkillers|sick|medisin)\b/i,a:c=>begs(c,'med')},parts:{say:'Any cloth, wood or metal to spare?',ok:calm,re:/\b(cloth|wood|metal|scrap|materials|planks)\b/i,a:c=>begs(c,'parts')},smoke:{say:'Got a smoke?',ok:calm,re:/\b(smoke|cigarettes?|r[øo]yk)\b/i,a:c=>begs(c,'smoke')},
+  news:{say:'Seen any danger around here?',re:/\b(bandits?|raiders?|danger|hostile|careful|news|seen any|safe)\b/i,a:c=>{const o=wander.find(q=>q!==c.w&&(q.mood==='foe'||q.style==='rob'||q.fake&&Math.random()<.5)&&q.mem.some(m=>!m.dead)),m=CAMPS.slice().sort((a,b)=>Math.hypot(a.x-c.z.x,a.z-c.z.z)-Math.hypot(b.x-c.z.x,b.z-c.z.z))[0];
+    if(o&&Math.random()<.6){c.then(()=>markFor(c.id,o.x,o.z,'Armed group seen here'));return(o.mood==='foe'?'There\'s a group to the '+wayOf(c.z,o)+' that shoots first':'There are people to the '+wayOf(c.z,o)+' I wouldn\'t turn my back on')+'. I\'ll mark it for you'}c.then(()=>markFor(c.id,m.x,m.z,'Bandits'));return'The '+m.n.toLowerCase()+', to the '+wayOf(c.z,m)+'. Bandits. I\'ll mark it for you'}},
+  loot:{say:'Know any good places to search?',ok:calm,re:/\b(loot|good places?|where.*(find|get)|search|guns?|steder)\b/i,a:c=>{const L=PLACES.map(p=>[p,GOODS.find(g=>g[0].test(p.n))]).filter(a=>a[1]&&Math.hypot(a[0].x-c.z.x,a[0].z-c.z.z)>90).sort((a,b)=>Math.hypot(a[0].x-c.z.x,a[0].z-c.z.z)-Math.hypot(b[0].x-c.z.x,b[0].z-c.z.z)).slice(0,5),[p,g]=one(L);c.then(()=>markFor(c.id,p.x,p.z,cap1(g[1].split(',')[0])));return p.n+', to the '+wayOf(c.z,p)+'. '+cap1(g[1])+'. '+g[2]}},
+  well:{say:'Where can I fill my bottles?',re:/\b(pump|well|fill|bottles?)\b/i,a:c=>{const p=pumps.slice().sort((a,b)=>Math.hypot(a.x-c.z.x,a.z-c.z.z)-Math.hypot(b.x-c.z.x,b.z-c.z.z))[0];if(!p)return'The lake. Boil it';c.then(()=>markFor(c.id,p.x,p.z,'Water pump'));return'There\'s a hand pump to the '+wayOf(c.z,p)+', about '+Math.round(Math.hypot(p.x-c.z.x,p.z-c.z.z)/10)*10+' metres. Boil it first'}},
+  lostme:{say:'Where are we?',re:/\b(where (are we|am i)|hvor er (vi|jeg))\b/i,a:c=>{const p=placeAt(c.z.x,c.z.z,20);return p?'This is '+p.n:'Out in the middle of nothing. Grimfield is to the '+wayOf(c.z,{x:0,z:0})}},
+  goal:{say:'Where are you heading?',re:/\b(where.*(going|headed|heading|off to)|going where|hvor skal)\b/i,a:c=>c.w.goal&&c.w.goal!=='x'?'Heading for '+c.w.goal+'. Then somewhere else. Always somewhere else':'Wherever there\'s food'},
+  horde:{say:'When is the next horde?',re:/\b(hordes?|tonight)\b/i,a:c=>{const n=hm.next-dayOf(g.t);return n<=0?'Tonight. Be behind a good door by ten':n===1?'Tomorrow night, I think. You can feel it':'Not for '+n+' days, if it keeps to its habit'}},
+  trade:{say:'Where can I trade?',re:/\b(trade|sell|buy|coins?|trader|bytte)\b/i,a:c=>{c.then(()=>markFor(c.id,POST.x,POST.z,'Trading post'));return c.w.need?'The trading post, south of Grimfield. Or with us: '+(c.w.need.n>1?c.w.need.n+' ':'')+c.w.need.s+' for '+payText(c.w):'The trading post, just south of Grimfield. They take coins'}},
+  many:{say:'Is this all of you?',re:/\b(how many|are you alone|alone|all of you)\b/i,a:c=>c.K.v<2?'Enough of us':c.solo?'Just me':c.L.length===2?'Just the two of us':'There\'s '+c.L.length+' of us'},
+  people:{say:'Have you met other people?',ok:calm,re:/\b(other people|anyone else|other survivors|other groups?)\b/i,a:c=>{const f=famous(c.n);if(f<=-3)return'We heard of someone called '+c.n+' who shoots people. Funny, same name';if(f>=2)return'Some. They talk about a '+c.n+' who helps people. Is that you?';const o=wander.find(q=>q!==c.w&&q.mem.some(m=>!m.dead)),m=o?.mem.find(m=>!m.dead);return m?'A group with someone called '+whoIs(m.k).n+'. They were '+(o.style==='wary'?'jumpy':o.style==='rob'?'very interested in our bags':o.mood==='foe'?'not nice':'nice. Almost too nice')+'. To the '+wayOf(c.z,o)+' somewhere':'Not for weeks'}},
+  me:{say:'What do you think of me?',ok:calm,re:/\b(think of me|trust me|like me)\b/i,a:c=>c.K.v>=7?'You\'re one of the good ones, '+c.n:c.K.v>=4?'You\'re alright':'Ask me again in a week'},
+  follow:{say:'Want to come with me?',ok:c=>calm(c)&&c.w.go!=='follow',re:/\b(follow|come with|join|team up|come here|come along|bli med|f[øo]lg|kom)\b/i,a:c=>{if(c.K.v<3.5)return'[We|I] don\'t know you well enough for that';c.then(()=>{c.w.go='follow';c.w.who=c.id;c.w.until=g.t+(c.K.v>=6?540:260);for(const q of c.L)doW(q,'')});return c.K.v>=6?'With you? Any time':['Sure, [we can|I can] walk with you for a bit','Ok, lead the way','Alright. A little while']}},
+  wait:{say:'Stop following me',ok:c=>c.w.go==='follow',re:/\b(stop|wait|stay|vent|stopp)\b/i,a:c=>{c.then(()=>{c.w.go='meet';c.w.stop=g.t+40});return'Ok, [we\'ll|I\'ll] stay here a moment'}},
+  dance:{say:'Dance?',ok:pals,re:/\b(dance|party|dans)\b/i,a:c=>{c.then(()=>c.L.forEach((q,i)=>soonW(c.w,i*.5,q,null,()=>gestW(q,'em_dance'))));return['haha ok','Only because nobody is watching']}},
+  doubt:{say:'I don\'t trust you',ok:calm,re:/\b(don'?t trust|liar|lying|stoler ikke)\b/i,a:c=>{if(c.w.fake&&Math.random()<.5){c.then(()=>c.w.turn=0);return'...Smart. Too late, but smart'}trust(c.w,c.id,-.5);return'Good. I wouldn\'t either. That\'s how you stay alive'}},
+  thanks:{re:/\b(thanks?|thx|ty|takk)\b/i,a:c=>{c.then(()=>gestW(c.z,'em_thumb'));return['No problem','Any time','Just pay it forward']}},
+  sorry:{say:'Sorry about that',ok:c=>c.w.ang>0,re:/\b(sorry|unnskyld|beklager|my bad)\b/i,a:c=>{c.w.ang=0;trust(c.w,c.id,.5);return['It\'s ok','Don\'t worry about it. Just... careful']}},
+  bye:{say:'I have to go. Take care',ok:calm,re:/\b(bye|later|see you|good luck|cya|ha det|hade|take care)\b/i,a:c=>{c.then(()=>{gestW(c.z,'em_wave');leaveW(c.w,200)});return pals(c)?'Stay alive, '+c.n+'. That\'s an order':['Bye! Stay safe','Good luck out there','See you']}},
+  rude:{say:'Get out of my way',ok:c=>!pals(c),re:/\b(kill|die|dead man|rob|hands up|give me your|drop your|idiot|stupid|noob|loser|fuck|shit|bitch|dumb|out of my way)\b/i,a:c=>{c.w.ang+=.5;const K=trust(c.w,c.id,-1.6);if(c.w.ang>=2||K.v<-3){c.then(()=>anger(c.w,c.id));return'That does it'}return{warm:'Hey. We\'re all tired. Be nice',grumpy:'Say that again. Slowly',nervous:'Ok! Ok. No need for that',joker:'Wow. Who stole your beans?',quiet:'...','old hand':'I\'ve buried louder people than you'}[c.f.t]}},
+  friendly:{say:'I\'m friendly. I don\'t want any trouble',ok:c=>!calm(c),re:/\b(don'?t shoot|friendly|peace|ally|allies|no trouble|trust|ikke skyt|snill|venn)\b/i,a:c=>{if(calm(c))return['Good. [Us|Me] too','Friendly is good'];gain(c,'friendly',.7);return['Everybody says that','That\'s what the last one said','Maybe. Keep talking']}},
+  gun:{say:'Look, no gun in my hands',ok:c=>!calm(c),re:/\b(no gun|unarmed|put.*(gun|weapon).*(away|down)|lower)\b/i,a:c=>{if(!WEP[c.p.w].melee)return'I can see it from here. Put it away first';gain(c,'gun',.9);return['Good. Keep it that way','Ok. Slowly now']}},
+  why:{say:'Why are you pointing that at me?',ok:c=>!calm(c),re:/\b(why)\b/i,a:c=>{if(calm(c))return['Why not?','Long story'];gain(c,'why',.4);return['Because the last one we trusted took everything','Because you\'re alive and I\'d like to stay that way too']}},
+  pass:{say:'I\'ll go around. No problem',ok:c=>!calm(c),re:/\b(leave|go away|go around|g[åa] bort)\b/i,a:c=>{trust(c.w,c.id,.4);c.then(()=>leaveW(c.w,150));return'Good. Do that'}},
+  ask:{re:/\?/,a:()=>['No idea, honestly','Good question','Not sure. Why?','Wish I knew']},any:{re:/./,a:c=>calm(c)?{warm:['Yeah','I hear you'],grumpy:['Sure. Whatever'],nervous:['Yes. Maybe. Yes'],joker:['If you say so','lol'],quiet:['Mm'],'old hand':['That\'s how it goes']}[c.f.t]:['What?','Just answer me']}};
+// typed words: the first of these that fits
+const TYPED=['rude','doubt','friendly','gun','sorry','need','med','parts','smoke','follow','wait','pass','horde','well','lostme','goal','from','name','how','job','story','lost','mate','people','me','wish','fear','hob','tip','joke','news','trade','loot','ammo','food','water','band','many','thanks','bye','dance','why','hi','ask','any'];
+const MENU=Object.keys(TOPIC).filter(k=>TOPIC[k].say);
+const gain=(c,k,v)=>{if(c.K.asked.has('+'+k))v*=.2;c.K.asked.add('+'+k);trust(c.w,c.id,v)};
+function begs(c,k){if(c.w.fake){c.w.turn=Math.min(c.w.turn,6);return'Sure. Come a bit closer and I\'ll give you some'}if(!calm(c))return'From [us|me]? I don\'t even know you';
+  // giving for nothing is rare. Something for something nearly always works, and whoever has given more than they took is owed one
+  const K=c.K,owed=(K.gave||0)-(K.got||0),what=WANTED[k];if(c.w.gift>9)return'Sorry, that\'s all [we|I] could spare';
+  if(owed>0||!(K.no>g.t)&&Math.random()<clamp(.18+(K.v-2)*.07,.18,.6)){c.w.gift++;K.got=(K.got||0)+1;K.no=g.t+150;c.then(()=>handOver(c.z,c.p,giftOf(k,c)));return owed>0?['After what you gave [us|me]? Of course','You helped [us|me], so here','That\'s only fair. Here']:['Here, take this','[We|I] can spare one. Here','Sure. Here you go']}
+  K.no=g.t+150;K.want=k;K.wantT=g.t+120;return['Maybe. What would [we|I] get for '+what+'?','Something for something. What do you have?','[We|I] don\'t have much either. Got anything to swap?','Give [us|me] something, and you get '+what]}
+const WANTED={food:'food',water:'water',band:'a bandage',ammo:'ammo',med:'medicine',parts:'materials',smoke:'a smoke'};
+const giftOf=(k,c)=>{if(k==='ammo'){const q=c.L.find(z=>!TYPES[z.t].hand),w=q?TYPES[q.t].w:1;return{k:AMK[w],n:w===1||w===3||w===7?10:4}}const i=one(GIVES[k]);return{k:i,n:k==='parts'?2:k==='smoke'?3:1}};
+
+// ---- questions they ask you, with the answers to choose from: [words, what they think of it, what they say] ----
+const QS={
+  from:{q:'So where are you from, '+'%n?',o:[['Grimfield',.5,'Then you know these streets better than [us|me]'],['The city',.5,'And you got out? Respect'],['Far away from here',.3,'Far away sounds nice'],['None of your business',-.8,'Ok. Just making talk']]},
+  did:{q:'What did you do, before?',o:[['I fixed things',.6,'Then you\'ll never go hungry. Everything is broken now'],['I worked with people',.5,'Not many of those left'],['I played games, mostly',.5,'haha. And now you\'re good at this?'],['I\'d rather not say',0,'Fair. Everyone has something']]},
+  alone:{q:'Are you out here alone?',o:[['Yes, just me',.3,'Brave. Or stupid',c=>{if(c.w.fake)c.w.turn=Math.min(c.w.turn,8)}],['No, my friends are close',.3,'Good. Nobody should be alone',c=>{if(c.w.fake)c.w.turn+=60}],['Why do you want to know?',-.2,'Just asking. Relax',c=>{if(c.w.fake)c.w.turn+=25}]]},
+  hope:{q:'Do you think anyone is coming for us?',o:[['Yes. We just have to hold on',.7,'I needed to hear that'],['No. It\'s only us now',.4,'Yeah. I think so too'],['Maybe we should go and find them',.8,'I like how you think']]},
+  kill:{q:'Have you ever had to shoot someone? Someone living, I mean',o:[['Yes. I\'m not proud of it',.6,'Thanks for being honest'],['No, never',.4,'I hope it stays that way',c=>{if(famous(c.n)<-1){trust(c.w,c.id,-2);return'That\'s not what people say about you, '+c.n}}],['Only those who deserved it',-.6,'That\'s what they all think']]},
+  bite:{q:'You\'re bleeding. Were you bitten?',ok:c=>(c.p.hp??(c.id===net.id?me.hp:100))<65,o:[['No, just scratched',.3,'Here. Cover it up',c=>{if(c.w.gift<3&&!c.w.fake){c.w.gift++;handOver(c.z,c.p,{k:'band',n:1})}}],['I\'m fine, leave it',-.1,'If you say so'],['What if I was?',-.5,'Then I\'d stand a little further away']]},
+  pick:{q:'Honest question. Beans or soup?',o:[['Beans',.5,'Finally, someone with sense'],['Soup',.5,'Soup is a drink. But ok'],['Peaches',.9,'...I think I love you']]},
+  plan:{q:'What\'s your plan out here?',o:[['Build a home and keep it',.6,'Good. Put boards on the windows'],['Find out what happened here',.6,'People have gone looking for that. Be careful'],['Stay alive until tomorrow',.5,'Best plan there is'],['Take what I need',-.8,'From who?']]},
+  deal:{ok:c=>!!c.w.need,q:c=>'You don\'t have '+(c.w.need.n>1?c.w.need.n+' ':'')+c.w.need.s+', do you? I\'d give '+payText(c.w),o:[['I\'ll see what I can find',.5,'Thanks. We\'ll be around'],['Not right now',0,'Worth asking']]}};
+const WHOQ={q:'Who are you, and what do you want?',o:[['Nobody special. Just passing through',.7,'Passing through is good'],['Looking for food, like everyone',.7,'Yeah. That I believe'],['That\'s my business',-1,'Then it\'s ours too']]};
+function askQ(c,Q){const q=typeof Q.q==='function'?Q.q(c):Q.q.replace('%n',c.n);c.w.ask={id:c.id,z:c.z.id,Q,until:g.t+28};sayW(c.w,c.z,flavour(plur(q,c.solo),'x'))}
+function askSome(w,z,id){const c=ctx(w,z,id);if(!c)return;const L=Object.keys(QS).filter(k=>!c.K.asked.has('?'+k)&&(!QS[k].ok||QS[k].ok(c)));if(!L.length)return sayW(w,z,one(WS.small));const k=L.includes('bite')?'bite':w.fake&&L.includes('alone')?'alone':one(L);c.K.asked.add('?'+k);askQ(c,QS[k])}
+
+function ctx(w,z,id){const p=everyone().find(q=>q.id===id);if(!p)return null;const L=livingW(w),fns=[];return{w,z,id,p:id===net.id?me:mates.get(id)||p,n:nameOf(id),K:knowOf(w,id),f:factsOf(z.k),solo:L.length<2,L,fns,then:f=>fns.push(f)}}
+function talkTo(w,z,id,s,key){const c=ctx(w,z,id);if(!c)return;w.talk=g.t;
+  if(w.mood==='foe')return pleadW(c,s,key);
+  if(w.go==='rob')return robTalk(c,s,key);
+  if(w.feud&&key!=='calm'&&key!=='sides'&&!TOPIC.calm.re.test(s)&&!TOPIC.sides.re.test(s))return answer(w,z,one(['Not now!','Can\'t you see we\'re busy?','Stay back!']));
+  if(!w.feud&&w.go!=='follow'&&w.go!=='guard'){if(w.go!=='meet'&&c.K.v<2&&w.style==='wary')w.go='guard';else w.go='meet';w.who=id;w.stop=g.t+80}w.chatT=g.t+rand(13,22);
+  // an answer to what they just asked
+  const A=w.ask;if(A&&A.id===id&&A.until>g.t){let o=/^a\d$/.test(key||'')?A.Q.o[+key[1]]:null;if(!o&&!key){const t=s.toLowerCase();o=A.Q.o.find(o=>t===o[0].toLowerCase())||A.Q.o.find(o=>o[0].toLowerCase().split(/\W+/).some(x=>x.length>3&&t.includes(x)))||(/^(yes|yeah|ja|yep)\b/.test(t)?A.Q.o[0]:/^(no|nope|nei)\b/.test(t)?A.Q.o[1]:null)}
+    if(o){const q=zeds.get(A.z)||z;w.ask=null;trust(w,id,o[1]);const c2=ctx(w,q.st===3?z:q,id),r=o[3]?.(c2);return answer(w,c2.z,flavour(plur(r||o[2],c.solo),c2.f.t))}if(!key)w.ask=null}
+  const k=key&&Object.hasOwn(TOPIC,key)?key:TYPED.find(k=>TOPIC[k].re.test(s))||'any',T=TOPIC[k];
+  if(!key&&/\bfriendly\b.*\?|\bare (you|u) (friend|hostile|bandit)/i.test(s))return answer(w,z,c.K.v<2?'That depends on you':one(['Yes, friendly. You?','As long as you are']),()=>gestW(z,'em_wave'));
+  let a=T.a(c);if(Array.isArray(a))a=one(a);a=plur(a,c.solo);
+  const again=c.K.asked.has(k)&&['name','job','from','lost','wish','fear','hob','many'].includes(k);if(again)a='Like I said. '+a;else a=flavour(a,c.f.t);
+  if(!c.K.asked.has(k)&&T.say&&k!=='rude'&&k!=='doubt')trust(w,id,.25);c.K.asked.add(k);
+  answer(w,z,a||'Hm?',c.fns.length?()=>c.fns.forEach(f=>f()):null);
+  // somebody else has something to add
+  if(!c.solo&&c.fns.length===0&&Math.random()<.22){const q=other(c);soonW(w,a.length*.028+3.4,q,one({job:['You were terrible at it','Tell them about the fire'],tip:['That one is true','Says the one who fell in the lake'],name:['Hi','Hey'],fear:['Same','And spiders. Say spiders'],wish:['Oh, yes','Don\'t. Please']}[k]||['True','Mm-hm','We should keep our voices down','Ask them about food']))}}
+
+// ---- enemies and robbers can be talked to as well ----
+const pleadW=(c,s,key)=>persuade(c,key&&Object.hasOwn(PEACE,key)?key:peaceful(s));
+function robTalk(c,s,key){const{w,z,id}=c,pals_=everyone().filter(p=>p.id!==id&&!p.st&&Math.hypot(p.x-c.p.x,p.z-c.p.z)<45).length;
+  if(key==='bluff'||/\b(friends?|behind you|not alone|venner)\b/i.test(s)){if(w.bluff)return answer(w,z,'You said that already');w.bluff=1;if(Math.random()<(pals_?.85:.35)){answer(w,z,pals_?'...I see them. Ok. We\'re leaving. Nobody has to get hurt':'...You\'re lying. Probably. Forget it, we\'re leaving',()=>leaveW(w,400));robbed(c)}else{w.robT-=8;answer(w,z,'I don\'t see anyone. Nice try')}return}
+  if(key==='beg'||/\b(please|nothing|poor|hungry|ingenting)\b/i.test(s)){if(!w.begged&&Math.random()<.3){robbed(c);w.begged=1;return answer(w,z,'Look at that, nothing but bones. Go. Before I change my mind',()=>leaveW(w,300))}w.begged=1;return answer(w,z,'Everybody has something')}
+  if(key==='no'||TOPIC.rude.re.test(s)||/^\s*(no|nope|nei|never)\b/i.test(s)){answer(w,z,'Wrong answer',()=>anger(w,id,'',.5));return}
+  answer(w,z,one(['Less talking, more giving','On the ground. Now','I\'m counting']))}
+const c_n=nameOf;
+const robbed=c=>{(c.w.hit??=new Set()).add(c.n)};
+// something handed over by a player. kind: food, water, band, ammo or need
+function gotGift(id,kind,i){const z=zeds.get(i);if(!z||z.st===3||!(z.cp>=100))return;const w=wanderOf(z),c=w&&ctx(w,z,id);if(!c||Math.hypot(z.x-c.p.x,z.z-c.p.z)>50)return;if(w.mood==='foe')return persuade(c,kind==='ammo'?'give:ammo':'give:food');w.talk=g.t;c.K.asked.add('give');
+  if(w.go==='rob'){w.paid=(w.paid||0)+1;w.robT+=10;if(w.paid<2)return answer(w,z,'Good. One more thing, and you can walk');robbed(c);return answer(w,z,one(['Pleasure doing business','See? Easy. Now go']),()=>{leaveW(w,500);if(c.L[0])gestW(c.L[0],'em_wave')})}
+  if(kind==='need'&&w.need){const[k,n]=w.need.g;w.need=null;trust(w,id,2.5);fameAdd(c.n,.6);return answer(w,z,'You found it! Here, as promised',()=>handOver(z,c.p,{k,n}))}
+  const K=c.K;K.gave=(K.gave||0)+(kind==='band'||kind==='ammo'?2:1);trust(w,id,(kind==='band'||kind==='ammo'?2.2:1.8)*(K.want?.6:1));fameAdd(c.n,.3);if(w.fake)w.turn+=30;
+  if(K.want&&K.wantT>g.t&&c.K.v>=2&&!w.fake){const k=K.want;K.want=null;K.got=(K.got||0)+1;w.gift++;return answer(w,z,one(['Deal. Here you go','Fair is fair. Here','Good trade. This is yours']),()=>handOver(z,c.p,giftOf(k,c)))}
+  answer(w,z,flavour(one(w.go==='guard'?['For me? ...Put it down there. Ok','You\'d give that away? Huh']:['Really? Thank you','You don\'t know what this means','I won\'t forget this']),c.f.t),()=>{gestW(z,'em_thumb');if(kind==='food')soonW(w,2,z,null,()=>doW(z,'eat'));if(kind==='water')soonW(w,2,z,null,()=>doW(z,'drink'));if(kind==='band'){z.hp=Math.min(100,z.hp+40);doW(z,'band')}})}
+
+// ---- what a player can say right now: [key, words] ----
+function sayings_(w,z,id){const c=ctx(w,z,id);if(!c)return[];if(w.mood==='foe')return Object.entries(PEACE).filter(([k])=>!w.tried?.has(k)).map(([k,a])=>[k,a[0]]);
+  if(w.go==='rob')return[['give:food','Ok. Here, take some food'],['give:ammo','Ok. Here, take some ammo'],['give:band','Ok. Here, a bandage'],['give:water','Ok. Here, some water'],['bluff','My friends are right behind you'],['beg','Please. I have nothing'],['no','No. Get lost']];
+  if(w.feud)return[...['calm','sides'].filter(k=>TOPIC[k].ok(c)).map(k=>[k,TOPIC[k].say])];
+  const A=w.ask,L=A&&A.id===id&&A.until>g.t?A.Q.o.map((o,i)=>['a'+i,o[0]]):[];
+  if(c.K.v<2)L.push(...['friendly','gun','why','name'].map(k=>[k,TOPIC[k].say]),['give:food','Here, take some food. No tricks'],...['news','pass','rude'].map(k=>[k,TOPIC[k].say]));
+  else{const M=MENU.filter(k=>k!=='friendly'&&(!TOPIC[k].ok||TOPIC[k].ok(c))),last=['bye','rude','doubt'],old=k=>c.K.asked.has(k)?1:0;M.sort((a,b)=>last.includes(a)-last.includes(b)||old(a)-old(b));
+    const need=w.need&&c.K.asked.has('need')||w.need&&c.K.asked.has('?deal')||w.need&&c.K.asked.has('trade')?[['need:'+w.need.k+':'+w.need.n,'I have '+(w.need.n>1?w.need.n+' ':'')+w.need.s+' for you']]:[];
+    if(c.K.want&&c.K.wantT>g.t){L.push(...need,['give:food','Food for it?'],['give:water','Water for it?'],['give:band','A bandage for it?'],['give:ammo','Some ammo for it?']);L.push(...M.map(k=>[k,TOPIC[k].say]));return L.slice(0,45)}
+    L.push(...need,...M.slice(0,5).map(k=>[k,TOPIC[k].say]),['give:food','Here, have some food'],...M.slice(5).map(k=>[k,TOPIC[k].say]),['give:water','Here, have some water'],['give:band','Here, have a bandage'],['give:ammo','Here, have some ammo'])}
+  return L.slice(0,45)}
+function sayOptions(id){const p=everyone().find(q=>q.id===id),z=p&&hearsW(p),w=z&&wanderOf(z);return w?{i:z.id,n:whoIs(z.k).n,L:sayings_(w,z,id)}:{i:0,n:'',L:[]}}
+
+// ---- wary groups and robbers, four times a second. Returns true while it has the say ----
+Object.assign(WS,{halt:['Stop right there!','That\'s close enough!','Hey! Don\'t move!','Stay where you are!'],close:['Not so close!','I said stay back!','Back! Last warning!'],poke:['Say something','Cat got your tongue?','Well? Talk'],bored:['Fine. Don\'t talk. We\'re leaving','We don\'t have time for this. Come on'],eased:['Ok. Sorry about that. You can\'t be too careful','Alright. Guns down. You seem ok','Ok... you can come closer. Slowly'],down:['Put it down! Now!','Lower it, or this ends badly'],
+  hold:['Nice and easy. Two things from your bag, and you can walk','This is a robbery. Food, ammo, I\'m not picky. Two things','Stop. You pay to pass here. Two things'],ran:['Run, then!','Not worth the bullet'],time:['Time\'s up','We asked nicely'],known:n=>['You again, '+n+'. Good to see you','Hey, it\'s '+n+'!','Still alive, '+n+'? Good'],bad:n=>['I know you. You\'re '+n+'. Stay back!','That\'s '+n+'. Careful, everyone'],rough:['You look rough. Here, take this','You\'re hurt. Here']});
+function meetW(w,L,q){const c=ctx(w,one(L),q.id);if(!c)return;const K=c.K,z=c.z;K.met++;w.who=q.id;w.talk=g.t;w.ask=null;w.near=0;w.pokes=0;w.stop=g.t+rand(70,100);w.chatT=g.t+rand(8,13);
+  if(w.style==='rob'&&!w.hit?.has(c.n)&&!w.fake){w.go='rob';w.robT=34;w.paid=0;w.bluff=w.begged=0;soonW(w,.3,z,one(WS.hold));return}
+  if(K.v<2){w.go='guard';soonW(w,.3,z,famous(c.n)<-2?one(WS.bad(c.n)):one(WS.halt));soonW(w,2.6,L[1]||z,null,()=>{if(w.go==='guard'&&w.who===q.id&&!w.ask)askQ(ctx(w,L[1]&&L[1].st!==3?L[1]:z,q.id)||c,WHOQ)});return}
+  w.go='meet';const hp=q.id===net.id?me.hp:mates.get(q.id)?.hp??100;
+  soonW(w,.4,z,one(K.met>1?WS.known(c.n):c.solo?WS.hi1:WS.hi),()=>gestW(z,'em_wave'));L.forEach((o,i)=>o!==z&&Math.random()<.7&&soonW(w,1+i*.6,o,null,()=>gestW(o,'em_wave')));
+  if(hp<50&&!w.fake&&w.gift<2){w.gift++;soonW(w,3.2,z,one(WS.rough),()=>handOver(z,c.p,{k:'band',n:1}))}}
+function guardW(w,L,p,pd,st){const c=p&&ctx(w,L[0],p.id);if(!c||pd>36){if(w.go==='rob'&&p)soonW(w,.2,L[0],one(WS.ran));w.go='walk';w.who=null;w.coolTo=g.t+120;w.path=[];return}
+  const K=c.K,near=Math.min(...L.map(z=>Math.hypot(z.x-p.x,z.z-p.z))),aims=c.p.act&&!WEP[c.p.w].melee&&L.some(z=>Math.cos(Math.atan2(z.x-p.x,z.z-p.z)-(c.p.tf??c.p.face))>.97);
+  if(aims){w.aimT=(w.aimT||0)+st;if(w.go==='rob'?w.aimT>.8:w.aimT>7)return anger(w,p.id,w.go==='rob'?'Gun!':'I warned you!',.4);if(w.aimT>1&&!(w.aimSaid>g.t)){w.aimSaid=g.t+4;trust(w,p.id,-.6);sayW(w,L[0],one(WS.down))}}else w.aimT=0;
+  if(w.go==='rob'){if((w.robT-=st)<0)anger(w,p.id,one(WS.time),.6);else if(w.robT<12&&!w.rush){w.rush=1;sayW(w,L[0],'Ten seconds')}else if(w.robT>12)w.rush=0;return}
+  if(K.v>=2){w.go='meet';w.stop=g.t+80;w.chatT=g.t+rand(8,14);const z=one(L);soonW(w,1.2,z,plur(one(WS.eased),c.solo),()=>gestW(z,'em_wave'));return}
+  if(near<5.5){if((w.near+=st)>2.4){w.near=0;trust(w,p.id,-.8);sayW(w,L[0],WS.close[Math.min(2,w.pokes++)]);if(w.pokes>3||K.v<-3)return L.some(z=>!TYPES[z.t].hand)?anger(w,p.id,'Enough!',.4):(sayW(w,L[0],'Run!'),leaveW(w,300),w.flee=g.t+12)}}else w.near=Math.max(0,w.near-st);
+  const quiet=g.t-w.talk;if(quiet>50){sayW(w,L[0],one(WS.bored));leaveW(w,150)}else if(quiet>20&&!w.poked){w.poked=1;sayW(w,one(L),one(WS.poke))}else if(quiet<15)w.poked=0}
+// seen killing the dead near them
+const killSeen=new Map();
+function sawKills(w,L){for(const[id,n]of Object.entries(g.k)){const k=w.id_+id,o=killSeen.get(k);killSeen.set(k,n);if(o===undefined||n<=o)continue;const p=everyone().find(q=>q.id===id);if(!p||w.mood==='foe'||w.go==='walk'&&!w.sw||Math.hypot(p.x-L[0].x,p.z-L[0].z)>(w.sw?45:28))continue;trust(w,id,w.sw?1:.6);if(w.sw&&!w.sw.ty){w.sw.ty=1;fameAdd(c_n(id),.3);soonW(w,1.2,one(L),one(['Thank you!','You came back for us','We won\'t forget that']));continue}if(!(w.niceT>g.t)){w.niceT=g.t+20;soonW(w,.8,one(L),one(['Nice one','Good shot','Clean','Remind me to stay on your side']))}}}
+setTimeout(()=>Object.assign(GF,{factsOf,knowOf,sayOptions,gotGift,fame,fameAdd,TOPIC,trust,QS}),0);
+
+// ---------- the valley is not kind to other survivors either: the dead come for them, and groups fight each other ----------
+// Included after talk.js. Only the host runs this. A quarrel (w.feud, the same object on both groups) starts with words, 'row', and may end in 'fight'.
+// A player can calm them down while they shout, or pick a side.
+Object.assign(WS,{swarm:['They\'re coming! Backs together!','Zombies! On the road!','Here they come','Watch the trees!'],swarm1:['Oh no. Oh no no no','Here they come'],aid:n=>['A little help here, '+n+'!',n+'! Help us!','Don\'t just stand there, '+n+'!'],clear:['Is that all of them?','Everyone in one piece?','That was too close','Keep moving. The noise will bring more'],clear1:['Still here. Ha','That was too close'],
+  back:['Fall back! Go, go!','Leave it! Run!','We\'re done here! Run!'],won:['Let them run','And stay away!','Is everyone ok?'],open:['Over there! Take them!','Shoot!'],calmd:['...Fine. Not today','Forget it. It\'s not worth it','Just go. All of you'],meet:['Hey over there! Friendly!','Easy. We\'re just passing','Hi! Any news from the road?'],meet2:['Same here. Stay safe','Quiet behind us. You?','Hello! Mind the camp on your way'],avoid:['Keep walking. Don\'t look at them','Not worth it. Move on'],side:['They were on our side! Thank you','I owe you one','Good timing, friend']});
+// what they argue about: line for line, the first group begins
+const ROWS=[['That\'s our bag you\'re carrying!','We found it. It\'s ours now','Put it down','Make me'],['You! You were at the farm the night Jonah died','I don\'t know any Jonah','Liar!','Get that gun out of my face'],['This road is ours','Nobody owns a road','We do. Turn around','No. You turn around'],['You took our water last week','You left it behind','We were coming back for it!','Then you should have been faster'],['Stop following us','We were here first','Last chance. Walk','Or what?']],
+  TOLLS=[['Bags on the ground. All of you','You have to be joking','Do I look like I\'m joking?','Come and take them']];
+const badW=w=>w.mood==='foe'||w.style==='rob',otherW=w=>w.feud&&(w.feud.a===w?w.feud.b:w.feud.a),warW=w=>w.feud?.st==='fight';
+const gapW=(A,B)=>{let d=1e9;for(const a of A)for(const b of B)d=Math.min(d,Math.hypot(a.x-b.x,a.z-b.z));return d};
+const onceW=(w,o,t=420)=>{(w.cd??=new Map()).set(o.id_,g.t+t);(o.cd??=new Map()).set(w.id_,g.t+t)};
+// somebody in the other group, in the shape of a player, so that the bandits' way of fighting works on them too
+const asFoe=o=>({id:'w'+o.id,zi:o.id,x:o.x,y:o.y,z:o.z,st:0,car:-1,cr:o.st===2||o.st===5,v:o.v});
+// a shot is heard by the dead, and they come to look
+function drawDead(z){for(const o of zeds.values())if(o.st<2&&!TYPES[o.t].gun&&!o.sees&&!o.h&&!o.bt&&Math.hypot(o.x-z.x,o.z-z.z)<38)o.bt=z.id}
+
+function startRow(a,b,why){const A=livingW(a),B=livingW(b),F={a,b,st:'row',at:g.t,end:g.t+12.5,na:A.length,nb:B.length,tried:new Set()};onceW(a,b);for(const w of[a,b]){w.feud=F;w.ask=null;w.q=[];w.go='row';for(const z of livingW(w))doW(z,'')}
+  why.forEach((s,i)=>soonW(i%2?b:a,.4+i*2.8,(i%2?B:A)[i>1&&(i%2?B:A).length>1?1:0],s,i===2?()=>gestW(A[0],'em_point'):null))}
+function startFight(F){if(F.st==='fight')return;F.st='fight';F.at=g.t;F.seen=g.t;for(const[w,o]of[[F.a,F.b],[F.b,F.a]]){w.q=[];w.go='row';const L=livingW(w),O=livingW(o);if(w===F.a)sayW(w,one(L),one(WS.open));
+    for(const z of L){const t=O.slice().sort((p,q)=>Math.hypot(p.x-z.x,p.z-z.z)-Math.hypot(q.x-z.x,q.z-z.z))[0];doW(z,'');if(!t||z.al&&up_(z.tg))continue;z.tg='w'+t.id;z.al=16;z.lx=t.x;z.lz=t.z;z.react=.3+Math.random()*.9}}}
+const up_=id=>everyone().some(p=>p.id===id);
+// it is over. run: the group that gives up
+function endFeud(F,run,how){for(const w of[F.a,F.b]){if(w.feud!==F)continue;w.feud=null;const L=livingW(w);w.go='walk';w.who=null;w.path=[];w.rest=0;
+    for(const z of L)if(!up_(z.tg)){z.al=0;z.tg=null;z.m='post';z.tm=1;z.lx=undefined;z.sees=false}
+    if(!L.length)continue;if(how==='calm'){soonW(w,.6+Math.random()*2,one(L),one(WS.calmd));w.coolTo=Math.max(w.coolTo,g.t+20);continue}
+    if(w===run){sayW(w,one(L),L.length<2?'Ok! Ok! I\'m leaving!':one(WS.back));w.flee=g.t+22;w.coolTo=g.t+260}
+    else if(how){w.coolTo=g.t+25;soonW(w,1.5,one(L),L.length<2?one(WS.clear1):one(WS.won));patchUp(w,L)}w.scar=g.t}}
+const patchUp=(w,L)=>{const h=L.slice().sort((a,b)=>a.hp-b.hp)[0];if(h&&h.hp<75)soonW(w,3.5,h,null,()=>{doW(h,'band');h.hp=Math.min(100,h.hp+35);h.wd=0;h.ld={}})};
+function feudTick(F,st){const A=livingW(F.a),B=livingW(F.b),d=A.length&&B.length?gapW(A,B):1e9;
+  if(!A.length||!B.length)return endFeud(F,null,A.length+B.length?'won':'');
+  if(d>80)return endFeud(F,null,'');
+  if(F.st==='row'){for(const[w,L]of[[F.a,A],[F.b,B]])for(const z of L)if(z.hp<(z.h0??=z.hp)-8)return startFight(F);
+    if(g.t>F.end){if(F.calm||!badW(F.a)&&!badW(F.b)&&Math.random()<.35)endFeud(F,null,'calm');else startFight(F)}return}
+  if(d<45&&[...A,...B].some(z=>z.sees))F.seen=g.t;
+  for(const[w,L,n]of[[F.a,A,F.na],[F.b,B,F.nb]]){const hp=L.reduce((s,z)=>s+z.hp,0);if(n>1&&L.length<=n/2&&Math.random()<.35*st*4||hp<38*L.length&&Math.random()<.2*st*4)return endFeud(F,w,'won')}
+  if(g.t-F.at>100||g.t-F.seen>22)endFeud(F,null,'won')}
+// two groups see each other on the road
+function crossW(a,b,A,B){const qa=badW(a),qb=badW(b);onceW(a,b);
+  if(qa&&qb&&Math.random()<.5){for(const[w,L]of[[a,A],[b,B]])soonW(w,rand(.4,2.5),one(L),one(WS.avoid));return}
+  if(qa||qb){if(!qa)[a,b,A,B]=[b,a,B,A];if(a.mood==='foe'){startRow(a,b,[]);startFight(a.feud)}else startRow(a,b,one(TOLLS));return}
+  if(Math.random()<.35)return Math.random()<.5?startRow(a,b,one(ROWS)):startRow(b,a,one(ROWS));
+  soonW(a,.5,A[0],one(WS.meet),()=>gestW(A[0],'em_wave'));soonW(b,2.6,B[0],one(WS.meet2),()=>gestW(B[0],'em_wave'));if(B[1])soonW(b,3.2,B[1],null,()=>gestW(B[1],'em_wave'))}
+
+// ---- the dead come for them ----
+function swarm(w,L,pl){const A=L[0],n=Math.min(6,1+L.length+(Math.random()*2|0)+(nightK>.5?1:0));let k=0;const a0=rand(0,6.28);
+  for(let j=0;j<70&&k<n;j++){const a=a0+rand(-.9,.9)*(1+j/25),d=rand(24,46),x=A.x+Math.sin(a)*d,z=A.z+Math.cos(a)*d,c=areaOf(x,z);if(Math.abs(x)>LIM-12||Math.abs(z)>LIM-12||!inFree(x,z)||inHome(x,z,1)||inPost(x,z,16)||deepWater(x,z)||areaLeft(c,pl.length)<1||pl.some(p=>{const e=Math.hypot(p.x-x,p.z-z);return e<24||e<60&&inView(p,x,z)})||[...zeds.values()].some(o=>Math.hypot(o.x-x,o.z-z)<1))continue;
+    addZed(x,z,pickType(x,z));const q=zeds.get(zid-1);q.hc=c;q.bt=L[k%L.length].id;q.sw=1;k++}
+  // those who were there already join in
+  for(const o of zeds.values())if(o.st===0&&!TYPES[o.t].gun&&!o.al&&!o.h&&!o.bt&&Math.hypot(o.x-A.x,o.z-A.z)<40){o.bt=one(L).id;o.sw=1;k++}
+  if(k)w.sw={at:g.t,n:k,said:0,aid:0};return k}
+function swarmTick(w,L,pl){
+  if(!w.sw){if(w.zT===undefined)w.zT=g.t+rand(50,260);if(g.t>w.zT&&!w.feud&&!hordeOn.on&&w.go!=='rob'&&w.go!=='guard'&&!inPost(L[0].x,L[0].z,20)){w.zT=g.t+(swarm(w,L,pl)?rand(260,560):40)}return}
+  let left=0,nd=99;for(const o of zeds.values())if(o.st!==3&&!TYPES[o.t].gun)for(const z of L){const d=Math.hypot(o.x-z.x,o.z-z.z);if(d<30||o.sw&&d<60){left++;nd=Math.min(nd,d);break}}
+  if(!w.sw.said&&nd<24){w.sw.said=1;sayW(w,one(L),one(L.length<2?WS.swarm1:WS.swarm))}
+  if(w.sw.said&&!w.sw.aid&&w.mood!=='foe'&&g.t-w.sw.at>7&&(left>=L.length+1||L.some(z=>z.hp<70))){const p=pl.find(p=>!p.st&&Math.hypot(p.x-L[0].x,p.z-L[0].z)<50);if(p){w.sw.aid=p.id;sayW(w,one(L),one(WS.aid(nameOf(p.id))))}}
+  if(!left&&g.t-w.sw.at>6||g.t-w.sw.at>120){if(w.sw.said){soonW(w,1,one(L),one(L.length<2?WS.clear1:WS.clear));patchUp(w,L)}w.sw=null}}
+
+// ---- where nobody is looking: the same things happen, in numbers, and the shots carry over the hills ----
+let farT=rand(60,140);
+function farFight(w,o){const A=w.mem.filter(m=>!m.dead),far={k:'wfar',x:Math.round(w.x),z:Math.round(w.z),n:4+(Math.random()*9|0),w:TYPES[(A.find(m=>!TYPES[m.t].hand)||A[0]).t].w};
+  for(const q of o?[w,o]:[w]){const L=q.mem.filter(m=>!m.dead);for(const m of L)m.hp=Math.max(12,m.hp-rand(0,o?55:35));if(L.length>1&&Math.random()<(o?.3:.05)){const m=L.sort((a,b)=>a.hp-b.hp)[0];m.dead=1;m.z=0}q.scar=g.t}
+  if(!WEP[far.w].melee){net.event(far);farShots(far)}}
+function farShots(e){const d=Math.hypot(e.x-me.x,e.z-me.z);if(d>650||mode==='menu'||!WEP[e.w])return;const k=Math.min(1,170/(d||1)),x=me.x+(e.x-me.x)*k,z=me.z+(e.z-me.z)*k;let t=0;for(let i=0;i<clamp(e.n|0,0,14);i++){t+=rand(120,i%4===3?1900:480);setTimeout(()=>{if(mode!=='menu')gunSound(e.w,{x,y:20,z})},t)}}
+function clashSim(st,pl){
+  const on=wander.map(w=>livingW(w));
+  for(const w of wander)if(w.feud&&w.feud.a===w)feudTick(w.feud,st);
+  wander.forEach((w,i)=>{if(on[i].length)swarmTick(w,on[i],pl);else{w.sw=null;if(w.feud)endFeud(w.feud,null,'');for(const m of w.mem)if(!m.dead)m.hp=Math.min(100,m.hp+st*.25)}});
+  for(let i=0;i<wander.length;i++)for(let j=0;j<i;j++){const a=wander[i],b=wander[j];if(a.feud||b.feud||a.team&&a.team.id===b.team?.id||a.cd?.get(b.id_)>g.t)continue;const A=on[i],B=on[j];
+    if(A.length&&B.length){if(a.sw||b.sw||a.flee>g.t||b.flee>g.t||[a,b].some(w=>w.go==='rob'||w.go==='guard'||w.mood==='foe'&&livingW(w).some(z=>z.al)))continue;const d=gapW(A,B);if(d<34&&(d<8||A.some(p=>B.some(q=>sight(p.x,p.y+1.6,p.z,q.x,q.y+1.4,q.z)))))crossW(a,b,A,B)}
+    else if(!A.length&&!B.length&&a.mem.some(m=>!m.dead)&&b.mem.some(m=>!m.dead)&&Math.hypot(a.x-b.x,a.z-b.z)<45){onceW(a,b);if(badW(a)||badW(b)?Math.random()<.75:Math.random()<.15)farFight(a,b)}}
+  if((farT-=st)<0){farT=rand(110,240);const L=wander.filter((w,i)=>!on[i].length&&w.mem.some(m=>!m.dead));if(L.length&&!hordeOn.on)farFight(one(L))}}
+// a player shoots at the ones a group is fighting
+function helpedW(w,id){const o=warW(w)&&otherW(w);if(!o||o.mood==='foe'||!up_(id))return;const F=w.feud;trust(o,id,.5);if(!(F.thank??=new Set()).has(id)){F.thank.add(id);fameAdd(nameOf(id),.4);soonW(o,1.4,one(livingW(o)),one(WS.side))}}
+// standing in a quarrel: the two groups face each other. In a fight this is what they do when they have lost sight of everyone
+function rowPose(z,w,L,n,dt){const O=livingW(otherW(w)),t=O.slice().sort((p,q)=>Math.hypot(p.x-z.x,p.z-z.z)-Math.hypot(q.x-z.x,q.z-z.z))[0];if(!t){z.st=0;return}
+  const a=Math.atan2(t.x-z.x,t.z-z.z),d=Math.hypot(t.x-z.x,t.z-z.z),F=w.feud,s=(n-(L.length-1)/2)*1.7,war=F.st==='fight';z.yaw=turn(z.yaw,a,dt*6);if(war){z.st=4;if(!(z.al>0)){z.al=12;z.tg='w'+t.id;z.lx=t.x;z.lz=t.z}}
+  if(d>(war?14:9.5)){z.st=1;walkTo(z,t.x-Math.sin(a)*7+Math.cos(a)*s,t.z-Math.cos(a)*7-Math.sin(a)*s,war?3.2:2.2,dt,a)}
+  else if(!war&&n&&Math.hypot(z.x-L[0].x,z.z-L[0].z)<1.5){z.st=1;walkTo(z,z.x+Math.cos(a)*(n%2?2:-2),z.z-Math.sin(a)*(n%2?2:-2),1.5,dt,a)}
+  if(!war&&g.t-F.at>6&&!TYPES[z.t].hand)z.st=4}
+
+// ---- what a player can say about it ----
+Object.assign(TOPIC,{
+  calm:{say:'Calm down, all of you!',ok:c=>c.w.feud?.st==='row',re:/\b(calm down|stop (it|fighting|this)|easy|break it up|slutt|ro dere)\b/i,a:c=>{const F=c.w.feud,o=F&&otherW(c.w);if(!F||F.st!=='row')return'I am calm';if(F.calm)return'Alright, I heard you';if(F.tried.has(c.id))return'Stay out of this, '+c.n;F.tried.add(c.id);
+    const v=c.K.v+knowOf(o,c.id).v;if(Math.random()<clamp(.34+v*.07+famous(c.n)*.03,.12,.95)){F.calm=1;F.end=g.t+3.2;trust(c.w,c.id,1);trust(o,c.id,1);fameAdd(c.n,.6);c.then(()=>gestW(c.z,'em_wave'));return'...'+c.n+' is right. This is stupid'}return['Stay out of this','This is not about you','Easy for you to say']}},
+  sides:{say:'I\'m with you!',ok:c=>!!c.w.feud&&!c.w.feud.sides?.has(c.id),re:/\b(with you|on your side|i('ll| will) help|back you up|hjelper)\b/i,a:c=>{const F=c.w.feud;if(!F)return'Good to know';(F.sides??=new Set()).add(c.id);trust(c.w,c.id,.6);trust(otherW(c.w),c.id,-1.2);if(F.st==='row'&&Math.random()<.5)F.end=Math.min(F.end,g.t+2);return['Then watch our left','Good. Shoot them, not us','About time somebody was']}},
+  fought:{say:'What happened to you?',ok:c=>c.w.scar>0&&g.t-c.w.scar<500,re:/\b(what happened|the shooting|heard shots|the shots)\b/i,a:c=>{const d=c.w.mem.filter(m=>m.dead);return d.length?['We were attacked. '+whoIs(d[d.length-1].k).n+' didn\'t make it','Shooting, then running. We had to leave '+whoIs(d[d.length-1].k).n+' behind']:['Somebody started shooting. We shot back','The dead came out of the trees. All at once','It looked worse than it was. I think']}}});
+TYPED.unshift('calm','sides','fought');MENU.unshift('calm','sides','fought');
+setTimeout(()=>Object.assign(GF,{startRow,startFight,crossW,swarm,farFight,ROWS,TOLLS}),0);
+
+// ---------- teaming up with a group: they come along and do things with you. And talking hostile people out of a fight ----------
+// Included after clash.js. The host runs it. w.team {id, since}: whose side they are on. w.job {k:'camp'|'scout'}: what they are doing together.
+// w.foes: numbers of everyone this group is fighting right now, worked out four times a second (see foeW in wanderers.js).
+// What a group is like follows from its first member, so it is the same after a reload: bold ones go for bandits, careful ones keep clear, loners want no company
+const natW=w=>['bold','bold','careful','bold','careful','loner'][(w.mem[0].k*7>>1)%6],gunsW=L=>L.filter(z=>!TYPES[z.t].hand).length;
+const campLeft=i=>!(g.t<camps[i].at)&&camps[i].dead.length<camps[i].who.length;
+const campNear=(x,z)=>{let b=-1,bd=1e9;CAMPS.forEach((c,i)=>{const d=Math.hypot(c.x-x,c.z-z);if(d<bd&&campLeft(i)){bd=d;b=i}});return b};
+const teamed=(c)=>c.w.team?.id===c.id,mates0=id=>wander.filter(w=>w.team?.id===id);
+function teamUp(c){const w=c.w;w.team={id:c.id,since:g.t};w.go='follow';w.who=c.id;w.ask=null;w.job=null;w.until=1e9;w.chatT=g.t+30;c.L.forEach((z,i)=>{doW(z,'');soonW(w,.5+i*.5,z,null,()=>gestW(z,i?'em_thumb':'em_cheer'))});teamSend()}
+function teamEnd(w,cool=200){w.team=null;w.job=null;w.foes=null;if(w.go==='follow'||w.go==='hold')leaveW(w,cool);teamSend()}
+const raidOn=w=>w.job?.k==='camp'&&w.job.on;
+function raidPlan(c){const w=c.w,i=campNear(c.z.x,c.z.z);if(i<0)return'There are no bandits left around here. We did that';const m=CAMPS[i];w.job={k:'camp',c:i,on:0,at:g.t};c.then(()=>markFor(c.id,m.x,m.z,'Raid: '+m.n));return'The '+m.n.toLowerCase()+', '+Math.round(Math.hypot(m.x-c.z.x,m.z-c.z.z)/10)*10+' metres to the '+wayOf(c.z,m)+'. Lead the way, and say when'}
+const NOPE={careful:['No. We keep clear of bandits. That\'s why we\'re alive','Bandits? No. Anything else, but not that'],loner:['I don\'t pick fights','Not for me. Not for anyone']};
+
+Object.assign(TOPIC,{
+  team:{say:'Want to team up?',ok:c=>calm(c)&&!c.w.team&&!c.w.feud,re:/\b(team ?up|group ?up|stick together|join (me|us|forces)|sl[åa] oss sammen)\b/i,a:c=>{const n=natW(c.w),v=c.K.v;if(c.w.fake){c.w.turn=Math.min(c.w.turn,25);c.then(()=>teamUp(c));return'Sure! The more the better'}
+    if(n==='loner'&&v<7.5)return['[We|I] do better alone. Nothing against you','Thanks, but [we|I] don\'t do groups'];if(v<4)return['Maybe when [we|I] know you better','Do something for [us|me] first. Then we\'ll see'];
+    c.then(()=>teamUp(c));return n==='bold'?['Yes! Let\'s go and do some good','About time. What\'s the plan?']:['Ok. But we stay away from bandits','Ok. Quiet and careful, alright?']}},
+  raid:{say:'Let\'s take out some bandits',ok:c=>teamed(c)&&!c.w.job,re:/\b(raid|attack (the|a|some)|take out|bandit camp)\b/i,a:c=>{const n=natW(c.w);if(!teamed(c))return'With you? [We|I] don\'t know you that well';if(c.w.job)return'One thing at a time';if(n!=='bold'){trust(c.w,c.id,-.2);return NOPE[n]}
+    if(c.L.reduce((s,z)=>s+z.hp,0)<50*c.L.length)return'Look at us. We need to patch up first';if(!gunsW(c.L)&&WEP[c.p.w].melee)return'With what? Not one of us has a gun';return raidPlan(c)}},
+  attack:{say:'Now! Attack!',ok:c=>teamed(c)&&c.w.job?.k==='camp'&&!c.w.job.on,re:/\b(attack|go go|now|angrip)\b/i,a:c=>{const J=c.w.job;if(!J||J.k!=='camp')return'Attack what?';const m=CAMPS[J.c];if(Math.hypot(m.x-c.z.x,m.z-c.z.z)>85)return'We\'re too far away. Get us closer first';J.on=1;J.t=g.t;c.w.go='follow';return['Go!','Here we go','Cover me!']}},
+  scout:{say:'Help me search around here',ok:c=>teamed(c)&&!c.w.job,re:/\b(search (here|around|this)|look around|help me (search|look|find))\b/i,a:c=>{const w=c.w;if(!teamed(c))return'Why would [we|I]?';if((w.looked??=[]).some(a=>g.t-a[2]<600&&Math.hypot(a[0]-c.z.x,a[1]-c.z.z)<45))return'[We\'ve|I\'ve] been through this place already. Let\'s try somewhere else';w.looked.push([c.z.x,c.z.z,g.t]);c.then(()=>{w.go='hold';w.job={k:'scout',x:c.z.x,z:c.z.z,end:g.t+rand(28,40)}});return['Ok. Spread out. Shout if you see something','On it. Give [us|me] a minute']}},
+  watch:{say:'Stay here and keep watch',ok:c=>teamed(c)&&c.w.go==='follow'&&!c.w.job,re:/\b(keep watch|stay here|wait here|guard this)\b/i,a:c=>{c.then(()=>{c.w.go='hold'});return['Ok. Nothing gets past [us|me]','Fine. Don\'t be long']}},
+  come:{say:'Come with me again',ok:c=>teamed(c)&&c.w.go==='hold',re:/\b(come on|let'?s go|move out)\b/i,a:c=>{c.then(()=>{c.w.go='follow';c.w.job=null;c.w.who=c.id});return['Right behind you','Finally']}},
+  drop:{say:'Forget it. Let\'s do something else',ok:c=>teamed(c)&&c.w.job?.k==='camp',re:/\b(forget it|call it off|never ?mind)\b/i,a:c=>{c.w.job=null;c.w.go='follow';return['Fine by [us|me]','Ok. Another day']}},
+  part:{say:'This is where we split up. Thank you',ok:c=>teamed(c),re:/\b(split up|part ways|go our own way)\b/i,a:c=>{if(!teamed(c))return'We already have';c.then(()=>{gestW(c.z,'em_wave');teamEnd(c.w);trust(c.w,c.id,.5)});return['It was good to have company. Stay alive','Any time, '+c.n+'. Come and find [us|me]']}},
+  // ---- for those who are shooting at you
+  peace:{say:'We don\'t have to do this!',ok:()=>false,re:/\b(don'?t have to|let'?s talk|talk about (it|this)|cease|no need)\b/i,a:()=>'We\'re not fighting'}});
+MENU.unshift('attack','come','part','raid','scout','watch','drop','team');TYPED.unshift('team','raid','attack','scout','watch','come','drop','part');
+{const o=TOPIC.follow.ok,a=TOPIC.follow.a,q=TOPIC.wait.ok;TOPIC.follow.ok=c=>o(c)&&!c.w.team;TOPIC.wait.ok=c=>q(c)&&!c.w.team;TOPIC.follow.a=c=>teamed(c)?(c.then(()=>{c.w.go='follow';c.w.who=c.id}),'Right behind you'):a(c)}
+// a bold group may come up with it themselves
+QS.raid={ok:c=>natW(c.w)==='bold'&&c.K.v>=3.5&&!c.w.fake&&!c.w.team&&!c.w.feud&&(gunsW(c.L)>0||c.L.length>2)&&campNear(c.z.x,c.z.z)>=0,q:c=>{const m=CAMPS[campNear(c.z.x,c.z.z)];return'There\'s a bandit camp to the '+wayOf(c.z,m)+'. [We\'re|I\'m] tired of hiding from them. Want to help [us|me] clear it?'},
+  o:[['I\'m in. Let\'s go',1,'Good. I knew it',c=>{teamUp(c);const s=raidPlan(c);c.fns.forEach(f=>f());return s}],['Maybe later',0,'You know where to find [us|me]'],['That\'s suicide',-.2,'Maybe. Hiding is just slower']]};
+QS.join={ok:c=>natW(c.w)==='careful'&&c.K.v>=4.5&&!c.w.fake&&!c.w.team&&!c.w.feud,q:()=>'Want some company for a while? It feels safer with more eyes',o:[['Yes, come along',.6,'Good. Lead on',c=>teamUp(c)],['No, I work alone',-.1,'Ok. Be careful then']]};
+
+// ---- who is fighting whom ----
+function foesTick(){
+  for(const w of wander)w.foes=new Set(warW(w)?livingW(otherW(w)).map(z=>z.id):[]);
+  for(const w of wander){if(!w.team||w.fake)continue;const L=livingW(w);if(!L.length)continue;
+    for(const q of zeds.values()){if(!TYPES[q.t].gun||q.st===3||wanderOf(q)===w&&q.cp>=100||q.cp===undefined)continue;const near=Math.min(...L.map(z=>Math.hypot(z.x-q.x,z.z-q.z)));if(near>70)continue;
+      const o=q.cp>=100?wanderOf(q):null;if(o?o.mood==='foe'&&q.al>0&&q.tg===w.team.id&&!(o.hold>g.t):q.al>0&&q.tg===w.team.id||raidOn(w)&&q.cp===w.job.c){w.foes.add(q.id);if(o)for(const z of L)(o.foes??=new Set()).add(z.id)}}}}
+const foesW=w=>[...(w.foes||[])].map(i=>zeds.get(i)).filter(z=>z&&z.st!==3).map(asFoe);
+// bandits in a camp shoot back at those who come with a player
+function banditUp(z,up){let L=up;for(const w of wander)if(w.team&&w.foes?.size&&[...w.foes].some(i=>zeds.get(i)?.cp===z.cp))L=[...L,...livingW(w).map(asFoe)];return L}
+
+// ---- four times a second ----
+let teamT=0;
+function teamSim(st,pl){foesTick();if((teamT-=st)<0){teamT=3;if(wander.some(w=>w.team))teamSend()}
+  for(const w of wander){const T=w.team;if(!T)continue;const L=livingW(w),p=pl.find(p=>p.id===T.id);
+    if(w.mood==='foe'||w.mem.every(m=>m.dead)){w.team=w.job=null;teamSend();continue}
+    if(!p||p.st===2){if((T.gone=(T.gone||0)+st)>240)teamEnd(w);continue}T.gone=0;
+    if(!L.length){       // left behind: they come after you along the roads
+      w.rest=0;const d=Math.hypot(p.x-w.x,p.z-w.z);if(w.go==='hold'||w.held){w.held=1;continue}w.go='walk';if(!(w.pathT>g.t)){w.pathT=g.t+8;w.path=d>90?wayTo(w.x,w.z,p.x,p.z):[[p.x,p.z]]}for(let i=0;i<2&&w.path.length&&d>80;i++){const[X,Z]=w.path[0],D=Math.hypot(X-w.x,Z-w.z),s=2.6*st;if(D<=s){w.path.shift();w.x=X;w.z=Z}else{w.x+=(X-w.x)/D*s;w.z+=(Z-w.z)/D*s}}continue}
+    if(w.go==='walk'&&!w.feud){w.go=w.held?'hold':'follow';w.held=0;w.who=T.id;w.until=1e9;w.path=[]}
+    const A=L[0],J=w.job,fight=L.some(z=>z.al>0),n=w.mem.length;
+    // those who keep clear of bandits stop well before a camp
+    const ci=campNear(A.x,A.z),cd=ci<0?1e9:Math.hypot(CAMPS[ci].x-A.x,CAMPS[ci].z-A.z);
+    if(w.shy!==undefined&&w.shy!==null){const c=CAMPS[w.shy];if(Math.hypot(c.x-p.x,c.z-p.z)>100||!campLeft(w.shy)){w.shy=null;w.go='follow';sayW(w,one(L),'Good. Let\'s go')}}
+    else if(natW(w)!=='bold'&&cd<82&&w.go==='follow'&&!fight){w.shy=ci;w.go='hold';sayW(w,one(L),plur(one(['That\'s a bandit camp. [We\'re|I\'m] not going any closer. [We\'ll|I\'ll] wait here','Stop. Bandits live there. Go if you must, [we|I] stay here']),L.length<2));gestW(A,'em_point')}
+    if(J?.k==='camp'){const c=CAMPS[J.c],d=Math.hypot(c.x-A.x,c.z-A.z),B=[...zeds.values()].filter(z=>z.cp===J.c&&z.st!==3);
+      if(!J.on&&d<72&&!J.said){J.said=1;sayW(w,one(L),one(['There it is. Say when','I see them. On your word','Quiet now. Tell us when']));gestW(A,'em_point')}
+      if(!J.on&&B.some(z=>z.al>0)&&d<80){J.on=1;J.t=g.t;sayW(w,one(L),one(['They\'ve seen us! Go!','No more hiding! Go!']))}
+      // nobody in sight for a while: move up instead of waiting behind cover
+      if(J.on)for(const z of L)if(z.sees)z.adv=g.t+6;else if(g.t>(z.adv??=g.t+6)&&z.m!=='heal'){z.adv=g.t+8;z.al=0;z.tg=null;z.m='post';z.go=null}
+      if(J.on&&d<110&&!B.length&&(camps[J.c].at>g.t||camps[J.c].dead.length>=camps[J.c].who.length)){w.job=null;trust(w,T.id,2.5);fameAdd(nameOf(T.id),1.2);soonW(w,1.5,one(L),one(['We did it! We actually did it!','That\'s the last of them. Take what you need','One less camp in this valley']));L.forEach((z,i)=>soonW(w,2+i*.5,z,null,()=>gestW(z,'em_cheer')));patchUp(w,L)}
+      else if(J.on&&d>140)w.job=null;
+      else if(J.on&&n>1&&w.mem.filter(m=>!m.dead).length<=n/3||J.on&&L.reduce((s,z)=>s+z.hp,0)<28*L.length){w.job=null;sayW(w,one(L),'Too many! Pull back!');w.foes.clear();w.pull=g.t+14}}
+    if(J?.k==='scout'&&g.t>J.end){w.job=null;w.go='follow';const q=one(L),f=Math.random()<.78;if(f){const it=one([{k:'beans',n:1},{k:'water',n:1},{k:'band',n:1},{k:'am9',n:6},{k:'shell',n:2},{k:'cloth',n:2},{k:'scrap',n:2},{k:'wood',n:2},{k:'coin',n:8},{k:'cig',n:3},{k:'soda',n:1},{k:'pain',n:1}]);sayW(w,q,one(['Look what I found','Hey, over here! Is this any use?','Not much, but it\'s something']));q.give=it}else sayW(w,q,one(['Nothing. Somebody was here before us','Just dust and old bones']))}
+    for(const z of L)if(z.give&&Math.hypot(z.x-p.x,z.z-p.z)<4){const it=z.give;z.give=null;handOver(z,p.id===net.id?me:mates.get(p.id)||p,it)}
+    if(w.go==='hold'&&!J&&w.shy==null&&g.t>(w.chatT||0)&&Math.hypot(p.x-A.x,p.z-A.z)<30){w.chatT=g.t+rand(40,70);doW(one(L),one(['smoke','drink','eat']))}}}
+// standing guard, or going through the place
+function holdPose(z,w,L,n,dt,to,face){const J=w.job;
+  if(J?.k==='scout'){if(!z.sp||z.spT<g.t){for(let k=0;k<12;k++){const a=rand(0,6.28),d=rand(4,15),x=J.x+Math.sin(a)*d,y=J.z+Math.cos(a)*d;if(inFree(x,y)&&!deepWater(x,y)){z.sp=[x,y];break}}z.spT=g.t+rand(7,11)}if(z.sp&&to(z.sp[0],z.sp[1],2.4,.8)){z.yaw+=Math.sin(g.t*1.4+z.id)*dt*1.2}return}
+  z.sp=null;if(n&&Math.hypot(z.x-L[0].x,z.z-L[0].z)<1.6){const a=n*2.1;z.st=1;walkTo(z,z.x+Math.sin(a)*2,z.z+Math.cos(a)*2,1.5,dt);return}z.mv=0;face((z.out??=z.yaw)+Math.sin(g.t*.35+z.id)*.9+n*2)}
+
+// ---- talking people out of it ----
+const PEACE={plead:['Don\'t shoot! I give up!',.3],peace:['We don\'t have to do this!',.38],'give:food':['I\'ll give you food. Just let me go',.7],'give:ammo':['Take my ammo, and we\'re done',.8],threat:['Turn around, or you die here',.3],bluff:['My friends are right behind you',.25],why:['What did I ever do to you?',.15]};
+const peaceful=s=>/\b(friends?|behind you|not alone)\b/i.test(s)?'bluff':/\b(turn around|or you die|walk away|last warning|kill you)\b/i.test(s)?'threat':/\b(why|what did i)\b/i.test(s)?'why':TOPIC.peace.re.test(s)?'peace':/don'?t shoot|friendly|peace|please|sorry|surrender|give up|stop|ikke skyt|snill/i.test(s)?'plead':null;
+// every new thing said may help a little. While they listen they don't shoot, unless somebody shoots at them
+function persuade(c,k){const{w,z,id,f}=c,P=PEACE[k];if(!P)return answer(w,z,one(['What?','Is that supposed to help you?']));
+  if(w.deaf)return answer(w,z,one(['Enough talking','Too late for talking','Should have thought of that before']));w.tried??=new Set();if(w.tried.has(k)&&!k.startsWith('give'))return answer(w,z,one(['You said that already','Heard you the first time']));w.tried.add(k);
+  const near=everyone().filter(p=>p.id!==id&&!p.st&&Math.hypot(p.x-c.p.x,p.z-c.p.z)<45).length+mates0(id).reduce((s,w)=>s+livingW(w).length,0),armed=!WEP[c.p.w].melee;let v=P[1]*rand(.55,1.5);
+  if(k==='threat')v=near>=c.L.length||armed&&c.L.length<2?v*2:armed?v*.9:-.25;if(k==='bluff')v*=near?3:1;if(f.t==='warm'||f.t==='nervous')v*=1.35;if(f.t==='grumpy'&&!k.startsWith('give'))v*=.75;v+=famous(c.n)*.04;if(w.hurt)v*=.65;
+  w.con=(w.con||0)+v;
+  // some are harder to reach than others
+  w.stub??=rand(.8,1.75);if(w.con>=w.stub){w.stub=null;w.con=0;w.tried=null;w.hold=0;standDown(w);w.style='wary';w.hurt=0;w.go='guard';w.who=id;w.talk=g.t;w.near=w.pokes=0;w.ang=0;w.ask=null;const K=knowOf(w,id);K.v=clamp(Math.max(K.v,.6),.6,1.6);fameAdd(c.n,.4);
+    return answer(w,z,k==='threat'||k==='bluff'?'...Ok. Ok! Guns down, everyone. We don\'t want to die over this':k.startsWith('give')?'...Fine. That\'s worth more than a bullet. Hold fire!':one(['Hold fire! ...Fine. Talk. But keep your hands where I can see them','Stop! Stop shooting. ...You\'re either brave or stupid. Talk']))}
+  if(w.tried.size>=5||Math.random()<(v<0?.5:k.startsWith('give')?0:.14)){w.deaf=1;w.hold=0;return answer(w,z,one(['Enough talking!','That\'s it. Get them!']))}
+  w.hold=g.t+rand(7,10);answer(w,z,({plead:['Then get on your knees','Everybody gives up when they\'re losing'],peace:['Give me one reason not to','Don\'t we? Look around you'],threat:['Big words','You and who else?'],bluff:['I don\'t see anyone','Nice try. Keep talking'],why:['You\'re here. That\'s enough','Nothing. You just have things']}[k]||['That\'s a start. What else?','Hm. Not enough, but go on'])[Math.random()*2|0])}
+
+// ---- what everyone sees: the names of people who are with a player are green ----
+const teamIds=new Map();
+function teamSend(){const e={k:'wtm',L:wander.filter(w=>w.team).flatMap(w=>livingW(w).map(z=>z.id))};net.event(e);teamTake(e)}
+function teamTake(e){teamIds.clear();for(const i of(Array.isArray(e.L)?e.L:[]).slice(0,16))teamIds.set(F(i),performance.now()+12e3)}
+setTimeout(()=>Object.assign(GF,{natW,teamUp,persuade,teamSim,campNear,camps,CAMPS,teamIds,PEACE}),0);
 
 // jobs at the places beyond MID. Saved jobs remember the number, so these come after all others, the last job's two included
 JOBP.push({n:'the police station in Harrow',x:-690,z:631,r:14},{n:'the cinema in Harrow',x:-568,z:548,r:14},{n:'the school in Harrow',x:-619,z:481,r:18},{n:'the bank in Harrow',x:-604,z:605,r:11},{n:'the airport terminal',x:543,z:0,r:22},{n:'the freight hall at the airport',x:543,z:104,r:16},
@@ -9975,7 +10359,7 @@ function hud(dt,now){
   if(hm.h){const d=Math.round(Math.hypot(hm.h.x-me.x,hm.h.z-me.z));if(d>14)tag('home',hm.h.x,3.2,hm.h.z,'Home '+d+' m','#b9d6a4')}
   const helper=[...mates.values()].find(m=>m.rv===net.id);
   actMark();for(const[k,e]of tags)if(!e.live){e.remove();tags.delete(k)}
-  const nt=nearTip(),hint=(me.st||ui||!$('pause').hidden?'':me.bed?(mates.size&&[...mates.values()].some(m=>!m.safe&&!m.bed)?'Waiting for your friends to go to bed. Move to get up':'Sleeping…'):me.rv?'Reviving '+(mates.get(me.rv)?.n||'')+' '+Math.min(100,Math.max(0,Math.round(me.rvT/reviveT()*100)))+'%':me.heal?'Bandaging…':me.use?(me.use.cook?'Cooking…':ITEMS[me.use.k].v?ITEMS[me.use.k].v:ITEMS[me.use.k].food>(ITEMS[me.use.k].water||0)?'Eating…':'Drinking…'):me.re?'Reloading…':gasTip()?gasTip():nt?nt:nearOpen()?'Q: close the '+nearOpen().name:selfTip()?selfTip():me.hp<50&&me.band?'H: use a bandage':me.food<20&&me.items.some(i=>ITEMS[i.k].food>10)?'Z: eat something':me.water<20&&me.items.some(i=>ITEMS[i.k].water>10&&!ITEMS[i.k].ill)?'X: drink something':me.mods[me.w]&NOMAG?spareMag(me.w)?'R: put the magazine in':'This gun has no magazine. Find a '+ITEMS['mag'+me.w].n:W.mag&&!me.mag[me.w]&&!me.ammo[me.w]?'Out of ammo. Press 1 for a hand weapon':!armed()&&now-bornAt<9e4?'You have no weapon. Search houses for one':'');setTip(hint,nt&&hint===nt?actRows():null);
+  const nt=nearTip(),hint=(me.st||ui||!$('pause').hidden?'':me.bed?(mates.size&&[...mates.values()].some(m=>!m.safe&&!m.bed)?'Waiting for your friends to go to bed. Move to get up':'Sleeping…'):me.rv?'Reviving '+(mates.get(me.rv)?.n||'')+' '+Math.min(100,Math.max(0,Math.round(me.rvT/reviveT()*100)))+'%':me.heal?'Bandaging…':me.use?(me.use.cook?'Cooking…':ITEMS[me.use.k].v?ITEMS[me.use.k].v:ITEMS[me.use.k].food>(ITEMS[me.use.k].water||0)?'Eating…':'Drinking…'):me.re?'Reloading…':gasTip()?gasTip():nt?nt:nearOpen()?'Q: close the '+nearOpen().name:selfTip()?selfTip():me.hp<50&&me.band?'H: use a bandage':me.food<20&&me.items.some(i=>ITEMS[i.k].food>10)?'Z: eat something':me.water<20&&me.items.some(i=>ITEMS[i.k].water>10&&!ITEMS[i.k].ill)?'X: drink something':me.mods[me.w]&NOMAG?spareMag(me.w)?'R: put the magazine in':'This gun has no magazine. Find a '+ITEMS['mag'+me.w].n:W.mag&&!me.mag[me.w]&&!me.ammo[me.w]?'Out of ammo. Press 1 for a hand weapon':talkHint()?talkHint():!armed()&&now-bornAt<9e4?'You have no weapon. Search houses for one':'');setTip(hint,nt&&hint===nt?actRows():null);
   const big=!me.st&&now<endT?endWords():me.st===1?['You are down',helper?helper.n+' is helping you':mates.size?'A friend can revive you. '+Math.ceil(me.bleed)+' s left':'']:me.st===2?['You died','Back in '+Math.ceil(me.bleed)+' s. Your backpack stays where you fell.']:['',''];
   const bk=big.join('|');if($('big').k!==bk){$('big').k=bk;$('big').textContent=big[0];if(big[1]){const s=document.createElement('small');s.textContent=big[1];$('big').append(s)}}
   while(logs[0]&&now-logs[0][1]>5000)logs.shift();const lt=logs.map(l=>l[0]).join('\n');if($('log').k!==lt){$('log').k=lt;$('log').replaceChildren(...logs.map(l=>{const d=document.createElement('div');d.textContent=l[0];return d}))}
@@ -10021,7 +10405,7 @@ try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessag
 // worlds from before homes existed only had a day count in the survivor's save
 if(save('worlds')===null){const o=readSave();if(o&&o.t>20)putWorlds([{v:1,id:newId(),n:name,t:o.t,at:Date.now(),nx:0,h:null,it:[],cap:24,tr:[],dr:[]}])}
 showWorlds();
-window.GF={walk,carShape,dent,crashDent,carWorn,impact,climb:{near:()=>near.use,useLad,floorMap,towerAt,upSpot},acts,gasUse,gasKey,get choices(){return[actL,actNow,actRows()]},SV,bodyL,lootId,lootList,lootReady,takeFrom,putInto,wreckGlass,opened,openers,wild:{animals,burrows,crows,flocks,atHome,SLOT,plants:plantsWild,picked,spawnDeer,newAnimal,hitAnimal,spook,castSpot,strike,wildKey,everyone},hitZed,broken,glassList,streetLamps,smash,breakAlong,impact,paneIn,noise,lose,crates,callDrop,level,learn,room,job:()=>hm.job,offers:()=>hm.offers,body,sim,cars,askCar,leaveCar,simCars,carSave,inHome,hourOf,dayOf,hm,homes,traps,worlds,ask,hostHome,hordeOn,storeWorld,get wd(){return wd},near,placeSpikes,drops,fires,boxes,pumps,count,give,openBag,closeBag,takeAll,putDown,buildFire,store,readSave,trees:plants.trees,ITEMS,icons,get ui(){return ui},corpses,fell,three:ren,cam,light,tune:v=>{pinned=true;lv=low?3:v<.5?2:v<.9?1:0;quality()},level2:n=>{pinned=true;lv=n;quality()},get gfx(){return[gfx,lv]},me,zeds,mates,net,spots,get g(){return g},set play(v){playing=v},keys,info:ren.info,hurt,addZed,swap,view:()=>[mode,playing]};
+window.GF={walk,testSolid:o=>{solid(o);return()=>{o.off=true}},carShape,dent,crashDent,carWorn,impact,climb:{near:()=>near.use,useLad,floorMap,towerAt,upSpot},acts,gasUse,gasKey,get choices(){return[actL,actNow,actRows()]},SV,bodyL,lootId,lootList,lootReady,takeFrom,putInto,wreckGlass,opened,openers,wild:{animals,burrows,crows,flocks,atHome,SLOT,plants:plantsWild,picked,spawnDeer,newAnimal,hitAnimal,spook,castSpot,strike,wildKey,everyone},hitZed,broken,glassList,streetLamps,smash,breakAlong,impact,paneIn,noise,lose,crates,callDrop,level,learn,room,job:()=>hm.job,offers:()=>hm.offers,body,sim,cars,askCar,leaveCar,simCars,carSave,inHome,hourOf,dayOf,hm,homes,traps,worlds,ask,hostHome,hordeOn,storeWorld,get wd(){return wd},near,placeSpikes,drops,fires,boxes,pumps,count,give,openBag,closeBag,takeAll,putDown,buildFire,store,readSave,trees:plants.trees,ITEMS,icons,get ui(){return ui},corpses,fell,three:ren,cam,light,tune:v=>{pinned=true;lv=low?3:v<.5?2:v<.9?1:0;quality()},level2:n=>{pinned=true;lv=n;quality()},get gfx(){return[gfx,lv]},me,zeds,mates,net,spots,get g(){return g},set play(v){playing=v},keys,info:ren.info,hurt,addZed,swap,view:()=>[mode,playing]};
 // ---------- playing together: pings, emotes and voice chat ----------
 // Included at the end of game.js (//#include). It changes no other code: it wraps net.on.event and gesturePose, and adds its own screen parts.
 const TG={pings:new Map(),links:new Map(),muted:new Set(),mic:null,on:false,held:false,asking:false,wheel:0,silent:null,bus:null,own:null,cur:{x:0,y:0},
@@ -10219,27 +10603,44 @@ requestAnimationFrame(togetherFrame);setInterval(()=>{try{voiceTick()}catch(e){c
 Object.assign(window.GF,{TG,showPing,aimPing,sendPing,mapPing,micStart,micStop,showMap});
 
 // ---------- text chat: Enter, type, Enter. Friends read it wherever they are; other survivors (wanderers.js) hear it within 30 m and answer ----------
-const CHATK=100,chatL=[],sayings=new Map();let chatMay=0;
+const CHATK=100,chatL=[],sayings=new Map();let chatMay=0,opts=[],optWho='',optI=0,optPage=0,optT=0;const OPTN=8;
 {const s=el('style','',`
 #chat{position:fixed;left:20px;bottom:172px;width:min(400px,38vw);z-index:4;pointer-events:none;font-size:17px;line-height:1.25;text-shadow:0 1px 3px #000c}
 #chat p{margin:3px 0 0;padding:1px 9px;background:#0d0f0e99;border-radius:2px;width:fit-content;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}#chat b{font-weight:700}
 #chatin{display:block;width:100%;box-sizing:border-box;margin-top:6px;font-size:17px;pointer-events:auto}body.bagon #chat{visibility:hidden}
+#opts{margin-top:6px;background:#0d0f0ef7;border-radius:3px;padding:7px 9px;pointer-events:auto}#opts h4{margin:0 0 4px;font-size:16px;color:#e8dcb8}#opts button{display:block;width:100%;min-height:0;text-align:left;background:none;border:0;padding:2px 4px;font-size:17px;line-height:1.25;color:#f1eee4;cursor:pointer}#opts button:hover{background:#ffffff1f}#opts kbd{margin-right:7px}
 .tag.say{white-space:normal;width:max-content;max-width:250px;background:#0d0f0ecc;border-radius:3px;padding:3px 9px;font-size:16px;line-height:1.2}`);document.head.append(s)}
-const chatBox=el('div'),chatIn=el('input'),chatOut=el('div');chatBox.id='chat';chatIn.id='chatin';chatIn.type='text';chatIn.maxLength=CHATK;chatIn.autocomplete='off';chatIn.spellcheck=false;chatIn.placeholder='Say something';chatIn.setAttribute('aria-label','Chat message');chatIn.hidden=true;chatBox.append(chatOut,chatIn);document.body.append(chatBox);
+const chatBox=el('div'),chatIn=el('input'),chatOut=el('div'),optBox=el('div');optBox.id='opts';optBox.hidden=true;chatBox.id='chat';chatIn.id='chatin';chatIn.type='text';chatIn.maxLength=CHATK;chatIn.autocomplete='off';chatIn.spellcheck=false;chatIn.placeholder='Say something';chatIn.setAttribute('aria-label','Chat message');chatIn.hidden=true;chatBox.append(chatOut,optBox,chatIn);document.body.append(chatBox);
 const chatText=s=>String(s??'').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g,' ').trim().slice(0,CHATK);
 function chatLine(n,s,c){const p=el('p'),b=el('b','',n+': ');b.style.color=c;p.append(b,document.createTextNode(s));chatOut.append(p);chatL.push({p,at:performance.now()});while(chatL.length>7)chatL.shift().p.remove()}
 // key: who it floats over ('w'+number, a friend's id). Survivors are only heard close by
 function hearSay(key,n,s,z){s=chatText(s);if(!s||z&&Math.hypot(z.x-me.x,z.z-me.z)>60)return;sayings.set(key,{s,until:performance.now()+2800+s.length*55});chatLine(n,s,z?'#e8dcb8':PCOL[mates.get(key)?.c??net.slot])}
-function chatShow(v){if(v===!chatIn.hidden)return;chatIn.hidden=!v;if(v){keys.clear();fire=me.aim=false;chatIn.value='';chatIn.focus()}else chatIn.blur()}
-function chatSend(s){s=chatText(s);const now=performance.now();if(!s||now<chatMay)return;chatMay=now+500;chatLine(name,s,PCOL[net.slot]);if(together())net.event({k:'chat',s});if(net.host)heardChat(net.id,s)}
-chatIn.addEventListener('keydown',e=>{e.stopPropagation();if(e.code==='Enter'||e.code==='NumpadEnter'){e.preventDefault();if(!e.repeat){chatSend(chatIn.value);chatShow(false)}}else if(e.code==='Escape'||e.code==='Tab'){e.preventDefault();chatShow(false)}});
-chatIn.addEventListener('blur',()=>{chatIn.hidden=true});
+function chatShow(v){if(v===!chatIn.hidden)return;chatIn.hidden=!v;$('tip').style.visibility=v?'hidden':'';if(v){keys.clear();fire=me.aim=false;chatIn.value='';opts=[];optKey='';optPage=0;optT=0;chatIn.focus()}else chatIn.blur()}
+// what can be said to whoever is near. The host knows; it is asked again now and then while the list is open
+let optKey='',optAt=0,optOwn=0,optSeen=0;
+const askOpts=()=>{if(net.host)takeOpts(sayOptions(net.id));else net.event({k:'wask'})};
+function takeOpts(o){opts=(Array.isArray(o.L)?o.L:[]).slice(0,45).filter(a=>Array.isArray(a)&&typeof a[0]==='string').map(a=>[a[0].slice(0,30),chatText(a[1])]);optWho=clean(o.n);optI=F(o.i);drawOpts()}
+function drawOpts(){const n=Math.ceil(opts.length/OPTN);if(optPage>=n)optPage=0;const L=opts.slice(optPage*OPTN,optPage*OPTN+OPTN),key=JSON.stringify([L,optPage,n,optWho]);optBox.hidden=chatIn.hidden||!L.length||!!chatIn.value;if(key===optKey)return;if(optKey&&!optOwn&&optSeen)optAt=performance.now()+450;optOwn=0;optSeen=L.length;optKey=key;
+  const row=(k,s,f)=>{const b=el('button');b.type='button';b.append(el('kbd','',k),document.createTextNode(s));b.addEventListener('mousedown',e=>{e.preventDefault();e.stopPropagation();f()});return b};
+  optBox.replaceChildren(el('h4','','Talk to '+optWho),...L.map((o,i)=>row(String(i+1),o[1],()=>pickOpt(i))),...(n>1?[row('9','More ('+(optPage+1)+' of '+n+')',()=>{optPage=(optPage+1)%n;optOwn=1;drawOpts()})]:[]))}
+const GIVEK={food:i=>ITEMS[i.k].food>4&&!ITEMS[i.k].ill,water:i=>ITEMS[i.k].water>20&&!ITEMS[i.k].ill&&!ITEMS[i.k].booze,band:i=>i.k==='band',ammo:i=>!!ITEMS[i.k].am};
+function pickOpt(i){const o=opts[optPage*OPTN+i],now=performance.now();if(!o||now<chatMay)return;const[a,k,n]=o[0].split(':');
+  if(a==='give'||a==='need'){let it=null,c=1;if(a==='need'){c=clamp(+n|0,1,99);if(Object.hasOwn(ITEMS,k)&&count(k)>=c)it=k}else{const q=me.items.filter(GIVEK[k]||(()=>false)).sort((x,y)=>(ITEMS[x.k].food||0)-(ITEMS[y.k].food||0))[0];if(q){it=q.k;c=k==='ammo'?Math.min(8,count(q.k)):1}}
+    if(!it){chatMay=now+300;log('You don\'t have that');return}lose(it,c);gesture('give');log('Gave away '+itemName(it,c));chatSend(o[1],'-');if(net.host)gotGift(net.id,a==='need'?'need':k,optI);else net.event({k:'wgive',c:a==='need'?'need':k,i:optI})}
+  else chatSend(o[1],o[0]);optT=now+900;opts=[];drawOpts()}
+function talkHint(){if(me.st||me.car>=0||!chatIn.hidden)return'';for(const z of zeds.values())if(TYPES[z.t].own&&z.st!==3&&z.vis&&Math.hypot(z.x-me.x,z.z-me.z)<(z.st===4?28:14))return'Enter: talk to '+whoIs(z.k).n;return''}
+function chatSend(s,q){s=chatText(s);const now=performance.now();if(!s||now<chatMay)return;chatMay=now+500;chatLine(name,s,PCOL[net.slot]);if(together())net.event(net.host?{k:'chat',s}:{k:'chat',s,q});if(net.host&&q!=='-')heardChat(net.id,s,q)}
+chatIn.addEventListener('input',drawOpts);
+chatIn.addEventListener('keydown',e=>{e.stopPropagation();const d=/^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1];if(d&&!chatIn.value&&opts.length){e.preventDefault();if(!e.repeat){if(d!=='9'&&performance.now()<optAt);else if(d==='9'){optPage++;optOwn=1;drawOpts()}else pickOpt(d-1)}return}if(e.code==='Enter'||e.code==='NumpadEnter'){e.preventDefault();if(!e.repeat){chatSend(chatIn.value);chatShow(false)}}else if(e.code==='Escape'||e.code==='Tab'){e.preventDefault();chatShow(false)}});
+chatIn.addEventListener('blur',()=>{chatIn.hidden=true;optBox.hidden=true});
 addEventListener('keydown',e=>{if(e.code!=='Enter'&&e.code!=='NumpadEnter'||e.repeat||!playing||ui||mode==='menu'||typing(e))return;e.preventDefault();chatShow(true)});
 const event1=net.on.event;
-net.on.event=(from,e)=>{if(e?.k==='chat'){if(mode==='menu'||!mates.has(from))return;const s=chatText(e.s);if(!s)return;hearSay(from,mates.get(from).n,s);if(net.host){net.relay(from,{k:'chat',s});heardChat(from,s)}return}
-  if(!net.host&&['wsay','wem','wml'].includes(e?.k)){if(mode!=='menu')wanderEvent(e);return}event1(from,e)};
+net.on.event=(from,e)=>{if(e?.k==='chat'){if(mode==='menu'||!mates.has(from))return;const s=chatText(e.s);if(!s)return;hearSay(from,mates.get(from).n,s);if(net.host){net.relay(from,{k:'chat',s});if(e.q!=='-')heardChat(from,s,typeof e.q==='string'?e.q.slice(0,30):undefined)}return}
+  if(mode!=='menu'&&net.host&&e?.k==='wask'){net.event({k:'wop',...sayOptions(from)},from);return}if(mode!=='menu'&&net.host&&e?.k==='wgive'){gotGift(from,String(e.c),F(e.i));return}
+  if(!net.host&&e?.k==='wop'){takeOpts(e);return}if(!net.host&&e?.k==='wmark'){if(mode!=='menu')wanderMark(e);return}
+  if(!net.host&&['wsay','wem','wml'].includes(e?.k)){if(mode!=='menu')wanderEvent(e);return}if(!net.host&&e?.k==='wtm'){teamTake(e);return}if(!net.host&&e?.k==='wfar'){farShots({x:F(e.x),z:F(e.z),n:F(e.n),w:F(e.w)|0});return}event1(from,e)};
 function chatTick(now){if(mode==='menu'){if(chatL.length){chatL.length=0;chatOut.replaceChildren();sayings.clear()}chatShow(false);return}if(!playing||ui)chatShow(false);
-  const open=!chatIn.hidden;for(const l of chatL){const a=now-l.at;l.p.style.opacity=open?1:clamp((14000-a)/1500,0,1)}chatOut.hidden=!open&&!chatL.some(l=>now-l.at<14000);chatBox.hidden=!playing;
+  const open=!chatIn.hidden;if(open&&now>optT){optT=now+1000;askOpts()}toldTick(now);for(const l of chatL){const a=now-l.at;l.p.style.opacity=open?1:clamp((14000-a)/1500,0,1)}chatOut.hidden=!open&&!chatL.some(l=>now-l.at<14000);chatBox.hidden=!playing;
   for(const[k,q]of sayings){const z=k[0]==='w'?zeds.get(+k.slice(1)):null,m=z||mates.get(k);if(now>q.until||!m||m.st===3||z&&!TYPES[z.t].own){sayings.delete(k);continue}if(z?z.vis===false:Math.hypot(m.x-me.x,m.z-me.z)>45)continue;
     tag('say'+k,m.x,m.y+(z&&z.gk==='em_sit'&&z.v<.1?1.4:2.15)+.12+Math.hypot(m.x-cam.position.x,m.z-cam.position.z)*.035,m.z,q.s,'#fff');tags.get('say'+k).classList.add('say')}}
 Object.assign(GF,{chatSend,chatShow,sayings});
