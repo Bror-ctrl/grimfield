@@ -175,7 +175,7 @@ button{transition:background-color .09s,transform .06s}button:active:not(:disabl
  <div class="row play"><button id="resume" class="hot">Play</button><button id="leave">Leave game</button></div>
  <p id="pmsg" role="status"></p>
  <div class="tabs" role="tablist"><button type="button" role="tab" id="ptk" aria-selected="true">Controls</button><button type="button" role="tab" id="pts" aria-selected="false">Settings</button></div>
- <div class="keys" id="pkeys"><h4>Moving</h4><b><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></b><span>Move</span><b><kbd>Shift</kbd></b><span>Sprint</span><b><kbd>Space</kbd></b><span>Jump</span><b><kbd>C</kbd></b><span>Crouch</span><h4>Fighting</h4><b>Left click</b><span>Attack</span><b>Right click</b><span>Aim</span><b><kbd>1</kbd> to <kbd>0</kbd></b><span>Pick a weapon. Scroll works too, and 1 again takes the next hand weapon</span><b>Scroll</b><span>Choose what E does when several things are near. While you aim or fight it switches weapons</span><b><kbd>R</kbd></b><span>Reload</span><b><kbd>G</kbd></b><span>Throw</span><b><kbd>T</kbd></b><span>Next throwable</span><b><kbd>V</kbd></b><span>Binoculars</span><h4>Things and people</h4><b><kbd>Tab</kbd></b><span>Backpack, and everything near you. There, S stacks and sorts, and R fills your magazines</span><b><kbd>E</kbd></b><span>Use, search, revive</span><b><kbd>Q</kbd></b><span>Close what you searched</span><b><kbd>B</kbd></b><span>Board up, repair</span><b><kbd>F</kbd></b><span>Flashlight</span><h4>Staying alive</h4><b><kbd>H</kbd></b><span>Bandage</span><b><kbd>Z</kbd></b><span>Eat</span><b><kbd>X</kbd></b><span>Drink</span><h4>Finding your way, and friends</h4><b><kbd>M</kbd></b><span>Map</span><b><kbd>O</kbd></b><span>Notebook</span><b><kbd>P</kbd> or middle click</b><span>Ping (click the map too)</span><b><kbd>Y</kbd> then <kbd>1</kbd> to <kbd>7</kbd></b><span>Emotes. Other survivors understand them too</span><b><kbd>Enter</kbd></b><span>Talk. Near survivors, 1 to 8 picks something to say, or type your own</span><b><kbd>N</kbd></b><span>Microphone</span><b><kbd>Esc</kbd></b><span>Open or close this menu</span></div>
+ <div class="keys" id="pkeys"><h4>Moving</h4><b><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></b><span>Move</span><b><kbd>Shift</kbd></b><span>Sprint</span><b><kbd>Space</kbd></b><span>Jump</span><b><kbd>C</kbd></b><span>Crouch</span><h4>Fighting</h4><b>Left click</b><span>Attack</span><b>Right click</b><span>Aim</span><b><kbd>1</kbd> to <kbd>0</kbd></b><span>Pick a weapon. Scroll works too, and 1 again takes the next hand weapon</span><b>Scroll</b><span>Choose what E does when several things are near. While you aim or fight it switches weapons</span><b><kbd>R</kbd></b><span>Reload</span><b><kbd>G</kbd></b><span>Throw</span><b><kbd>T</kbd></b><span>Next throwable</span><b><kbd>V</kbd></b><span>Binoculars</span><h4>Things and people</h4><b><kbd>Tab</kbd></b><span>Backpack, and everything near you. There, S stacks and sorts, and R fills your magazines</span><b><kbd>E</kbd></b><span>Use, search, revive</span><b><kbd>Q</kbd></b><span>Close what you searched</span><b><kbd>B</kbd></b><span>Board up, repair</span><b><kbd>F</kbd></b><span>Flashlight</span><h4>Staying alive</h4><b><kbd>H</kbd></b><span>Bandage</span><b><kbd>Z</kbd></b><span>Eat</span><b><kbd>X</kbd></b><span>Drink</span><h4>Finding your way, and friends</h4><b><kbd>M</kbd></b><span>Map</span><b><kbd>O</kbd></b><span>Notebook</span><b><kbd>P</kbd> or middle click</b><span>Ping (click the map too)</span><b><kbd>Y</kbd> then <kbd>1</kbd> to <kbd>7</kbd></b><span>Emotes. Other survivors understand them too</span><b><kbd>Enter</kbd></b><span>Talk. Near survivors, 1 to 8 picks something to say, or type your own</span><b><kbd>N</kbd></b><span>Microphone</span><b><kbd>U</kbd></b><span>Walkie-talkie: hold to talk to friends far away</span><b><kbd>Esc</kbd></b><span>Open or close this menu</span></div>
  <div id="psets" hidden>
  <label for="sens">Mouse speed<input type="range" id="sens" min="0.3" max="2.5" step="0.1" value="1"></label>
  <label for="vol">Sound<input type="range" id="vol" min="0" max="1" step="0.05" value="0.6"></label>
@@ -4316,7 +4316,7 @@ function planeModel(){const b=new Build();b.loft([[-7,.25,.3,.5],[-4,.7,.8,.2],[
 </script>
 <script>
 // Network: the host's browser runs the world; friends connect straight to it with a room code (WebRTC through PeerJS).
-const PROTO=41,PFX='grimfield-'+PROTO+'-';
+const PROTO=42,PFX='grimfield-'+PROTO+'-';
 const net={peer:null,host:true,code:'',id:'host',slot:0,conns:new Map(),up:null,last:0,on:{},
   opts(){return{debug:0,...(window.GF_PEER||{})}},
   makeCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ';return Array.from(crypto.getRandomValues(new Uint8Array(5)),v=>a[v%a.length]).join('')},
@@ -6548,7 +6548,7 @@ function patNear(){const s=Math.sin(me.face),c=Math.cos(me.face);near.pat=null;
 function patHold(dt,on){const old=patOld;patOld=near.pat?.id;
   if(near.pat&&near.pat.id===(old??near.pat.id)&&on('KeyE')){if((patT+=dt)>1.8){const w=needs(near.pat),e={k:'cure',to:near.pat.id,w};lose(w,1);net.event(e,net.host?e.to:undefined);log('You treated '+near.pat.n);learn(3,15);near.pat.cd&=w==='band'?~1:w==='splint'?~2:~4;patT=0;keys.delete('KeyE')}}else patT=0}
 function bodyEvent(e,from){if(e.k!=='cure'||!['band','splint','pills'].includes(e.w))return;if(e.to===net.id){if(me.st===0){cure(e.w);log((mates.get(from)?.n||'A friend')+' treated you')}}else if(net.host)net.event(e,e.to)}
-const bodyPack=()=>({cd:(me.warm<30?1024:0)|(me.cut?1:0)|(me.leg&&!me.spl?2:0)|(me.sick?4:0)|(lame()?8|(me.limp<0?512:0):0)|viceBits(),wr:WSLOT.map(s=>me.wear[s])});
+const bodyPack=()=>({cd:(me.warm<30?1024:0)|(me.cut?1:0)|(me.leg&&!me.spl?2:0)|(me.sick?4:0)|(lame()?8|(me.limp<0?512:0):0)|viceBits(),wr:WSLOT.map(s=>me.wear[s]),wl:me.wlk|0});
 function mateBody(m,s){m.cd=F(s.cd)|0;m.limp=m.cd&8?m.cd&512?-1:1:0;const w=okWears((_,i)=>s.wr?.[i]),k=WSLOT.map(s=>w[s]).join();m.wear=w;if(k===(m.m.wk||WSLOT.map(()=>'').join()))return;scene.remove(m.m.g);m.m.skin.skeleton.dispose();m.m=outfit(m.c,w,m.lk);m.m.wk=k}
 const genHours=()=>{const h=hm.gen.f/20;return h<1?'almost no fuel':Math.round(h)+' h of fuel'};
 const bodyTip=()=>{const w=needs(near.pat);return patT?'Treating '+near.pat.n+' '+Math.round(patT/1.8*100)+'%':'Hold E to '+{band:'bandage ',splint:'put a splint on ',pills:'give antibiotics to '}[w]+near.pat.n};
@@ -10984,18 +10984,18 @@ const stopEmote=()=>{if(emoting())gesture('')};
 const pid=id=>id==='host'?PFX+net.code:id,mateOf=peer=>peer===PFX+net.code?'host':peer;
 const silentTrack=()=>{TG.silent??=ac.createMediaStreamDestination().stream;return TG.silent.getAudioTracks()[0]};
 const myTrack=()=>TG.mic?.getAudioTracks()[0]||silentTrack();
-const sending=()=>!!TG.mic&&(TG.mode==='ptt'?TG.held:TG.on);
+const sending=()=>!!TG.mic&&(TG.radio||(TG.mode==='ptt'?TG.held:TG.on));
 function feedMic(l){const s=l.call?.peerConnection?.getSenders().find(q=>q.track?.kind==='audio'||q===l.sender);if(!s)return;l.sender=s;const t=myTrack();if(s.track!==t)s.replaceTrack(t).catch(()=>{})}
 function meter(a){if(!a)return 0;a.getByteTimeDomainData(a.buf);let s=0;for(const v of a.buf)s+=(v-128)*(v-128);return Math.sqrt(s/a.buf.length)/128}
 const analyser=src=>{const a=ac.createAnalyser();a.fftSize=512;a.buf=new Uint8Array(512);src.connect(a);return a};
-async function micStart(){
+async function micStart(radio){       // radio: turned on by the walkie-talkie (walkie.js), so it is only live while that is held
   if(TG.mic||TG.asking)return;if(!together()){log('Voice chat is for games with friends');return}
   if(!navigator.mediaDevices?.getUserMedia){micSay('This browser cannot use a microphone.');return}
   wake();TG.asking=true;micSay('');
   try{const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
     if(!together()){for(const t of s.getTracks())t.stop();return}
-    TG.mic=s;TG.on=true;TG.own=analyser(ac.createMediaStreamSource(s));s.getAudioTracks()[0].onended=micStop;
-    log(TG.mode==='ptt'?'Microphone ready: hold N to talk':'Microphone on: N mutes it')}
+    TG.mic=s;TG.on=!radio;TG.own=analyser(ac.createMediaStreamSource(s));s.getAudioTracks()[0].onended=micStop;
+    log(radio?'Microphone ready: hold U to talk on the walkie-talkie':TG.mode==='ptt'?'Microphone ready: hold N to talk':'Microphone on: N mutes it')}
   catch(e){micSay(e?.name==='NotFoundError'?'No microphone found. You can still hear your friends.':'The microphone is not allowed. You can still hear your friends.')}
   finally{TG.asking=false;apply()}}
 function micStop(){for(const t of TG.mic?.getTracks()||[])t.stop();TG.mic=null;TG.own=null;TG.on=TG.held=false;apply()}
@@ -11030,8 +11030,8 @@ function placePing(now){
   if(!ac)return;
   for(const[id,l]of TG.links){const m=mates.get(id);if(!l.g||!m)continue;
     const dx=m.x-me.x,dz=m.z-me.z,d=Math.hypot(dx,dz),s=Math.sin(me.yaw),c=Math.cos(me.yaw),h=d||1;
-    let v=TG.everywhere?1:Math.pow(clamp(1-(d-5)/40,0,1),1.6),lp=18000,pan=clamp((-dx*c+dz*s)/h*.7*Math.min(1,d/3),-1,1);
-    if(!TG.everywhere&&d>3&&v>0){const dy=m.y-me.y,D=Math.hypot(d,dy);if(ray(me.x,me.y+1.5,me.z,dx/D,dy/D,dz/D,D-.6,false)<D-.9){v*=.55;lp=900}}
+    const all=TG.everywhere&&!onAir(m);let v=all?1:Math.pow(clamp(1-(d-5)/40,0,1),1.6),lp=18000,pan=clamp((-dx*c+dz*s)/h*.7*Math.min(1,d/3),-1,1);
+    if(!all&&d>3&&v>0){const dy=m.y-me.y,D=Math.hypot(d,dy);if(ray(me.x,me.y+1.5,me.z,dx/D,dy/D,dz/D,D-.6,false)<D-.9){v*=.55;lp=900}}
     if(TG.muted.has(m.n))v=0;l.level=v;
     const t=ac.currentTime;l.g.gain.setTargetAtTime(v,t,.08);l.lp.frequency.setTargetAtTime(lp,t,.08);l.pan.pan.setTargetAtTime(pan,t,.08)}}
 function talkers(){
@@ -11053,7 +11053,7 @@ vmode.onchange=()=>{TG.mode=vmode.value;TG.held=false;save('voicemode',TG.mode);
 vvol.type='range';vvol.min=0;vvol.max=2;vvol.step=.05;vvol.value=TG.vol;vvol.oninput=()=>{TG.vol=+vvol.value;save('voicevol',TG.vol);if(TG.bus)TG.bus.gain.value=TG.vol};
 vall.type='checkbox';vall.checked=TG.everywhere;vall.onchange=()=>{TG.everywhere=vall.checked;save('voiceall',TG.everywhere?'1':'0')};
 {const row=el('div','row'),a=el('label','','Voice volume'),b=el('label');a.append(vvol);b.append(vall,document.createTextNode(' Hear friends at any distance'));row.append(vmic,vmode);
-  vbox.append(el('h3','','Voice chat'),el('p','','Your microphone is off until you turn it on. Friends get quieter the further away they are. Headphones stop echo.'),row,vmsg,vlist,a,b);
+  vbox.append(el('h3','','Voice chat'),el('p','','Your microphone is off until you turn it on. Friends get quieter the further away they are. With a walkie-talkie each, hold U to talk at any distance. Headphones stop echo.'),row,vmsg,vlist,a,b);
   $('psets').append(vbox)}
 let vkey='';
 function voiceUI(){
@@ -11095,6 +11095,91 @@ function togetherFrame(now){requestAnimationFrame(togetherFrame);try{
   drawPings(performance.now());placePing(now);talkers();micHud()}catch(e){console.error(e)}}
 requestAnimationFrame(togetherFrame);setInterval(()=>{try{voiceTick()}catch(e){console.error(e)}},400);
 Object.assign(window.GF,{TG,showPing,aimPing,sendPing,mapPing,micStart,micStop,showMap});
+
+// ---------- walkie-talkies: hold U to talk to friends who carry one too, however far away they are ----------
+// The voice is the same call as the voice chat (together.js): each friend's sound has a second way in, thin and crackling, that opens while they hold theirs.
+// wlk, on me and on friends: 0 has none, 1 carries one, 2 is talking into it.
+ITEMS.walkie={n:'walkie-talkie',max:2,val:30,t:'Hold U to talk to friends who carry one too, anywhere in the valley.'};
+for(const[k,n,w]of[['mil',2,.45],['locker',2,.5],['armory',2,.5],['footlocker',1,.3],['supply',2,.5],['crate',2,.35],['trunk',2,.5],['town',2,.3],['wardrobe',2,.25],['cupboard',1,.12],['woodbox',1,.15]])FIND[k]?.push(['walkie',n,w]);
+SHELF.push(['walkie',1]);
+// the front, with the loudspeaker, faces +z; 14 cm tall without the aerial
+const walkieShape=b=>{b.bev(0,0,0,.062,.14,.034,'#d3a02c');b.box(0,.03,.0175,.048,.056,.004,'#1d1f1d');for(let i=0;i<4;i++)b.box(0,.012+i*.012,.0198,.036,.004,.002,'#4a504b');
+  b.box(0,-.022,.0178,.044,.024,.004,'#9fc08e');for(const x of[-.013,0,.013])b.box(x,-.048,.0178,.009,.009,.005,'#1d1f1d');b.box(-.033,.02,0,.006,.045,.018,'#1d1f1d');
+  b.cyl(.019,.078,0,.009,.01,.022,'#151715',8);b.cyl(.019,.13,0,.0055,.007,.1,'#151715',7);b.cyl(-.012,.076,0,.009,.009,.014,'#4a504b',8);b.box(0,.01,-.021,.02,.07,.008,'#151715');return b};
+MORE_MODELS.walkie=b=>{const M=b.M;b.M=(M?M.clone():new THREE.Matrix4()).multiply(new THREE.Matrix4().makeScale(1.7,1.7,1.7));walkieShape(b);b.M=M;return b};
+Object.assign(SFX,{
+  wkon:[{len:.3,v:.8},(q,t)=>{nz(q,t,.3,.03,2600,{q:2});nz(q,t+.03,.12,.14,1800,{q:1.2,a:.01})}],
+  wkoff:[{len:.5,v:.8},(q,t)=>{os(q,t,.07,.09,1180);nz(q,t+.08,.2,.16,1700,{q:1,a:.01});nz(q,t+.24,.22,.02,2400,{q:2})}]});
+
+// ----- who talks -----
+const WK={held:false,rx:[],now:new Set(),solo:0},LEDC={};
+const onAir=m=>m.wlk===2&&me.wlk>0&&me.st<2&&!TG.muted.has(m.n);          // I hear this friend on mine
+const others=()=>[...mates.values()].filter(m=>m.wlk>0&&m.st<2);
+function radioKey(v){
+  if(!v){if(WK.held){WK.held=false;walkieTick()}return}
+  if(WK.held||me.st>1||!playing)return;
+  if(!count('walkie')){log('You have no walkie-talkie');return}
+  if(together()&&!TG.mic){micStart(true);return}
+  WK.held=true;walkieTick();if(!together()&&performance.now()>WK.solo){WK.solo=performance.now()+20000;log('Only static. Nobody else is on the air')}}
+function walkieTick(){
+  const has=mode!=='menu'&&me.st<2&&count('walkie')>0;if(WK.held&&(!has||together()&&!TG.mic))WK.held=false;
+  me.wlk=has?WK.held?2:1:0;const tx=me.wlk===2&&together();
+  if(WK.was!==WK.held){WK.was=WK.held;if(has)sfx(WK.held?'wkon':'wkoff')}
+  if(TG.radio!==tx){TG.radio=tx;apply()}
+  const now=new Set;for(const[id,m]of mates)if(onAir(m))now.add(id);
+  for(const id of now)if(!WK.now.has(id))sfx('wkon');for(const id of WK.now)if(!now.has(id)&&mates.has(id)&&me.wlk)sfx('wkoff');WK.now=now}
+// clear for 600 m, then more and more noise and drop-outs; never gone, the whole valley is in range
+const wkFar=m=>clamp((Math.hypot(m.x-me.x,m.z-me.z)-600)/1000,0,1);
+function clip_(){if(WK.curve)return WK.curve;const c=new Float32Array(257);for(let i=0;i<257;i++)c[i]=Math.tanh((i/128-1)*3.2)*.8;return WK.curve=c}
+function radioVoices(now){
+  let hiss=me.wlk===2&&!together()?.05:0;
+  if(ac)for(const[id,l]of TG.links){const m=mates.get(id);if(!m||!l.nodes)continue;const on=WK.now.has(id);
+    if(!l.rg){if(!on)continue;const hp=filtN('highpass',480),lp=filtN('lowpass',2700,1.1),ws=ac.createWaveShaper();ws.curve=clip_();l.rg=gainN(0,TG.bus);l.nodes[0].connect(hp).connect(ws).connect(lp).connect(l.rg);l.nodes.push(hp,ws,lp,l.rg)}
+    const f=on?wkFar(m):0,near=l.level||0,drop=f*clamp(Math.sin(now/130+Math.sin(now/370)*3)*1.4-.3,0,1)*.75;     // standing next to each other the real voice is enough
+    l.radio=on?(1-.75*near)*(1-drop):0;l.rg.gain.setTargetAtTime(l.radio*.9,ac.currentTime,on?.03:.015);if(on)hiss=Math.max(hiss,.012+.05*f+drop*.05)}
+  if(hiss&&ac){const L=loop('walkie',(L,g)=>{const b=filtN('bandpass',1900,.8,g);src(L,b,'noise')});if(L)put(L,hiss)}}
+
+// ----- what is on the screen -----
+{const s=el('style','',`#wkbox{position:fixed;left:18px;bottom:128px;pointer-events:none;font-weight:700;font-size:17px;background:#24401fee;border:2px solid #b9d6a4;border-radius:4px;padding:5px 10px;white-space:nowrap}
+#wkbox u{display:block;height:4px;background:#0008;margin-top:3px;text-decoration:none}#wkbox i{display:block;height:100%;background:#fff}`);document.head.append(s)}
+const wkBox=el('div'),wkText=el('span'),wkBar=el('u'),wkFill=el('i');wkBox.id='wkbox';wkBox.hidden=true;wkBar.append(wkFill);wkBox.append(wkText,wkBar);document.body.append(wkBox);
+const wkTo=()=>{const L=others().map(m=>m.n);return L.length?'\u25CF ON THE RADIO to '+L.join(', '):'\u25CF Nobody else has a walkie-talkie'};
+function walkieHud(){
+  if(TG.radio&&!micBox.hidden)txt(micText,wkTo());
+  const L=[...WK.now].map(id=>mates.get(id)).filter(Boolean);wkBox.hidden=!L.length||mode==='menu';if(wkBox.hidden)return;
+  txt(wkText,L.map(m=>m.n).join(', ')+' on the radio');wkBox.style.left=(micBox.hidden?18:micBox.offsetLeft+micBox.offsetWidth+8)+'px';
+  let v=0;for(const id of WK.now){const l=TG.links.get(id);if(l?.an)v=Math.max(v,meter(l.an))}wkFill.style.width=Math.min(100,v*500)+'%'}
+
+// ----- on the body: clipped to the belt, lifted to the mouth with the left hand -----
+const WKBELT=[.118,-.005,.128],WKUP=V(.1,1,.1).normalize(),_wkq=new THREE.Quaternion();
+function walkieMesh(){const g=mesh(walkieShape(new Build()));LEDC.r??=new THREE.MeshBasicMaterial({color:'#ff3a22'});LEDC.g??=new THREE.MeshBasicMaterial({color:'#6dff5a'});
+  g.led=new THREE.Mesh(new THREE.BoxGeometry(.012,.01,.012),LEDC.g);g.led.position.set(.002,.072,.006);g.add(g.led);return g}
+const handsBusy=(m,s)=>!!(s.st||s.bed||s.rv||s.se||s.re||s.fill||s.lock||m.rag||m.a.g||(s===me?me.job||me.bino||mapOn||me.lad:s.job||s.bino||s.mp||s.ld)||s.rd||m.a.key==='caract');
+const dress0=dress;
+dress=function(m,s,dt){
+  dress0(m,s,dt);const has=s.wlk|0;if(!has&&!m.wkb)return;
+  if(!m.wkb){m.wkb=walkieMesh();m.wkb.position.set(...WKBELT);m.wkb.rotation.set(.06,.55,0);m.hips.add(m.wkb);m.wkh=walkieMesh();m.up.add(m.wkh);m.wkt=0}
+  const talk=has===2&&!handsBusy(m,s);m.wkt=clamp(m.wkt+(talk?dt:-dt)/.42,0,1);if(s.st)m.wkt=0;
+  const w=m.wkt,inHand=w>.4;m.wkb.visible=has>0&&!inHand;m.wkh.visible=has>0&&inHand;
+  const rx=has===1&&(s===me?WK.now.size>0:[...mates.values()].some(o=>o!==s&&o.wlk===2)||me.wlk===2&&together());
+  for(const g of[m.wkb,m.wkh]){g.led.visible=has===2||rx;g.led.material=has===2?LEDC.r:LEDC.g}
+  if(!w||!has)return;
+  const u=ease(0,.4,w),v=ease(.4,1,w),q=['L','Le','Lh'].map(n=>m[n].quaternion.clone());
+  m.head.rotation.z+=.1*v;m.head.rotation.x+=.05*v;
+  const at=V(...WKBELT);at.y-=.03;at.lerp(V(.045,.51,.255),v);at.z+=Math.sin(v*Math.PI)*.1;
+  m.wkh.position.copy(at);m.wkh.quaternion.setFromUnitVectors(UP,_y.copy(UP).lerp(WKUP,v).normalize()).multiply(_wkq.setFromAxisAngle(UP,.55+v*(Math.PI-.75)));
+  gripHand(m,'L',at.clone().add(V(.035,-.02,.012)),_y.copy(UP).lerp(WKUP,v).normalize().clone(),[1,-.55,-.1]);
+  ['L','Le','Lh'].forEach((n,i)=>m[n].quaternion.copy(_bq.copy(q[i]).slerp(m[n].quaternion,u)))};
+// what friends are told about it
+const mateBody0=mateBody;
+mateBody=function(m,s){m.wlk=clamp(F(s.wl)|0,0,2);mateBody0(m,s)};
+
+// ----- keys -----
+addEventListener('keydown',e=>{if(e.code!=='KeyU'||e.repeat||mode==='menu'||typing(e)||e.ctrlKey||e.metaKey)return;radioKey(true)},true);
+addEventListener('keyup',e=>{if(e.code==='KeyU')radioKey(false)},true);addEventListener('blur',()=>radioKey(false));
+function walkieFrame(now){requestAnimationFrame(walkieFrame);try{walkieTick();radioVoices(now);walkieHud()}catch(e){console.error(e)}}
+requestAnimationFrame(walkieFrame);
+Object.assign(window.GF,{WK,radioKey,wkFar});
 
 // ---------- text chat: Enter, type, Enter. Friends read it wherever they are; other survivors (wanderers.js) hear it within 30 m and answer ----------
 const CHATK=100,chatL=[],sayings=new Map();let chatMay=0,opts=[],optWho='',optI=0,optPage=0,optT=0;const OPTN=8;
