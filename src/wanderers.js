@@ -18,7 +18,7 @@ function wanderPose(m,z,dt){const T=TYPES[z.t];if(m.wt!==T.w){m.up.remove(m.wm[m
   const busy=z.ju>now?z.jb:'';
   Object.assign(s,{x:z.x,y:z.y,z:z.z,face:z.yaw,v:z.v,w:T.w,sh:z.sh||0,ml:z.ml||0,swing:z.sw=Math.max(0,(z.sw||0)-dt*(WEP[T.w].sw||2.6)),re:z.st===5&&!T.hand?1:0,car:z.car??-1,seat:z.seat||0,tx:z.x,tz:z.z,act:z.st===4||z.st===2,cr:z.st===2||z.st===5||z.st===6||noLegs(z)?1:0,pitch:pt,gn:z.gn||0,gk:z.gk||'',
     job:busy==='eat'?2:busy==='drink'?3:busy==='band'?1:0,uk:busy==='eat'?'beans':busy==='drink'?'water':null,mp:busy==='map',cd:busy==='smoke'?16:0});
-  const sits=rides(z);if(sits&&z.st!==4)s.w=0;dress(m,s,dt);if(sits){if(z.st!==4)m.wm[T.w].visible=false;z.hit=0;return}if(m.overCar)return;if(z.hit){m.a.flinch=1;z.hit=0}if(z.hu!==3)woundPose(m,z,true);hitPose(m,z,true);handsPose(m,z,dt)}
+  const sits=rides(z);if(sits&&z.st!==4)s.w=0;onTop(m,()=>{if(sits||m.overCar)return;if(z.hu!==3)woundPose(m,z,true);hitPose(m,z,true);handsPose(m,z,dt)});dress(m,s,dt);onTop(m);if(sits&&z.st!==4)m.wm[T.w].visible=false;if(z.hit){if(!sits)m.a.flinch=1;z.hit=0}}
 
 // ---- the way between places: along the roads ----
 const wayN=[],wayE=[];                    // points about 12 m apart, and which ones are joined

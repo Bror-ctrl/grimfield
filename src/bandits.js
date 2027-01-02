@@ -11,7 +11,7 @@ const enemyModel=z=>TYPES[z.t].own?wanderModel(z):TYPES[z.t].gun?banditModel(z.t
 function banditPose(m,z,dt){const T=TYPES[z.t],s=m.s??={x:z.x,y:z.y,z:z.z,face:z.yaw,v:0,w:T.w,st:0,sh:z.sh||0,ml:0,pitch:0,re:0,act:false,cr:0,hp:100,c:0,hv:0,md:0,job:0,car:-1};
   let p=null,bd=60;for(const q of[me,...mates.values()]){const d=Math.hypot(q.x-z.x,q.z-z.z);if(d<bd&&!q.st){bd=d;p=q}}
   Object.assign(s,{x:z.x,y:z.y,z:z.z,face:z.yaw,v:z.v,sh:z.sh||0,re:z.st===5?1:0,act:z.st===4||z.st===2,cr:z.st===2||z.st===5||noLegs(z)?1:0,pitch:p&&z.st===4?clamp(Math.atan2(p.y-z.y-.2,bd),-.6,.6):0});
-  dress(m,s,dt);if(z.hit){m.a.flinch=1;z.hit=0}woundPose(m,z,true);hitPose(m,z,true)}
+  onTop(m,()=>{woundPose(m,z,true);hitPose(m,z,true)});dress(m,s,dt);onTop(m);if(z.hit){m.a.flinch=1;z.hit=0}}
 
 // ---- camps ----
 const camps=CAMPS.map(c=>({...c,out:false,dead:[],at:0}));let campT=0;
