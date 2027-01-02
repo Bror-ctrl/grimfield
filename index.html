@@ -164,7 +164,7 @@ body.bagon :is(#styl,#vit,#gun,#jobl,#team,#cross,#tip,#top,#tags,#fps,#room,#ma
  <div class="row play"><button id="resume" class="hot">Play</button><button id="leave">Leave game</button></div>
  <p id="pmsg" role="status"></p>
  <div class="tabs" role="tablist"><button type="button" role="tab" id="ptk" aria-selected="true">Controls</button><button type="button" role="tab" id="pts" aria-selected="false">Settings</button></div>
- <div class="keys" id="pkeys"><h4>Moving</h4><b><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></b><span>Move</span><b><kbd>Shift</kbd></b><span>Sprint</span><b><kbd>Space</kbd></b><span>Jump</span><b><kbd>C</kbd></b><span>Crouch</span><h4>Fighting</h4><b>Left click</b><span>Attack</span><b>Right click</b><span>Aim</span><b><kbd>1</kbd> to <kbd>0</kbd></b><span>Pick a weapon. Scroll works too, and 1 again takes the next hand weapon</span><b>Scroll</b><span>Choose what E does when several things are near. While you aim or fight it switches weapons</span><b><kbd>R</kbd></b><span>Reload</span><b><kbd>G</kbd></b><span>Throw</span><b><kbd>T</kbd></b><span>Next throwable</span><b><kbd>V</kbd></b><span>Binoculars</span><h4>Things and people</h4><b><kbd>Tab</kbd></b><span>Backpack, and everything near you. There, S stacks and sorts, and R fills your magazines</span><b><kbd>E</kbd></b><span>Use, search, revive</span><b><kbd>Q</kbd></b><span>Close what you searched</span><b><kbd>B</kbd></b><span>Board up, repair</span><b><kbd>F</kbd></b><span>Flashlight</span><h4>Staying alive</h4><b><kbd>H</kbd></b><span>Bandage</span><b><kbd>Z</kbd></b><span>Eat</span><b><kbd>X</kbd></b><span>Drink</span><h4>Finding your way, and friends</h4><b><kbd>M</kbd></b><span>Map</span><b><kbd>O</kbd></b><span>Notebook</span><b><kbd>P</kbd> or middle click</b><span>Ping (click the map too)</span><b><kbd>Y</kbd> then <kbd>1</kbd> to <kbd>7</kbd></b><span>Emotes</span><b><kbd>N</kbd></b><span>Microphone</span><b><kbd>Esc</kbd></b><span>Open or close this menu</span></div>
+ <div class="keys" id="pkeys"><h4>Moving</h4><b><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></b><span>Move</span><b><kbd>Shift</kbd></b><span>Sprint</span><b><kbd>Space</kbd></b><span>Jump</span><b><kbd>C</kbd></b><span>Crouch</span><h4>Fighting</h4><b>Left click</b><span>Attack</span><b>Right click</b><span>Aim</span><b><kbd>1</kbd> to <kbd>0</kbd></b><span>Pick a weapon. Scroll works too, and 1 again takes the next hand weapon</span><b>Scroll</b><span>Choose what E does when several things are near. While you aim or fight it switches weapons</span><b><kbd>R</kbd></b><span>Reload</span><b><kbd>G</kbd></b><span>Throw</span><b><kbd>T</kbd></b><span>Next throwable</span><b><kbd>V</kbd></b><span>Binoculars</span><h4>Things and people</h4><b><kbd>Tab</kbd></b><span>Backpack, and everything near you. There, S stacks and sorts, and R fills your magazines</span><b><kbd>E</kbd></b><span>Use, search, revive</span><b><kbd>Q</kbd></b><span>Close what you searched</span><b><kbd>B</kbd></b><span>Board up, repair</span><b><kbd>F</kbd></b><span>Flashlight</span><h4>Staying alive</h4><b><kbd>H</kbd></b><span>Bandage</span><b><kbd>Z</kbd></b><span>Eat</span><b><kbd>X</kbd></b><span>Drink</span><h4>Finding your way, and friends</h4><b><kbd>M</kbd></b><span>Map</span><b><kbd>O</kbd></b><span>Notebook</span><b><kbd>P</kbd> or middle click</b><span>Ping (click the map too)</span><b><kbd>Y</kbd> then <kbd>1</kbd> to <kbd>7</kbd></b><span>Emotes. Other survivors understand them too</span><b><kbd>Enter</kbd></b><span>Write to friends, and to survivors near you</span><b><kbd>N</kbd></b><span>Microphone</span><b><kbd>Esc</kbd></b><span>Open or close this menu</span></div>
  <div id="psets" hidden>
  <label for="sens">Mouse speed<input type="range" id="sens" min="0.3" max="2.5" step="0.1" value="1"></label>
  <label for="vol">Sound<input type="range" id="vol" min="0" max="1" step="0.05" value="0.6"></label>
@@ -4251,7 +4251,7 @@ function planeModel(){const b=new Build();b.loft([[-7,.25,.3,.5],[-4,.7,.8,.2],[
 </script>
 <script>
 // Network: the host's browser runs the world; friends connect straight to it with a room code (WebRTC through PeerJS).
-const PROTO=35,PFX='grimfield-'+PROTO+'-';
+const PROTO=36,PFX='grimfield-'+PROTO+'-';
 const net={peer:null,host:true,code:'',id:'host',slot:0,conns:new Map(),up:null,last:0,on:{},
   opts(){return{debug:0,...(window.GF_PEER||{})}},
   makeCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ';return Array.from(crypto.getRandomValues(new Uint8Array(5)),v=>a[v%a.length]).join('')},
@@ -5796,8 +5796,8 @@ function simZeds(dt){
   for(const z of zeds.values()){
     const T=TYPES[z.t];if(z.st===3){if(!z.cnt){z.cnt=1;areaKill(z)}if(T.gun&&!z.bd){z.bd=1;banditDied(z)}if(z.j&&!z.jd){z.jd=1;jobKill(z)}z.dt+=dt;if(z.dt>2.5){if(!corpses.has(z.id))fell(z);zeds.delete(z.id)}continue}
     let near=null,nd=1e9;for(const p of up){const d=Math.hypot(p.x-z.x,p.z-z.z);if(d<nd){nd=d;near=p}}
-    if(!pl.some(p=>Math.hypot(p.x-z.x,p.z-z.z)<95)){zeds.delete(z.id);continue}
-    if(T.gun){simBandit(z,T,dt,up);continue}
+    if(!pl.some(p=>Math.hypot(p.x-z.x,p.z-z.z)<(T.own?WFAR:95))){zeds.delete(z.id);continue}
+    if(T.own){simPerson(z,T,dt,up);continue}if(T.gun){simBandit(z,T,dt,up);continue}
     let p=null;if(z.lure>0&&!(nd<3)){z.lure-=dt;z.tg=z.lx=undefined;z.al=z.pal=z.grace=z.bt=0;z.sees=false}else p=zedThink(z,T,dt,up,near,nd,gunmen);   // a noise lure has its ear
     if(!p||!(z.sees||z.grace||Math.hypot(p.x-z.x,p.z-z.z)<2.5))p=null;             // out of sight: it only has the last place
     if(z.t===3){z.scr=(z.scr??rand(0,2))-dt;if(z.sc){z.sc-=dt;z.v=0;if(z.sc<=0){z.sc=0;z.st=1}else continue}else if(p&&nd<20&&z.scr<0){z.scr=14;z.sc=1.7;z.st=5;z.v=0;z.cl=null;for(const o of zeds.values())if(o.st===0&&!TYPES[o.t].gun&&Math.hypot(o.x-z.x,o.z-z.z)<45){o.tg=p.id;o.al=14;o.pal=0}if(zeds.size<44)spawnZeds(2,32,60,pl);continue}}
@@ -6325,16 +6325,16 @@ function simDoors(dt){if(hm.h)for(const o of hm.h.ops)if(o.k==='d'){const w=o.op
 
 // ---------- saved worlds. Everyone who plays in a world keeps a copy, so any of you can continue it ----------
 const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),v=>v.toString(36)).join('').slice(0,12);
-function okWorld(o){if(!o||typeof o!=='object'||o.v!==1||!/^[a-z0-9]{3,20}$/.test(o.id))return null;const A=a=>Array.isArray(a)?a:[],h=o.h&&homes[o.h.i]?o.h:null;return{v:1,id:o.id,n:clean(o.n),t:clampN(o.t,0,1e7,0),at:clampN(o.at,0,1e14,0),nx:clampN(o.nx,0,1e5,0)|0,od:(Array.isArray(o.od)?o.od:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<1e5).slice(0,300),
+function okWorld(o){if(!o||typeof o!=='object'||o.v!==1||!/^[a-z0-9]{3,20}$/.test(o.id))return null;const A=a=>Array.isArray(a)?a:[],h=o.h&&homes[o.h.i]?o.h:null;return{v:1,id:o.id,pt:okWander(o.pt),n:clean(o.n),t:clampN(o.t,0,1e7,0),at:clampN(o.at,0,1e14,0),nx:clampN(o.nx,0,1e5,0)|0,od:(Array.isArray(o.od)?o.od:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<1e5).slice(0,300),
     h:h&&{i:h.i,h:A(h.h).slice(0,12).map(F),o:A(h.o).slice(0,12).map(v=>v?1:0)},jb:okJob(o.jb),jd:clampN(o.jd,0,9999,0)|0,won:o.won?1:0,sy:okStory(o.sy),dt:clampN(o.dt,0,1e7,0),it:okItems(o.it,48),cap:o.cap===48?48:24,gen:Array.isArray(o.gen)?[o.gen[0]?1:0,clampN(o.gen[1],0,TANK,0)]:null,tr:A(o.tr).slice(0,20).filter(Array.isArray).map(a=>a.slice(0,4).map(F)),dr:A(o.dr).slice(0,70).filter(Array.isArray).map(a=>[okItem(a[0]),F(a[1]),F(a[2]),F(a[3])]).filter(a=>a[0]),cr:okCars(o.cr),bk:okBroken(o.bk),zc:okAreas(o.zc),bx:okBx(o.bx),bd:okBuilds(o.bd)}}
 function worlds(){try{return(JSON.parse(save('worlds')||'[]')).map(okWorld).filter(Boolean).sort((a,b)=>b.at-a.at)}catch{return[]}}
 const putWorlds=L=>save('worlds',JSON.stringify(L.sort((a,b)=>b.at-a.at).slice(0,8)));
-function snapshot(){return{v:1,id:wd.id,n:wd.n,t:Math.round(g.t),at:Date.now(),nx:hm.next,h:hm.h&&{i:hm.i,h:hm.h.ops.map(o=>Math.round(o.hp)),o:hm.h.ops.map(o=>o.open?1:0)},jb:hm.job,jd:hm.done,won:hm.won?1:0,sy:[...hm.sy],dt:Math.round(hm.drop),it:hm.items,cap:hm.cap,gen:genPack(),od:[...opened].filter(Number.isInteger),bx:bxSave(),tr:[...traps.values()].map(t=>[r1(t.x),r1(t.z),r1(t.a),t.hp]),dr:[...drops.values()].map(d=>[d.it,r1(d.x),r1(d.z),r1(d.y)]),cr:carSave(),bk:[...broken],zc:areaPack(),bd:buildsSave()}}
+function snapshot(){return{v:1,id:wd.id,n:wd.n,t:Math.round(g.t),at:Date.now(),nx:hm.next,h:hm.h&&{i:hm.i,h:hm.h.ops.map(o=>Math.round(o.hp)),o:hm.h.ops.map(o=>o.open?1:0)},jb:hm.job,jd:hm.done,won:hm.won?1:0,sy:[...hm.sy],dt:Math.round(hm.drop),it:hm.items,cap:hm.cap,gen:genPack(),od:[...opened].filter(Number.isInteger),bx:bxSave(),tr:[...traps.values()].map(t=>[r1(t.x),r1(t.z),r1(t.a),t.hp]),dr:[...drops.values()].map(d=>[d.it,r1(d.x),r1(d.z),r1(d.y)]),cr:carSave(),bk:[...broken],zc:areaPack(),pt:packWander(),bd:buildsSave()}}
 function storeWorld(){if(!wd.id||(!net.host&&me.safe))return;putWorlds([snapshot(),...worlds().filter(w=>w.id!==wd.id)])}
 function keepNewer(o){const L=worlds().filter(w=>w.id!==o.id);putWorlds([...L,{...o,id:newId(),n:o.n}]);log('Your newer copy of this world was kept as well')}
 const opened=new Set();              // containers standing open
-function clearHome(){bxLoad();areaTake();opened.clear();reactLoad();resetCars();setHome(-1);clearBuilds();Object.assign(hm,{items:[],cap:24,next:3,left:0,job:null,offers:[],done:0,drop:0,gen:null,won:false});loadStory([]);resetCamps();showBeacon();hordeOn.on=false;hordeKey='';me.bed=false;for(const id of[...traps.keys()])gone(traps,id)}
-function loadWorld(id){clearHome();const o=worlds().find(w=>w.id===id);wd={id:o?o.id:newId(),n:o?o.n:name};if(!o)return;bxLoad(o.bx);loadCars(o.cr);reactLoad(o.bk);g.t=o.t;areaTake(o.zc);hm.next=Math.max(o.nx,0)||Math.max(3,dayOf(o.t)+2);hm.cap=o.cap;hm.gen=okGen(o.gen);hm.items=o.it.slice(0,o.cap);hm.job=o.jb;hm.done=o.jd;hm.won=!!o.won;loadStory(o.sy);hm.drop=o.dt;for(const i of o.od)opened.add(i);showBeacon();
+function clearHome(){bxLoad();areaTake();opened.clear();reactLoad();resetCars();setHome(-1);clearBuilds();Object.assign(hm,{items:[],cap:24,next:3,left:0,job:null,offers:[],done:0,drop:0,gen:null,won:false});loadStory([]);resetCamps();resetWander();showBeacon();hordeOn.on=false;hordeKey='';me.bed=false;for(const id of[...traps.keys()])gone(traps,id)}
+function loadWorld(id){clearHome();const o=worlds().find(w=>w.id===id);wd={id:o?o.id:newId(),n:o?o.n:name};if(!o)return;bxLoad(o.bx);loadCars(o.cr);reactLoad(o.bk);g.t=o.t;areaTake(o.zc);loadWander(o.pt);hm.next=Math.max(o.nx,0)||Math.max(3,dayOf(o.t)+2);hm.cap=o.cap;hm.gen=okGen(o.gen);hm.items=o.it.slice(0,o.cap);hm.job=o.jb;hm.done=o.jd;hm.won=!!o.won;loadStory(o.sy);hm.drop=o.dt;for(const i of o.od)opened.add(i);showBeacon();
   if(o.h){setHome(o.h.i);hm.h.ops.forEach((q,n)=>{setOp(q,clamp(F(o.h.h[n]),0,OPMAX(q)),!!o.h.o[n]);if(q.k==='d')q.a=q.open?q.ang+.2:0;drawOp(q)})}
   for(const t of o.tr)showTrap(oid++,...unwall(t[0],t[1],.3),t[2],clamp(t[3]|0,1,TRAPHP));for(const[it,x,z,y]of o.dr)showDrop(oid++,it,...(loftAt(x,z,y)>1?[x,z]:unwall(x,z,.3)),y);loadBuilds(o.bd)}
 const unwall=(x,z,r)=>{const q={x,z};if(dwellings.some(h=>Math.abs(x-h.x)<h.w/2&&Math.abs(z-h.z)<h.d/2||inWing(h,x,z)))push(q,r,height(x,z));return[q.x,q.z]};
@@ -7830,7 +7830,7 @@ function wallTuck(m,s,dt){
   if(!m||!m.g.visible||s.bed||s.car>=0||s.up||m.overCar){return}   // overCar: hands meant to be inside a car (caranim.js)
   const x=m.g.position.x,z=m.g.position.z;
   if(Math.hypot(x-cam.position.x,z-cam.position.z)>35||!wallNear(x,z,m.g.position.y)){m.tk=0;return}
-  const i=m.wm?m.wm.findIndex(w=>w.visible):-1,w=i<0?null:m.wm[i];
+  const i=m.wm?m.wm.findIndex(w=>w?.visible):-1,w=i<0?null:m.wm[i];
   let k=Math.max(poke(m,w),(m.tk||0)-dt*4);if(k<.01){m.tk=0;return}
   fold(m,w,i,k);if(k<1&&poke(m,w)>.15){fold(m,w,i,(1-k)*.7);k+=(1-k)*.7}
   m.tk=k}
@@ -8005,7 +8005,7 @@ TYPES.push({hp:75,v:3.4,idle:1,d:9,r:.4,s:1,gun:1,w:1,gap:.45,burst:2,mag:12,dmg
 const BLOOK=[{skin:'#c08e6b',shirt:'#6b3a32',pants:'#3a3f44',mask:'#5a2420',cap:'#26262a',longs:1,seed:61},{skin:'#8a5a3c',shirt:'#3d3f42',hood:1,pants:'#4a4636',mask:'#26262a',rig:'#3a342a',seed:67,longs:1},
   {skin:'#b98461',shirt:'#57493a',vest:'#3d3a2e',pants:'#33352d',helmet:'#4a4436',mask:'#5a2420',pad:'#332c24',knee:'#2e3030',longs:1,seed:71,pack:'#4a3f2c'},{skin:'#c98f68',shirt:'#2b2826',jacket:'#5a2a22',vest:'#221f1c',pad:'#171514',pants:'#26262a',beard:'#3a2418',hair:'#3a2418',goggles:.2,scarf:'#8f2f24',seed:73,boot:'#181513',big:1.15}];
 function banditModel(t,id){const T=TYPES[t],m=human({...BLOOK[t-B0],seed:BLOOK[t-B0].seed+id%3,gear:'#3a342a',size:T.s});m.wm=[];m.back=[];const w=weaponModel(T.w);m.up.add(w);m.wm[T.w]=w;return m}
-const enemyModel=z=>TYPES[z.t].gun?banditModel(z.t,z.id):zombieModel(z.t,z.id);
+const enemyModel=z=>TYPES[z.t].own?wanderModel(z):TYPES[z.t].gun?banditModel(z.t,z.id):zombieModel(z.t,z.id);
 function banditPose(m,z,dt){const T=TYPES[z.t],s=m.s??={x:z.x,y:z.y,z:z.z,face:z.yaw,v:0,w:T.w,st:0,sh:z.sh||0,ml:0,pitch:0,re:0,act:false,cr:0,hp:100,c:0,hv:0,md:0,job:0,car:-1};
   let p=null,bd=60;for(const q of[me,...mates.values()]){const d=Math.hypot(q.x-z.x,q.z-z.z);if(d<bd&&!q.st){bd=d;p=q}}
   Object.assign(s,{x:z.x,y:z.y,z:z.z,face:z.yaw,v:z.v,sh:z.sh||0,re:z.st===5?1:0,act:z.st===4||z.st===2,cr:z.st===2||z.st===5||noLegs(z)?1:0,pitch:p&&z.st===4?clamp(Math.atan2(p.y-z.y-.2,bd),-.6,.6):0});
@@ -8020,12 +8020,12 @@ function simCamps(dt,pl,up){if((campT-=dt)>0)return;campT=1;
   camps.forEach((c,ci)=>{const d=up.reduce((b,p)=>Math.min(b,Math.hypot(p.x-c.x,p.z-c.z)),1e9),here=[...zeds.values()].filter(z=>z.cp===ci&&z.st!==3);
     if(c.out){if(!here.length){if(c.dead.length>=c.who.length){c.at=g.t+900;c.dead=[];tell('The '+c.n.toLowerCase()+' is cleared')}c.out=false}return}
     if(g.t<c.at||d>92||d<34)return;c.out=true;c.who.forEach((t,s)=>{if(!c.dead.includes(s))addBandit(ci,s,t)})})}
-function banditDied(z){const c=camps[z.cp];if(c&&!c.dead.includes(z.slot))c.dead.push(z.slot);storyKill(z);const j=hm.job;
+function banditDied(z){if(z.cp>=100)return wanderDied(z);const c=camps[z.cp];if(c&&!c.dead.includes(z.slot))c.dead.push(z.slot);storyKill(z);const j=hm.job;
   if(j?.k==='final'&&!j.got&&z.t===B0+3){hostDrop({k:'radiopart',n:1},z.x,z.z);Object.assign(j,{got:1,c:oid-1,x:MAST.x,z:MAST.z,p:MASTP,left:FINAL_HOLD});showBeacon();tell('The leader is down. Take the radio part to the mast');homeT=0}}
 
 // gentle: they miss a lot, more when you are far, crouched or running, and at night
 function banditFire(z,T,p){const d=Math.hypot(p.x-z.x,p.z-z.z),clear=sight(z.x,z.y+1.45,z.z,p.x,p.y+eyeH(p)-.25,p.z);
-  const speed=p.v||0,odds=clamp(.52-d*.009,.06,.42)*(p.cr?.7:1)*(speed>5?.55:speed>2?.8:1)*(nightK>.5?.65:1)*(z.t===B0+3?1.15:1)*((z.wd||0)&3?.55:1);
+  const speed=p.v||0,odds=clamp(.52-d*.009,.06,.42)*(p.cr?.7:1)*(speed>5?.55:speed>2?.8:1)*(nightK>.5?.65:1)*(z.t===B0+3||T.own?1.15:1)*((z.wd||0)&3?.55:1);
   const e={k:'bshot',i:z.id,to:p.id,h:clear&&Math.random()<odds?1:0};net.event(e);banditShot(e);
   for(const o of zeds.values())if(o.st===0&&!TYPES[o.t].gun&&Math.hypot(o.x-z.x,o.z-z.z)<35)o.inv={x:z.x,z:z.z,t:25}}
 function banditShot(e){const z=zeds.get(e.i);if(!z)return;const T=TYPES[z.t];if(!T?.gun)return;z.sh=(z.sh||0)+1;
@@ -8034,7 +8034,7 @@ function banditShot(e){const z=zeds.get(e.i);if(!z)return;const T=TYPES[z.t];if(
   const d=to.clone().sub(src),L=d.length()||1;d.divideScalar(L);const hit=ray(src.x,src.y,src.z,d.x,d.y,d.z,e.h?L:L+14),end=src.clone().addScaledVector(d,hit);
   gunSound(T.w,{x:z.x,y:z.y,z:z.z});tracer(src.clone().addScaledVector(d,.8),end);flash(src.clone().addScaledVector(d,.7));if(net.host)breakAlong(src,d,hit,'bandit');if(!e.h&&hit<L+13)impact(src,d,hit);
   if(e.h&&e.to===net.id&&!me.st&&!me.safe){const car=cars[me.car];if(car){sfx('bump');if(drives(car))car.hp=Math.max(0,car.hp-T.dmg*.6)}blood(me.x,me.y+1.2,me.z,car?0:5);hurt(T.dmg*(car?.4:1));if(!car&&!me.st&&!me.cut&&Math.random()<.14){me.cut=80;log('You are bleeding. Press H to use a bandage')}}}
-function banditLoot(z){const L=[],q=Math.random,T=TYPES[z.t],boss=z.t===B0+3,add=(k,n,p=1)=>{if(q()<p)L.push(ITEMS[k].w?{k,n:1,mag:q()*WEP[ITEMS[k].w].mag*.6|0}:ITEMS[k].mg?{k,n:1,r:q()*ITEMS[k].mcap*.6|0}:{k,n})};
+function banditLoot(z){if(TYPES[z.t].own)return wanderLoot(z);const L=[],q=Math.random,T=TYPES[z.t],boss=z.t===B0+3,add=(k,n,p=1)=>{if(q()<p)L.push(ITEMS[k].w?{k,n:1,mag:q()*WEP[ITEMS[k].w].mag*.6|0}:ITEMS[k].mg?{k,n:1,r:q()*ITEMS[k].mcap*.6|0}:{k,n})};
   add('coin',boss?90+(q()*50|0):6+(q()*18|0));add(AMK[T.w],T.w===1?6+(q()*8|0):8+(q()*12|0),.85);add('band',1,.35);add(['bar','cereal','water','beans'][q()*4|0],1,.4);add(WPK[T.w],1,boss?1:.1);add('mag'+T.w,1,.3);   // the gun they fired still has its magazine in it
 
   if(boss){add('scope',1);add('bag3',1,.6);add('pills',2,.7)}return viceLoot(L,1)}
@@ -8058,7 +8058,7 @@ function simFinal(j,st,pl,up){
 let endT=0;
 
 // ---------- what the host runs and what everyone hears ----------
-function simOutposts(dt,pl,up){simCamps(dt,pl,up);simGuard(dt)}
+function simOutposts(dt,pl,up){simCamps(dt,pl,up);simWander(dt,pl,up);simGuard(dt)}
 function outEvent(e,from){if(e.k==='deal'){if(Math.hypot(me.x-POST.x,me.z-POST.z)<40)traderDeal();if(net.host)net.relay(from,e);return}
   if(net.host)return;if(e.k==='bshot')banditShot(e);else if(e.k==='guard')guardShot(e.i);else if(e.k==='won'){endK='';endT=performance.now()+14000;jobDoneSnd()}else if(e.k==='howl')howl()}
 function outLook(dt,now){postLook(dt,now)}
@@ -8475,7 +8475,7 @@ const eyeH=p=>p.car>=0?1.1:p.cr?1.0:1.45;
 const sight=(x,y,z,px,py,pz)=>{const dx=px-x,dy=py-y,dz=pz-z,d=Math.hypot(dx,dy,dz)||1;return ray(x,y,z,dx/d,dy/d,dz/d,d,false)>=d-.15};
 const mates_=(z)=>[...zeds.values()].filter(q=>q!==z&&q.cp===z.cp&&q.st!==3);
 // a spot where something hides me when I duck, and that I can shoot over when I stand up. want says which spots I like
-function coverSpot(z,t,want){const c=camps[z.cp],others=mates_(z);let best=null,bs=1e9;
+function coverSpot(z,t,want){const c=campOf(z),others=mates_(z);let best=null,bs=1e9;
   for(let i=0;i<40;i++){const a=rand(0,6.28),d=rand(.5,13),x=z.x+Math.cos(a)*d,y=z.z+Math.sin(a)*d;if(!inFree(x,y)||Math.hypot(x-c.x,y-c.z)>30)continue;
     const h=height(x,y),r=Math.hypot(t.x-x,t.z-y);if(r<6)continue;let s=d*.6+(want?want(x,y,r):Math.abs(r-16)*.4);
     if(s>=bs)continue;if(others.some(q=>q.go&&Math.hypot(q.go[0]-x,q.go[1]-y)<2))s+=9;
@@ -8491,17 +8491,17 @@ function moveTo(z,spot,then,tm=6){if(!spot){z.m=then;z.tm=.6;return false}z.go=s
 function calmBandit(z,T,c,dt){
   if(z.m!=='post'&&z.m!=='stroll'){z.m='post';z.tm=rand(.5,2);z.go=null;z.path=null;z.heard=0;z.role=0;z.look=z.yaw}
   if(z.m==='stroll'){z.st=1;if(walkTo(z,z.wx,z.wz,T.idle*1.25,dt)||z.tm<0){z.m='post';z.tm=rand(3,8);z.look=Math.atan2(z.x-c.x,z.z-c.z)}return}
-  z.st=0;z.yaw=turn(z.yaw,z.look+Math.sin(z.tm*.9+z.id)*.9,dt*2);
+  z.st=0;z.yaw=turn(z.yaw,(z.look??=z.yaw)+Math.sin(z.tm*.9+z.id)*.9,dt*2);
   if(z.tm<0){let x,y;if(z.slot%3!==2){z.beat=((z.beat??z.slot*3)+1)%8;const a=z.beat/8*6.283;x=c.x+Math.sin(a)*13;y=c.z+Math.cos(a)*13;if(!inFree(x,y))[x,y]=campSpot(c)}else[x,y]=campSpot(c);z.wx=x;z.wz=y;z.m='stroll';z.tm=13;z.path=null}}
 // bandits do not mind the dead until they come close
-function shootDead(z,T,dt,range){let q=null,bd=range;for(const o of zeds.values())if(o.st!==3&&!TYPES[o.t].gun){const d=Math.hypot(o.x-z.x,o.z-z.z);if(d<bd&&sight(z.x,z.y+1.45,z.z,o.x,o.y+1.2,o.z)){bd=d;q=o}}
+function shootDead(z,T,dt,range){let q=null,bd=range;for(const o of zeds.values())if(o.st!==3&&foeW(z,o)){const d=Math.hypot(o.x-z.x,o.z-z.z);if(d<bd&&sight(z.x,z.y+1.45,z.z,o.x,o.y+1.2,o.z)){bd=d;q=o}}
   if(!q)return false;z.yaw=turn(z.yaw,Math.atan2(q.x-z.x,q.z-z.z),dt*9);
   if(z.m==='load'){z.st=5;if(z.tm<0){z.mag=T.mag;z.m='post';z.tm=1}return true}
   z.st=4;if((z.zt=(z.zt||.5)-dt)<0){if(z.mag<=0){set(z,'load',WEP[T.w].re+.4);return true}z.zt=T.gap*3;z.mag--;const h=Math.random()<clamp(.8-bd*.04,.25,.75)?1:0,e={k:'bshot',i:z.id,zi:q.id,h};net.event(e);banditShot(e);
-    if(h)hitZed(q.id,T.dmg*5,(q.x-z.x)/bd,(q.z-z.z)/bd,'bandit',Math.random()<.2,1,[0,0,2,3,4,5][Math.random()*6|0])}
+    if(h)hitZed(q.id,TYPES[q.t].gun?T.dmg*2:T.dmg*5,(q.x-z.x)/bd,(q.z-z.z)/bd,'bandit',Math.random()<.2,1,[0,0,2,3,4,5][Math.random()*6|0])}
   return true}
 function simBandit(z,T,dt,up){
-  const c=camps[z.cp];if(!c){zeds.delete(z.id);return}
+  const c=campOf(z);if(!c){zeds.delete(z.id);return}
   z.kx*=Math.exp(-7*dt);z.kz*=Math.exp(-7*dt);z.x+=z.kx*dt*.4;z.z+=z.kz*dt*.4;z.stg=Math.max(0,z.stg-dt);z.v=0;if(isDown(z)){z.st=0;z.y=height(z.x,z.z);return}z.tm-=dt;z.al=Math.max(0,(z.al||0)-dt);
   const night=nightK>.5,was=z.al;
   // ---- look ----
@@ -8515,9 +8515,9 @@ function simBandit(z,T,dt,up){
         for(const o of mates_(z))if(!o.al&&Math.hypot(o.x-z.x,o.z-z.z)<30){o.al=14;o.tg=p.id;o.lx=z.lx;o.lz=z.lz;o.react=rand(.6,1.2);o.heard=1}}}
   const p=up.find(q=>q.id===z.tg);
   if(!p||!z.al){z.tg=null;z.lx=undefined;z.sees=false;z.react=0;                    // nobody about
-    if(shootDead(z,T,dt,14))return void(z.y=height(z.x,z.z));
-    if(z.mag<T.mag){if(z.m!=='load')set(z,'load',WEP[T.w].re+.4);z.st=5;if(z.tm<0){z.mag=T.mag;z.m='post';z.tm=1}}
-    else calmBandit(z,T,c,dt);z.y=height(z.x,z.z);return}
+    if(shootDead(z,T,dt,z.cp>=100?20:14))return void(z.y=height(z.x,z.z));
+    if(z.mag<T.mag){if(z.m!=='load')set(z,'load',WEP[T.w].re+.4);z.st=5;if(z.tm<0){z.mag=T.mag;z.m='post';z.tm=1;z.look=z.yaw}}
+    else if(z.cp>=100)calmW(z,T,c,dt);else calmBandit(z,T,c,dt);z.y=height(z.x,z.z);return}
   if(z.lx===undefined){z.lx=p.x;z.lz=p.z}
   const t=z.sees?p:{x:z.lx,z:z.lz,y:height(z.lx,z.lz),cr:0},tEye={x:t.x,y:t.y+eyeH(t),z:t.z},toT=()=>Math.atan2(t.x-z.x,t.z-z.z),face=()=>z.yaw=turn(z.yaw,toT(),dt*8);
   if(z.react>0){z.react-=dt;face();z.st=4;return}
@@ -8553,6 +8553,210 @@ function simBandit(z,T,dt,up){
   z.y=height(z.x,z.z);
   for(const o of zeds.values())if(o!==z&&o.st!==3){const dx=z.x-o.x,dz=z.z-o.z,d=dx*dx+dz*dz;if(d<.6&&d>0){const l=Math.sqrt(d);z.x+=dx/l*dt*1.2;z.z+=dz/l*dt*1.2}}
 }
+
+// ---------- other survivors: three groups of 1 to 4 who walk the roads of the valley. The host runs them ----------
+// They look and move like players and use the same zombie list as bandits, so hits, bodies, searching and the network work the same way.
+// z.k is who they are: face, clothes and name all come from that number, so friends need nothing more than the list.
+// A group (wander) is only a point on a road until somebody is near; then its people are put into the world.
+// mood: 'friend' or 'foe'. fake: acts as a friend until turn runs out, then the group attacks.
+const W0=TYPES.length,WN=3,WFAR=130;   // pistol, hunting rifle, shotgun, rifle, bat, axe, machete
+for(const[w,d,gap,burst]of[[1,9,.4,3],[8,22,1.6,1],[2,16,1.1,1],[3,8,.2,4],[5,13],[14,15],[10,14]])TYPES.push({hp:100,v:w===5||w===14||w===10?4.9:3.7,idle:1.3,d,r:.4,s:1,gun:1,w,gap:gap||1,burst:burst||1,mag:WEP[w].mag||1,dmg:d,own:1,hand:WEP[w].melee});
+const wanderT=z=>!!TYPES[z.t].own,WNAMES=['Mags','Rook','Dani','Kit','Sasha','Robin','Jules','Moss','Tove','Nix','Ash','Bo','Alex','Sam','Wren','Frankie','Charlie','Remy','Sky','Noor','Ike','Billie','Jo','Max','Kim','Lou','Toni','Marlo','Reese','Quinn','Echo','Jonas','Linn','Viggo','Petra','Hale','Mika','Odd','Runa','Teo'];
+const whoMemo=new Map();
+function whoIs(k){let q=whoMemo.get(k);if(q)return q;const R=rng(k*7919+13),r=n=>R()*n|0,a=LOOKF.map(f=>r(f[3].length));if(R()<.6||a[LI.extra]===6)a[LI.extra]=0;
+  if(a[LI.body]){a[LI.beard]=0;a[LI.hair]=2+r(6)}if(a[LI.hairc]===9)a[LI.hairc]=r(9);whoMemo.set(k,q={n:WNAMES[k%WNAMES.length],lk:a});return q}
+const noGun=new THREE.Object3D();noGun.visible=false;
+function wanderModel(z){const m=playerModel(0,undefined,whoIs(z.k).lk),w=weaponModel(TYPES[z.t].w);m.wm=WEP.map(()=>noGun);m.back=[];m.up.add(w);m.wm[TYPES[z.t].w]=w;return m}
+function wanderPose(m,z,dt){const T=TYPES[z.t],now=performance.now(),s=m.s??={st:0,sh:z.sh||0,ml:z.ml||0,re:0,hp:100,hv:0,md:0,car:-1,gn:z.gn||0,c:z.k%7};
+  let pt=0;if(z.st===4&&!T.hand){let bd=60;for(const q of[me,...mates.values()]){const dx=q.x-z.x,dz=q.z-z.z,d=Math.hypot(dx,dz)||1;if(d<bd&&!q.st&&(dx*Math.sin(z.yaw)+dz*Math.cos(z.yaw))/d>.95){bd=d;pt=clamp(Math.atan2(q.y-z.y-.2,d),-.6,.6)}}}
+  const busy=z.ju>now?z.jb:'';
+  Object.assign(s,{x:z.x,y:z.y,z:z.z,face:z.yaw,v:z.v,w:T.w,sh:z.sh||0,ml:z.ml||0,swing:z.sw=Math.max(0,(z.sw||0)-dt*(WEP[T.w].sw||2.6)),re:z.st===5&&!T.hand?1:0,act:z.st===4||z.st===2,cr:z.st===2||z.st===5||noLegs(z)?1:0,pitch:pt,gn:z.gn||0,gk:z.gk||'',
+    job:busy==='eat'?2:busy==='drink'?3:busy==='band'?1:0,uk:busy==='eat'?'beans':busy==='drink'?'water':null,mp:busy==='map',cd:busy==='smoke'?16:0});
+  dress(m,s,dt);if(z.hit){m.a.flinch=1;z.hit=0}woundPose(m,z,true);hitPose(m,z,true)}
+
+// ---- the way between places: along the roads ----
+const wayN=[],wayE=[];                    // points about 12 m apart, and which ones are joined
+for(const r of ROADS){if(/Runway|Taxiway|Apron/.test(r.n))continue;let prev=-1,far=99,last=null;r.pts.forEach((p,i)=>{if(last)far+=Math.hypot(p[0]-last[0],p[1]-last[1]);last=p;if(far<12&&i<r.pts.length-1)return;far=0;
+    // the two old streets are only given by their ends
+    const a=prev<0?null:wayN[prev],n=a?Math.max(1,Math.round(Math.hypot(p[0]-a[0],p[1]-a[1])/14)):1;for(let k=1;k<=n;k++){const q=a?[lerp(a[0],p[0],k/n),lerp(a[1],p[1],k/n),r]:[p[0],p[1],r],j=wayN.push(q)-1;wayE.push([]);if(prev>=0){wayE[prev].push(j);wayE[j].push(prev)}prev=j}})}
+for(let i=0;i<wayN.length;i++)for(let j=0;j<i;j++)if(wayN[i][2]!==wayN[j][2]&&Math.hypot(wayN[i][0]-wayN[j][0],wayN[i][1]-wayN[j][1])<11){wayE[i].push(j);wayE[j].push(i)}
+const wayNear=(x,z)=>{let b=0,bd=1e9;wayN.forEach((n,i)=>{const d=Math.hypot(n[0]-x,n[1]-z);if(d<bd){bd=d;b=i}});return b};
+function wayTo(x,z,X,Z){const a=wayNear(x,z),b=wayNear(X,Z),D=new Float32Array(wayN.length).fill(1e9),F0=new Int32Array(wayN.length).fill(-1),open=new Set([a]);D[a]=0;
+  while(open.size){let i=-1;for(const k of open)if(i<0||D[k]<D[i])i=k;open.delete(i);if(i===b)break;for(const j of wayE[i]){const d=D[i]+Math.hypot(wayN[i][0]-wayN[j][0],wayN[i][1]-wayN[j][1]);if(d<D[j]){D[j]=d;F0[j]=i;open.add(j)}}}
+  if(D[b]>=1e9)return[];const L=[];for(let i=b;i>=0;i=F0[i])L.push([wayN[i][0],wayN[i][1]]);
+  return L.reverse().map(([x,z],i,A)=>{const p=A[Math.max(0,i-1)],q=A[Math.min(A.length-1,i+1)],l=Math.hypot(q[0]-p[0],q[1]-p[1])||1,X=x-(q[1]-p[1])/l*2.4,Z=z+(q[0]-p[0])/l*2.4;return inFree(X,Z)?[X,Z]:[x,z]})}      // they keep to one side
+
+// ---- groups ----
+let wander=[],wanT=0;
+const goalOk=p=>p.danger<3&&!/camp|stronghold|Trading/i.test(p.n)&&!CAMPS.some(c=>Math.hypot(c.x-p.x,c.z-p.z)<30);
+const nearD=(pl,x,z)=>pl.reduce((b,p)=>Math.min(b,Math.hypot(p.x-x,p.z-z)),1e9);
+function newWander(i,pl){const day=dayOf(g.t),others=wander.filter((w,j)=>w&&j!==i),foes=others.filter(w=>w.mood==='foe'||w.fake).length,good=others.filter(w=>w.mood==='friend'&&!w.fake).length,q=Math.random();
+  const kind=others.length>1&&!good?0:others.length>1&&!foes?1+(q<.5):q<.42?0:q<.72?1:2;              // 0 friendly, 1 friendly until they turn, 2 hostile. Never all three alike
+  let at=wayN[0];for(let k=0;k<60;k++){at=wayN[Math.random()*wayN.length|0];if(nearD(pl,at[0],at[1])>(k<40?260:140)&&!others.some(w=>Math.hypot(w.x-at[0],w.z-at[1])<200))break}
+  const n=1+(Math.random()*4|0),mem=[],k0=1+(Math.random()*9e4|0),maxGun=kind===2&&day<2||n<2?1:2;let guns=0;
+  for(let j=0;j<n;j++){const gun=guns<maxGun&&Math.random()<(j?.35:.6),t=W0+(gun?[0,0,0,1,2,3][Math.random()*(day<2?4:6)|0]:4+(Math.random()*3|0));if(gun)guns++;mem.push({k:k0+j*7,t,hp:100,dead:0,z:0})}
+  return wander[i]=freshW({x:at[0],z:at[1],mood:kind===2?'foe':'friend',fake:kind===1,mem})}
+const freshW=w=>Object.assign(w,{path:[],rest:0,stop:0,go:'walk',who:null,ang:0,angAt:0,gift:0,talk:0,chatT:0,coolTo:0,said:0,turn:rand(18,70),q:[],back:w.back||0,stuck:0,seen:0});
+const resetWander=()=>{wander=[]};
+const packWander=()=>wander.map(w=>({m:w.mood==='foe'?1:0,f:w.fake?1:0,x:Math.round(w.x),z:Math.round(w.z),b:Math.round(w.back),q:w.mem.map(m=>[m.k,m.t-W0,Math.round(m.hp),m.dead?1:0])}));
+const okWander=L=>(Array.isArray(L)?L:[]).slice(0,WN).map(w=>({m:w?.m?1:0,f:w?.f?1:0,x:clampN(w?.x,-LIM,LIM,0),z:clampN(w?.z,-LIM,LIM,0),b:clampN(w?.b,0,1e7,0),q:(Array.isArray(w?.q)?w.q:[]).slice(0,4).filter(Array.isArray).map(m=>[clampN(m[0],1,1e6,1)|0,clampN(m[1],0,6,0)|0,clampN(m[2],1,100,100),m[3]?1:0])})).filter(w=>w.q.length);
+const loadWander=L=>{wander=okWander(L).map(w=>freshW({x:w.x,z:w.z,mood:w.m?'foe':'friend',fake:!!w.f,back:w.b,mem:w.q.map(m=>({k:m[0],t:W0+m[1],hp:m[2],dead:m[3],z:0}))}))};
+const wanderOf=z=>wander[z.cp-100],campOf=z=>z.cp>=100?wanderOf(z):camps[z.cp],memOf=z=>wanderOf(z)?.mem[z.slot],livingW=w=>w.mem.map(m=>zeds.get(m.z)).filter(z=>z&&z.st!==3);
+function pickGoal(w,pl){const L=PLACES.filter(p=>goalOk(p)&&Math.hypot(p.x-w.x,p.z-w.z)>70);if(!L.length)return;let c=Array.from({length:5},()=>L[Math.random()*L.length|0]);
+  const quiet=g.t<w.coolTo||w.mood==='foe'&&g.t<480;      // hostile ones do not come looking on the first day, and nobody comes straight back
+  const p=!quiet&&Math.random()<.6?c.sort((a,b)=>nearD(pl,a.x,a.z)-nearD(pl,b.x,b.z))[0]:quiet?c.sort((a,b)=>nearD(pl,b.x,b.z)-nearD(pl,a.x,a.z))[0]:c[0];
+  w.path=wayTo(w.x,w.z,p.x,p.z);w.goal=p.n}
+function wanderIn(w,i,j,x,z){for(let k=0;k<30;k++){const a=rand(0,6.28),d=.4+k*.3,X=x+Math.cos(a)*d,Z=z+Math.sin(a)*d;if(!inFree(X,Z)||deepWater(X,Z)||[...zeds.values()].some(o=>Math.hypot(o.x-X,o.z-Z)<.8))continue;
+    const m=w.mem[j],id=zid;addZed(X,Z,m.t);const q=zeds.get(id);Object.assign(q,{k:m.k,hp:m.hp,cp:100+i,slot:j,mag:TYPES[m.t].mag,m:'post',tm:1,healed:0});m.z=id;return q}}
+// what everyone sees and hears them do
+const weEvent=e=>{net.event(e);wanderEvent(e)};
+const gestW=(z,k)=>{z.gt=g.t+Math.min(8,GEST[k]||0);weEvent({k:'wem',i:z.id,g:k})},doW=(z,b)=>weEvent({k:'wem',i:z.id,b});
+function wanderEvent(e){const z=zeds.get(e.i);if(!z||!TYPES[z.t].own)return;
+  if(e.k==='wsay')hearSay('w'+z.id,whoIs(z.k).n,e.s,z);
+  else if(e.k==='wem'){if(Object.hasOwn(GEST,e.g)){z.gk=e.g;z.gn=(z.gn||0)+1}else if(['eat','drink','map','smoke','band'].includes(e.b)){z.jb=e.b;z.ju=performance.now()+({eat:5,drink:3,map:6,smoke:20,band:4}[e.b])*1e3}else if(e.b==='')z.ju=0,z.gk='',z.gn=(z.gn||0)+1}
+  else if(e.k==='wml'){z.ml=(z.ml||0)+1;z.sw=1;z.ju=0;sfx('swing',z.x,z.y+1.2,z.z);const T=TYPES[z.t];
+    setTimeout(()=>{if(z.st===3||!zeds.has(z.id)||isDown(z))return;if(e.zi!==undefined){const q=zeds.get(e.zi);if(q&&q.st!==3&&Math.hypot(q.x-z.x,q.z-z.z)<2.7){blood(q.x,q.y+1.2,q.z,7);sfx('flesh',q.x,q.y+1.2,q.z);if(net.host)hitZed(q.id,TYPES[q.t].gun?T.dmg*1.6:WEP[T.w].d,(q.x-z.x)*2,(q.z-z.z)*2,'bandit',false,hitKind(T.w),0)}return}
+      if(e.to===net.id&&!me.st&&!me.safe&&!(me.car>=0)&&Math.hypot(me.x-z.x,me.z-z.z)<2.3&&Math.abs(me.y-z.y)<1.5){blood(me.x,me.y+1.2,me.z,6);sfx('flesh',me.x,me.y+1.2,me.z);hurt(T.dmg);if(!me.st&&!me.cut&&T.w!==5&&Math.random()<.2){me.cut=80;log('You are bleeding. Press H to use a bandage')}}},380)}}
+const sayW=(w,z,s)=>{if(z){weEvent({k:'wsay',i:z.id,s});w.said=g.t}},one=L=>L[Math.random()*L.length|0];
+// something to say or do in a moment, the way people type: t seconds from now
+const soonW=(w,t,z,s,f)=>{if(z)w.q.push({at:g.t+t,i:z.id,s,f})};
+const answer=(w,z,s,f)=>soonW(w,1+s.length*.028+Math.random()*.7,z,s,f);
+
+// ---- what they say ----
+const WS={
+  hi:['hey!','Hi there. Friendly!','oh, living people. Hi!','Hey, don\'t shoot, we\'re friendly','Hello! You alright?','yo, friendly'],hi1:['hey! Friendly here','Hi. Just me, don\'t shoot','oh, a person. Hello!'],
+  small:['Quiet today. I don\'t like it','Found a whole can of peaches yesterday. Best day in weeks','My feet are killing me','Did you hear the helicopter the other day?','Search the kitchens, people forget the top cupboards','Keep your shoes dry. Trust me','Stay off the road at night, they hear you coming','That military place is full of soldiers. Dead ones','I miss coffee','You should see the view from the towers','Crouch past them and they barely notice','nice backpack'],
+  fish:['So how many are you?','You got a base around here?','Anyone else with you?','That\'s a nice bag you have there','You carrying much?','Is it just you out here?','Got any guns on you?'],
+  bye:['We should keep moving. Stay safe!','Right, we\'re off. Good luck out there','Take care. Don\'t get bitten','Ok, got to go. See you around'],bye1:['I should keep moving. Stay safe!','Ok, I\'m off. Good luck'],
+  turn:['Nothing personal.','Sorry. We need it more than you do','Now!','ok get them','You really shouldn\'t trust people'],turn1:['Nothing personal.','Sorry. I need it more than you','You really shouldn\'t trust people'],
+  foe:['There! Get them!','Wrong road, friend','Your stuff is ours','People! Shoot!','You picked the wrong day'],foe1:['Wrong road, friend','Your stuff is mine now','You picked the wrong day'],
+  got:['Got one','lol','Too easy','Should have stayed home'],warn:['Hey! Watch where you hit!','Ow! What was that for?','Stop that! I\'m friendly!'],angry:['That\'s it!','They\'re hostile! Shoot back!','You asked for it'],
+  killed:n=>['You killed '+n+'!',n+'! No!','They got '+n+'!'],aim:['Easy. Point that somewhere else','Could you lower that gun?','Hey, guns down please'],
+  dead:['Zombie!','Behind you!','I got it','One less'],cheer:['haha nice','Good moves','That made my day'],idle:[['How far is it?','Not far','You said that an hour ago'],['I\'m hungry','You\'re always hungry'],['What day is it?','Does it matter?'],['Did you lock the door?','What door?','Exactly'],['Shh. Did you hear that?','It\'s just the wind'],['If we find a car, I\'m driving','No chance'],['You snore, you know','I do not','You do']]};
+const ANS=[     // the first that fits answers. f: what happens as well
+  [/\b(kill|die|dead man|rob|hands up|give me your|drop your|idiot|stupid|noob|loser|fuck|shit|bitch|dumb)\b/i,['Careful what you say','Wow. Ok','Let\'s all stay calm','Say that again and we have a problem'],'rude'],
+  [/\bfriendly\b.*\?|\bare (you|u) (friend|hostile|bandit)/i,['Yes, friendly. You?','Friendly, promise','As long as you are'],'wave'],
+  [/\b(don'?t shoot|friendly|peace|ally|allies|trust|ikke skyt|snill|venn)\b/i,['Good. Us too','Same here. No trouble','Friendly is good'],'nod'],
+  [/\b(follow|come with|join|team up|come here|come along|bli med|f[øo]lg|kom)\b/i,['Sure, we can walk with you for a bit','Ok, lead the way','Alright, a little while'],'follow'],
+  [/\b(stop|wait|stay|leave|go away|vent|stopp|g[åa] bort)\b/i,['Ok, ok','Fine, we\'ll leave you to it'],'leave'],
+  [/\b(food|hungry|eat|beans|mat|sulten)\b/i,null,'food'],[/\b(water|thirsty|drink|vann|t[øo]rst)\b/i,null,'water'],[/\b(bandage|medic|heal|hurt|bleeding|bandasje|hjelp meg)\b/i,null,'band'],[/\b(ammo|bullets?|rounds|mag|magazine|weapon|guns?)\b/i,['We hardly have enough ourselves, sorry','Try the police station. Or the army places, if you dare','Can\'t spare any'],''],
+  [/\b(trade|sell|buy|coins?|trader|bytte)\b/i,['There\'s a trading post just south of Grimfield. They take coins','We don\'t trade, but the trading post south of town does'],''],
+  [/\b(help|hjelp)\b/i,['What do you need? Food, water, a bandage?','We can walk with you for a while. Just say follow'],''],
+  [/\b(bandits?|raiders?|danger|safe|hostile|careful|news|seen|anything)\b/i,null,'news'],
+  [/\b(where.*(going|headed|off to)|going where|hvor skal)\b/i,null,'goal'],[/\b(where.*from|live|base|home|hvor)\b/i,['Here and there. We don\'t stay long anywhere','Nowhere with walls, sadly','We had a cabin. Not any more'],''],
+  [/\b(who are you|your name|who r u|names?|hvem|heter)\b/i,null,'name'],[/\b(how are you|how'?s it|you ok|you alright|hvordan)\b/i,['Alive, so pretty good','Tired. You?','Better now that I see someone who isn\'t rotting'],''],
+  [/\b(how many|are you alone|alone)\b/i,null,'many'],[/\b(thanks?|thx|ty|takk)\b/i,['No problem','Any time','Just pay it forward'],'nod'],[/\b(sorry|unnskyld|beklager|my bad)\b/i,['It\'s ok','Don\'t worry about it'],'calm'],
+  [/\b(bye|later|see you|good luck|cya|ha det|hade)\b/i,['Bye! Stay safe','Good luck!','See you'],'bye'],[/\b(dance|party|dans)\b/i,['haha ok','Only because nobody is watching'],'dance'],[/\b(lol|haha|lmao|xd)\b/i,['haha','lol'],''],
+  [/\b(hi|hey|hello|yo|sup|hallo|hei|heisann|halla|morning|evening)\b/i,['Hey!','Hi!','Hello there'],'wave'],[/\?/,['No idea, honestly','Good question','Not sure. Why?','Wish I knew'],''],[/./,['Yeah','Mhm','True','If you say so','I hear you'],'']];
+const WGIFT={food:['beans','bar','cereal'],water:['water'],band:['band']};
+function talkTo(w,z,id,s){                 // somebody near typed something
+  const L=livingW(w),solo=L.length<2,p=everyone().find(q=>q.id===id);if(!p)return;
+  if(w.mood==='foe'){if(!w.plead&&!w.fake&&!w.hurt&&/don'?t shoot|friendly|peace|please|sorry|surrender|ikke skyt|snill|v[æa]r s[åa] snill/i.test(s)){w.plead=1;if(Math.random()<.4){standDown(w);answer(w,z,'Hold fire! ... Fine. Walk away, and we do too',()=>leaveW(w,300));return}}answer(w,z,one(['Too late for talking','Nope','Should have thought of that before','Nice try']));return}
+  if(w.go!=='follow'){w.go='meet';w.who=id;w.stop=g.t+80}w.talk=g.t;w.chatT=g.t+rand(14,24);
+  const a=ANS.find(a=>a[0].test(s)),k=a[2];let t=a[1]?one(a[1]):'',f=null;
+  if(solo)t=t.replace(/\bUs too\b/,'Me too').replace(/\bwe'll\b/g,'I\'ll').replace(/\b[Ww]e (can|hardly|don't|had|have)\b/g,(m,v)=>'I '+v).replace('ourselves','myself');
+  if(k==='rude'){w.ang+=.5;f=()=>{if(w.ang>=2)anger(w,id)}}
+  if(k==='nod'||k==='wave')f=()=>gestW(z,k==='nod'?'em_thumb':'em_wave');if(k==='calm')w.ang=0;
+  if(k==='follow')f=()=>{w.go='follow';w.who=id;w.until=g.t+240;for(const q of L)doW(q,'')};if(k==='leave')f=()=>leaveW(w,240);if(k==='bye')f=()=>{gestW(z,'em_wave');leaveW(w,200)};if(k==='dance')f=()=>L.forEach((q,i)=>soonW(w,i*.5,q,null,()=>gestW(q,'em_dance')));
+  if(WGIFT[k]){const n={food:'food',water:'water',band:'a bandage'}[k];if(w.fake){t='Sure. Come a bit closer and I\'ll give you some';w.turn=Math.min(w.turn,6)}else if(w.gift<2){w.gift++;t=one(['Here, take this','We can spare one. Here','Sure, I have some '+(k==='band'?'bandages':n)+' left. Here']);if(solo)t=t.replace('We can','I can');f=()=>{gestW(z,'give');const d=Math.hypot(p.x-z.x,p.z-z.z)||1;hostDrop({k:one(WGIFT[k]),n:1},z.x+(p.x-z.x)/d*.9,z.z+(p.z-z.z)/d*.9,z.y)}}else t='Sorry, that\'s all we could spare'}
+  if(k==='name')t=solo?'I\'m '+whoIs(z.k).n:'I\'m '+whoIs(z.k).n+'. That\'s '+L.filter(q=>q!==z).map(q=>whoIs(q.k).n).join(' and ');
+  if(k==='many')t=solo?'Just me':L.length===2?'Just the two of us':'There\'s '+L.length+' of us';
+  if(k==='goal')t=w.goal?'Heading for '+w.goal:'Wherever there\'s food';
+  if(k==='news'){const o=wander.find(q=>q!==w&&q.mood==='foe'&&q.mem.some(m=>!m.dead)),c=CAMPS.slice().sort((a,b)=>Math.hypot(a.x-z.x,a.z-z.z)-Math.hypot(b.x-z.x,b.z-z.z))[0],q=o&&placeAt(o.x,o.z,60);t=q&&Math.random()<.6?'There\'s a group around '+q.n+' that shoots first. Stay away':'The '+c.n.toLowerCase()+' is to the '+['south','southeast','east','northeast','north','northwest','west','southwest'][Math.round(Math.atan2(c.x-z.x,c.z-z.z)/(Math.PI/4))+8&7]+' of here. Bandits. Keep clear'}
+  answer(w,z,t||'Hm?',f)}
+function leaveW(w,cool){w.go='walk';w.who=null;w.coolTo=g.t+cool;w.path=[];w.rest=0;for(const z of livingW(w))if(z.gk||z.ju)doW(z,'')}
+function standDown(w){w.mood='friend';w.fake=false;for(const z of livingW(w)){z.al=0;z.tg=null;z.m='post';z.tm=1;z.react=0}}
+function anger(w,id,line,t=.9){if(w.mood==='foe')return;w.mood='foe';w.go='walk';w.q=[];w.hurt=1;w.seen=g.t;const L=livingW(w),p=everyone().find(q=>q.id===id);if(line!=='')sayW(w,one(L)||null,line||one(WS.angry));
+  for(const z of L){doW(z,'');if(p){z.tg=id;z.al=14;z.lx=p.x;z.lz=p.z;z.react=t+Math.random()*.5}}}
+// a player who types or makes a gesture near them
+const nearW=(p,r)=>{let b=null,bd=r;for(const z of zeds.values())if(z.cp>=100&&z.st!==3){const d=Math.hypot(z.x-p.x,z.z-p.z);if(d<bd){bd=d;b=z}}return b};
+function heardChat(id,s){const p=everyone().find(q=>q.id===id);if(!p||p.st===2||p.safe)return;const z=nearW(p,30),w=z&&wanderOf(z);if(w)talkTo(w,z,id,s)}
+function sawEmote(p,id,k){const z=nearW(p,24),w=z&&wanderOf(z);if(!w||w.mood==='foe')return;if(w.go!=='follow'){w.go='meet';w.who=id;w.stop=g.t+70}w.talk=g.t;
+  if(k==='em_come'){answer(w,z,one(['Ok, coming','Sure, lead the way']),()=>{w.go='follow';w.until=g.t+180});return}
+  if(k==='em_point'){answer(w,z,one(['Where?','What is it?','I see it']));return}
+  livingW(w).forEach((q,i)=>soonW(w,.7+i*.6+Math.random()*.5,q,null,()=>gestW(q,k==='em_thumb'?'em_thumb':k)));if(k!=='em_wave'&&Math.random()<.5)answer(w,z,one(WS.cheer))}
+
+// ---- a group's mind, four times a second ----
+const emoSeen=new Map();
+function simWander(dt,pl,up){
+  for(const w of wander)for(let i=0;i<w.q.length;i++){const q=w.q[i];if(g.t<q.at)continue;w.q.splice(i--,1);const z=zeds.get(q.i);if(!z||z.st===3)continue;if(q.s)sayW(w,z,q.s);q.f?.()}
+  if((wanT-=dt)>0)return;const st=.25-wanT;wanT=.25;
+  for(let i=wander.length;i<WN;i++)newWander(i,pl);
+  const all=[[net.id,me],...mates];for(const[id,p]of all){const n=p.gn||0,o=emoSeen.get(id);if(o!==undefined&&o!==n&&p.gk?.startsWith('em_')&&!p.st)sawEmote(p,id,p.gk);emoSeen.set(id,n)}
+  wander.forEach((w,i)=>{
+    if(w.mem.every(m=>m.dead)){if(!w.back)w.back=g.t+rand(700,1100);else if(g.t>w.back)newWander(i,pl);return}
+    for(const m of w.mem){const z=zeds.get(m.z);if(z&&z.st!==3){m.hp=z.hp;if(!z.al&&z.hp<100&&!z.hurtT)z.hp=Math.min(100,z.hp+st*.5)}else m.z=0}
+    const L=livingW(w),d=nearD(pl,w.x,w.z);
+    // ---- put them into the world, one at a time
+    const miss=w.mem.findIndex(m=>!m.dead&&!m.z);if(miss>=0&&(L.length?nearD(pl,L[0].x,L[0].z)<WFAR-15:d<WFAR-15)){const x=L[0]?.x??w.x,z=L[0]?.z??w.z,fd=nearD(pl,x,z);if(w.part||fd>75||fd>16&&!pl.some(p=>Math.hypot(p.x-x,p.z-z)<80&&inView(p,x,z))){wanderIn(w,i,miss,x,z);w.part=w.mem.some(m=>!m.dead&&!m.z)}}
+    if(!L.length){w.go='walk';w.q=[];if(w.rest>g.t)return;if(!w.path.length){if(w.goal)w.rest=g.t+rand(30,70);w.goal='';pickGoal(w,pl);return}
+      const[X,Z]=w.path[0],D=Math.hypot(X-w.x,Z-w.z),s=2.3*st;if(D<=s)w.path.shift(),w.x=X,w.z=Z;else w.x+=(X-w.x)/D*s,w.z+=(Z-w.z)/D*s;return}
+    const A=L[0],solo=L.length<2,fight=L.some(z=>z.al>0);
+    if(!fight){w.x=A.x;w.z=A.z}
+    if(w.mood==='foe'){const s=L.find(z=>z.sees);if(s&&g.t-w.seen>40){const id=s.tg;if(!w.hurt)sayW(w,s,one(solo?WS.foe1:WS.foe));w.seen=g.t}else if(fight)w.seen=Math.max(w.seen,g.t-20);
+      for(const[id,p]of all){const k='dn'+id;if(p.st===1&&!w[k]&&L.some(z=>Math.hypot(z.x-p.x,z.z-p.z)<50&&z.tg===id)){w[k]=1;soonW(w,1.2,one(L),one(WS.got));if(L[1])soonW(w,2.4,L[1],null,()=>gestW(L[1],'em_cheer'))}else if(!p.st)w[k]=0}
+      if(!fight)w.hurt=0;walkW(w,L,pl);return}
+    // ---- friendly, or acting friendly
+    if(w.ang&&g.t-w.angAt>60)w.ang=0;
+    let q=null,qd=26;for(const p of up)if(!(p.car>=0&&p.v>2)){const e=Math.hypot(p.x-A.x,p.z-A.z);if(e<qd&&(w.go!=='walk'||sight(A.x,A.y+1.6,A.z,p.x,p.y+eyeH(p),p.z))){qd=e;q=p}}
+    const danger=L.some(z=>[...zeds.values()].some(o=>o.st!==3&&o.cp!==z.cp&&Math.hypot(o.x-z.x,o.z-z.z)<15));
+    for(const[id,p]of all){if(p.st||!p.act||WEP[p.w].melee)continue;const z=L.find(z=>{const a=Math.atan2(z.x-p.x,z.z-p.z);return Math.hypot(z.x-p.x,z.z-p.z)<13&&Math.cos(a-(p.tf??p.face))>.985});if(z&&!danger){w.aimT=(w.aimT||0)+st;if(w.aimT>1.3&&!(w.aimSaid>g.t)){w.aimSaid=g.t+25;w.aimT=0;sayW(w,z,one(WS.aim))}}}
+    if(q&&w.go==='walk'&&!danger&&(w.coolTo<g.t||w.who===q.id)){w.go='meet';w.who=q.id;w.talk=g.t;w.stop=g.t+rand(60,90);w.chatT=g.t+rand(9,15);const z=L[Math.random()*L.length|0];soonW(w,.4,z,one(solo?WS.hi1:WS.hi),()=>gestW(z,'em_wave'));L.forEach((o,i)=>o!==z&&Math.random()<.7&&soonW(w,1+i*.6,o,null,()=>gestW(o,'em_wave')))}
+    const p=up.find(p=>p.id===w.who),pd=p?Math.hypot(p.x-A.x,p.z-A.z):99;
+    if(w.fake&&(w.go==='meet'||w.go==='follow')&&pd<15&&!danger&&(w.turn-=st)<0){const z=one(L);w.fake=false;sayW(w,z,one(solo?WS.turn1:WS.turn));anger(w,w.who,'',1.5);return}
+    if(w.go==='meet'){if(w.fake)w.stop=Math.max(w.stop,g.t+5);
+      if(pd>34||g.t>w.stop&&g.t-w.talk>20){if(pd<34){const z=one(L);soonW(w,.1,z,one(solo?WS.bye1:WS.bye),()=>gestW(z,'em_wave'))}w.go='walk';w.coolTo=g.t+240;w.who=null;w.path=[]}
+      else if(g.t>w.chatT&&!danger&&pd<18){w.chatT=g.t+rand(12,22);const z=one(L),r=Math.random();if(r<.62)sayW(w,z,one(w.fake?Math.random()<.65?WS.fish:WS.small:Math.random()<.12?WS.fish:WS.small));else doW(z,one(['eat','drink','smoke','map']))}}
+    else if(w.go==='follow'){if(!p||pd>60||g.t>w.until){if(p&&pd<60)soonW(w,.1,A,one(solo?WS.bye1:WS.bye),()=>gestW(A,'em_wave'));w.go='walk';w.coolTo=g.t+300;w.who=null;w.path=[]}else if(g.t>w.chatT){w.chatT=g.t+rand(30,50);sayW(w,one(L),one(w.fake?WS.fish:WS.small))}}
+    else walkW(w,L,pl)})}
+// where the group is heading. At a place they rest: sit, eat, look at the map, talk
+function walkW(w,L,pl){
+  if(w.rest>g.t){if(g.t>(w.restT||0)&&!L.some(z=>z.al)){w.restT=g.t+rand(5,10);const z=one(L),r=Math.random();
+      if(r<.3&&L.length>1){const a=one(WS.idle);a.forEach((s,i)=>soonW(w,i*2.4,L[(L.indexOf(z)+i)%L.length],s))}else if(r<.5)gestW(z,'em_sit');else if(r<.56)gestW(z,'em_dance');else doW(z,one(['eat','drink','map','smoke']))}return}
+  const A=L[0];if(w.path.length){const[X,Z]=w.path[0];if(Math.hypot(X-A.x,Z-A.z)<2.2){w.path.shift();w.stuck=0}else if(!L.some(z=>z.al)&&A.st<2&&(w.stuck+=.25)>16){w.path.shift();w.stuck=0;A.path=null}
+    if(!w.path.length){w.rest=g.t+rand(25,55);w.restT=g.t+2;for(const z of L)z.spot=null}}
+  else pickGoal(w,pl)}
+
+// ---- one of them ----
+function calmW(z,T,w,dt){
+  const L=livingW(w),A=L[0],n=L.indexOf(z),p=w.who!==null&&everyone().find(q=>q.id===w.who),now=performance.now();if(z.m!=='post'){z.m='post';z.path=null}z.st=0;
+  const face=a=>z.yaw=turn(z.yaw,a,dt*5),to=(x,y,v,r)=>{const d=Math.hypot(x-z.x,y-z.z);if(d<r){z.mv=0;return true}if(d<r+1.1&&!z.mv)return true;if(z.gt>g.t&&w.go!=='follow')return true;      // finishes the wave first
+    z.mv=1;if(z.gk||z.ju>now)doW(z,'');z.st=1;walkTo(z,x,y,v,dt);return false};
+  if(w.go==='meet'&&p){const a=Math.atan2(p.x-z.x,p.z-z.z),d=Math.hypot(p.x-z.x,p.z-z.z);const s=(n-(L.length-1)/2)*1.5,b=Math.atan2(w.x-p.x,w.z-p.z);
+    if(n&&L.length>1){if(to(A.x+Math.cos(b)*s*(n%2?1:-1)+Math.sin(b)*.6,A.z-Math.sin(b)*s*(n%2?1:-1)+Math.cos(b)*.6,T.idle*1.3,.9))face(a)}else if(d<1.3)face(a);else if(d>9&&d<26&&z.gk!=='em_sit')to(p.x,p.z,T.idle*1.2,7)&&face(a);else face(a);return}
+  if(w.go==='follow'&&p){const b=(p.face??p.tf??(p.id===net.id?me.face:mates.get(p.id)?.face)??0)+Math.PI+(n-(L.length-1)/2)*.75,d=Math.hypot(p.x-z.x,p.z-z.z);if(to(p.x+Math.sin(b)*3.2,p.z+Math.cos(b)*3.2,d>14?6.2:d>7?4.8:2.6,1.2))face(z.look=(z.look??z.yaw)+Math.sin(g.t*.6+z.id)*dt*.4);return}
+  if(w.rest>g.t){if(!z.spot){z.spot=[z.x,z.z];for(let k=0;k<12;k++){const a=n/L.length*6.28+rand(-.3,.3),x=A.x+Math.sin(a)*1.7,y=A.z+Math.cos(a)*1.7;if(n&&inFree(x,y)){z.spot=[x,y];break}}z.cx=A.x;z.cz=A.z;if(!n)z.spot=[z.x,z.z]}
+    if(to(z.spot[0],z.spot[1],T.idle*1.2,.5))face(L.length>1?n?Math.atan2(A.x-z.x,A.z-z.z):Math.atan2(L[1].x-z.x,L[1].z-z.z):z.yaw+Math.sin(g.t*.5)*.3);return}
+  if(!w.path.length)return;const[X,Z]=w.path[0];
+  if(!n){const slow=L.some(q=>Math.hypot(q.x-z.x,q.z-z.z)>9);to(X,Z,slow?1.2:2.3,.5);return}
+  const a=Math.atan2(X-A.x,Z-A.z),o=n%2?-1:1,x=A.x-Math.sin(a)*(1+n*.9)+Math.cos(a)*o*.9,y=A.z-Math.cos(a)*(1+n*.9)-Math.sin(a)*o*.9,d=Math.hypot(x-z.x,y-z.z);to(x,y,d>7?4.8:d>2.5?3.1:2.3,.6)}
+// someone with a bat, an axe or a machete: runs up and swings
+function meleeW(z,T,w,dt,up){
+  let b=null,bd=z.al?45:nightK>.5?16:28,zi=0;if((z.lk=(z.lk||0)-dt)<0){z.lk=.25;z.sees=false;for(const p of up){const d=Math.hypot(p.x-z.x,p.z-z.z);if(d<bd*(z.al?1:seenK(p)*(p.cr?.55:1))&&sight(z.x,z.y+1.6,z.z,p.x,p.y+eyeH(p),p.z)){bd=d;b=p}}
+    if(b){if(!z.al)z.react=.8;z.sees=true;z.al=9;z.tg=b.id;z.lx=b.x;z.lz=b.z;for(const o of mates_(z))if(!o.al){o.al=9;o.tg=b.id;o.lx=b.x;o.lz=b.z;o.react=.9}}}
+  const p=z.al>0?up.find(q=>q.id===z.tg):null;let t=null;
+  if(p){if(z.sees){z.lx=p.x;z.lz=p.z}t=z.sees?p:{x:z.lx??p.x,y:z.y,z:z.lz??p.z,gone:1}}else z.al=0;
+  let dd=p?3.5:w.go==='follow'||w.mood==='foe'?10:8;for(const o of zeds.values())if(o.st!==3&&foeW(z,o)&&Math.abs(o.y-z.y)<1.5){const d=Math.hypot(o.x-z.x,o.z-z.z);if(d<dd&&(d<2||sight(z.x,z.y+1.45,z.z,o.x,o.y+1.2,o.z))){dd=d;t=o;zi=o.id}}
+  if(!t)return false;if(z.react>0){z.react-=dt;z.st=4;z.yaw=turn(z.yaw,Math.atan2(t.x-z.x,t.z-z.z),dt*8);return true}
+  const d=Math.hypot(t.x-z.x,t.z-z.z);z.cdw=(z.cdw||0)-dt;if(z.gk||z.ju>performance.now())doW(z,'');
+  if(t.gone&&d<1.5){z.al=Math.min(z.al,2);z.st=4;z.yaw+=Math.sin(g.t*2)*dt*2;return true}
+  if(!t.gone&&d<1.75){z.st=4;z.yaw=turn(z.yaw,Math.atan2(t.x-z.x,t.z-z.z),dt*10);if(z.cdw<0&&!z.stg&&!(p&&!zi&&p.car>=0)){z.cdw=zi?.8:1.15+Math.random()*.5;weEvent(zi?{k:'wml',i:z.id,zi}:{k:'wml',i:z.id,to:p.id})}return true}
+  z.st=1;walkTo(z,t.x,t.z,z.cdw>.5?T.v*.5:zi&&!p?3.4:T.v*(z.hp<35?.8:1),dt);return true}
+// who shoots at whom: the dead always, and bandits and these groups at each other. Friendly groups leave other survivors alone
+const foeW=(z,o)=>{if(!TYPES[o.t].gun)return true;if(z.cp===o.cp)return false;const a=z.cp>=100,b=o.cp>=100;if(!a&&!b)return false;if(a&&b)return wanderOf(z)?.mood==='foe'&&!wanderOf(o)?.fake||wanderOf(o)?.mood==='foe'&&!wanderOf(z)?.fake;return true};
+function simPerson(z,T,dt,up){const w=wanderOf(z);if(!w){zeds.delete(z.id);return}
+  if(z.shot&&w.mood==='friend'){z.shot=0;const id=z.tg;z.tg=null;z.al=0;if(up.some(p=>p.id===id)){if(g.t-w.angAt>.8||z.hp<45){w.ang++;w.angAt=g.t;if(w.ang>=2||z.hp<45)anger(w,id);else sayW(w,z,one(WS.warn))}}}
+  const list=w.mood==='foe'?up:[];if(w.mood!=='foe'){z.tg=null;z.al=0}
+  if(!T.hand)return simBandit(z,T,dt,list);
+  z.kx*=Math.exp(-7*dt);z.kz*=Math.exp(-7*dt);z.x+=z.kx*dt*.4;z.z+=z.kz*dt*.4;z.stg=Math.max(0,z.stg-dt);z.v=0;z.al=Math.max(0,(z.al||0)-dt);z.shot=0;
+  if(!isDown(z)&&!meleeW(z,T,w,dt,list))calmW(z,T,w,dt);z.y=standAt(z.x,z.z,z.y)}
+function wanderDied(z){const w=wanderOf(z),m=w?.mem[z.slot];if(!m||m.dead)return;m.dead=1;m.z=0;const L=livingW(w),n=whoIs(z.k).n,by=everyone().some(p=>p.id===z.tg);if(!L.length)return;
+  if(by&&w.mood==='friend')anger(w,z.tg,one(WS.killed(n)),.5);else soonW(w,.8,one(L),by?one([n+' is down!','They got '+n+'!']):one(['No, '+n+'!',n+'! Damn it']))}
+function wanderLoot(z){const L=[],q=Math.random,T=TYPES[z.t],add=(k,n,p=1)=>{if(q()<p)L.push(ITEMS[k].w?{k,n:1,mag:0}:ITEMS[k].mg?{k,n:1,r:q()*ITEMS[k].mcap*.6|0}:{k,n})};
+  add(['beans','bar','cereal','soup'][q()*4|0],1,.7);add('water',1,.6);add('band',1,.5);add('coin',3+(q()*12|0),.5);add(WPK[T.w],1,T.hand?.6:.15);if(!T.hand){add(AMK[T.w],T.w===1||T.w===3?5+(q()*9|0):2+(q()*4|0),.8);if(ITEMS['mag'+T.w])add('mag'+T.w,1,.25)}return viceLoot(L,1)}
+// their names, like anyone else's
+function wanderTags(now){for(const z of zeds.values()){if(!TYPES[z.t].own||z.st===3)continue;const d=Math.hypot(z.x-me.x,z.z-me.z);if(d>30)continue;if(!(z.visT>now)){z.visT=now+300;const c=cam.position;z.vis=sight(c.x,c.y,c.z,z.x,z.y+1.6,z.z)}if(z.vis)tag('w'+z.id,z.x,z.y+(z.gk==='em_sit'&&z.v<.1?1.4:2.15),z.z,whoIs(z.k).n,'#fff')}}
+setTimeout(()=>Object.defineProperty(Object.assign(GF,{newWander,whoIs,wanderModel,wayN,wayE,wayTo,talkTo,heardChat,packWander,okWander,loadWander,livingW,anger,W0,gestAs:gestW,doAs:doW,sayAs:(z,s)=>sayW(wanderOf(z),z,s)}),'wander',{get:()=>wander}),0);
 
 // jobs at the places beyond MID. Saved jobs remember the number, so these come after all others, the last job's two included
 JOBP.push({n:'the police station in Harrow',x:-690,z:631,r:14},{n:'the cinema in Harrow',x:-568,z:548,r:14},{n:'the school in Harrow',x:-619,z:481,r:18},{n:'the bank in Harrow',x:-604,z:605,r:11},{n:'the airport terminal',x:543,z:0,r:22},{n:'the freight hall at the airport',x:543,z:104,r:16},
@@ -9432,7 +9636,7 @@ function view(dt,now){
     z.up=lerp(z.up||0,z.st===4?.82:0,1-Math.exp(-dt*9));if(z.st===3){if(!corpses.has(z.id))fell(z);continue}
     let m=models.get(z.id);if(!m){m=enemyModel(z);scene.add(m.g);models.set(z.id,m)}
     m.g.visible=Math.hypot(z.x-cam.position.x,z.z-cam.position.z)<Math.min(150,scene.fog.far);m.g.position.set(z.x,Math.max(z.y,floorAt(z.x,z.z))+z.up,z.z);m.g.rotation.set(z.up*.5,z.yaw,0,'YXZ');if(!m.g.visible)continue;
-    TYPES[z.t].gun?banditPose(m,z,dt):zedPose(m,z,dt,now);if(!isDown(z))wallTuck(m,z,dt);
+    TYPES[z.t].own?wanderPose(m,z,dt):TYPES[z.t].gun?banditPose(m,z,dt):zedPose(m,z,dt,now);if(!isDown(z))wallTuck(m,z,dt);
   }
   // camera over the right shoulder, pulled in by walls
   if(mode==='menu'){if(creator){creatorView(dt);return}const a=now/26000;cam.position.set(Math.sin(a)*30+4,3.4+Math.sin(a*2)*.8,Math.cos(a)*34);cam.position.y+=height(cam.position.x,cam.position.z);cam.lookAt(Math.sin(a+2.2)*40,3,Math.cos(a+2.2)*40);torch.intensity=0;sky.position.copy(cam.position);peaks.position.set(cam.position.x,0,cam.position.z);cliffHz.value=Math.min(1,skyU.hz.value*1.7);return}
@@ -9468,6 +9672,7 @@ function hud(dt,now){
   if(key!==teamKey){teamKey=key;$('team').replaceChildren(...team.map(m=>{const d=document.createElement('div');d.style.setProperty('--c',PCOL[m.c]);d.textContent=`${m.n}: ${m.st===1?'down':m.st===2?'dead':m.safe?'getting ready':(g.k[m.id]||0)+(g.k[m.id]===1?' kill':' kills')}`;const u=document.createElement('u'),i=document.createElement('i');i.style.width=clamp(m.hp,0,100)+'%';u.append(i);d.append(u);return d}))}
   for(const e of tags.values())e.live=false;
   for(const m of mates.values())if(m.st<2){const d=Math.round(Math.hypot(m.x-me.x,m.z-me.z));tag(m.id,m.x,m.y+(m.st?1.1:2.15),m.z,m.n+(m.st?' needs help, '+m.bl+' s':d>12?' '+d+' m':''),m.st?'#ff8b6e':'#fff')}
+  wanderTags(now);chatTick(now);
   me.bags.forEach((b,i)=>tag('bag'+i,b.x,b.y+.9,b.z,'Your backpack '+Math.round(Math.hypot(b.x-me.x,b.z-me.z))+' m','#ffe08a'));
   jobTags();
   if(hm.h){const d=Math.round(Math.hypot(hm.h.x-me.x,hm.h.z-me.z));if(d>14)tag('home',hm.h.x,3.2,hm.h.z,'Home '+d+' m','#b9d6a4')}
@@ -9542,8 +9747,8 @@ const micBox=el('div'),emoteBox=el('div'),mapCur=el('div'),pingBox=el('div');
 micBox.id='micbox';emoteBox.id='emotes';mapCur.id='mapcur';micBox.hidden=emoteBox.hidden=mapCur.hidden=true;document.body.append(pingBox,micBox,emoteBox,mapCur);
 
 // ----- pings -----
-const PINGC={zed:'#ff6a4a',bandit:'#ff6a4a',item:'#ffd24a',box:'#ffd24a',car:'#9fd0e6',friend:'#b9d6a4',here:'#ffffff'},PINGT=15000;
-const pingText=p=>p.w==='zed'?'Zombie':p.w==='bandit'?'Bandit':p.w==='item'?(Object.hasOwn(ITEMS,p.n)?ITEMS[p.n].n:'Loot'):p.w==='box'?(Object.hasOwn(BOXN,p.n)?p.n==='gas'?'Gas pump':'Search: '+BOXN[p.n]:'Search this'):p.w==='car'?'Car':p.w==='friend'?'Help here':'Here';
+const PINGC={person:'#e8dcb8',zed:'#ff6a4a',bandit:'#ff6a4a',item:'#ffd24a',box:'#ffd24a',car:'#9fd0e6',friend:'#b9d6a4',here:'#ffffff'},PINGT=15000;
+const pingText=p=>p.w==='zed'?'Zombie':p.w==='bandit'?'Bandit':p.w==='person'?'Survivor':p.w==='item'?(Object.hasOwn(ITEMS,p.n)?ITEMS[p.n].n:'Loot'):p.w==='box'?(Object.hasOwn(BOXN,p.n)?p.n==='gas'?'Gas pump':'Search: '+BOXN[p.n]:'Search this'):p.w==='car'?'Car':p.w==='friend'?'Help here':'Here';
 SFX.ping=[{len:.3,v:.6},(q,t)=>{os(q,t,.22,.12,880);os(q,t+.09,.22,.18,1320)}];
 function showPing(from,e){const mate=mates.get(from),mine=from===net.id,c=mine?net.slot:mate?.c??0,w=Object.hasOwn(PINGC,e.w)?e.w:'here';
   const p={from,x:clamp(F(e.x),-HALF,HALF),y:clamp(F(e.y),-10,80),z:clamp(F(e.z),-HALF,HALF),w,n:String(e.n||''),zed:e.i,who:mine?name:mate?.n||'Friend',c,until:performance.now()+PINGT};
@@ -9557,7 +9762,7 @@ function aimPing(){
   const skip=Math.hypot(me.x-o.x,me.y+1.4-o.y,me.z-o.z);     // nothing between the camera and my own back
   let best=wall+.6,hit=null;
   const see=(x,y,z,r,e)=>{const t=(x-o.x)*d.x+(y-o.y)*d.y+(z-o.z)*d.z;if(t<skip||t>best)return;if(Math.hypot(o.x+d.x*t-x,o.y+d.y*t-y,o.z+d.z*t-z)<r+t*.008){best=t;hit=e}};
-  for(const z of zeds.values())if(z.st!==3){const y=Math.max(z.y,floorAt(z.x,z.z));for(const h of[.5,1.1,1.6])see(z.x,y+h,z.z,.45,{w:TYPES[z.t].gun?'bandit':'zed',x:z.x,y:y+2,z:z.z,i:z.id})}
+  for(const z of zeds.values())if(z.st!==3){const y=Math.max(z.y,floorAt(z.x,z.z));for(const h of[.5,1.1,1.6])see(z.x,y+h,z.z,.45,{w:TYPES[z.t].own?'person':TYPES[z.t].gun?'bandit':'zed',x:z.x,y:y+2,z:z.z,i:z.id})}
   for(const q of drops.values())see(q.x,q.y+.1,q.z,.45,{w:'item',n:q.it.k,x:q.x,y:q.y+.4,z:q.z});
   for(const c of cars)see(c.x,c.y+.9,c.z,1.4,{w:'car',x:c.x,y:c.y+2,z:c.z});
   for(const m of mates.values())if(m.st===1)see(m.x,m.y+.5,m.z,.9,{w:'friend',x:m.x,y:m.y+1.2,z:m.z});
@@ -9716,6 +9921,32 @@ function togetherFrame(now){requestAnimationFrame(togetherFrame);try{
 requestAnimationFrame(togetherFrame);setInterval(()=>{try{voiceTick()}catch(e){console.error(e)}},400);
 Object.assign(window.GF,{TG,showPing,aimPing,sendPing,mapPing,micStart,micStop,showMap});
 
+// ---------- text chat: Enter, type, Enter. Friends read it wherever they are; other survivors (wanderers.js) hear it within 30 m and answer ----------
+const CHATK=100,chatL=[],sayings=new Map();let chatMay=0;
+{const s=el('style','',`
+#chat{position:fixed;left:20px;bottom:172px;width:min(400px,38vw);z-index:4;pointer-events:none;font-size:17px;line-height:1.25;text-shadow:0 1px 3px #000c}
+#chat p{margin:3px 0 0;padding:1px 9px;background:#0d0f0e99;border-radius:2px;width:fit-content;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}#chat b{font-weight:700}
+#chatin{display:block;width:100%;box-sizing:border-box;margin-top:6px;font-size:17px;pointer-events:auto}body.bagon #chat{visibility:hidden}
+.tag.say{white-space:normal;width:max-content;max-width:250px;background:#0d0f0ecc;border-radius:3px;padding:3px 9px;font-size:16px;line-height:1.2}`);document.head.append(s)}
+const chatBox=el('div'),chatIn=el('input'),chatOut=el('div');chatBox.id='chat';chatIn.id='chatin';chatIn.type='text';chatIn.maxLength=CHATK;chatIn.autocomplete='off';chatIn.spellcheck=false;chatIn.placeholder='Say something';chatIn.setAttribute('aria-label','Chat message');chatIn.hidden=true;chatBox.append(chatOut,chatIn);document.body.append(chatBox);
+const chatText=s=>String(s??'').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g,' ').trim().slice(0,CHATK);
+function chatLine(n,s,c){const p=el('p'),b=el('b','',n+': ');b.style.color=c;p.append(b,document.createTextNode(s));chatOut.append(p);chatL.push({p,at:performance.now()});while(chatL.length>7)chatL.shift().p.remove()}
+// key: who it floats over ('w'+number, a friend's id). Survivors are only heard close by
+function hearSay(key,n,s,z){s=chatText(s);if(!s||z&&Math.hypot(z.x-me.x,z.z-me.z)>60)return;sayings.set(key,{s,until:performance.now()+2800+s.length*55});chatLine(n,s,z?'#e8dcb8':PCOL[mates.get(key)?.c??net.slot])}
+function chatShow(v){if(v===!chatIn.hidden)return;chatIn.hidden=!v;if(v){keys.clear();fire=me.aim=false;chatIn.value='';chatIn.focus()}else chatIn.blur()}
+function chatSend(s){s=chatText(s);const now=performance.now();if(!s||now<chatMay)return;chatMay=now+500;chatLine(name,s,PCOL[net.slot]);if(together())net.event({k:'chat',s});if(net.host)heardChat(net.id,s)}
+chatIn.addEventListener('keydown',e=>{e.stopPropagation();if(e.code==='Enter'||e.code==='NumpadEnter'){e.preventDefault();if(!e.repeat){chatSend(chatIn.value);chatShow(false)}}else if(e.code==='Escape'||e.code==='Tab'){e.preventDefault();chatShow(false)}});
+chatIn.addEventListener('blur',()=>{chatIn.hidden=true});
+addEventListener('keydown',e=>{if(e.code!=='Enter'&&e.code!=='NumpadEnter'||e.repeat||!playing||ui||mode==='menu'||typing(e))return;e.preventDefault();chatShow(true)});
+const event1=net.on.event;
+net.on.event=(from,e)=>{if(e?.k==='chat'){if(mode==='menu'||!mates.has(from))return;const s=chatText(e.s);if(!s)return;hearSay(from,mates.get(from).n,s);if(net.host){net.relay(from,{k:'chat',s});heardChat(from,s)}return}
+  if(!net.host&&['wsay','wem','wml'].includes(e?.k)){if(mode!=='menu')wanderEvent(e);return}event1(from,e)};
+function chatTick(now){if(mode==='menu'){if(chatL.length){chatL.length=0;chatOut.replaceChildren();sayings.clear()}chatShow(false);return}if(!playing||ui)chatShow(false);
+  const open=!chatIn.hidden;for(const l of chatL){const a=now-l.at;l.p.style.opacity=open?1:clamp((14000-a)/1500,0,1)}chatOut.hidden=!open&&!chatL.some(l=>now-l.at<14000);chatBox.hidden=!playing;
+  for(const[k,q]of sayings){const z=k[0]==='w'?zeds.get(+k.slice(1)):null,m=z||mates.get(k);if(now>q.until||!m||m.st===3||z&&!TYPES[z.t].own){sayings.delete(k);continue}if(z?z.vis===false:Math.hypot(m.x-me.x,m.z-me.z)>45)continue;
+    tag('say'+k,m.x,m.y+(z&&z.gk==='em_sit'&&z.v<.1?1.4:2.15)+.12+Math.hypot(m.x-cam.position.x,m.z-cam.position.z)*.035,m.z,q.s,'#fff');tags.get('say'+k).classList.add('say')}}
+Object.assign(GF,{chatSend,chatShow,sayings});
+
 // ---------- Grimfield as an installed app: the install button, full screen, updates and invite links ----------
 // The other half is sw.js and manifest.webmanifest, next to index.html. early.p is set in page.html, because the browser can offer the install before this runs.
 const appStart=matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches;
@@ -9750,7 +9981,7 @@ makeIcons();drawSlots();
 {const tmp=new THREE.Group(),show=[bits,fm,...lines,...bodyShow],on=show.map(o=>o.visible);show.forEach(o=>o.visible=true);scene.add(tmp);view(0,0);eye.value.copy(cam.position);updatePlants(scene,cam.position.x,cam.position.z,0);cullTrees(cam,240);light(18.6,0,0);shadowTurn();
  const f=new THREE.Vector3();cam.getWorldDirection(f);const put=(o,i)=>{o.position.set(cam.position.x+f.x*9+(i%6-3)*.8,cam.position.y-1,cam.position.z+f.z*9+(i/6|0)*.8);tmp.add(o)};let i=0;
  for(let c=0;c<4;c++)put(playerModel(c).g,i++);for(let k=0;k<8;k++)put(zombieModel(0,k).g,i++);for(let k=0;k<4;k++){put(zombieModel(1,k).g,i++);put(zombieModel(2,k).g,i++)}
- for(const k in ITEMS)if(!ITEMS[k].wear||k==='hat')put(itemModel(k),i++);put(deerModel(true),i++);put(rabbitModel(),i++);put(rodMesh(),i++);put(fireModel(),i++);put(spikeModel(),i++);put(chestModel(),i++);put(toolModel(),i++);put(lampModel(),i++);for(const q of[carSpots[0]].filter(Boolean)){const m=carModel(q,0);m.lamps.visible=true;put(m.g,i++)}put(radioModel(),i++);put(gasHose(),i++);put(beaconModel(),i++);put(supplyModel(),i++);put(planeModel(),i++);for(let k=0;k<3;k++)put(partModel(k),i++);for(let t=3;t<6;t++)for(let k=0;k<4;k++)put(zombieModel(t,k).g,i++);put(weaponModel(AXE),i++);for(let t=6;t<TYPES.length;t++)put(banditModel(t,1).g,i++);put(traderModel().g,i++);{const p=new THREE.Mesh(poolGeo,poolMat);p.receiveShadow=true;put(p,i++)}
+ for(const k in ITEMS)if(!ITEMS[k].wear||k==='hat')put(itemModel(k),i++);put(deerModel(true),i++);put(rabbitModel(),i++);put(rodMesh(),i++);put(fireModel(),i++);put(spikeModel(),i++);put(chestModel(),i++);put(toolModel(),i++);put(lampModel(),i++);for(const q of[carSpots[0]].filter(Boolean)){const m=carModel(q,0);m.lamps.visible=true;put(m.g,i++)}put(radioModel(),i++);put(gasHose(),i++);put(beaconModel(),i++);put(supplyModel(),i++);put(planeModel(),i++);for(let k=0;k<3;k++)put(partModel(k),i++);for(let t=3;t<6;t++)for(let k=0;k<4;k++)put(zombieModel(t,k).g,i++);put(weaponModel(AXE),i++);for(let t=6;t<TYPES.length;t++)put(enemyModel({t,id:1,k:1}).g,i++);put(traderModel().g,i++);{const p=new THREE.Mesh(poolGeo,poolMat);p.receiveShadow=true;put(p,i++)}
  put(new THREE.Mesh(new THREE.ConeGeometry(1,1,8,1,true),new THREE.MeshBasicMaterial({color:'#fff0c0',transparent:true,opacity:.1,depthWrite:false,side:THREE.DoubleSide,fog:false})),i++);
  for(const p of tmp.children)p.traverse(o=>o.frustumCulled=false);ren.render(scene,cam);scene.remove(tmp);show.forEach((o,k)=>o.visible=on[k])}
 if($('msg').textContent==='Loading the world…')$('msg').textContent='';busy(false);last=performance.now();requestAnimationFrame(frame);
