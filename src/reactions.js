@@ -32,7 +32,7 @@ function drawPane(p,i){const ry=p.hor?0:Math.PI/2,y=(p.y0+p.y1)/2,h=p.y1-p.y0,go
 // ---- car windows and headlights ----
 const wreckGlass=[];   // filled by wrecks.js: every pane still whole in a wreck
 function carGlassOf(c){if(!c.gm){c.gm=[];c.m.g.traverse(o=>{if(o.isMesh&&o.material===carGlass())c.gm.push(o)})}return c.gm}
-function drawCars(){cars.forEach((c,i)=>{carGlassOf(c).forEach((m,j)=>m.visible=!broken.has('c'+i+'.'+j));const L=c.m.lamps.children,out=[0,1].map(s=>broken.has('f'+i+'.'+s));for(const s of[0,1])L[1+s].visible=!out[s];L[0].visible=!(out[0]&&out[1])})}
+function drawCars(){cars.forEach((c,i)=>{glassLook(c);const L=c.m.lamps.children;for(const s of[0,1])L[0].children[s*2].visible=L[1+s].visible=!broken.has('f'+i+'.'+s)})}
 
 function drawBroken(){if(drawnVer===reactVer)return;drawnVer=reactVer;glassList.forEach(drawPane);drawCars();for(const w of wreckGlass)w.m.visible=!broken.has(w.k)}
 
@@ -88,7 +88,7 @@ function hitWhat(x,y,z,d){const X=x+d.x*.04,Y=y+d.y*.04,Z=z+d.z*.04;
 function impact(src,d,m){
   if(d.y<-.01){const t=(LAKE.y-src.y)/d.y;if(t>0&&t<=m+.1){const x=src.x+d.x*t,z=src.z+d.z*t;if(x<-210&&z<10&&lakeD(x,z)<.9){spray(x,LAKE.y+.03,z,12,cWater,.9,3.4,.07,.7);sfx('splash',x,LAKE.y,z);return}}}
   if(m>=139)return;const x=src.x+d.x*m,y=src.y+d.y*m,z=src.z+d.z*m;
-  if(cars.some(c=>Math.hypot(x-c.x,z-c.z)<c.K.half+.35&&y<height(c.x,c.z)+2.6&&y>height(x,z)+.15)){spray(x,y,z,7,cSparkBit,2.2,2,.03,.35);sfx('tink',x,y,z);return}
+  const shotCar=cars.find(c=>Math.hypot(x-c.x,z-c.z)<c.K.half+.35&&y<height(c.x,c.z)+2.6&&y>height(x,z)+.15);if(shotCar){carHole(shotCar,src,d,m);spray(x,y,z,7,cSparkBit,2.2,2,.03,.35);sfx('tink',x,y,z);return}
   const W=hitWhat(x,y,z,d);
   if(W?.tree){spray(x,y,z,6,cWood,1.2,1.8,.055,.6);return}
   if(W){spray(x-d.x*.06,y,z-d.z*.06,5,cWallBit,.9,1.4,.05,.5);if(W.ry!==undefined)mark(x-d.x*.004,y-d.y*.004,z-d.z*.004,W.ry,W.rx,.035);return}
