@@ -4,7 +4,7 @@
 // D: how thick it is, k: 0 a hop with a hand on it, 1 pulling myself up, w: 1 a window (head down), p: 1 hit the glass out first, A,B: the floor before and after,
 // X,Z: where I started, t: seconds so far. Friends get the same numbers once (`vl`) and run the same move on their own clock.
 // The hands and feet go to real points on the edge, so the same move fits any height.
-const VLT={low:.45,hop:1.26,top:2.38,deep:.72,reach:.95},VLTKIND={f:1,r:1,b:1,c:1,g:1,n:1};
+const VLT={low:.45,hop:1.26,top:2.38,boost:2.95,deep:.72,reach:.95},VLTKIND={f:1,r:1,b:1,c:1,g:1,n:1};
 const _vq=new THREE.Quaternion(),_q4=new THREE.Quaternion();
 // a smooth line through [time, value] points
 function vline(p,K){const n=K.length;if(p<=K[0][0])return K[0][1];if(p>=K[n-1][0])return K[n-1][1];let i=0;while(p>K[i+1][0])i++;const[a,u]=K[i],[b,v]=K[i+1],h=b-a,q=(p-a)/h,
@@ -15,16 +15,17 @@ function vline(p,K){const n=K.length;if(p<=K[0][0])return K[0][1];if(p>=K[n-1][0
 const vltHit=(o,x,z,r)=>o.r?Math.hypot(x-o.x,z-o.z)<o.r+r:Math.hypot(x-clamp(x,o.x0,o.x1),z-clamp(z,o.z0,o.z1))<r;
 // everything solid that touches a circle between two heights
 function vltIn(x,z,r,y0,y1,f){for(let i=gi(x-r);i<=gi(x+r);i++)for(let j=gi(z-r);j<=gi(z+r);j++)for(const o of grid[j*GN+i])if(!o.off&&o.y0<y1&&o.y1>y0&&vltHit(o,x,z,r)&&(!f||f(o)))return o;return null}
-const vltOk=(o,y)=>o.car===undefined&&(o.sm?!!VLTKIND[o.sm.kind]&&!o.sm.down:!o.r)&&(o.wall||o.sm||o.built||!roofAt((o.x0+o.x1)/2,(o.z0+o.z1)/2,y));
+const vltOk0=(o,y)=>o.car===undefined&&(o.sm?!!VLTKIND[o.sm.kind]&&!o.sm.down:!o.r)&&(o.wall||o.sm||o.built||!roofAt((o.x0+o.x1)/2,(o.z0+o.z1)/2,y));
 // which way is straight through it from where I stand
 function vltWay(o,x,z,dx,dz){
   if(o.r){const S=o.sm.sol;if(S.length<2)return Math.atan2(dx,dz);const a=S[0],b=S[S.length-1],l=Math.hypot(b.x-a.x,b.z-a.z)||1,nx=(b.z-a.z)/l,nz=-(b.x-a.x)/l,s=(a.x-x)*nx+(a.z-z)*nz<0?-1:1;return Math.atan2(nx*s,nz*s)}
   const ox=Math.max(o.x0-x,x-o.x1),oz=Math.max(o.z0-z,z-o.z1);return ox>oz?(x<o.x0?Math.PI/2:-Math.PI/2):z<o.z0?0:Math.PI}
 // the climb in front of (x,y,z) for someone who looks along yaw, or null. why.s says what is wrong when there is something, but not for climbing
-function vltFind(x,y,z,yaw,why={}){
+// bo: with somebody to stand on, up to VLT.boost and over barbed wire
+function vltFind(x,y,z,yaw,why={},bo=0){const vltOk=(q,y)=>vltOk0(q,y)||!!bo&&q.sm?.kind==='z'&&!q.sm.down;let wire=0;
   const sx=Math.sin(yaw),sz=Math.cos(yaw);let o=null;
   for(let t=.1;t<=VLT.reach&&!o;t+=.06)o=vltIn(x+sx*t,z+sz*t,.1,y+VLT.low,y+1.5);
-  if(!o)return null;if(o.sm?.kind==='z'){why.s='Barbed wire. You can\'t climb that';return null}if(!vltOk(o,y))return null;
+  if(!o)return null;if(o.sm?.kind==='z')wire=1;if(wire&&!bo){why.s='Barbed wire. You can\'t climb that';return null}if(!vltOk(o,y))return null;
   const a=vltWay(o,x,z,sx,sz),nx=Math.sin(a),nz=Math.cos(a),lx=nz,lz=-nx;if(nx*sx+nz*sz<.55)return null;
   // the near face, and where along it I come
   const face=(X,Z)=>{for(let t=-.45;t<1.3;t+=.02)if(vltIn(X+nx*t,Z+nz*t,.01,y+VLT.low,y+1.5,q=>q===o||q.sm&&q.sm===o.sm||vltOk(q,y)))return t;return null};
@@ -34,8 +35,8 @@ function vltFind(x,y,z,yaw,why={}){
     // its top and how thick it is, as wide as my shoulders
     for(let t=.02;t<1.4&&!bad;t+=.04){let h=-1e9;for(const s of[-.24,0,.24]){const px=fx+nx*t+lx*s,pz=fz+nz*t+lz*s;for(const q of grid[gi(pz)*GN+gi(px)]){if(q.off||!vltHit(q,px,pz,.02))continue;if(q.y0>y+.9&&q.y0>top+.5){if(t<VLT.deep)over=Math.min(over,q.y0);continue}if(q.y1>y+VLT.low&&q.y0<y+1.9){if(!vltOk(q,y)){bad=1;break}h=Math.max(h,q.y1)}}}
       if(h>-1e8){top=Math.max(top,h);D=t+.02;if(D>VLT.deep)bad=1}else if(t>D+.1)break}
-    if(bad||top<y+VLT.low||top>y+VLT.top||over-top<.98)continue;
-    const H=top-y,win=over-top<1.7?1:0,k=!win&&H<=VLT.hop?0:1,T=vltEnd(D),free=(t,r,lo,hi)=>!vltIn(fx+nx*t,fz+nz*t,r,lo,hi);
+    if(bad||top<y+VLT.low||top>y+(bo?VLT.boost:VLT.top)||over-top<.98)continue;
+    const H=top-y,win=over-top<1.7?1:0,k=bo&&(wire||H>VLT.top)?wire?3:2:!win&&H<=VLT.hop?0:1,T=vltEnd(D),free=(t,r,lo,hi)=>!vltIn(fx+nx*t,fz+nz*t,r,lo,hi);
     if(!free(-.4,.24,y+.4,y+1.5))continue;
     let ok=true;for(let t=-.3;t<T&&ok;t+=.1)ok=free(t,.25,top+.05,top+(win?.9:1.25));if(!ok)continue;
     const S=o.sm&&o.r?o.sm.sol:null;let F0=0;if(S){const c=S[0],q=(c.x-fx)*nx+(c.z-fz)*nz;F0=q-.05;D=.1}      // a fence is thinner than what stops me
@@ -52,9 +53,11 @@ const vltEnd=D=>D+.56;
 // how long each part takes, in seconds. t1: down and reaching up, t2: got hold of it, t3: pulled up, t4: both feet on top, t5: off it, t6: on the ground, T: done
 function vltTimes(V){if(V.q)return V.q;const H=V.Y-V.A,o=V.p?.5:0;
   if(!V.k){const s=V.f?.8:1;return V.q={o,T:o+(.72+.16*H)*s,s}}
+  if(V.k>1)return boTimes(V,H);
   const h=Math.max(0,H-1),t1=o+.16,t2=t1+.14+.1*h,t3=t2+.24+.34*h,t4=t3+.34,t5=t4+.12,t6=t5+Math.sqrt(2*Math.max(.3,V.Y+.46-V.B-.74)/15)+.06;return V.q={o,t1,t2,t3,t4,t5,t6,T:t6+.26}}
 // where the hips, feet and hands are at V.t: [metres from the near face, height in the world]. Feet: [.., .., how far it is tipped]
 function vltAt(V){const Q=vltTimes(V),t=V.t,H=V.Y-V.A,{A,B,Y,D}=V,m=D/2,E=vltEnd(D),L=K=>vline(t,K),foot=.066;
+  if(V.k>1)return boAt(V,Q,L);
   if(!V.k){const o=Q.o,T=Q.T-o,s=q=>o+q*T,pk=Math.max(Y+.52,A+1.04),f=Y+.14,u0=-.42;
     return{hu:L([[s(0),u0],[s(.18),-.5],[s(.34),-.4],[s(.54),m-.02],[s(.74),D+.3],[s(.86),E-.04],[s(1),E]]),hy:L([[s(0),A+.95],[s(.15),A+.84],[s(.34),Math.max(A+1,Y+.26)],[s(.52),pk],[s(.84),B+.84],[s(.9),B+.82],[s(1),B+.95]]),
       R:[L([[s(0),u0-.05],[s(.17),-.5],[s(.34),-.5],[s(.45),-.22],[s(.58),D+.12],[s(.8),E+.08],[s(1),E]]),L([[s(0),A+foot],[s(.15),A+foot],[s(.34),Y-.16],[s(.45),f+.06],[s(.58),f],[s(.8),B+foot],[s(1),B+foot]]),L([[s(0),0],[s(.2),.7],[s(.6),.2],[s(.8),0]])],
@@ -74,7 +77,7 @@ function vltAt(V){const Q=vltTimes(V),t=V.t,H=V.Y-V.A,{A,B,Y,D}=V,m=D/2,E=vltEnd
 
 // ---- me ----
 let vltNo=0,vltLook=0,vltSee=null,vltWhy={};
-const vltFree=()=>!me.st&&!me.safe&&me.car<0&&!me.lad&&!me.vl&&!me.pr&&!me.kd&&!me.bed&&!me.fi&&!me.rv&&!lame()&&me.rd!=='jon'&&!rdBusy()&&!me.skin;
+const vltFree=()=>!me.st&&!me.safe&&me.car<0&&!me.lad&&!me.vl&&!me.pr&&!me.sw&&!me.bo&&!me.kd&&!me.bed&&!me.fi&&!me.rv&&!lame()&&me.rd!=='jon'&&!rdBusy()&&!me.skin;
 // a hint under the screen the first few times, when I walk up to something
 function vltTick(dt){if((vltLook-=dt)>0)return;vltLook=.15;vltWhy={};vltSee=vltFree()&&!me.aim&&me.y<standAt(me.x,me.z,me.y)+.1?vltFind(me.x,me.y,me.z,me.yaw,vltWhy):null}
 const vltSeen=()=>+(save('vltn')||0),vltTip=()=>vltSee&&!me.vl&&vltSeen()<6?'Space: climb '+(vltSee.w?'through the window':'over'):'';
@@ -95,9 +98,9 @@ const vltSound=(V,e)=>{const o=vltIn(V.x+Math.sin(V.a)*V.D/2,V.z+Math.cos(V.a)*V
 let vltBarL=null;
 function vltBars(V){vltBarL??=[...knocks.values()].filter(S=>S.kind==='w');for(const S of vltBarL)if(!S.down&&Math.hypot(S.x-V.x-Math.sin(V.a)*V.D/2,S.z-V.z-Math.cos(V.a)*V.D/2)<1.3)knockDown([S],V.a,4)}
 // where the whole body is: its feet when it stands, and as much higher as the hips are
-function vltRoot(V){const P=V.P=vltAt(V),sn=Math.sin(V.a),cs=Math.cos(V.a),k=ease(0,Math.min(.2,vltTimes(V).T*.25),V.t),y=Math.max(Math.min(V.A,V.B),P.hy-.95);return[lerp(V.X,V.x+sn*P.hu,k),y,lerp(V.Z,V.z+cs*P.hu,k)]}
+function vltRoot(V){const P=V.P=vltAt(V),sn=Math.sin(V.a),cs=Math.cos(V.a),k=ease(0,V.k>1?.5:Math.min(.2,vltTimes(V).T*.25),V.t),y=Math.max(Math.min(V.A,V.B),P.hy-.95);return[lerp(V.X,V.x+sn*P.hu,k),y,lerp(V.Z,V.z+cs*P.hu,k)]}
 const vltPack=()=>{const V=me.vl,r=v=>Math.round(v*100)/100;return V?[V.n,r(V.x),r(V.z),Math.round(V.a*1000)/1000,r(V.Y),r(V.D),V.k,V.w,V.p,V.f,r(V.A),r(V.B),r(V.X),r(V.Z)]:0};
-function vltTake(m,a){if(!Array.isArray(a)||a.length!==14||!a.every(Number.isFinite))return;if(m.vln===a[0])return;m.vln=a[0];const[n,x,z,w,Y,D,k,i,p,f,A,B,X,Z]=a;if(Math.hypot(x-m.tx,z-m.tz)>4||Y-A>3||Y-A<.2||D>1||D<0)return;m.vl={n,x,z,a:w,Y,D,k:k?1:0,w:i?1:0,p:p?1:0,f:f?1:0,A,B,X,Z,t:0}}
+function vltTake(m,a){if(!Array.isArray(a)||a.length!==14||!a.every(Number.isFinite))return;if(m.vln===a[0])return;m.vln=a[0];const[n,x,z,w,Y,D,k,i,p,f,A,B,X,Z]=a;if(Math.hypot(x-m.tx,z-m.tz)>4||Y-A>3.3||Y-A<.2||D>1||D<0)return;m.vl={n,x,z,a:w,Y,D,k:clamp(k|0,0,3),w:i?1:0,p:p?1:0,f:f?1:0,A,B,X,Z,t:0}}
 
 // ---- the body ----
 function vltPose(m,s,a,dt){const V=s.vl;
@@ -109,16 +112,16 @@ const V3sub=(x,y,z)=>new THREE.Vector3(x,y,z);
 function vltBody(m,V){const[x,y,z]=vltRoot(V),P=V.P,sn=Math.sin(V.a),cs=Math.cos(V.a),Q=vltTimes(V),st=ease(0,.14,V.t),en=1-ease(Q.T-.12,Q.T,V.t),w=Math.min(st,en);
   hideArms(m);const U=u=>(V.x+sn*u-x)*sn+(V.z+cs*u-z)*cs,g=m.g;      // metres in front of the body
   g.position.set(x,y,z);g.rotation.set(0,V.a,0,'YXZ');
-  const side=(V.X-V.x)*cs-(V.Z-V.z)*sn,off=side*(1-ease(0,Math.min(.2,Q.T*.25),V.t));      // I may have come in a little to one side
+  const side=(V.X-V.x)*cs-(V.Z-V.z)*sn,off=side*(1-ease(0,V.k>1?.5:Math.min(.2,Q.T*.25),V.t));      // I may have come in a little to one side
   m.hips.position.set(0,P.hy-y,0);m.hips.rotation.set(P.up*.35,0,P.roll);m.up.rotation.set(P.up*.75,0,-P.roll*.5);m.head.rotation.set(-P.up*.7,0,-P.roll*.4);
-  const F=m.ft??=[{},{}];for(const[i,S,q]of[[0,'R',P.R],[1,'L',P.L]]){const o=F[i],e=i?1:-1;o.x=e*(V.k?.1:.11)-(V.k?0:P.roll*.55)*(V.k?0:1);o.y=q[1]-y;o.z=U(q[0]);o.f=q[2];o.a=e*.1;o.up=0;
+  const F=m.ft??=[{},{}];for(const[i,S,q]of[[0,'R',P.R],[1,'L',P.L]]){const o=F[i],e=i?1:-1;o.x=e*(V.k>1?.15:V.k?.1:.11)-(V.k?0:P.roll*.55)*(V.k?0:1);o.y=q[1]-y;o.z=U(q[0]);o.f=q[2];o.a=e*.1;o.up=0;
       const tz=tipZ(o.f)-tipZ(0),ty=tipY(o.f)-tipY(0);legTo(m,S,o.x,o.y+ty,o.z+tz)}
   // arms: swinging free, and on the edge while they hold it
   for(const[S,e,h]of[['R',-1,P.hold[0]],['L',1,P.hold[1]]]){
-    const o=V3sub(e*(.27+.14*P.free),-.08+.16*P.free,.16+.1*P.free);m[S+'h'].rotation.set(-.12,-e*1.25,0,'YXZ');
+    const o=V3sub(e*(.27+.14*P.free),-.08+.16*P.free+.36*(P.arm||0),.16+.1*P.free);m[S+'h'].rotation.set(-.12,-e*1.25,0,'YXZ');
     if(h<=0){reach(m,S,o,e*.9,-.5,-.5);continue}
     // first up in front of the chest, then out to the edge: never through what I climb
-    g.updateMatrixWorld(true);const X=e*P.hand[1],u=P.hand[0]-.03-(V.k&&V.t<1.2?.2*(1-ease(.7,1,h)):0),c=m.up.worldToLocal(V3sub(V.x+sn*u+cs*X,V.Y+.075+.2*(1-ease(.7,1,h)),V.z+cs*u-sn*X)),k=ease(0,.5,h),mid=V3sub(e*.22,.42,.2);
+    g.updateMatrixWorld(true);const X=e*P.hand[1],u=P.hand[0]-.03-(V.k===1&&V.t<1.2?.2*(1-ease(.7,1,h)):0),c=m.up.worldToLocal(V3sub(V.x+sn*u+cs*X,(P.hand[2]??V.Y+.075)+(V.k>1?0:.2*(1-ease(.7,1,h))),V.z+cs*u-sn*X)),k=ease(0,.5,h),mid=V3sub(e*.22,.42,.2);
     if(V.t<(V.k?Q.t3:Q.o+(Q.T-Q.o)*.45))o.lerp(mid,k).lerp(c,ease(.45,1,h));else o.lerp(c,h);reach(m,S,o,e,-.12,-.35);
     // palm down on the edge, fingers over it
     _q4.copy(m[S+'h'].quaternion);_vq.copy(g.quaternion).multiply(_q1.setFromEuler(_oe.set(-1.25,0,0)));m[S].getWorldQuaternion(_q2);_q2.multiply(m[S+'e'].quaternion).invert();m[S+'h'].quaternion.copy(_q4.slerp(_q2.multiply(_vq),h))}

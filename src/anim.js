@@ -105,7 +105,7 @@ function smoothGun(m,a,fresh,dt,fast,sling){
 // what comes on top of the pose (wounds, blows, hands up) has to be there before it is smoothed
 function onTop(m,f){const o=m.over;m.over=f;if(!f&&o)o()}
 function blend(m,key,dt,fast=false){
-  const a=m.a;onTop(m);const lies=a.pr>0&&m.sx&&proneOver(m,dt);if(lies){key='lie';fast=false}else m.toe=undefined;const fresh=a.key!==undefined&&a.key!==key;footing(m,(a.air||0)*.55);
+  const a=m.a;onTop(m);const lies=a.pr>0&&m.sx&&proneOver(m,dt);if(m.sx){slideOver(m,dt);swimOver(m,dt);booOver(m,dt)}if(lies){key='lie';fast=false}else if(!(a.swk>0))m.toe=undefined;const fresh=a.key!==undefined&&a.key!==key;footing(m,(a.air||0)*.55);
   if(fresh){const big=/^(car|bed)/.test(key)||/^(car|bed)/.test(a.key);if(big&&a.last){const o=a.from??=newPose();o.gp.copy(a.last.gp);o.gq.copy(a.last.gq)}a.big=big;a.dur=big?.5:0;a.bt=0}a.key=key;
   smoothPose(m,a,fresh,dt,fast,a.big&&fresh?10:0,!a.air&&!/^(car|bed)/.test(key));if(m.wm)smoothGun(m,a,fresh,dt,fast||lies,!/^(car|bed)/.test(key)&&!m.rag&&!(a.rise>0));
   if(a.dur&&(a.bt+=dt)<a.dur){const o=a.from,k=smooth(a.bt/a.dur);
@@ -504,7 +504,7 @@ function dress(m,s,dt){                       // pose for all survivors
   const stand=!s.st&&!s.bed&&!(s.car>=0),high=stand&&!s.vl&&!(s===me?me.lad:s.ld)&&s.y-standAt(s.x,s.z,s.y)>.14;if(!high&&a.air>.5)a.land=1;a.air=high?Math.min(1,a.air+dt*8):Math.max(0,a.air-dt*9);
   if(m.rag&&!s.st)riseFrom(m,s,a);
   if(!m.rag||!s.st){m.g.position.set(s.x,stand?Math.max(s.y,floorAt(s.x,s.z)):s.y,s.z);m.g.rotation.set(0,s.face,0,'YXZ');if(stand&&m!==SV.vm)underfoot(m,s,a,dt);else if(m.gh)m.gh.fill(0);walk(m,v*(1-a.air),dt,0,a.rel,a.cr);if(s.limp&&!s.st&&!(s.car>=0)&&!s.bed)limpPose(m,s.limp,v*(1-a.air),true);if(stand&&!a.air){turnStep(m,s.face,v,dt);leanPose(m,s,a,dt);cornerPose(m,s,a,dt)}else m.ty=s.face}
-  proneTick(m,s,a,dt);cigTick(m,s,dt);
+  proneTick(m,s,a,dt);glideTick(m,s,a,dt);booTick(m,s,a,dt);cigTick(m,s,dt);
   if(typeof carAct==='function'&&carAct(m,s,dt))return blend(m,'caract',dt);
   const W=stowing(m,s,a);if(W===s.w)a.md=s.md;
   m.wm.forEach((w,i)=>{w.visible=i===W&&!s.st;if(i!==s.w)return;if(w.visible&&w.at)w.at.forEach((q,k)=>{if(q)q.visible=!!((s.md??me.mods[me.w])>>k&1)});if(w.visible&&w.parts.irons)w.parts.irons.visible=!((s.md??me.mods[me.w])&18)});{const used={};for(const w of m.back){w.visible=w.i!==W&&!!(s.hv>>w.i&1)&&!used[w.sp];if(w.visible&&w.sp)used[w.sp]=1}}

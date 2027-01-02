@@ -124,7 +124,7 @@ function push(p,r,foot){                    // slide a circle out of everything 
     if(d>1e-6){p.x=cx+dx/d*r;p.z=cz+dz/d*r}
     else{const a=o.sx0?1e9:p.x-o.x0,b=o.sx1?1e9:o.x1-p.x,c=o.sz0?1e9:p.z-o.z0,e=o.sz1?1e9:o.z1-p.z,m=Math.min(a,b,c,e);if(m===a)p.x=o.x0-r;else if(m===b)p.x=o.x1+r;else if(m===c)p.z=o.z0-r;else p.z=o.z1+r}
   }
-  p.x=clamp(p.x,-LIM,LIM);p.z=clamp(p.z,-LIM,LIM);if(p.x<-220&&p.z<0)shore(p);
+  p.x=clamp(p.x,-LIM,LIM);p.z=clamp(p.z,-LIM,LIM);if(p.x<-220&&p.z<0&&!p.swims)shore(p);
 }
 // furniture standing a little way off a wall left a slot nobody fits in, and walking into it put them half inside both
 function closePockets(){const no=new Map(cols.map((o,i)=>[o,i])),wallsBy=f=>{const L=new Set();for(let i=gi(f.x0-.7);i<=gi(f.x1+.7);i++)for(let j=gi(f.z0-.7);j<=gi(f.z1+.7);j++)for(const o of grid[j*GN+i])if(!o.r&&o.y1-o.y0>=2&&o.y0<1)L.add(o);return[...L].sort((a,b)=>no.get(a)-no.get(b))};      // only the walls next to it

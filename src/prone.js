@@ -16,7 +16,7 @@ function proneFit(x,z,y,face,gun,tries=5){const s=Math.sin(face),c=Math.cos(face
   return null}
 // the floor under the head and the feet must be about as high as under me, or I would hang over an edge
 const proneFlat=(x,z,y,face)=>[.55,-.95].every(d=>Math.abs(standAt(x+Math.sin(face)*d,z+Math.cos(face)*d,y+.1)-y)<.5);
-const proneFree=()=>!me.st&&!me.safe&&me.car<0&&!me.lad&&!me.vl&&!me.kd&&!me.bed&&!me.fi&&!me.rv&&!me.skin&&me.rd!=='jon'&&!rdBusy()&&me.y<standAt(me.x,me.z,me.y)+.1;
+const proneFree=()=>!me.st&&!me.safe&&me.car<0&&!me.lad&&!me.vl&&!me.sw&&!me.bo&&!me.kd&&!me.bed&&!me.fi&&!me.rv&&!me.skin&&me.rd!=='jon'&&!rdBusy()&&me.y<standAt(me.x,me.z,me.y)+.1;
 const roomUp=()=>!vltIn(me.x,me.z,.3,me.y+.5,me.y+1.5);
 function lieDown1(){if(!proneFree()||!mine.m)return;if(inLake()&&LAKE.y-me.y>.15){log('The water is too deep to lie down');return}
   const d=[0,.35,-.35,.7,-.7,1.2,-1.2,Math.PI];for(const e of d){const f=me.yaw+e,q=proneFit(me.x,me.z,me.y,f,false,8);if(!q||Math.hypot(q[0]-me.x,q[1]-me.z)>.95||!proneFlat(q[0],q[1],me.y,f)||walled(me.x,me.z,q[0],q[1]))continue;
