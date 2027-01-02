@@ -1,6 +1,6 @@
 """Makes the survivors' spoken lines (voice/*.bin and voice/index.json). Only needed when lines or voices change.
-The voices are computer made with Chatterbox (MIT, https://github.com/resemble-ai/chatterbox), in its own voice and in three made-up
-voices from Supertonic, so no real person is copied. Every take is checked with a speech recognizer and garbled ones are made again.
+The voices are computer made with Chatterbox (MIT, https://github.com/resemble-ai/chatterbox), in its own standard voice and in three made-up
+voices from Supertonic. Every take is checked with a speech recognizer and garbled ones are made again.
   pip install chatterbox-tts "setuptools<81" sherpa-onnx soundfile
   MODELDIR/cbm: ve, t3_cfg and s3gen .safetensors, tokenizer.json, conds.pt from huggingface.co/ResembleAI/chatterbox
   MODELDIR/asr: sherpa-onnx-whisper-base.en from the sherpa-onnx releases. MODELDIR/ref4.wav, ref2.wav, ref7.wav: the made-up voices
