@@ -177,8 +177,17 @@ function takeState(id,s){
   if(s.sh!==m.sh){if(F(s.sh)>m.sh)carFree(m.car,()=>mateShot(m));m.sh=F(s.sh)}if(s.ml!==m.ml){m.swing=1;m.ml=F(s.ml)}m.raw=s;carTake(id,s);
 }
 function mateGone(id){const m=mates.get(id);if(!m)return;scene.remove(m.m.g);mates.delete(id);delete g.k[id];log(m.n+' left')}
-net.on={join:(id,slot,n)=>{log(n+' joined');objT=0;carsT=0;areaSend=0;homeT=homeAt=0},leave:mateGone,
-  state:(id,s)=>{if(mode!=='menu'&&s){s.c=net.conns.get(id)?.slot;takeState(id,s)}},
+// what goes out: everybody, and the zombies that moved or changed in the last moment. The rest take turns, each at least once a second.
+// i: all the zombies there are, sent when that changes and twice a second; whoever isn't on it is gone
+let thinP=new Map(),thinMe=new Thin(),zSeen=new Map(),zIds='',zIdsT=0,zIdsAt=0;
+function thinAll(){thinP=new Map();thinMe=new Thin();zSeen=new Map();zIds=''}
+function thinZeds(now){const z=[],h=[],ids=[];for(const q of zeds.values()){ids.push(q.id);const up=upAt(q)?Math.round(q.y*10):0,
+      a=[q.id,q.t,Math.round(q.x*10),Math.round(q.z*10),Math.round(q.yaw*10),q.st,q.k,Math.round(q.v*10),...(q.st===3?[r1(q.dx),r1(q.dz),q.hd]:q.rn||q.wd||q.hu?[q.rn|0,q.rk|0,q.rp|0,q.rd|0,q.wd|0,q.hu|0,q.pc|0]:[])],j=a.join()+','+up;
+    let s=zSeen.get(q.id);if(!s)zSeen.set(q.id,s={j:'',t:0,w:0});if(s.j!==j){s.j=j;s.t=now}if(now-s.t>500&&now-s.w<700+q.id%8*35)continue;s.w=now;z.push(a);if(up)h.push([q.id,up])}
+  if(zSeen.size>zeds.size+40)for(const id of[...zSeen.keys()])if(!zeds.has(id))zSeen.delete(id);
+  const k=ids.join();if(k!==zIds){zIds=k;zIdsT=now}const o={z,h};if(now-zIdsT<500||now-zIdsAt>500){zIdsAt=now;o.i=ids}return o}
+net.on={join:(id,slot,n)=>{thinAll();log(n+' joined');objT=0;carsT=0;areaSend=0;homeT=homeAt=0},leave:mateGone,
+  state:(id,s)=>{if(mode!=='menu'&&s&&(s=Thin.join(mates.get(id)?.raw,s))){s.c=net.conns.get(id)?.slot;takeState(id,s)}},
   event:(from,e)=>{if(!e||mode==='menu')return;
     if(e.k==='hit'&&net.host)hitZed(e.i,clamp(F(e.d),0,200),clamp(F(e.x),-9,9),clamp(F(e.z),-9,9),from,e.h,clamp(F(e.w)|0,0,9),clamp(F(e.p)|0,0,5));
     if(e.k==='bshot'&&net.host)birdDown(e);
@@ -189,15 +198,15 @@ net.on={join:(id,slot,n)=>{log(n+' joined');objT=0;carsT=0;areaSend=0;homeT=home
   world:m=>{if(mode!=='join'||!m.g||!Array.isArray(m.z))return;g={t:F(m.g.t),k:m.g.k||{}};
     const up=new Map(Array.isArray(m.h)?m.h:[]);      // those upstairs
     const got=new Set();for(const a of m.z){const id=a[0];got.add(id);let z=zeds.get(id);const x=F(a[2])/10,zz=F(a[3])/10;if(!z){z={id,t:clamp(a[1]|0,0,TYPES.length-1),x,z:zz,yaw:F(a[4])/10,k:a[6],y:0,v:0};zeds.set(id,z)}z.tx=x;z.tz=zz;z.ty=F(up.get(id))/10;z.tyaw=F(a[4])/10;z.st=a[5];z.k=a[6];z.v=F(a[7])/10;if(z.st===3){z.dx=F(a[8]);z.dz=F(a[9]);z.hd=a[10]}else if(a.length>8){const rn=F(a[8])|0;if(rn!==(z.rn|0)){z.rn=rn;z.rk=clamp(F(a[9])|0,0,9);z.rp=clamp(F(a[10])|0,0,5);z.rd=clamp(F(a[11])|0,0,2);z.r0=z.pt0=performance.now();z.pn=rn;z.pc=clamp(F(a[14])|0,0,639);z.pp=z.rp}z.wd=F(a[12])&15;z.hu=clamp(F(a[13])|0,0,3)}else z.hu=0;const nt=F(a[1])|0;if(nt!==z.t&&nt>=W0&&nt<TYPES.length&&TYPES[z.t].own)z.t=nt}
-    for(const[id,z]of zeds)if(!got.has(id)){if(z.st===3&&!corpses.has(id))fell(z);zeds.delete(id)}   // a slow PC may not have drawn the fall yet
-    for(const id in m.p)if(id!==net.id)takeState(id,m.p[id]);for(const id of[...mates.keys()])if(!m.p[id])mateGone(id);carRolls(m.c);takeAnimals(m.a);if(arrive){arrive=false;if(me.safe)place(true)}},
+    if(Array.isArray(m.i)){const all=new Set(m.i);for(const[id,z]of zeds)if(!all.has(id)&&!got.has(id)){if(z.st===3&&!corpses.has(id))fell(z);zeds.delete(id)}}   // a slow PC may not have drawn the fall yet
+    for(const id in m.p)if(id!==net.id){const s=Thin.join(mates.get(id)?.raw,m.p[id]);if(s)takeState(id,s)}for(const id of[...mates.keys()])if(!m.p[id])mateGone(id);carRolls(m.c);takeAnimals(m.a);if(arrive&&Object.keys(m.p).every(id=>id===net.id||mates.has(id))){arrive=false;if(me.safe)place(true)}},
   lost:()=>{if(mode==='join'){quit();$('msg').textContent='The connection to the host was lost.'}}};
 let sendT=0,arrive=false;
 function netTick(now){
   if(mode==='menu'||mode==='solo'||now-sendT<62)return;sendT=now;net.check();lootTick();
-  if(net.host){if(!net.conns.size)return;homeSend(now);areaShare(now);carNet(now);if(now>objT){objT=now+4000;net.event({k:'objs',d:[...drops.values()].map(d=>[d.id,d.it,r1(d.x),r1(d.z),r1(d.y)]),f:[...fires.values()].map(f=>[f.id,r1(f.x),r1(f.z),Math.round(f.t)]),t:[...traps.values()].map(t=>[t.id,r1(t.x),r1(t.z),r1(t.a),t.hp]),c:[...crates.values()].map(c=>[c.id,r1(c.x),r1(c.z),r1(c.age)]),o:[...opened],gn:broken.size,b:buildsNet()})}const p={[net.id]:pack()};for(const[id,m]of mates)if(m.raw)p[id]=m.raw;
-    net.world({t:'w',h:[...zeds.values()].filter(upAt).map(z=>[z.id,Math.round(z.y*10)]),g:{t:r1(g.t),k:g.k},p,c:carRoll(),a:packAnimals(),z:[...zeds.values()].map(z=>[z.id,z.t,Math.round(z.x*10),Math.round(z.z*10),Math.round(z.yaw*10),z.st,z.k,Math.round(z.v*10),...(z.st===3?[r1(z.dx),r1(z.dz),z.hd]:z.rn||z.wd||z.hu?[z.rn|0,z.rk|0,z.rp|0,z.rd|0,z.wd|0,z.hu|0,z.pc|0]:[])])})}
-  else net.state(pack());
+  if(net.host){if(!net.conns.size)return;homeSend(now);areaShare(now);carNet(now);if(now>objT){objT=now+4000;net.event({k:'objs',d:[...drops.values()].map(d=>[d.id,d.it,r1(d.x),r1(d.z),r1(d.y)]),f:[...fires.values()].map(f=>[f.id,r1(f.x),r1(f.z),Math.round(f.t)]),t:[...traps.values()].map(t=>[t.id,r1(t.x),r1(t.z),r1(t.a),t.hp]),c:[...crates.values()].map(c=>[c.id,r1(c.x),r1(c.z),r1(c.age)]),o:[...opened],gn:broken.size,b:buildsNet()})}const t=performance.now(),p={},thin=(id,s)=>{let q=thinP.get(id);if(!q)thinP.set(id,q=new Thin());p[id]=q.pack(s,t)};thin(net.id,pack());for(const[id,m]of mates)if(m.raw)thin(id,m.raw);for(const id of thinP.keys())if(!p[id])thinP.delete(id);
+    net.world({t:'w',g:{t:r1(g.t),k:g.k},p,c:carRoll(),a:packAnimals(),...thinZeds(t)})}
+  else net.state(thinMe.pack(pack(),performance.now()));
 }
 
 // ---------- loot: the same for everyone (shared.js) ----------
@@ -551,7 +560,7 @@ function hud(dt,now){
 $('name').value=save('name')||'';$('sens').value=sens;$('vol').value=vol;
 $('sens').oninput=e=>save('sens',sens=+e.target.value);$('vol').oninput=e=>{save('vol',vol=+e.target.value);if(master)master.gain.value=vol};
 function begin(m){
-  mode=m;name=clean($('name').value);save('name',name);g={t:0,k:{}};zeds.clear();mates.clear();heardShots.clear();for(const c of[...corpses.values()])bury(c);clearObjs();wildReset();if(m==='join'){clearHome();wd={id:'',n:''}}else loadWorld($('world').value);if(mine.m)scene.remove(mine.m.g);closeCreator(false);mine.m=outfit(net.slot,undefined,me.lk);wakeUp();arrive=m==='join';me.safe=true;saveT=8;restock();feelT0=performance.now();ivFirst=true;   // nobody is attacked until they press Play
+  mode=m;name=clean($('name').value);save('name',name);g={t:0,k:{}};zeds.clear();mates.clear();thinAll();heardShots.clear();for(const c of[...corpses.values()])bury(c);clearObjs();wildReset();if(m==='join'){clearHome();wd={id:'',n:''}}else loadWorld($('world').value);if(mine.m)scene.remove(mine.m.g);closeCreator(false);mine.m=outfit(net.slot,undefined,me.lk);wakeUp();arrive=m==='join';me.safe=true;saveT=8;restock();feelT0=performance.now();ivFirst=true;   // nobody is attacked until they press Play
  
   if(net.host){nightK=0;spawnZeds(5,24,72,everyone(),true)}
   $('menu').hidden=true;$('hud').hidden=false;$('invite').hidden=m==='solo';$('pcode').textContent=net.code;$('ptitle').textContent=m==='host'?'Your room is open':m==='join'?'You are in':'Paused';$('pmsg').textContent='';

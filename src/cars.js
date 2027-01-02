@@ -87,7 +87,7 @@ function takeCars(e){if(!Array.isArray(e.d))return;e.d.forEach((a,i)=>{const c=c
     if(!(leaving&&me.car<0&&Array.isArray(a[7])&&a[7].includes(net.id)))c.seats=c.K.seats.map((_,n)=>typeof a[7]?.[n]==='string'?a[7][n]:null);
     if(!mineNow||!drives(c)){c.fuel=clamp(F(a[5]),0,c.K.tank);c.hp=clamp(F(a[6]),0,100);c.dm=F(a[12])&DMAX}
     if(!c.seats[0])carSetF(c,F(a[10]));
-    if(!c.seats[0]&&!a[9]){const r=[clamp(F(a[0]),-HALF,HALF),clamp(F(a[1]),-HALF,HALF),F(a[2])];if(!c.rest||c.src!=='rest'||r.some((v,n)=>Math.abs(v-c.rest[n])>.002)){c.rest=r;c.src='rest';c.buf=[];c.play=null;c.fix=true}}else if(c.src==='rest'&&!c.seats[0])c.fix=true});
+    if(!c.seats[0]&&!a[9]){const r=[clamp(F(a[0]),-HALF,HALF),clamp(F(a[1]),-HALF,HALF),F(a[2])];if(!c.rest||c.src!=='rest'||r.some((v,n)=>Math.abs(v-c.rest[n])>.002)){c.rest=r;c.src='rest';c.buf=[];c.play=null;c.fix=true;c.wake=performance.now()+2500}}else if(c.src==='rest'&&!c.seats[0]){c.fix=true;c.wake=performance.now()+2500}});
   if(leaving&&!e.d.some(a=>a?.[7]?.includes?.(net.id)))leaving=false;bagDirty=true}
 
 // ---------- the host's side ----------
@@ -105,21 +105,26 @@ const atPump=c=>GAS.some(p=>Math.hypot(p[0]-c.x,p[1]-c.z)<c.K.half+3.2);
 function horn(c){sfx('horn',c.x,c.y+1,c.z,{e:c.K.half>2.5})}
 
 // ---------- every step: move the cars, then everyone who sits in them ----------
-// a parked car far away is drawn as one piece, put together when it gets far. Close by it is some twenty parts that all can move
-const _ci=new THREE.Matrix4(),_cv=new THREE.Vector3();
-function carLook(c){const d=Math.hypot(c.x-cam.position.x,c.z-cam.position.z),still=!c.seats.some(Boolean)&&!c.mv&&!(Math.hypot(c.vx||0,c.vz||0)>.01)&&!c.m.lamps.visible;
-  const key=c.x+','+c.z+','+c.yaw+','+c.tm+','+c.shape+','+reactVer,far=d<190&&still&&d>(c.far?62:70)&&(!c.far||c.farKey===key);c.g.visible=d<190&&!far&&!stowed(c);
+// a parked car a little way off is drawn as one piece, put together when it gets that far. Close by, and while anybody is at it, it is some twenty parts that all can move
+const CARFAR=30;let busyT=0,joinedAt=0;
+function carsBusy(){const t=performance.now();if(t<busyT)return;busyT=t+300;for(const c of cars){if(Math.hypot(c.x-cam.position.x,c.z-cam.position.z)>200)continue;const r=(c.K.half+3.5)**2,by=p=>p&&(p.x-c.x)**2+(p.z-c.z)**2<r;let b=by(me);if(!b)for(const m of mates.values())if(by(m)){b=true;break}if(!b)for(const z of zeds.values())if(z.st!==3&&by(z)){b=true;break}if(b)c.busyTo=t+1500}}
+const _ci=new THREE.Matrix4(),_cfm=new THREE.Matrix4(),_cfn=new THREE.Matrix3();
+function carLook(c){const d=Math.hypot(c.x-cam.position.x,c.z-cam.position.z),still=!c.seats.some(Boolean)&&!c.mv&&!c.hz&&!c.bl&&!(c.busyTo>performance.now())&&!bending.has(c)&&!c.flame?.visible&&!(Math.hypot(c.vx||0,c.vz||0)>.01)&&!c.m.lamps.visible;
+  const key=c.x+','+c.z+','+c.yaw+','+c.tm+','+c.shape+','+reactVer,far=d<190&&still&&d>(c.far?CARFAR-4:CARFAR)&&(c.far?c.farKey===key:performance.now()-joinedAt>30);      // one car at a time, it takes a few milliseconds
+  c.g.visible=d<190&&!far&&!stowed(c);
   if(!far){if(c.far){scene.remove(c.far);c.far.children.forEach(m=>m.geometry.dispose());c.far=null}return}
-  if(c.far)return;c.farKey=key;const L=[[],[],[]],gl=[];c.g.updateMatrixWorld(true);_ci.copy(c.g.matrixWorld).invert();
-  const walk=o=>{if(!o.visible)return;if(o.isMesh&&!o.isSkinnedMesh&&(o.material===CMAT||o.material===carGlass())){const q=o.geometry.index?o.geometry.toNonIndexed():o.geometry,M=new THREE.Matrix4().multiplyMatrices(_ci,o.matrixWorld),N=new THREE.Matrix3().getNormalMatrix(M),p=q.attributes.position,n=q.attributes.normal,k=q.attributes.color,g=o.material!==CMAT;
-      for(let i=0;i<p.count;i++){_cv.fromBufferAttribute(p,i).applyMatrix4(M);if(g){gl.push(_cv.x,_cv.y,_cv.z);continue}L[0].push(_cv.x,_cv.y,_cv.z);_cv.fromBufferAttribute(n,i).applyMatrix3(N).normalize();L[1].push(_cv.x,_cv.y,_cv.z);L[2].push(k.getX(i),k.getY(i),k.getZ(i))}}
-    for(const q of o.children)walk(q)};
-  for(const o of c.g.children)walk(o);const f=c.far=new THREE.Group(),G=new THREE.BufferGeometry();['position','normal','color'].forEach((k,i)=>G.setAttribute(k,new THREE.Float32BufferAttribute(L[i],3)));
-  const m=new THREE.Mesh(G,CMAT);m.receiveShadow=true;f.add(m);if(gl.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(gl,3));g.computeVertexNormals();const w=new THREE.Mesh(g,carGlass());w.renderOrder=2;f.add(w)}
+  if(c.far)return;joinedAt=performance.now();c.farKey=key;const L=[],gl=[];let N0=0,N1=0;c.g.updateMatrixWorld(true);_ci.copy(c.g.matrixWorld).invert();
+  const walk=o=>{if(!o.visible)return;if(o.isMesh&&!o.isSkinnedMesh){const n=(o.geometry.index||o.geometry.attributes.position).count;if(o.material===CMAT){L.push(o);N0+=n}else if(o.material===carGlass()){gl.push(o);N1+=n}}for(const q of o.children)walk(q)};
+  for(const o of c.g.children)walk(o);
+  const join=(list,n,mat,colour)=>{const P=new Float32Array(n*3),N=new Float32Array(n*3),K=colour?new Float32Array(n*3):null;let w=0;for(const o of list){const A=o.geometry.attributes,I=o.geometry.index?.array,p=A.position.array,q=A.normal?.array,k=A.color?.array,e=_cfm.multiplyMatrices(_ci,o.matrixWorld).elements,f=_cfn.getNormalMatrix(_cfm).elements,cnt=I?I.length:A.position.count;
+      for(let i=0;i<cnt;i++,w+=3){const j=(I?I[i]:i)*3,x=p[j],y=p[j+1],z=p[j+2];P[w]=e[0]*x+e[4]*y+e[8]*z+e[12];P[w+1]=e[1]*x+e[5]*y+e[9]*z+e[13];P[w+2]=e[2]*x+e[6]*y+e[10]*z+e[14];
+        if(q){const a=q[j],b=q[j+1],d=q[j+2],u=f[0]*a+f[3]*b+f[6]*d,v=f[1]*a+f[4]*b+f[7]*d,t=f[2]*a+f[5]*b+f[8]*d,l=Math.sqrt(u*u+v*v+t*t)||1;N[w]=u/l;N[w+1]=v/l;N[w+2]=t/l}if(K){K[w]=k[j];K[w+1]=k[j+1];K[w+2]=k[j+2]}}}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));if(K)g.setAttribute('color',new THREE.BufferAttribute(K,3));return new THREE.Mesh(g,mat)};
+  const f=c.far=new THREE.Group(),m=join(L,N0,CMAT,true);m.castShadow=m.receiveShadow=true;f.add(m);if(N1){const w=join(gl,N1,carGlass());w.geometry.computeVertexNormals();w.renderOrder=2;f.add(w)}
   f.applyMatrix4(c.g.matrixWorld);scene.add(f)}
 let noiseT=0;const _sv=new THREE.Vector3();
 function seatAt(c,n){const s=c.K.seats[n];return c.g.localToWorld(_sv.set(s[0],s[1],s[2]))}
-function simCars(dt){if(mode==='menu'||(mode==='solo'&&!playing)||!(dt>0))return;
+function simCars(dt){if(mode==='menu'||(mode==='solo'&&!playing)||!(dt>0))return;bendSome(2);carsBusy();
   for(const c of cars){if(Math.hypot(c.x-cam.position.x,c.z-cam.position.z)<190)carWear(c,dt);carLook(c);c.on=!!c.seats[0]&&!!ready(c);
     const mineC=drives(c);
     const npc=net.host&&npcD(c);if(mineC||npc||(net.host&&!c.seats[0]&&c.mv)){const I=npc?npcDrive(c,dt):mineC&&!carGetting(net.id)?{th:(keyOn('KeyW')||keyOn('ArrowUp')?1:0)-(keyOn('KeyS')||keyOn('ArrowDown')?1:0),st:(keyOn('KeyA')||keyOn('ArrowLeft')?1:0)-(keyOn('KeyD')||keyOn('ArrowRight')?1:0)+wheelWeave(),hb:keyOn('Space')}:{th:0,st:0,hb:false};
@@ -133,7 +138,7 @@ function simCars(dt){if(mode==='menu'||(mode==='solo'&&!playing)||!(dt>0))return
       // the blinker stops by itself when the wheel comes back after the turn
       if(c.bl){if(c.sr*c.bl>.07)c.turned=1;else if(c.turned&&Math.abs(c.sr)<.02)c.bl=c.turned=0}
       const b=blinkOn(c);if(b!==c.bwas){c.bwas=b;if(c.bl||c.hz)sfx('dry',c.x,c.y+1,c.z,{v:b?.22:.14})}}
-    const near1=Math.hypot(c.x-cam.position.x,c.z-cam.position.z)<160;if(near1||c.seats[0]||c.mv||c.fix||c.src)pose(c,dt);
+    const near1=Math.hypot(c.x-cam.position.x,c.z-cam.position.z)<160;if(near1||c.seats[0]||c.mv||c.fix||c.src&&c.src!=='rest'||c.wake>performance.now())pose(c,dt);      // the others stand still, far away
     const v=Math.hypot(c.vx,c.vz),s=Math.sin(c.yaw),k=Math.cos(c.yaw);
     if(v>5&&!tyreGrip(c.x,c.z)&&Math.random()<dt*22){const q=Math.random()<.5?1:-1;bit(c.x-s*c.K.half*.7+k*q*c.K.wx,c.y+.15,c.z-k*c.K.half*.7-s*q*c.K.wx,rand(-.6,.6),rand(1,2.4),rand(-.6,.6),rand(.05,.13),.6,cDust)}}
   // the engine draws zombies
