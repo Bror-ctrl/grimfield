@@ -12,7 +12,7 @@ Object.assign(WS,{
   no:['No. You\'ll have to shoot me','Not a chance','You first','Do you really want to find out?'],nofoe:['Come and take it!','Ha! You drop yours!','In your dreams'],fists:['With what? Your fists?','You don\'t even have a weapon'],bolt:['Run!','Go, go, go!'],
   free:['Thank you. Thank you!','We\'re going. We\'re going!','...I won\'t forget that you let me live'],freed:['We\'ll remember your face','You\'ll get what you deserve one day','Just go. Let\'s go'],grab:['Get the guns! Go!','Now! Pick it up and run!'],turn:['Now!','Wrong move. Get them!'],
   hit:['I\'m hit! I\'m down!','Ahh! My side...','I can\'t get up!'],mercy:['Please... don\'t. I\'m done','Stop. You win. Please','No more... I give up'],yield:['Ok! Ok! I give up!','Don\'t shoot! I\'m done! Look, it\'s on the ground','Stop! I surrender!'],
-  help:['Help... somebody','I need a bandage. Please','It won\'t stop bleeding','Don\'t leave me here'],saved:['You... you helped me. Why?','Thank you. I thought that was it','I owe you my life'],hold:['Hold on. I\'ve got you','Stay with me. Press here','Don\'t you dare die on me'],shot:['They gave up! You monster!','They had their hands up!'],dead:['Let us fight! They\'re coming!','Zombies! Please, let us go!'],
+  help:['Help... somebody','I need a bandage. Please','It won\'t stop bleeding','Don\'t leave me here'],saved:['You... you helped me. Why?','Thank you. I thought that was it','I owe you my life'],keep:['Hold on. I\'ve got you','Stay with me. Press here','Don\'t you dare die on me'],shot:['They gave up! You monster!','They had their hands up!'],dead:['Let us fight! They\'re coming!','Zombies! Please, let us go!'],
   find:['Anything?','Check the back','Found some cans here','Nothing. Somebody was here first','Look under the counter','This one is still good'],nod:['Hey','Morning. Or whatever it is','Don\'t mind us','Still here? Ok','Mind the glass']});
 // what a player can demand: [words in the menu, how it is said]
 const DEMAND={
@@ -119,7 +119,7 @@ function beatenW(w,L,all){if(w.feud)return false;const A=ableW(L),able=A.filter(
   if(!L.some(z=>z.al>0)&&!near)for(const z of A)z.hu=0;return false}
 // the others stop for somebody who is down, and one of them helps
 function careW(z,w,L,dt){const D=w.flee>g.t?null:L.find(q=>q.hu===3),busy=w.go==='guard'||w.go==='rob';if(!D||busy&&(L.filter(q=>!q.hu).length<2||z!==L.filter(q=>!q.hu).at(-1)))return false;const me1=busy?z:L.find(q=>!q.hu),d=Math.hypot(D.x-z.x,D.z-z.z),a=Math.atan2(D.x-z.x,D.z-z.z);z.mv=0;
-  if(z!==me1||d<1.15){z.yaw=turn(z.yaw,a,dt*5);if(d<1.15&&z===me1){z.st=2;if(!D.care){sayW(w,z,one(WS.hold));doW(z,'band')}if((D.care+=dt)>5){D.care=0;upAgain(w,D,40)}}return true}
+  if(z!==me1||d<1.15){z.yaw=turn(z.yaw,a,dt*5);if(d<1.15&&z===me1){z.st=2;if(!D.care){sayW(w,z,one(WS.keep));doW(z,'band')}if((D.care+=dt)>5){D.care=0;upAgain(w,D,40)}}return true}
   D.bl=Math.max(D.bl,g.t+8);z.st=1;walkTo(z,D.x,D.z,d>6?4.4:2.4,dt);return true}
 
 // ---- going on with their own things: at a place they look through it, instead of only standing about ----

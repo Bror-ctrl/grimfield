@@ -517,6 +517,8 @@ function buildWorld(scene,mat){
   buildStory(K);                                  // the sealed bunker, the hut by the mast and the hidden boxes. Their boxes come after every other box
   buildTowers(K);                                 // what is upstairs in the towers: newest boxes, so after all others
   buildUppers(K);                                 // the floors above in the flats, the hotel, the school and the police station: newer still
+  // three more cars for events.js, kept behind the edge of the map until something happens. Newest of all cars, so last in the list; they have no box
+  for(const[i,c]of['#7a8f9a','#8c5a3a','#5f6f52'].entries())carSpots.push({x:HALF-4,z:-60+i*9,ry:0,c,truck:false,ev:1});
   boxes.push(...lateBoxes);                       // sinks, ovens, bins and containers: newest of all
   for(const q of loot)push(q,.3,q.y??height(q.x,q.z));      // floor finds never lie inside furniture
   buildEdge({scene});                             // the mountains round the edge. After everything that could be in their way
