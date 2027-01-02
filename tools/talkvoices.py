@@ -53,7 +53,7 @@ if only:
         if VOICES[v]:m.prepare_conditionals(str(model/(VOICES[v]+'.wav')),exaggeration=.9)
         else:g=m.conds.gen;g['prompt_token']=g['prompt_token'][:,:125];g['prompt_token_len']=torch.full_like(g['prompt_token_len'],125);g['prompt_feat']=g['prompt_feat'][:,:250]
         best={};log=open(work/(v+'.txt'),'a')
-        todo=sorted({name(v,l):l for l in lines if not (d/(name(v,l)+'.opus')).exists()}.items(),key=lambda q:len(spoken(q[1])))
+        todo=sorted({name(v,l):l for l in lines if not (d/(name(v,l)+'.opus')).exists()}.items(),key=lambda q:len(spoken(q[1])),reverse='TALK_REV' in os.environ)      # a helper starts from the long end
         todo=[q for q in todo if int(q[0],16)%KN==K]
         # the first takes come in batches of similar length, then the bad ones again with other dice
         for k in range(3):
