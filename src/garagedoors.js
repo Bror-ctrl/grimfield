@@ -23,5 +23,5 @@ function useGarage(i){const id='g'+i;if(isOpen(id)&&!mayShut(id)){log('Something
 const garageTip=i=>'E: '+(isOpen('g'+i)?'close':'open')+' the garage door';
 // the host: the dead that hammer on a shut door long enough throw it up
 function simGarages(dt){if(!net.host)return;for(const o of openers){const G=bayOf(String(o.id));if(!G||isOpen(o.id))continue;
-    const at=[...zeds.values()].some(z=>z.st!==3&&Math.abs(z.x-G.x)<4&&Math.abs(z.z-G.z)<4&&fromDoor(G,z)<.9);
+    const at=[...zeds.values()].some(z=>z.st!==3&&!TYPES[z.t].gun&&Math.abs(z.x-G.x)<4&&Math.abs(z.z-G.z)<4&&fromDoor(G,z)<.9);
     o.bang=at?o.bang+dt:0;if(o.bang>8){o.bang=0;sfx('bump',G.x,G.y+1,G.z);setOpen(o.id,true)}}}

@@ -46,7 +46,7 @@ function opHit(o,d){const was=boardsOf(o),w=o.hp>0;setOp(o,Math.max(0,o.hp-d),o.
 // ---------- what players ask for. The host does it ----------
 const ask=e=>{if((e.k==='put'||e.k==='tk')&&ui?.loot?.cid!==undefined)e.c=ui.loot.cid;return net.host?hostHome(e,net.id):net.event(e)};
 function hostHome(e,by){if(hostBody(e,by))return;if(e.k==='cont'){hostOpen(e);return}if(e.k==='sty'){hostStory(e);return}const o=hm.h&&hm.h.ops[e.i],back=(k,n)=>{const it=okItem({k,n});if(it)by===net.id?receive(it,true):net.event({k:'got',it},by)};
-  if(e.k==='claim'){const h=homes[e.i];if(!h||hm.i===e.i||hordeOn.on)return;if([...zeds.values()].some(z=>z.st!==3&&(Math.abs(z.x-h.x)<h.w/2+1&&Math.abs(z.z-h.z)<h.d/2+1||inWing(h,z.x,z.z,1)))){tell('There is a zombie in the house',by);return}setHome(e.i);tell((by===net.id?name:mates.get(by)?.n||'A friend')+' chose a new home')}
+  if(e.k==='claim'){const h=homes[e.i];if(!h||hm.i===e.i||hordeOn.on)return;if([...zeds.values()].some(z=>z.st!==3&&!kind(z)&&(Math.abs(z.x-h.x)<h.w/2+1&&Math.abs(z.z-h.z)<h.d/2+1||inWing(h,z.x,z.z,1)))){tell('There is a zombie in the house',by);return}setHome(e.i);tell((by===net.id?name:mates.get(by)?.n||'A friend')+' chose a new home')}
   else if(e.k==='door'){if(!o||o.k!=='d'||o.hp<=0)return;if(o.open&&[...everyone().filter(p=>p.st<2),...[...zeds.values()].filter(z=>z.st!==3)].some(p=>Math.abs((p.x-o.x)*o.nx+(p.z-o.z)*o.nz)<.42&&Math.abs((p.x-o.x)*o.ax+(p.z-o.z)*o.az)<o.w/2+.1)){tell('Something is in the doorway',by);return}setOp(o,o.hp,!o.open);doorSnd(o)}
   else if(e.k==='fix'){if(!o||o.hp>OPMAX(o)-5){back('wood',1);return}setOp(o,Math.min(OPMAX(o),o.hp+BOARD),o.hp>0?o.open:false);chips(o,3);OPSND(o,'hammer')}
   else if(e.k==='put'){const it=okItem(e.it);if(!it)return;const H=e.c===undefined?hm.h&&hm:cars[e.c];if(!H){by===net.id?receive(it,true):net.event({k:'got',it},by);return}carsT=0;const left=stow(it,H);if(left){const r={...it,n:left};by===net.id?receive(r,true):net.event({k:'got',it:r},by)}}
@@ -85,8 +85,8 @@ function hordeNews(){const d=dayOf(g.t),h=hourOf(g.t),k=hm.left>0?'on':d===hm.ne
 
 // ---------- sleeping: when everyone is in bed, the night passes ----------
 let sleepT=0;
-function goBed(){const h=hourOf(g.t);if(me.bed){me.bed=false;return}if(h<20&&h>5.5){log('You can sleep from 20:00 to 05:30');return}if(hm.left||(dayOf(g.t)===hm.next&&h>12)){log('Nobody can sleep with a horde coming');return}if([...zeds.values()].some(z=>z.st===1||z.st===2?Math.hypot(z.x-me.x,z.z-me.z)<25:inHome(z.x,z.z))){log('Too dangerous. Zombies are near');return}me.bed=true;me.fl=0;me.aim=false}
-function simSleep(dt,pl){const a=pl.filter(p=>!p.safe);if(!a.length||a.some(p=>p.st||!p.bed)||hordeOn.on){sleepT=0;return}if((sleepT+=dt)<2.5)return;sleepT=0;const h=hourOf(g.t);g.t+=((h>12?24-h:-h)+7)*20;for(const z of zeds.values())if(z.st!==3)zeds.delete(z.id);net.event({k:'morn'});morning()}
+function goBed(){const h=hourOf(g.t);if(me.bed){me.bed=false;return}if(h<20&&h>5.5){log('You can sleep from 20:00 to 05:30');return}if(hm.left||(dayOf(g.t)===hm.next&&h>12)){log('Nobody can sleep with a horde coming');return}if([...zeds.values()].some(z=>z.st!==3&&!kind(z)&&(z.st===1||z.st===2?Math.hypot(z.x-me.x,z.z-me.z)<25:inHome(z.x,z.z)))){log('Too dangerous. Zombies are near');return}me.bed=true;me.fl=0;me.aim=false}
+function simSleep(dt,pl){const a=pl.filter(p=>!p.safe);if(!a.length||a.some(p=>p.st||!p.bed)||hordeOn.on){sleepT=0;return}if((sleepT+=dt)<2.5)return;sleepT=0;const h=hourOf(g.t);g.t+=((h>12?24-h:-h)+7)*20;for(const z of zeds.values())if(z.st!==3&&!kind(z))zeds.delete(z.id);net.event({k:'morn'});morning()}
 function morning(){if(!me.bed)return;me.bed=false;me.food=Math.max(5,me.food-12);me.water=Math.max(5,me.water-15);me.hp=Math.min(100,me.hp+35);me.stam=100;slept();log('Good morning. You slept until 07:00')}
 
 // ---------- standing at something in the home ----------
