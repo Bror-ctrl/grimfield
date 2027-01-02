@@ -143,11 +143,12 @@ const TICK={
     const thief=c.seats.find(s=>s&&s[0]!=='@');if(thief){c.kept=1;const q=everyone().find(o=>o.id===thief);if(E.trap&&q)return spring(w,E,q,true);if(z)sayW(w,z,one(WS.eSteal));trust(w,thief,-5);fameAdd(nameOf(thief),-1.5);if(L.some(z=>!TYPES[z.t].hand)&&Math.random()<.6)anger(w,thief,'',.4);else evOver(w);return}
     if(!z){if(E.trap&&!E.sprung&&p){spring(w,E,p,true);return}c.kept=1;return evOver(w)}
     if(Math.hypot(c.x-E.x,c.z-E.z)>4){E.x=c.x;E.z=c.z}
-    if(E.st==='fix'){const q=carSpot(c,T.do,E.w|0);z.e={x:q.x,z:q.z,v:2.4,r:.5,snap:1,face:q.face};if(!E.workT){if(Math.hypot(z.x-q.x,z.z-q.z)<.3||(E.slow+=st)>14){E.workT=g.t+CAW[T.do]*.97;if(E.part==='hp'||E.part==='bat')setOpen(caLid(c),true);npcDoes(z,T.do,c,E.part==='tyre'?E.w:+(E.part==='bat'&&caDead(c)))}return}
+    if(E.st==='fix'){const q=carSpot(c,T.do,E.w|0);z.e={x:q.x,z:q.z,v:2.4,r:.5,snap:1,face:q.face};for(const o of L)if(o!==z&&!w.mem[o.slot].hid&&Math.hypot(o.x-q.x,o.z-q.z)<1.7){const f=q.face;if(o.gk)doW(o,'');evStand(o,q.x-Math.sin(f)*2.1+Math.cos(f)*1.2,q.z-Math.cos(f)*2.1-Math.sin(f)*1.2,{v:1.6,face:f})}      // makes room
+      if(!E.workT){if(Math.hypot(z.x-q.x,z.z-q.z)<.3||(E.slow+=st)>14){E.workT=g.t+CAW[T.do]*.97;if(E.part==='hp'||E.part==='bat')setOpen(caLid(c),true);npcDoes(z,T.do,c,E.part==='tyre'?E.w:+(E.part==='bat'&&caDead(c)))}return}
       if(g.t<E.workT)return;if(E.part==='fuel')c.fuel=Math.max(c.fuel,CAN_L*.8);if(E.part==='tyre'){c.tm|=1<<E.w;c.ty=[0,1,2,3,4,5].filter(j=>c.tm>>j&1).length}if(E.part==='bat'){c.bat=1;c.pulled=1}if(E.part==='hp')c.hp=Math.max(c.hp,45);carsT=0;bagDirty=true;E.workT=0;E.st='wait'}
     const A=carPt(c,c.K.W/2+1,1.1);
     if(!E.trap&&!lacks(c)&&E.st==='wait'){E.st='thank';E.tT=g.t+10.5;const id=E.by??p?.id;c.hz=0;carsT=0;sayW(w,z,one(['It works! Listen to that!','That did it! Ha!','Oh, you beauty. It works!']));if(id!==undefined)thank(w,z,id,1.6)}
-    if(E.st==='thank'){if(p)evStand(z,z.x,z.z,{face:look1(z,p),r:9});if(g.t>E.tT){sayW(w,z,one(WS.eRoll));toCar(w,E)}return}
+    if(E.st==='thank'){if(p)evStand(z,...A,{v:1.6,face:look1(z,p)});if(g.t>E.tT){sayW(w,z,one(WS.eRoll));toCar(w,E)}return}
     // the others: one keeps an eye on the road, one sits down for a while
     for(const q of L)if(q!==z&&!w.mem[q.slot].hid){if(!q.e)evStand(q,q.x,q.z,{face:()=>c.yaw+1.57+Math.sin(g.t*.3+q.id)*1.3});if(!q.gk&&g.t>(q.sitT||0)){q.sitT=g.t+rand(40,80);if(pd>20)gestW(q,'em_sit')}}
     if(p&&pd<48&&!(E.callT>g.t)&&sight(z.x,z.y+1.6,z.z,p.x,p.y+eyeH(p),p.z)){E.callT=g.t+(E.told?30:rand(9,14));if(!E.told){gestW(z,'em_wave');if(pd>8)sayW(w,z,one(WS.eCall))}}
@@ -228,8 +229,8 @@ const gotGiftE=gotGift;gotGift=function(id,kind,i){const z=zeds.get(i),w=z&&z.cp
 const HFALL=12,HBURN=420,HSTAY=960;let wreckM=null,wreckS=[];
 // t0: when the trouble starts, a: the way it was flying
 function heliCrash(pl,at){const p=one(pl.filter(p=>!p.safe));if(!p||ev||heliC)return false;const q=at||openGround(p.x,p.z,95,175,5.5,(x,z)=>(roadAt(x,z)?.d??99)>9&&(roadAt(x,z)?.d??99)<90&&!placeAt(x,z,6)&&nearD(pl,x,z)>85);if(!q)return false;
-  heliC={x:r1(q[0]),z:r1(q[1]),a:r3(rand(0,6.28)),t:r1(g.t+1),c:0};heliSend=0;const n=2+(Math.random()*4|0),mem=[],dead=n>2&&Math.random()<.6?1:0,hurt=Math.random()<.55?1:0;
-  for(let j=0;j<n-dead;j++){const a=j/(n-dead)*6.28+rand(-.3,.3),s=j===n-dead-1&&hurt&&n-dead>1,d=s?3.9:rand(5,7.5),x=q[0]+Math.sin(a)*d,z=q[1]+Math.cos(a)*d;mem.push(person(x,z,W0+(s||Math.random()<.25?0:3),{k:SOL+(Math.random()*9e4|0),hp:rand(60,100),...(s?{hu:3}:{})}))}
+  heliC={x:r1(q[0]),z:r1(q[1]),a:r3(rand(0,6.28)),t:r1(g.t+1),c:0};heliSend=0;const n=2+(Math.random()*4|0),mem=[],dead=n>2&&Math.random()<.6?1:0,hurt=Math.random()<.55?1:0,spots=[-.1,1.35,2.6,-2.2,-1.15].sort(()=>Math.random()-.5);      // clear of the crate, the tail and the one who lies there
+  for(let j=0;j<n-dead;j++){const s=j===n-dead-1&&hurt&&n-dead>1,a=heliC.a+(s?.8:spots[j]+rand(-.14,.14)),d=s?4.6:rand(5,6.4),x=q[0]+Math.sin(a)*d,z=q[1]+Math.cos(a)*d;mem.push(person(x,z,W0+(s||Math.random()<.25?0:3),{k:SOL+(Math.random()*9e4|0),hp:rand(60,100),...(s?{hu:3}:{})}))}
   evGroup({k:'heli',st:'out',hot:Math.random()<.35,wait:g.t+HFALL+5,dead},...q,mem,{style:'wary'});ev.until=g.t+HFALL+rand(420,620);return true}
 function heliSim(pl){const H=heliC;if(!H){const d=dayOf(g.t);if(!heliDay)heliDay=d;if(d>heliDay){heliDay=d;evT0=d>2&&Math.random()<.055?g.t+rand(40,300):0}if(evT0&&g.t>evT0){if(ev||hordeOn.on||nightK>.6)evT0=g.t+30;else if(heliCrash(pl))evT0=0;else evT0=g.t+5}return}
   const age=g.t-H.t-HFALL;if(age>0&&!H.hit){H.hit=1;noise(H.x,H.z,120,'');for(const z of zeds.values()){const d=Math.hypot(z.x-H.x,z.z-H.z);if(z.st!==3&&d<8)hitZed(z.id,220*(1-d/9),(z.x-H.x)/(d||1)*6,(z.z-H.z)/(d||1)*6,'heli',0,8);else if(z.st===0&&!TYPES[z.t].gun&&d<100)z.inv={x:H.x+rand(-5,5),z:H.z+rand(-5,5),t:80}}}
