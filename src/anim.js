@@ -533,7 +533,7 @@ function dress(m,s,dt){                       // pose for all survivors
   if(!car&&(s===me?me.lad:s.ld)){ladPose(m,s);return blend(m,'bedlad',dt)}
   if(!car&&(s===me?me.bino:s.bino)&&!s.rv&&!s.se&&!job){binoPose(m,s);return blend(m,'bino',dt)}
   if(!car&&s.fill&&!s.rv&&!s.se){fillPose(m,s,dt);return blend(m,'fill',dt)}
-  if(!car&&!s.rv&&job===4&&m.uk){hideArms(m);cookPose(m,s,t);return blend(m,'cook',dt)}
+  if(!car&&!s.rv&&job===4&&m.uk){hideArms(m);s.stv?stovePose(m,s,t):cookPose(m,s,t);return blend(m,s.stv?'stove':'cook',dt)}
   if(!car&&(s===me?mapOn:s.mp)&&!s.rv&&!s.se&&!job){mapPose(m);return blend(m,'map',dt)}
   if(!car&&s.rd&&!s.rv&&!s.se&&!job){const k=readPose(m,s.rd,t);if(k)return blend(m,'rd'+k,dt)}
   if(!car&&(s.rv||job===4||(s.se&&!job))){kneel(m,s,t);if(s.se&&a.jt<.45){const f=ease(.2,.45,a.jt);hand(m,'R',V(lerp(-.08,-.28,f),lerp(.1,.22,f),lerp(.5,.3,f)))}return blend(m,'kneel',dt)}
