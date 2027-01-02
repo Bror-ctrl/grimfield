@@ -6,7 +6,7 @@
 const dentAt=(c,z)=>c.dm>>z*2&3,withDent=(dm,z,v)=>dm&~(3<<z*2)|v<<z*2,crackAt=c=>c.dm>>28&3;
 const lampGone=(c,s)=>broken.has('f'+c.i+'.'+s),carGlassGone=c=>{for(let j=0;j<12;j++)if(broken.has('c'+c.i+'.'+j))return true;return lampGone(c,0)||lampGone(c,1)};
 const carWorn=c=>c.dm>0||carGlassGone(c);
-const ownsCar=c=>drives(c)||net.host&&!c.seats[0];
+const ownsCar=c=>drives(c)||net.host&&(!c.seats[0]||npcD(c));
 // the middle of each place, and which way it faces
 const dentSides=K=>K.half>2.5?[2.5,1.6,-.4,-2]:[1.5,.25,-.75,-1.7],spotCache=new Map();
 function dentSpots(c){const K=c.K,w=K.W/2,x=w*.7;if(!spotCache.has(K))spotCache.set(K,[...[x,0,-x].map(v=>[v,K.half,0,1]),...[x,0,-x].map(v=>[v,-K.half,0,-1]),...[1,-1].flatMap(s=>dentSides(K).map(z=>[s*w,z,s,0]))]);return spotCache.get(K)}
