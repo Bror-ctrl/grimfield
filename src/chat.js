@@ -7,10 +7,11 @@ const CHATK=100,chatL=[],sayings=new Map();let chatMay=0,opts=[],optWho='',optI=
 #opts{margin-top:6px;background:#0d0f0ef7;border-radius:3px;padding:7px 9px;pointer-events:auto}#opts h4{margin:0 0 4px;font-size:16px;color:#e8dcb8}#opts button{display:block;width:100%;min-height:0;text-align:left;background:none;border:0;padding:2px 4px;font-size:17px;line-height:1.25;color:#f1eee4;cursor:pointer}#opts button:hover{background:#ffffff1f}#opts kbd{margin-right:7px}
 .tag.say{white-space:normal;width:max-content;max-width:250px;background:#0d0f0ecc;border-radius:3px;padding:3px 9px;font-size:16px;line-height:1.2}`);document.head.append(s)}
 const chatBox=el('div'),chatIn=el('input'),chatOut=el('div'),optBox=el('div');optBox.id='opts';optBox.hidden=true;chatBox.id='chat';chatIn.id='chatin';chatIn.type='text';chatIn.maxLength=CHATK;chatIn.autocomplete='off';chatIn.spellcheck=false;chatIn.placeholder='Say something';chatIn.setAttribute('aria-label','Chat message');chatIn.hidden=true;chatBox.append(chatOut,optBox,chatIn);document.body.append(chatBox);
-const chatText=s=>String(s??'').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g,' ').trim().slice(0,CHATK);
+const chatText=(s,k=CHATK)=>String(s??'').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g,' ').trim().slice(0,k);
 function chatLine(n,s,c){const p=el('p'),b=el('b','',n+': ');b.style.color=c;p.append(b,document.createTextNode(s));chatOut.append(p);chatL.push({p,at:performance.now()});while(chatL.length>7)chatL.shift().p.remove()}
 // key: who it floats over ('w'+number, a friend's id). Survivors are only heard close by
-function hearSay(key,n,s,z){s=chatText(s);if(!s||z&&Math.hypot(z.x-me.x,z.z-me.z)>60)return;sayings.set(key,{s,until:performance.now()+2800+s.length*55});chatLine(n,s,z?'#e8dcb8':PCOL[mates.get(key)?.c??net.slot]);if(z)speak(z,s)}
+function hearSay(key,n,s,z){s=chatText(s,z?220:CHATK);      // survivors are not cut off mid-sentence
+  if(!s||z&&Math.hypot(z.x-me.x,z.z-me.z)>60)return;sayings.set(key,{s,until:performance.now()+2800+s.length*55});chatLine(n,s,z?'#e8dcb8':PCOL[mates.get(key)?.c??net.slot]);if(z)speak(z,s)}
 function chatShow(v){if(v===!chatIn.hidden)return;chatIn.hidden=!v;$('tip').style.visibility=v?'hidden':'';if(v){keys.clear();fire=me.aim=false;chatIn.value='';opts=[];optKey='';optPage=0;optT=0;chatIn.focus()}else chatIn.blur()}
 // what can be said to whoever is near. The host knows; it is asked again now and then while the list is open
 let optKey='',optAt=0,optOwn=0,optSeen=0,optPrev=[],optCur=[];
