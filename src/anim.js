@@ -1,45 +1,119 @@
 // ---------- animation: how survivors and zombies move. Models are in models.js ----------
 const ease=(a,b,x)=>smooth(clamp((x-a)/(b-a),0,1)),pulse=(a,b,c,d,x)=>ease(a,b,x)*(1-ease(c,d,x)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),BN=BONES.map(b=>b[0]);
-// one stride as eight key poses from heel strike: [thigh forward, knee bend], walking and running
-const GAIT_W=[[.48,.1],[.36,.36],[.15,.18],[-.1,.06],[-.28,.18],[-.04,.7],[.32,1.08],[.52,.52]];
-const GAIT_R=[[.62,.42],[.38,.72],[.02,.6],[-.38,.34],[-.34,1.05],[.18,1.85],[.78,1.75],[.9,.95]];
-const spline=(K,p,i)=>{const n=K.length,x=((p%1+1)%1)*n,j=x|0,t=x-j,a=K[(j+n-1)%n][i],b=K[j%n][i],c=K[(j+1)%n][i],d=K[(j+2)%n][i];
-  return b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*b-a-3*c+d)))};
-const SHIN=.485,TAU=Math.PI*2;
-function walk(m,v,dt,limp=0,rel=0,low=0){           // legs, hips and loose arm swing. rel: where I am going, seen from where I face
-  const back=Math.abs(rel)>1.75,tw=v<.1?0:clamp(back?wrap(rel+Math.PI):rel,-.85,.85);
-  v=m.sv=dt&&m.sv!==undefined?lerp(m.sv,v,1-Math.exp(-dt*11)):v;m.tw=dt&&m.tw!==undefined?lerp(m.tw,tw,1-Math.exp(-dt*10)):tw;
-  const run=clamp((v-2.3)/3.8,0,1)*(back?.3:1),k=clamp(v/2,0,1),still=1-ease(0,.9,v),T=m.tw;
-  m.ph+=dt*(v<.1?0:4.7+v*1.07)*(back?-1:1);const p=m.ph/TAU,s=Math.sin(m.ph),c=Math.cos(m.ph),c2=Math.cos(m.ph*2);m.gait={s,c2,k,run};
-  // legs: thigh and knee follow the stride, each half a cycle behind the other
-  const leg=(q,amp)=>{const h=lerp(spline(GAIT_W,q,0),spline(GAIT_R,q,0),run)*k*amp,b=.07+(lerp(spline(GAIT_W,q,1),spline(GAIT_R,q,1),run)-.07)*k*amp;return[h,b,THI*Math.cos(h)+SHIN*Math.cos(h-b)]};
-  const short=low?.55:1,[hr,br,yr]=leg(p,short),[hl,bl,yl]=leg(p+.5,short*(1-limp*.65));   // short steps when crouched
-  // the hips ride on whichever leg carries the weight, and leave the ground for a moment when running
-  const y=.02+(yr+yl+Math.sqrt((yr-yl)**2+.0006))/2-.012+run*k*.075*Math.max(0,Math.cos((p-.42)*TAU*2))-limp*k*.07*Math.max(0,-s);
-  const sway=-s*.028*k*(1-run*.6),yaw=c*(.1+run*.05)*k,roll=s*.055*k*(1-run*.4),lean=(.02+run*.13)*k;
-  m.hips.position.set(sway*Math.cos(T),y,-sway*Math.sin(T));m.hips.rotation.set(lean,yaw+T,-roll);
-  m.LR.rotation.set(-hr-lean*.8,0,.015+roll);m.LL.rotation.set(-hl-lean*.8,0,-.015+roll);m.LRk.rotation.set(br,0,0);m.LLk.rotation.set(bl,0,0);
+// Legs are solved from the feet up: a foot on the ground stays where it was put down while the body passes over it,
+// then it rolls off the toes and swings through. So nothing slides, whichever way and however fast I go
+const SHIN=.485,TAU=Math.PI*2,ANK=.43,SOLE=.062,LEGMAX=(THI+ANK)*.9985;
+const softMin=(a,b,e=.0003)=>(a+b-Math.sqrt((a-b)**2+e))/2;
+// where the ankle is when the foot is tipped: over the ball with the heel up (f>0), over the heel with the toes up (f<0)
+const tipY=f=>SOLE*Math.cos(f)+(f>0?.12:-.065)*Math.sin(f),tipZ=f=>f>0?.12-.12*Math.cos(f)+SOLE*Math.sin(f):-.065+.065*Math.cos(f)+SOLE*Math.sin(f);
+const _lv=V(0,0,0),_lq0=new THREE.Quaternion();
+// one leg so that the ankle is at x,y,z in the survivor's own space
+function legTo(m,S,x,y,z){const H=m['L'+S],K=m['L'+S+'k'];_lv.set(x,y,z).sub(m.hips.position).applyQuaternion(_lq0.copy(m.hips.quaternion).invert()).sub(H.position);
+  let d=Math.max(.2,_lv.length());const n=LEGMAX*.982,w=LEGMAX-n;if(d>n)d=n+w*(1-Math.exp((n-d)/w));const      // the last bit gives way softly, or the knee would pop straight
+    b=Math.acos(clamp((d*d-THI*THI-ANK*ANK)/(2*THI*ANK),-1,1)),l=THI+ANK*Math.cos(b),o=-ANK*Math.sin(b),c=Math.asin(clamp(_lv.x/l,-.9,.9));
+  H.rotation.set(wrap(Math.atan2(_lv.z,_lv.y)-Math.atan2(o,-l*Math.cos(c))),0,c);K.rotation.set(b,0,0)}
+// the ground under each foot, seen from where I stand: one foot higher on a slope, a kerb or a step. The body itself glides up and down steps
+function underfoot(m,s,a,dt){const g=m.g.position,G=m.gh??=[0,0,0],y=g.y;
+  if(a.gy!==undefined&&dt&&!a.air&&Math.abs(y-a.gy)<.55&&a.key!==undefined){a.gs=(a.gs||0)+clamp(a.gy-y,-.55,.55);if(Math.abs(y-a.gy)<.045+dt*1.5)a.gs-=a.gy-y}else a.gs=0;a.gy=y;
+  a.gs=clamp(a.gs*Math.exp(-dt*13),-.4,.4);g.y=y+a.gs;
+  const near=!a.air&&m.ft&&Math.hypot(s.x-cam.position.x,s.z-cam.position.z)<40,k=1-Math.exp(-dt*18),S=Math.sin(s.face),C=Math.cos(s.face);
+  for(let i=0;i<2;i++){const o=m.ft?.[i],h=near?floorAt(s.x+o.x*C+o.z*S,s.z-o.x*S+o.z*C,y+.25)-g.y:0;G[i]=lerp(G[i],Math.abs(h)<.42?h:0,k)}
+  const t=near&&Math.abs(y-height(s.x,s.z))<.12?Math.atan2(height(s.x+S*.3,s.z+C*.3)-height(s.x-S*.3,s.z-C*.3),.6):0;G[2]=lerp(G[2],clamp(t,-.5,.5),k)}
+function walk(m,v,dt,limp=0,rel=0,low=0){           // legs, hips and loose arm swing. rel: where I am going, seen from where I face. low: crouching, 0 to 1
+  if(Math.abs(rel)>1.95)m.bk=true;else if(Math.abs(rel)<1.55)m.bk=false;const back=!!m.bk,way=v<.1?m.dr||0:back?wrap(rel+Math.PI):rel,tw=clamp(way,-.85,.85)*(v<.1?0:1);
+  v=m.sv=dt&&m.sv!==undefined?lerp(m.sv,v,1-Math.exp(-dt*11)):v;m.tw=dt&&m.tw!==undefined?lerp(m.tw,tw,1-Math.exp(-dt*9)):tw;m.dr=dt&&m.dr!==undefined?m.dr+wrap(way-m.dr)*(1-Math.exp(-dt*9)):way;
+  const run=clamp((v-2.3)/3.8,0,1)*(back?.3:1)*(1-low),k=clamp(v/2,0,1),going=v<.06?0:ease(.05,1,v),go=m.go=dt&&m.go!==undefined?lerp(m.go,going,1-Math.exp(-dt*(going>m.go?11:8))):going,still=1-go,T=m.tw,jog=ease(1.7,4,v)*(1-low);
+  // D: how much of the stride a foot is down, A: half of how far the body goes in that time. The pace follows from the two
+  const D=lerp(lerp(.61,.55,low),lerp(.35,.27,run),jog),A=clamp(.2+.13*v,.2,lerp(.43,.4,low))*(1-limp*.15),W=TAU*v*D/(2*A);
+  if(v>=.06&&go<.12&&!m.off){m.off=true;const n=Math.round(m.ph/Math.PI-D);m.ph=(n+D)*Math.PI}else if(v<.06)m.off=false;      // setting off: one foot stays under me and the other one lifts
+  m.ph+=dt*(v<.06?0:W)*(back?-1:1);const p=m.ph/TAU,s=Math.sin(m.ph),c=Math.cos(m.ph),c2=Math.cos(m.ph*2);m.gait={s,c2,k,run,D,low};
+  const F=m.ft??=[{},{}],cw=Math.cos(m.dr),sw0=Math.sin(m.dr),off=Math.abs(wrap(m.dr-T)),wide=lerp(lerp(.085,.05,jog),.125,low)+Math.sin(off)*.05;
+  for(let i=0;i<2;i++){const g=i?1:-1,o=F[i],u=((p+i*.5)%1+1)%1,a=i?A*(1-limp*.5):A,f0=lerp(-.3,-.12,Math.max(jog,low)),f1=lerp(.62,.85,jog)*(1-low*.25);let z,y,f;
+    if(u<D){const q=u/D;f=f0*(1-ease(0,.2,q))+f1*Math.pow(ease(.45,1.12,q),1.25)*1.06;z=a*(1-2*q)+tipZ(f);y=tipY(f)}
+    else{const q=(u-D)/(1-D),f2=f1*.995,z0=-a+tipZ(f2),z1=a+tipZ(f0),n=1-q,vq=2*a/D*(1-D),lift=lerp(.05+limp*-.03,lerp(.2,.36,run),jog)+low*.035;
+      z=z0*(1+2*q)*n*n+z1*q*q*(3-2*q)-vq*.8*q*n*n+vq*.75*q*q*n;y=lerp(tipY(f2),tipY(f0),smooth(q))+lift*Math.sin(Math.PI*smooth(Math.pow(q,.82))*.5+Math.PI*Math.pow(q,.82)*.5);
+      f=q<.25?lerp(f2,f2+.28+jog*.3,Math.sin(q/.25*Math.PI/2)):lerp(f2+.28+jog*.3,f0,ease(.25,.92,q))}
+    // standing: feet a little apart and turned out, one just ahead. Crouched: the left foot well ahead and flat, the right one behind on its toes
+    const sf=i?0:.78*low,sx=g*lerp(i?.105:.118,i?.14:.2,low),sz=lerp(i?.045:-.045,i?.25:-.2,low)+(i?0:tipZ(sf)*low),sy=tipY(sf),sa=g*lerp(i?.2:.34,i?.1:.3,low);
+    z-=.08*jog;const gx=g*wide*Math.cos(T)+sw0*z,gz=-g*wide*Math.sin(T)+cw*z;
+    o.f=lerp(f,sf,still)-(m.gh?.[2]||0);o.x=lerp(gx,sx,still);o.y=lerp(y,sy,still)+(m.gh?.[i]||0);o.z=lerp(gz,sz,still);o.a=lerp(T*.9+g*.07,sa,still);o.up=u<D?0:Math.sin((u-D)/(1-D)*Math.PI)}
+  // the hips: up over the leg that carries when walking, lowest over it when running
+  const mid=Math.cos((p-D/2)*TAU*2),bob=lerp(.014,-.036,jog)*go*(1-low*.5),sway=-Math.cos((p-D/2)*TAU)*lerp(.024,.01,jog)*go;
+  const yaw=c*(.09+run*.06)*go*(1-low*.3),roll=Math.cos((p-D/2)*TAU)*.045*go*(1-run*.3),lean=((.02+run*.13)*k+low*.2)*(back?.4:1);
+  const hx=sway*Math.cos(T)+.012*still*(1-low),hz=-sway*Math.sin(T)-.03*low-.02*jog*Math.cos(T);let hy=lerp(lerp(lerp(.94,.908,jog),.968,still),lerp(.67,.59,still),low)+mid*bob-limp*go*.05*Math.max(0,-s);
+  m.hips.rotation.set(lean,yaw+T-.16*low*still,lerp(-roll,.02*(1-low),still));
+  for(let i=0;i<2;i++){const o=F[i];const h=(i?1:-1)*.1,dx=o.x-hx-h*Math.cos(yaw+T),dz=o.z-hz+h*Math.sin(yaw+T);hy=softMin(hy,o.y+.022+o.up*go*.6+Math.sqrt(Math.max(.05,LEGMAX*LEGMAX-dx*dx-dz*dz)))}
+  m.hips.position.set(hx,hy,hz);legTo(m,'R',F[0].x,F[0].y,F[0].z);legTo(m,'L',F[1].x,F[1].y,F[1].z);
   // the chest turns against the hips and the head stays level
-  m.up.rotation.set(.02+(.03+run*.15)*k+c2*(.015+run*.025)*k,-yaw*2.1-T,roll*.85);m.head.rotation.set(-(.02+run*.22)*k-c2*(.012+run*.02)*k,yaw*1.1,0);
+  const up=m.up.rotation,hd=m.head.rotation;
+  up.set(.02+(.03+run*.15)*k+c2*(.012+run*.02)*go+low*.24,-yaw*2.1-T+.1*low*still,roll*.85);hd.set(-(.02+run*.22)*k-c2*(.01+run*.018)*go-low*.36,yaw*1.1,0);
   // arms swing against the legs, a little behind them, and the elbow folds as the hand comes forward
-  const sw=Math.cos(m.ph-.3),A=k*(.42+run*.55),el=(e)=>-(.22+k*.18+run*1.05)-Math.max(0,-e)*k*(.45+run*.4);
-  m.R.rotation.set(sw*A+.06-run*.12,0,-.16+run*.03+Math.abs(s)*run*.06);m.L.rotation.set(-sw*A+.04-run*.12,0,.15-run*.03-Math.abs(s)*run*.06);
+  const sw=Math.cos(m.ph-.3),B=k*(.4+jog*.08+run*.4)*(1-low*.55),el=(e)=>-(.22+k*.1+jog*.75+run*.5+low*.55)-Math.max(0,-e)*k*(.4+run*.3)+Math.max(0,e)*jog*.25;
+  m.R.rotation.set(sw*B+.06-run*.12-low*.3,0,-.16+run*.03+Math.abs(s)*run*.06);m.L.rotation.set(-sw*B+.04-run*.12-low*.42,0,.15-run*.03-Math.abs(s)*run*.06);
   m.Re.rotation.set(el(sw),0,.1);m.Le.rotation.set(el(-sw),0,-.1);
-  if(still){const mix=(o,x,y,z)=>o.rotation.set(lerp(o.rotation.x,x,still),lerp(o.rotation.y,y,still),lerp(o.rotation.z,z,still));
-    m.hips.rotation.z=lerp(m.hips.rotation.z,.025,still);mix(m.up,.05,.05,-.045);mix(m.head,-.03,-.08,.02);mix(m.LL,-.12,.2,.07);mix(m.LR,-.02,-.12,-.055);m.LLk.rotation.x=lerp(m.LLk.rotation.x,.16,still);m.LRk.rotation.x=lerp(m.LRk.rotation.x,.03,still)}
+  if(still){const q=still*(1-low),mix=(o,x,y,z)=>o.rotation.set(lerp(o.rotation.x,x,q),lerp(o.rotation.y,y,q),lerp(o.rotation.z,z,q));mix(m.up,.05,.05,-.045);mix(m.head,-.03,-.08,.02)}
   m.Rh.rotation.set(-.12,1.25,.08,'YXZ');m.Lh.rotation.set(-.12,-1.25,-.08,'YXZ')}
+// last of all the ankles: a foot keeps the tilt the stride gave it against the ground, however the leg above it is bent. With a knee on
+// the ground the foot lies stretched behind it, and it hangs loose when I lie down
+const _fq=new THREE.Quaternion(),_fv=V(0,0,0);
+function footing(m,loose=0){
+  const up=_fv.set(0,1,0).applyQuaternion(m.hips.quaternion).y,lie=1-ease(.25,.7,up);
+  for(let i=0;i<2;i++){const S=i?'LL':'LR',o=m.ft?.[i],K=m[S+'k'],B=m[S+'f'];_fq.copy(m.hips.quaternion).multiply(m[S].quaternion);
+    const ky=m.hips.position.y+_fv.set(m[S].position.x,m[S].position.y,0).applyQuaternion(m.hips.quaternion).y+_fv.set(0,-THI,0).applyQuaternion(_fq).y;
+    _fq.multiply(K.quaternion).invert();_fv.set(0,1,0).applyQuaternion(_fq);const sum=Math.atan2(-_fv.z,_fv.y),side=Math.atan2(_fv.x,Math.hypot(_fv.y,_fv.z));
+    const kn=(1-ease(.17,.3,ky))*ease(.9,1.35,sum),flat=clamp((o?.f||0)+loose-sum,-.72,.95);
+    B.rotation.set(lerp(lerp(flat,.95,kn),.45,lie),(o?.a||0)*(1-lie)*(1-kn)-0,clamp(-side,-.4,.4)*(1-lie)*(1-kn))}}
 
-// changing from one thing to another blends over a moment, so nothing snaps
+// Nothing snaps. The new pose takes over at once and keeps moving, and what is left of the old one is carried as a small turn on
+// every joint that dies away. It starts when I begin something else, and by itself whenever a joint would jump
 const newPose=()=>({q:BN.map(()=>new THREE.Quaternion()),h:V(0,0,0),gp:V(0,0,0),gq:new THREE.Quaternion()});
 const copyPose=(p,m)=>{BN.forEach((n,i)=>p.q[i].copy(m[n].quaternion));p.h.copy(m.hips.position);p.gp.copy(m.g.position);p.gq.copy(m.g.quaternion)};
-const _bp=V(0,0,0),_bq=new THREE.Quaternion();
-function blend(m,key,dt){
-  const a=m.a;if(a.key!==key){if(a.key!==undefined){a.from??=newPose();const o=a.from,l=a.last;o.q.forEach((q,i)=>q.copy(l.q[i]));o.h.copy(l.h);o.gp.copy(l.gp);o.gq.copy(l.gq);
-      a.big=/^(car|bed)/.test(key)||/^(car|bed)/.test(a.key);a.dur=a.big?.5:.22;a.bt=0}a.key=key}
-  if(a.dur&&(a.bt+=dt)<a.dur){const o=a.from,k=smooth(a.bt/a.dur);BN.forEach((n,i)=>m[n].quaternion.copy(_bq.copy(o.q[i]).slerp(m[n].quaternion,k)));m.hips.position.lerpVectors(o.h,_bp.copy(m.hips.position),k);
+const _bp=V(0,0,0),_bq=new THREE.Quaternion(),_bd=new THREE.Quaternion(),NB=BN.length,fade=(w,t)=>(1+w*t)*Math.exp(-w*t),turnBetween=(a,b)=>2*Math.acos(Math.min(1,Math.abs(a.dot(b))));
+// the turn that takes b to a, as an axis times an angle
+function turnVec(a,b,o,i){_bd.copy(b).invert().premultiply(a);const g=_bd.w<0?-1:1,l=Math.hypot(_bd.x,_bd.y,_bd.z),k=l<1e-5?2:2*Math.atan2(l,_bd.w*g)/l;o[i]=_bd.x*g*k;o[i+1]=_bd.y*g*k;o[i+2]=_bd.z*g*k;return l<1e-5?0:k*l}
+function addTurn(q,o,i,k){const x=o[i]*k,y=o[i+1]*k,z=o[i+2]*k,l=Math.hypot(x,y,z);if(l<1e-4)return;const s=Math.sin(l/2)/l;q.premultiply(_bd.set(x*s,y*s,z*s,Math.cos(l/2)))}
+const slower=x=>lerp(19,10,clamp(x/1.7,0,1));
+function smoothPose(m,a,fresh,dt,fast,rate=0,floor=false){
+  const L=a.last,G=a.goal??=BN.map(()=>new THREE.Quaternion()),O=a.turns??=new Float32Array(NB*3),t=a.ages??=new Float32Array(NB).fill(9),W=a.rates??=new Float32Array(NB),U=a.pace??=new Float32Array(NB),lim=fast?9:.13+9*dt;
+  if(!L||!dt){a.last??=newPose();BN.forEach((n,i)=>G[i].copy(m[n].quaternion));a.gh=m.hips.position.clone();a.ho=V(0,0,0);a.ht=9;copyPose(a.last,m);return}
+  let most=0;BN.forEach((n,i)=>{const q=m[n].quaternion,go=turnBetween(q,G[i]),jump=fresh||go>lim&&go>U[i]*dt*1.5+.1;U[i]=go/dt;G[i].copy(q);t[i]+=dt;if(jump){const x=turnVec(L.q[i],q,O,i*3);t[i]=Math.min(dt,.02);W[i]=rate||slower(x);most=Math.max(most,x)}});
+  const h=m.hips.position,hj=fresh||h.distanceTo(a.gh)>(fast?9:.035+2.4*dt);a.gh.copy(h);a.ht+=dt;if(hj){a.ho.copy(L.h).sub(h);a.ht=Math.min(dt,.02);a.hw=rate||slower(Math.max(most,a.ho.length()*2.4))}
+  if(fresh&&!rate){const w=a.hw;for(let i=0;i<NB;i++)W[i]=Math.min(W[i],w*1.25)}                 // the body arrives together
+  BN.forEach((n,i)=>{if(t[i]<.9)addTurn(m[n].quaternion,O,i*3,fade(W[i],t[i]))});if(a.ht<.9)h.addScaledVector(a.ho,fade(a.hw,a.ht));
+  if(m.onG){m.onG=false;liftOut(m)}
+  else if(floor&&(a.ht<.5||Math.min(t[9],t[10],t[11],t[12])<.5)){m.g.updateMatrixWorld(true);let u=.008;for(const B of[m.LRf,m.LLf])for(const z of[-.07,.17])u=Math.max(u,m.g.position.y-B.localToWorld(_bp.set(0,-SOLE,z)).y);h.y+=(u-.008)/m.g.scale.y}}      // half way between two poses on the ground nothing goes under it either
+// the weapon in the hands goes the same way, so that the hands stay on it. On its way to or from the back it swings round the shoulder
+const _slq=new THREE.Quaternion();
+// both hands are needed for something: a long gun goes over the shoulder meanwhile, and comes back the same way. k: 0 in the hands, 1 on the back
+function slung(m,a,g,dt,away){
+  const b=m.back?.find(q=>q.i===a.w);if(!b||a.draw>0){g.s=0;if(b?.rp){b.position.copy(b.rp);b.quaternion.copy(b.rq)}return 0}
+  b.rp??=b.position.clone();b.rq??=b.quaternion.clone();if(away&&g.k<0&&!g.s)g.s=1;g.s=clamp((g.s||0)+(away?dt:-dt)/.38,0,1);
+  if(!away){b.position.copy(b.rp);b.quaternion.copy(b.rq);return smooth(g.s)*(b.sp&&m.back.some(q=>q!==b&&q.visible&&q.sp===b.sp)?0:1)}
+  if(b.sp&&m.back.some(q=>q!==b&&q.visible&&q.sp===b.sp))return 0;const k=smooth(g.s),c=Math.sin(k*Math.PI);b.visible=true;
+  b.position.copy(g.p).lerp(b.rp,k);b.position.y+=c*.34;b.position.x-=c*(b.rp.x>.1?.06:.34);b.quaternion.copy(g.q).slerp(b.rq,k);return k}
+function smoothGun(m,a,fresh,dt,fast,sling){
+  let w=null,k=-1;for(let i=0;i<m.wm.length;i++)if(m.wm[i]?.visible){w=m.wm[i];k=i;break}
+  const g=a.gun??={k:-1,p:V(0,0,0),q:new THREE.Quaternion(),gp:V(0,0,0),gq:new THREE.Quaternion(),o:V(0,0,0),r:new Float32Array(3),t:9,w:14};
+  const back=sling&&m!==SV.vm?slung(m,a,g,dt,!w):0;if(!w&&back)return;
+  if(!w||m===SV.vm||a.eye>.2){g.k=w?k:-1;if(w){g.p.copy(w.position);g.q.copy(w.quaternion);g.gp.copy(g.p);g.gq.copy(g.q)}g.t=9;return}
+  if(g.k!==k){g.k=k;g.t=9}
+  else if(fresh||!fast&&(w.position.distanceTo(g.gp)>.03+2*dt||turnBetween(w.quaternion,g.gq)>.13+9*dt)){g.o.copy(g.p).sub(w.position);const x=turnVec(g.q,w.quaternion,g.r,0);g.t=Math.min(dt,.02);g.w=fresh?a.hw*1.25:slower(x)}
+  g.gp.copy(w.position);g.gq.copy(w.quaternion);if((g.t+=dt)<.9){const f=fade(g.w,g.t);w.position.addScaledVector(g.o,f);addTurn(w.quaternion,g.r,0,f)}g.p.copy(w.position);g.q.copy(w.quaternion);
+  if(back>0){const b=m.back.find(q=>q.i===a.w),c=Math.sin(back*Math.PI);w.position.lerp(b.rp,back);w.position.y+=c*.34;w.position.x-=c*(b.rp.x>.1?.06:.34);w.quaternion.slerp(b.rq,back)}}
+// what comes on top of the pose (wounds, blows, hands up) has to be there before it is smoothed
+function onTop(m,f){const o=m.over;m.over=f;if(!f&&o)o()}
+function blend(m,key,dt,fast=false){
+  const a=m.a,fresh=a.key!==undefined&&a.key!==key;onTop(m);footing(m,(a.air||0)*.55);
+  if(fresh){const big=/^(car|bed)/.test(key)||/^(car|bed)/.test(a.key);if(big&&a.last){const o=a.from??=newPose();o.gp.copy(a.last.gp);o.gq.copy(a.last.gq)}a.big=big;a.dur=big?.5:0;a.bt=0}a.key=key;
+  smoothPose(m,a,fresh,dt,fast,a.big&&fresh?10:0,!a.air&&!/^(car|bed)/.test(key));if(m.wm)smoothGun(m,a,fresh,dt,fast,!/^(car|bed)/.test(key)&&!m.rag&&!(a.rise>0));
+  if(a.dur&&(a.bt+=dt)<a.dur){const o=a.from,k=smooth(a.bt/a.dur);
     if(a.big&&o.gp.distanceTo(m.g.position)<6){m.g.position.lerpVectors(o.gp,_bp.copy(m.g.position),k);m.g.position.y+=Math.sin(k*Math.PI)*.2;m.g.quaternion.copy(_bq.copy(o.gq).slerp(m.g.quaternion,k))}}else a.dur=0;
-  copyPose(a.last??=newPose(),m)}
+  copyPose(a.last,m)}
+// for moves that place me somewhere else themselves, such as getting into a car: what is left of the old pose is seen from the new place
+function poseInto(m,key,dt){const a=m.a,L=a.last,fresh=a.key!==undefined&&a.key!==key,g=m.g;footing(m);
+  if(L&&(L.gp.distanceTo(g.position)>.5||turnBetween(L.gq,g.quaternion)>.6)){_bq.copy(g.quaternion).invert();L.h.applyQuaternion(L.gq).add(L.gp).sub(g.position).applyQuaternion(_bq);L.q[0].premultiply(L.gq).premultiply(_bq);if(L.h.distanceTo(m.hips.position)>1.3)L.h.copy(m.hips.position)}
+  a.key=key;a.dur=0;smoothPose(m,a,fresh,dt,false);copyPose(a.last,m)}
 
 // ---------- hands ----------
 const _hq=new THREE.Quaternion(),PR=[-.75,-.8,-.25],PL=[.7,-.9,-.1];
@@ -58,9 +132,9 @@ function gunPose(m,s,dt,v){
   if(s.reN!==a.rn){a.rn=s.reN;a.rt=0}
   const T=WEP[i].re*(s.reK||1)*(s===me?1-level(0)*.03:1),rl=s.re?Math.min(1,(a.rt+=dt)/T):(a.rt=0),one=s.re&&s.reN>0;a.up=(a.up||0)+((one?1:0)-(a.up||0))*(1-Math.exp(-dt*12));
   const up=one?a.up:Math.max(a.up,s.re?pulse(0,.12,.86,1,rl):0),kick=Math.exp(-a.shot*13)*KICK[i],draw=a.draw;
-  m.up.rotation.x=lerp(m.up.rotation.x,(s.cr?.2:.05)-p*.7,q)-kick*.07;m.up.rotation.y=lerp(m.up.rotation.y+.12,pis?0:.42,q);m.head.rotation.y=lerp(-.1,pis?0:-.38,q)*(1-up);m.head.rotation.x=lerp(m.head.rotation.x,-p*.25,q)+up*.22;
-  const yaw=pis?lerp(.25,0,q):lerp(.95+run*.2,-.42,q),pt=pis?lerp(.95,-p*.25,q):lerp(.36-run*.6,-p*.28,q);
-  w.position.set(pis?lerp(-.07,-.03,q):lerp(-.1,-.09,q),(pis?lerp(.2,.43,q):lerp(.27+run*.04,.4,q))-draw*.16,(pis?lerp(.3,.46,q):lerp(.17,.2,q))-kick*.05);
+  m.up.rotation.x=lerp(m.up.rotation.x,.05-m.hips.rotation.x*.9-p*.7,q)-kick*.07;m.up.rotation.y=lerp(m.up.rotation.y+.12,pis?0:.42,q);m.head.rotation.y=lerp(-.1,pis?0:-.38,q)*(1-up);m.head.rotation.x=lerp(m.head.rotation.x,-p*.25,q)+up*.22;
+  const yaw=pis?lerp(.25,0,q):lerp(.95+run*.2,-.42,q),pt=pis?lerp(.95,-p*.25,q):lerp(.36-run*.6-m.a.cr*.42,-p*.28,q);
+  w.position.set(pis?lerp(-.07,-.03,q):lerp(-.1,-.09,q),(pis?lerp(.2,.43,q):lerp(.27+run*.04+m.a.cr*.04,.4,q))-draw*.16,(pis?lerp(.3,.46,q):lerp(.17,.2,q))-kick*.05);
   w.position.y=lerp(w.position.y,pis?.3:.28,up);w.position.z=lerp(w.position.z,pis?.32:.22,up);
   const eye=a.eye=(a.eye||0)+((s.ads&&!s.re?1:0)-(a.eye||0))*(1-Math.exp(-dt*12));
   // the weapon rides with the step when it is not being aimed
@@ -149,7 +223,7 @@ function gripHand(m,S,G,d,pole){
 const mix3=(a,b,k)=>V(lerp(a[0],b[0],k),lerp(a[1],b[1],k),lerp(a[2],b[2],k));
 const poseMix=(A,B,k)=>[0,1,2].map(i=>mix3(A[i],B[i],k).toArray()).concat([lerp(A[3]||0,B[3]||0,k),lerp(A[4]||0,B[4]||0,k)]);
 function meleePose(m,s){
-  const a=m.a,C=CARRY[s.w],w=m.wm[s.w],gt=m.gait,ready=m.hold;
+  const a=m.a,C=CARRY[s.w],w=m.wm[s.w],gt=m.gait,ready=Math.max(m.hold,a.cr*.8);
   const idle=poseMix(C.rest,C.guard,ready),loose=1-ready,swung=m.R.rotation.x*loose;
   idle[0][2]-=swung*.22;idle[0][1]+=Math.abs(swung)*.05+gt.run*.1*loose*(s.w===5?.3:1);
   let P=idle,k=0,wind=0;
@@ -172,7 +246,7 @@ function meleePose(m,s){
 
 // ---------- kneeling and small jobs with the hands ----------
 const hideArms=m=>{for(const w of m.wm)w.visible=false};
-function kneel(m,s,t){m.hips.position.y=.56;m.up.rotation.set(.55,0,0);m.LR.rotation.set(-1.5,0,0);m.LRk.rotation.x=1.55;m.LL.rotation.set(.05,0,0);m.LLk.rotation.x=1.6;m.head.rotation.set(.1,0,0);hideArms(m);
+function kneel(m,s,t){m.hips.position.set(0,.56,0);m.hips.rotation.set(0,m.hips.rotation.y*.3,0);if(m.ft)m.ft[0].f=m.ft[1].f=m.ft[0].a=m.ft[1].a=0;m.up.rotation.set(.55,0,0);m.LR.rotation.set(-1.5,0,0);m.LRk.rotation.x=1.55;m.LL.rotation.set(.05,0,0);m.LLk.rotation.x=1.6;m.head.rotation.set(.1,0,0);hideArms(m);
   if(s.rv){const d=Math.pow(Math.max(0,Math.sin(t*10.5)),2);m.up.rotation.x+=d*.14;hand(m,'R',V(-.035,.02-d*.09,.43));hand(m,'L',V(.035,.04-d*.09,.43))}      // pressing on the chest
   else if(s.se){m.head.rotation.set(.22,Math.sin(t*2.1)*.2,0);m.up.rotation.y=Math.sin(t*2.6)*.1;hand(m,'R',V(-.13+Math.sin(t*7)*.08,.02+Math.sin(t*5.3)*.06,.38+Math.cos(t*7)*.09));hand(m,'L',V(.13+Math.sin(t*6.1+2)*.08,.04+Math.sin(t*4.4+1)*.06,.36+Math.cos(t*6.1+2)*.09))}
   else{hand(m,'R',V(-.08+Math.cos(t*3)*.05,.08,.42+Math.sin(t*3)*.05));hand(m,'L',V(.16,.02,.3))}m.Rh.rotation.set(.3,1.2,0);m.Lh.rotation.set(.3,-1.2,0)}
@@ -425,10 +499,9 @@ function dress(m,s,dt){                       // pose for all survivors
   a.cr+=((s.cr?1:0)-a.cr)*(1-Math.exp(-dt*11));if(dt>0){const vy=Math.abs(s.y-a.y)<1?(s.y-a.y)/dt:0;a.vy+=(clamp(vy,-7,7)-a.vy)*(1-Math.exp(-dt*12))}a.y=s.y;
   const stand=!s.st&&!s.bed&&!(s.car>=0),high=stand&&!(s===me?me.lad:s.ld)&&s.y-standAt(s.x,s.z,s.y)>.14;if(!high&&a.air>.5)a.land=1;a.air=high?Math.min(1,a.air+dt*8):Math.max(0,a.air-dt*9);
   if(m.rag&&!s.st)riseFrom(m,s,a);
-  if(!m.rag||!s.st){m.g.position.set(s.x,stand?Math.max(s.y,floorAt(s.x,s.z)):s.y,s.z);m.g.rotation.set(0,s.face,0,'YXZ');walk(m,v*(1-a.air),dt,0,a.rel,a.cr);if(s.limp&&!s.st&&!(s.car>=0)&&!s.bed)limpPose(m,s.limp,v*(1-a.air),true);if(stand&&!a.air){turnStep(m,s.face,v,dt);leanPose(m,s,a,dt)}else m.ty=s.face}
+  if(!m.rag||!s.st){m.g.position.set(s.x,stand?Math.max(s.y,floorAt(s.x,s.z)):s.y,s.z);m.g.rotation.set(0,s.face,0,'YXZ');if(stand&&m!==SV.vm)underfoot(m,s,a,dt);else if(m.gh)m.gh.fill(0);walk(m,v*(1-a.air),dt,0,a.rel,a.cr);if(s.limp&&!s.st&&!(s.car>=0)&&!s.bed)limpPose(m,s.limp,v*(1-a.air),true);if(stand&&!a.air){turnStep(m,s.face,v,dt);leanPose(m,s,a,dt)}else m.ty=s.face}
   cigTick(m,s,dt);
   if(typeof carAct==='function'&&carAct(m,s,dt))return blend(m,'caract',dt);
-  if(a.cr>.01&&!s.st){const k=a.cr;m.hips.position.y-=.33*k;m.LR.rotation.x-=.95*k;m.LL.rotation.x-=.95*k;m.LRk.rotation.x+=1.45*k;m.LLk.rotation.x+=1.45*k;m.up.rotation.x+=.3*k}
   const W=stowing(m,s,a);if(W===s.w)a.md=s.md;
   m.wm.forEach((w,i)=>{w.visible=i===W&&!s.st;if(i!==s.w)return;if(w.visible&&w.at)w.at.forEach((q,k)=>{if(q)q.visible=!!((s.md??me.mods[me.w])>>k&1)});if(w.visible&&w.parts.irons)w.parts.irons.visible=!((s.md??me.mods[me.w])&18)});{const used={};for(const w of m.back){w.visible=w.i!==W&&!!(s.hv>>w.i&1)&&!used[w.sp];if(w.visible&&w.sp)used[w.sp]=1}}
   if(m.rag){if(s.st){for(const w of m.wm)w.visible=false;const h=m.rag.p[0],dx=s.x-h.x,dz=s.z-h.z,d=Math.hypot(dx,dz);if(d>.8){const k=(d>4?1:Math.min(1,dt*3))*(d-.75)/d;for(const p of m.rag.p){p.x+=dx*k;p.z+=dz*k;p.o.x+=dx*k;p.o.z+=dz*k}m.rag.sleep=false;m.rag.still=0}m.rag.update(dt);return}m.rag=null;m.hips.position.set(0,.95,0);m.hips.rotation.set(0,0,0);walk(m,0,0);a.dur=0}
@@ -465,7 +538,7 @@ function dress(m,s,dt){                       // pose for all survivors
   if(!WEP[W].melee){gunPose(m,S,dt,v);if(car)sitTurn(m,S)}else if(W)meleePose(m,S);else fistPose(m,S);
   a.draw=dr;shellOut(m,s,a);
   if(!car){stowReach(m,s,a,W);tailPose(m,s,a,t,v,dt);dragPose(m,s,a);if(a.rise>0){risePose(m,s,a,v,dt);return blend(m,'rise',dt)}}
-  blend(m,car+'w'+s.w,dt)}
+  blend(m,car+'w'+s.w,dt,s.swing>0||a.shot<.3)}
 // what my hands are busy with, so friends can see it too: 1 bandage, 2 eat, 3 drink, 4 crouch at a fire, 5 hammer, 6 search a cupboard,
 // 7 treat a friend, 8 backpack, 9 workbench, 11 splint, 12 storage chest, 13 radio
 const TALL=['fridge','cupboard','wardrobe','shelf','medbox','locker','armory','gas','trunk','dumpster','cargo'];
@@ -480,7 +553,9 @@ function myJob(){
   return 0}
 
 // ---------- zombies ----------
-function zedPose(m,z,dt,now){
+// the dead are smoothed like the living, only looser
+function zedPose(m,z,dt,now){zedMove(m,z,dt,now);footing(m);const a=m.a??={},k=z.st+(z.t===4||noLegs(z)?'c':'');smoothPose(m,a,a.key!==undefined&&a.key!==k,dt,false,0,z.st!==4);a.key=k;copyPose(a.last,m)}
+function zedMove(m,z,dt,now){
   const id=z.id,low=z.t===4;z.hit=Math.max(0,(z.hit||0)-dt*3.2);const crawl=low||noLegs(z);
   walk(m,z.v,dt,z.t===0?[.45,.1,.75][id%3]:0);if(!crawl)turnStep(m,z.yaw,z.v,dt);const s=Math.sin(now/420+id),c2=Math.cos(now/560+id*2),ph=m.ph,mv=Math.min(1,z.v);
   m.up.rotation.z=s*.09;m.up.rotation.x+=z.t===1?.28:.2;m.head.rotation.set(-.12+c2*.06,m.head.rotation.y+c2*.15,.16*s+(id%3-1)*.14);
