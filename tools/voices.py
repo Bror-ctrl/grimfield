@@ -14,8 +14,9 @@ VOICES={'s1':'ref4','s2':'ref2','b1':'','b2':'ref7'}      # game name: recording
 HOW={'talk':(.6,.5),'firm':(.7,.5),'shout':(1.05,.35)}          # how much feeling, and how closely it keeps to the pace
 # lines that hold a name are spoken without it, and a few are written for the eye
 SAY={'NAME! Help us!':'Help us!','Hey, it\'s NAME!':'Hey, it\'s you!','I know you. You\'re NAME. Stay back!':'I know you. Stay back!','That\'s NAME. Careful, everyone':'Careful, everyone!','NAME! No!':'No! No!','You killed NAME!':'You killed them!','They got NAME!':'They got them!','Still alive, NAME? Good':'Still alive? Good.','lol':'','haha nice':'Nice!','Still here. Ha':'Still here.','ok get them':'Okay, get them!','yo, friendly':'Yo! Friendly!','Ow! What was that for?':'Ow! What was that for?'}
-def spoken(l):
-    s=SAY.get(l['s']);s=re.sub(r',? ?NAME','',l['s']) if s is None else s
+SAYV={('s1','Zombie!'):'Zombies!'}      # this voice cannot get the line right
+def spoken(l,v=''):
+    s=SAYV.get((v,l['s']),SAY.get(l['s']));s=re.sub(r',? ?NAME','',l['s']) if s is None else s
     s=re.sub(r'\bok\b','okay',s,flags=re.I).lstrip('.').strip()
     if l['how']=='shout':s=s.replace('. ','! ').rstrip('.')+('' if s[-1:] in'!?' else '!')
     return s[:1].upper()+s[1:]+('' if s[-1:] in'.!?' else '.') if s else ''
@@ -23,7 +24,7 @@ key=lambda s:re.sub(r'[^a-z0-9#]','',s.replace('NAME','#').lower())      # the s
 def trim(a):
     a=a*(.8/max(1e-3,np.abs(a).max()));e=np.convolve(np.abs(a),np.ones(240)/240,'same');i=np.nonzero(e>.012)[0]
     a=a[max(0,i[0]-360):i[-1]+1400].copy();a[:120]*=np.linspace(0,1,120);a[-900:]*=np.linspace(1,0,900);return a
-name=lambda v,l:hashlib.sha1((spoken(l)+repr(HOW[l['how']])+'chatterbox'+VOICES[v]).encode()).hexdigest()[:16]
+name=lambda v,l:hashlib.sha1((spoken(l,v)+repr(HOW[l['how']])+'chatterbox'+VOICES[v]).encode()).hexdigest()[:16]
 if only:
     import torch,difflib,sherpa_onnx,chatterbox.tts as C
     torch.set_num_threads(2);A=str(model/'asr/sherpa-onnx-whisper-base.en/base.en-')
@@ -38,7 +39,7 @@ if only:
         if VOICES[v]:m.prepare_conditionals(str(model/(VOICES[v]+'.wav')),exaggeration=.9)
         else:g=m.conds.gen;g['prompt_token']=g['prompt_token'][:,:125];g['prompt_token_len']=torch.full_like(g['prompt_token_len'],125);g['prompt_feat']=g['prompt_feat'][:,:250]
         for l in lines:
-            s=spoken(l);f=d/(name(v,l)+'.mp3')
+            s=spoken(l,v);f=d/(name(v,l)+'.mp3')
             if not s or f.exists():continue
             best=(-1,None)
             for k in range(5):
@@ -54,7 +55,7 @@ out.mkdir(exist_ok=True);idx={'lines':[[key(l['s']),l['how']] for l in lines if 
 for v in VOICES:
     b=b'';sizes=[]
     for l in lines:
-        s=spoken(l)
+        s=spoken(l,v)
         if s:
             c=(work/v/(name(v,l)+'.mp3')).read_bytes();b+=c;sizes.append(len(c))
     (out/(v+'.bin')).write_bytes(b);idx['voices'][v]={'h':hashlib.sha1(b).hexdigest()[:8],'n':sizes}
