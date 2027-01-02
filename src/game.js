@@ -586,6 +586,7 @@ window.GF={feel:{hab:k=>hash(k,0)*6|0,CF,flies,moves1,shells,treeMove,builds,gon
 //#include walkie.js
 //#include chat.js
 //#include events.js
+//#include speak.js
 //#include ears.js
 //#include app.js
 makeIcons();drawSlots();

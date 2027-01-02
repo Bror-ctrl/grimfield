@@ -40,7 +40,7 @@ function earsTick(){
   earCap.hidden=!(EARS.cap&&performance.now()<EARS.capT&&playing);if(!earCap.hidden)txt(earCap,'\u201C'+EARS.cap+'\u2026\u201D')}
 // their own voices may come back through the loudspeakers
 const wordsOf=s=>s.toLowerCase().replace(/[^\p{L}\d ]/gu,'').split(/\s+/).filter(Boolean);
-function isEcho(s){const a=wordsOf(s),now=performance.now();EARS.told=EARS.told.filter(t=>now-t[1]<9000);return a.length>2&&EARS.told.some(([b])=>a.filter(x=>b.includes(x)).length>=a.length*.75)}
+function isEcho(s){const a=wordsOf(s),now=performance.now();EARS.told=EARS.told.filter(t=>now-t[1]<9000);if(a.length&&spEcho(s))return true;return a.length>2&&EARS.told.some(([b])=>a.filter(x=>b.includes(x)).length>=a.length*.75)}
 const hearSay0=hearSay;hearSay=function(key,n,s,z){if(z)EARS.told.push([wordsOf(String(s)),performance.now()]);return hearSay0(key,n,s,z)};
 let saidAt=0;
 function earsSaid(L){L=L.map(chatText).filter(Boolean);const now=performance.now();if(!L.length||now-saidAt<250||isEcho(L[0]))return;if(!folkNear(48))return;saidAt=now;
