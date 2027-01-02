@@ -5,8 +5,8 @@
 let spIdx=null,spAsk=0,spOn=save('talk')!=='0';const spPacks=new Map(),spNow=new Map(),spLines=new Map();
 const SPHOW={talk:{v:.75,ref:5,max:42},firm:{v:.85,ref:6,max:50},shout:{v:1.05,ref:9,max:60}};
 const spKey=s=>s.toLowerCase().replace(/[^a-z0-9#]/g,'');
-// slim and broad bodies have three voices each, and everyone their own pitch
-const voiceOf=k=>{const R=rng(k*3571+29);return{v:(whoIs(k).lk[LI.body]?'s':'b')+(1+(R()*3|0)),r:.95+R()*.1}};
+// slim and broad bodies have two voices each, and everyone their own pitch
+const voiceOf=k=>{const R=rng(k*3571+29);return{v:(whoIs(k).lk[LI.body]?'s':'b')+(1+(R()*2|0)),r:.93+R()*.14}};
 function spFind(s){let i=spLines.get(spKey(s));if(i!==undefined)return i;
   for(const n of[name,...[...mates.values()].map(m=>m.n),...WNAMES])if(n&&s.includes(n)){i=spLines.get(spKey(s.split(n).join('#')));if(i!==undefined)return i}}
 function spLoad(){if(spIdx||spAsk>performance.now()||!location.protocol.startsWith('http'))return;spAsk=performance.now()+6e4;

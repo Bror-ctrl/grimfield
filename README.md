@@ -10,4 +10,4 @@ Uses [three.js](https://threejs.org) and [PeerJS](https://peerjs.com), both unde
 
 To install it as an app, open the page in Chrome or Edge and press **Install as an app** in the menu. `manifest.webmanifest`, `sw.js` and `icons/` make that work and must stay next to `index.html`.
 
-Survivors' voices in `voice/` are computer made with [Kokoro](https://github.com/hexgrad/kokoro) (model and voices: Apache 2.0). `tools/voices.py` tells how to make them again.
+Survivors' voices in `voice/` are computer made with [Chatterbox](https://github.com/resemble-ai/chatterbox) (MIT), and no real person is copied. `tools/voices.py` tells how to make them again.

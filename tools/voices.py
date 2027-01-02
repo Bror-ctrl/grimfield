@@ -1,17 +1,17 @@
 """Makes the survivors' spoken lines (voice/*.bin and voice/index.json). Only needed when lines or voices change.
-The voices are computer made with Kokoro (model and voices Apache 2.0, https://github.com/hexgrad/kokoro).
-  pip install kokoro-onnx soundfile
-  files kokoro-v1.0.onnx and voices-v1.0.bin: https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0
+The voices are computer made with Chatterbox (MIT, https://github.com/resemble-ai/chatterbox), in its own voice and in three made-up
+voices from Supertonic, so no real person is copied. Every take is checked with a speech recognizer and garbled ones are made again.
+  pip install chatterbox-tts "setuptools<81" sherpa-onnx soundfile
+  MODELDIR/cbm: ve, t3_cfg and s3gen .safetensors, tokenizer.json, conds.pt from huggingface.co/ResembleAI/chatterbox
+  MODELDIR/asr: sherpa-onnx-whisper-base.en from the sherpa-onnx releases. MODELDIR/ref4.wav, ref2.wav, ref7.wav: the made-up voices
   node tools/voicelines.js > lines.json; python3 tools/voices.py lines.json MODELDIR WORKDIR [voice ...]
-With voice names only those are made (so several can run side by side); without, everything in WORKDIR is packed."""
+With voice names only those are made (so several can run side by side, about 10 s a line); without, everything in WORKDIR is packed."""
 import sys,json,re,pathlib,subprocess,hashlib
 import numpy as np
 lines=json.load(open(sys.argv[1]));model=pathlib.Path(sys.argv[2]);work=pathlib.Path(sys.argv[3]);only=sys.argv[4:]
 out=pathlib.Path(__file__).parent.parent/'voice';SR=24000
-# game name: Kokoro voice, language, pace, pitch (half tones). s = for slim bodies, b = for broad ones
-VOICES={'s1':('af_heart','en-us',1,0),'s2':('af_bella','en-us',1,-.6),'s3':('bf_emma','en-gb',1.03,0),
-        'b1':('am_michael','en-us',1,-.4),'b2':('am_fenrir','en-us',1,0),'b3':('bm_george','en-gb',1.05,-.5)}
-HOW={'talk':(1.03,0,1),'firm':(1.06,.3,1.6),'shout':(1.1,1.4,3.2)}        # pace, pitch, how hard the voice is driven
+VOICES={'s1':'ref4','s2':'ref2','b1':'','b2':'ref7'}      # game name: recording to take the voice from. s = for slim bodies, b = for broad ones
+HOW={'talk':(.6,.5),'firm':(.7,.5),'shout':(1.05,.35)}          # how much feeling, and how closely it keeps to the pace
 # lines that hold a name are spoken without it, and a few are written for the eye
 SAY={'NAME! Help us!':'Help us!','Hey, it\'s NAME!':'Hey, it\'s you!','I know you. You\'re NAME. Stay back!':'I know you. Stay back!','That\'s NAME. Careful, everyone':'Careful, everyone!','NAME! No!':'No! No!','You killed NAME!':'You killed them!','They got NAME!':'They got them!','Still alive, NAME? Good':'Still alive? Good.','lol':'','haha nice':'Nice!','Still here. Ha':'Still here.','ok get them':'Okay, get them!','yo, friendly':'Yo! Friendly!','Ow! What was that for?':'Ow! What was that for?'}
 def spoken(l):
@@ -21,26 +21,34 @@ def spoken(l):
     return s[:1].upper()+s[1:]+('' if s[-1:] in'.!?' else '.') if s else ''
 key=lambda s:re.sub(r'[^a-z0-9#]','',s.replace('NAME','#').lower())      # the same as in src/speak.js
 def trim(a):
-    e=np.convolve(np.abs(a),np.ones(240)/240,'same');i=np.nonzero(e>.012)[0]
+    a=a*(.8/max(1e-3,np.abs(a).max()));e=np.convolve(np.abs(a),np.ones(240)/240,'same');i=np.nonzero(e>.012)[0]
     a=a[max(0,i[0]-360):i[-1]+1400].copy();a[:120]*=np.linspace(0,1,120);a[-900:]*=np.linspace(1,0,900);return a
-def drive(a,k):
-    # a raised voice is brighter and more even in strength
-    if k>1:
-        b=np.append(a[0],a[1:]-.72*a[:-1])*2.2;m=min(.55,(k-1)*.25);a=a*(1-m)+b*m;a=np.tanh(a/np.abs(a).max()*k)
-    r=np.sqrt(np.mean(a[np.abs(a)>.02*np.abs(a).max()]**2));a=a*(.17/r);p=np.abs(a).max();return a*(.95/p) if p>.95 else a
+name=lambda v,l:hashlib.sha1((spoken(l)+repr(HOW[l['how']])+'chatterbox'+VOICES[v]).encode()).hexdigest()[:16]
 if only:
-    from kokoro_onnx import Kokoro
-    import onnxruntime as rt
-    o=rt.SessionOptions();o.intra_op_num_threads=2;k=Kokoro.from_session(rt.InferenceSession(str(model/'kokoro-v1.0.onnx'),o),str(model/'voices-v1.0.bin'))
+    import torch,difflib,sherpa_onnx,chatterbox.tts as C
+    torch.set_num_threads(2);A=str(model/'asr/sherpa-onnx-whisper-base.en/base.en-')
+    rec=sherpa_onnx.OfflineRecognizer.from_whisper(encoder=A+'encoder.int8.onnx',decoder=A+'decoder.int8.onnx',tokens=A+'tokens.txt',num_threads=2)
+    n=lambda s:re.sub('[^a-z]','',s.lower().replace('okay','ok').replace('10','ten').replace('2','two'))
+    def heard(a,t):
+        b=np.interp(np.arange(0,len(a),SR/16000),np.arange(len(a)),a).astype('f4');st=rec.create_stream();st.accept_waveform(16000,np.concatenate([np.zeros(4800,'f4'),b,np.zeros(8000,'f4')]));rec.decode_stream(st)
+        return difflib.SequenceMatcher(None,n(t),n(st.result.text)).ratio()
+    C.ChatterboxTTS.DEC_COND_LEN=5*C.S3GEN_SR;m=C.ChatterboxTTS.from_local(str(model/'cbm'),'cpu')      # 5 s of the voice is enough and twice as fast as 10
     for v in only:
-        name,lang,pace,pit=VOICES[v];d=work/v;d.mkdir(parents=True,exist_ok=True)
+        d=work/v;d.mkdir(parents=True,exist_ok=True)
+        if VOICES[v]:m.prepare_conditionals(str(model/(VOICES[v]+'.wav')),exaggeration=.9)
+        else:g=m.conds.gen;g['prompt_token']=g['prompt_token'][:,:125];g['prompt_token_len']=torch.full_like(g['prompt_token_len'],125);g['prompt_feat']=g['prompt_feat'][:,:250]
         for l in lines:
-            s=spoken(l);hp,hb,dr=HOW[l['how']]
-            f=d/(hashlib.sha1((s+l['how']+repr(VOICES[v])+repr(HOW[l['how']])).encode()).hexdigest()[:16]+'.mp3')
+            s=spoken(l);f=d/(name(v,l)+'.mp3')
             if not s or f.exists():continue
-            r=2**((pit+hb)/12);a,_=k.create(s,voice=name,speed=pace*hp/r,lang=lang)     # played back r times faster, so spoken slower first
-            a=np.asarray(a,dtype=np.float64);a=np.interp(np.arange(0,len(a)-1,r),np.arange(len(a)),a);a=drive(trim(a),dr)
+            best=(-1,None)
+            for k in range(5):
+                torch.manual_seed(70+k);a=trim(m.generate(s,exaggeration=HOW[l['how']][0],cfg_weight=HOW[l['how']][1])[0].numpy().astype(float))
+                q=heard(a,s)-(.5 if len(a)/SR>1.2+.1*len(s) else 0)        # much too long: it mumbled on
+                if q>best[0]:best=(q,a)
+                if q>=.93:break
+            a=best[1];r=np.sqrt(np.mean(a[np.abs(a)>.02*np.abs(a).max()]**2));a=np.tanh(a*(.17/r)*1.05)*.95
             subprocess.run(['ffmpeg','-loglevel','error','-y','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-c:a','libmp3lame','-b:a','40k','-map_metadata','-1','-write_xing','0','-id3v2_version','0',str(f)],input=a.astype('f4').tobytes(),check=True)
+            print('LINE',v,round(best[0],2),k+1,round(len(a)/SR,2),s,flush=True)
     sys.exit()
 out.mkdir(exist_ok=True);idx={'lines':[[key(l['s']),l['how']] for l in lines if spoken(l)],'voices':{}}
 for v in VOICES:
@@ -48,6 +56,6 @@ for v in VOICES:
     for l in lines:
         s=spoken(l)
         if s:
-            c=(work/v/(hashlib.sha1((s+l['how']+repr(VOICES[v])+repr(HOW[l['how']])).encode()).hexdigest()[:16]+'.mp3')).read_bytes();b+=c;sizes.append(len(c))
+            c=(work/v/(name(v,l)+'.mp3')).read_bytes();b+=c;sizes.append(len(c))
     (out/(v+'.bin')).write_bytes(b);idx['voices'][v]={'h':hashlib.sha1(b).hexdigest()[:8],'n':sizes}
 (out/'index.json').write_text(json.dumps(idx,separators=(',',':')));print(len(idx['lines']),'lines',sum(f.stat().st_size for f in out.iterdir())//1024,'KB')
