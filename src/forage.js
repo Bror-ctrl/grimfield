@@ -88,7 +88,7 @@ function fishing(dt,on){const f=me.fi;if(!f)return;
 let skinT=0,skinning=null;
 function wildNear(dt,on){
   fishing(dt,on);near.wild=null;me.skin=false;
-  const free=!me.fi&&!near.mate&&!near.pat&&!near.item&&!near.body&&!near.box&&!near.use&&!near.car&&!near.trader&&!near.op;
+  const free=!me.fi&&!near.mate&&!near.pat&&!near.item&&!near.body&&!near.box&&!near.use&&!near.car&&!near.wheel&&!near.trader&&!near.op;
   if(!me.fi){let bd=1.6;for(const a of animals.values())if(a.st===4&&!a.done){const d=carcassDist(a);if(d<1.6)act1('wild','a'+a.id,d,{wild:{t:'carcass',a}},a.x,a.y+.6,a.z);if(d<bd){bd=d;near.wild={t:'carcass',a}}}
     {const was=near.wild;bd=PICK_R;for(let i=0;i<plantsWild.length;i++){const p=plantsWild[i];if(Math.abs(p.x-me.x)>2||Math.abs(p.z-me.z)>2||pickedNow(i))continue;const d=Math.hypot(p.x-me.x,p.z-me.z);if(d<PICK_R)act1('wild',p.t,d,{wild:{t:p.t,i}},p.x,p.y+.5,p.z);if(d<bd){bd=d;near.wild=was||{t:p.t,i}}}}
     if(count('rod')){const q=castSpot();if(q){const w={t:'fish',q};act1('wild','fish',1.45,{wild:w},me.x+Math.sin(me.yaw)*1.5,me.y+.8,me.z+Math.cos(me.yaw)*1.5);if(!near.wild&&!count('empty'))near.wild=w}}if(!free)near.wild=null}
