@@ -119,11 +119,29 @@ function sniffPose(m,t,jt,w){const tap=pulse(.1,.3,.85,1.05,jt),up=ease(1,1.3,jt
 
 // ---------- how someone under the influence carries themselves ----------
 function vicePose(m,s,a,t,v,dt){const q=viceOf(s),T=t+(s.c|0)*3,lv=q>>5&3;a.drk=(a.drk||0)+(DRK[lv]-(a.drk||0))*(1-Math.exp(-dt*1.5));const k=a.drk;
-  if(k>.02){const e=k*k,s1=Math.sin(T*1.25),s2=Math.sin(T*.7+1),mv=Math.min(1,v/2),lurch=lv>1?Math.pow(Math.max(0,Math.sin(T*.9)),12):0;
-    m.hips.rotation.z+=(s1*.07+lurch*.1)*e;m.up.rotation.z+=(s1*.1+s2*.08+lurch*.16)*e*(1+mv*.5);m.up.rotation.x+=(.1+s2*.09)*e;m.hips.rotation.y+=s2*.12*e;m.head.rotation.x+=(.16+Math.sin(T*.9+2)*.14)*e;m.head.rotation.z+=(Math.sin(T*.8)*.24)*e;
-    m.LR.rotation.z-=.1*e;m.LL.rotation.z+=.1*e;m.R.rotation.z-=(.12+lurch*.5)*e;m.L.rotation.z+=(.15+lurch*.7)*e}      // feet apart, arms out to catch the balance
+  if(k>.02)drunkPose(m,s,a,T,v,k);
   if(q&128){m.head.rotation.y+=Math.sin(T*5.1)*Math.sin(T*1.3)*.16;m.up.rotation.x+=Math.sin(T*9)*.012;m.up.rotation.z+=Math.sin(T*6.3)*.012;if(v<.1)m.hips.position.y+=Math.abs(Math.sin(T*5))*.01-.01}
   else if(q&256){m.up.rotation.x+=.13;m.head.rotation.x+=.14}}
+// drunk: the hips go round in circles, the knees give, the head lolls, the feet cross, and every few seconds a stumble
+// that has to be caught with a step and both arms. e is already well over half when merely "drunk"
+function drunkPose(m,s,a,T,v,k){
+  const e=Math.pow(k,1.15),mv=ease(.1,1,v),still=1-mv,armed=m.wm.some(w=>w.visible),
+    sx=Math.sin(T*1.5)*.65+Math.sin(T*.67+1)*.35,sz=Math.cos(T*1.15)*.6+Math.sin(T*.43)*.4,
+    t=(T/4.6)%1,trip=k>.5?pulse(0,.07,.16,.42,t):0,side=Math.floor(T/4.6)%2?1:-1;
+  // the hips wander and the feet stay where they are
+  const dx=(sx*.13+trip*side*.16)*e*(1-mv*.4),dz=(sz*.07+trip*.07)*e*(1-mv*.5);
+  m.hips.position.x+=dx;m.hips.position.z+=dz;m.LL.rotation.z-=dx*1.05;m.LR.rotation.z-=dx*1.05;m.LL.rotation.x+=dz*1.05;m.LR.rotation.x+=dz*1.05;
+  // knees that will not hold, feet set wide, and steps that cross over
+  const kneeL=(.18+.22*Math.max(0,Math.sin(T*.9))+(side>0?trip*.6:0))*e,kneeR=(.18+.22*Math.max(0,Math.sin(T*.9+2.4))+(side<0?trip*.6:0))*e;
+  m.LL.rotation.x-=kneeL*.55;m.LLk.rotation.x+=kneeL;m.LR.rotation.x-=kneeR*.55;m.LRk.rotation.x+=kneeR;m.hips.position.y-=(kneeL+kneeR)*.07;
+  const cross=Math.sin(m.ph*.5+T*.4)*.22*mv*e;m.LL.rotation.z+=.13*e*still-cross;m.LR.rotation.z-=.13*e*still-cross;
+  m.LL.rotation.z+=side>0?trip*.3*e:0;m.LR.rotation.z-=side<0?trip*.3*e:0;m.hips.rotation.y+=Math.sin(T*.8)*.3*e*mv;m.hips.rotation.z+=-sx*.08*e;
+  // the chest swings the other way, late, and folds forward in a stumble
+  m.up.rotation.z+=(Math.sin(T*1.5-1)*.26+Math.sin(T*.67)*.1-side*trip*.35)*e;m.up.rotation.x+=(.16+Math.sin(T*1.15-.9)*.2+trip*.5)*e;m.up.rotation.y+=Math.sin(T*.6+2)*.24*e;
+  // the head is too heavy: it rolls, sinks, and jerks back up
+  const nod=Math.pow((T*.23)%1,3);m.head.rotation.x+=(.12+nod*.55+Math.sin(T*.9+2)*.12-trip*.3)*e;m.head.rotation.z+=(Math.sin(T*.8)*.38+Math.sin(T*2.1)*.08)*e;m.head.rotation.y+=Math.sin(T*.55+1)*.35*e;
+  // arms hang and swing loose, and fly out when the balance goes
+  if(!armed){const out=(.16+trip*1.15)*e;m.R.rotation.z-=out+Math.max(0,sx)*.4*e;m.L.rotation.z+=out+Math.max(0,-sx)*.4*e;m.R.rotation.x+=(Math.sin(T*1.9)*.3-trip*.7)*e;m.L.rotation.x+=(Math.sin(T*1.6+2)*.3-trip*.5)*e;m.Re.rotation.x-=trip*.4*e}}
 GEST.puke=2.2;
 const PUKE=[lin('#8a8a3c'),lin('#6f6a30'),lin('#a39a55')];
 function pukePose(m,p,t){const k=pulse(0,.2,.8,1,p),h=pulse(.25,.32,.5,.6,p)+pulse(.62,.67,.72,.78,p)*.7;m.hips.position.z-=.14*k;m.hips.position.y-=.1*k;m.LR.rotation.x-=.32*k;m.LRk.rotation.x+=.5*k;m.LL.rotation.x-=.32*k;m.LLk.rotation.x+=.5*k;m.up.rotation.x+=(.85+h*.14)*k;m.head.rotation.x=(.12-h*.2)*k;

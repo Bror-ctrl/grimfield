@@ -1,6 +1,6 @@
 // ---------- body and weather: cold, rain, wounds, sickness, the power cut, the generator and the helicopter ----------
 const BITE_KILLS=false;            // true: an infected bite can't be cured and kills in the end
-const freshMe=()=>({warm:90,wet:0,sick:0,sickB:0,cut:0,leg:0,spl:0,numb:0,froze:0,...freshVice(),wear:noWear()});
+const freshMe=()=>({warm:90,wet:0,sick:0,sickB:0,cut:0,leg:0,spl:0,numb:0,gsw:0,gside:1,froze:0,...freshVice(),wear:noWear()});
 Object.assign(me,freshMe());hm.gen=null;
 
 // Weather follows from the clock and the world's id, so every PC sees the same without sending anything
@@ -46,11 +46,14 @@ function heliAt(t){const d=dayOf(t),s=wseed();if(d<2||hash(d*3.1,s%89)>.06)retur
 const heliM=heliModel();heliM.visible=false;scene.add(heliM);
 
 // ---------- what happens to my body ----------
-const canBand=()=>me.hp<100||me.cut>0,bodyOk=()=>!me.cut&&me.warm>=30&&me.sick<45,lame=()=>me.leg>0&&!(me.numb>0),legK=()=>lame()?(me.spl?.85:.5):1;
+const canBand=()=>me.hp<100||me.cut>0||me.gsw>15,bodyOk=()=>!me.cut&&me.warm>=30&&me.sick<45,lame=()=>(me.leg>0||me.gsw>0)&&!(me.numb>0),legK=()=>lame()?(me.leg>0?me.spl?.85:.5:.55):1;
+// a limp is not a steady slow walk: I all but stop while the weight is on the bad leg
+const limpStep=()=>lame()&&mine.m?1.3-.7*limpOn(mine.m.ph,me.limp||1):1,limpDip=()=>lame()&&mine.m&&me.v>.2?limpOn(mine.m.ph,me.limp||1)*.09:0;
+function shotLeg(){if(me.st||me.safe)return;if(!(me.gsw>0))me.gside=Math.random()<.5?1:-1;me.gsw=150;log('You are shot in the leg. A bandage helps');sfx('bone')}
 function catchSick(bite,s){if(!me.sick)log(s);me.sick=Math.max(me.sick,35);if(bite)me.sickB=1}
 function breakLeg(){if(me.leg||me.st||me.safe)return;me.leg=480;me.spl=0;log('Your leg is broken. A splint helps');sfx('bone')}
 function bitten(T){if(me.st||me.safe||me.hp<=0)return;const big=T.d>=20;if(big&&Math.random()<.3*(1-Math.min(.6,wearSum(me.wear,'leg'))))breakLeg();if(!me.cut&&Math.random()<(big?.35:.24)*(1-Math.min(.7,wearSum(me.wear,'tough')))){me.cut=80;log('You are bleeding. Press H to use a bandage')}}
-function cure(w){if(w==='band'){me.cut=0;me.hp=Math.min(100,me.hp+(weak()?30:50)+level(3)*4)}else if(w==='splint'){if(me.leg){me.spl=1;me.leg=Math.min(me.leg,90);log('The splint holds. You can run again in a while')}}else if(w==='pills'){if(BITE_KILLS&&me.sickB)log('The pills do not help against the bite');else{if(me.sick)log('You feel better');me.sick=me.sickB=0}}}
+function cure(w){if(w==='band'){me.cut=0;if(me.gsw>15)me.gsw=15;me.hp=Math.min(100,me.hp+(weak()?30:50)+level(3)*4)}else if(w==='splint'){if(me.leg){me.spl=1;me.leg=Math.min(me.leg,90);log('The splint holds. You can run again in a while')}}else if(w==='pills'){if(BITE_KILLS&&me.sickB)log('The pills do not help against the bite');else{if(me.sick)log('You feel better');me.sick=me.sickB=0}}}
 function bodyUse(k){const d=ITEMS[k];if(viceUse(k))return true;if(k==='pills'||k==='splint'){lose(k,1);cure(k);return true}
   if(k==='pain'){me.numb=120;if(me.leg)log('The painkillers take the limp away for a while')}
   if(d.heal){lose(k,1);me.hp=Math.min(100,me.hp+d.heal);if(d.stop){me.cut=0;learn(3,12)}log('Used '+(d.max>1?'a ':'the ')+d.n);return true}
@@ -66,10 +69,10 @@ function tearUp(it){const i=me.items.indexOf(it),n=ITEMS[it.k].rag;if(i<0||!n||m
 function redress(){if(!mine.m)return;scene.remove(mine.m.g);mine.m.skin.skeleton.dispose();mine.m=outfit(net.slot,me.wear,me.lk)}
 const worn=()=>WSLOT.map(s=>me.wear[s]).filter(Boolean).map(k=>({k,n:1}));
 function freshBody(){const had=worn().length;Object.assign(me,freshMe());if(had)redress()}
-const bodySave=()=>({warm:r1(me.warm),wet:r1(me.wet),sick:r1(me.sick),sickB:me.sickB,cut:r1(me.cut),leg:r1(me.leg),spl:me.spl,numb:r1(me.numb),...viceSave(),...me.wear});
+const bodySave=()=>({warm:r1(me.warm),wet:r1(me.wet),sick:r1(me.sick),sickB:me.sickB,cut:r1(me.cut),leg:r1(me.leg),spl:me.spl,gsw:r1(me.gsw||0),gside:me.gside||1,numb:r1(me.numb),...viceSave(),...me.wear});
 const okWear=(k,s)=>own(k)&&ITEMS[k].wear===s?k:'',okWears=f=>Object.fromEntries(WSLOT.map((s,i)=>[s,okWear(f(s,i),s)]));
 function okBody(o){o=o&&typeof o==='object'?o:{};return{...freshMe(),warm:clampN(o.warm,20,100,90),wet:clampN(o.wet,0,100,0),sick:clampN(o.sick,0,100,0),sickB:o.sickB?1:0,cut:clampN(o.cut,0,80,0),leg:clampN(o.leg,0,480,0),spl:o.spl?1:0,numb:clampN(o.numb,0,120,0),...okVice(o),wear:okWears(s=>o[s])}}
-function slept(){me.cut=0;me.leg=me.leg?Math.max(0,me.leg-240):0;me.warm=Math.max(me.warm,70);me.wet=0;me.froze=0;me.numb=0;Object.assign(me,freshVice());if(!(BITE_KILLS&&me.sickB))me.sick=Math.max(0,me.sick-50);if(!me.sick)me.sickB=0}
+function slept(){me.cut=0;me.leg=me.leg?Math.max(0,me.leg-240):0;me.gsw=0;me.warm=Math.max(me.warm,70);me.wet=0;me.froze=0;me.numb=0;Object.assign(me,freshVice());if(!(BITE_KILLS&&me.sickB))me.sick=Math.max(0,me.sick-50);if(!me.sick)me.sickB=0}
 let feel=0,coughT=9,dripT=0;
 function warmK(){                              // degrees that my body feels
   const fire=[...fires.values()].reduce((b,f)=>Math.max(b,1-Math.hypot(f.x-me.x,f.z-me.z)/6),0),roof=me.car>=0||!!roofAt(me.x,me.z,me.y),c=wearSum(me.wear,'warm');
@@ -81,11 +84,12 @@ function bodyLive(dt){viceLive(dt);const W=warmK(),rain=rainAt(g.t),dry=Math.min
   if(q===3){me.froze+=dt;if(me.froze>60&&!me.sick)catchSick(0,'You caught a fever from the cold');if(me.froze>150){me.hp-=dt*.28;if(me.hp<=0)return drop()}}else me.froze=Math.max(0,me.froze-dt*4);
   if(me.cut>0){me.cut-=dt;me.hp-=dt*.35;if((dripT-=dt)<0){dripT=.7;blood(me.x,me.y+.8,me.z,2)}if(me.hp<=0){me.cut=0;return drop()}if(me.cut<=0){me.cut=0;if(Math.random()<.35)catchSick(1,'The wound is infected. Look for antibiotics');else log('The bleeding stopped')}}
   if(me.leg>0&&(me.leg-=dt)<=0){me.leg=me.spl=0;log('Your leg has healed')}
+  if(me.gsw>0&&(me.gsw-=dt)<=0){me.gsw=0;if(!me.leg)log('Your leg holds your weight again')}
   if(me.numb>0&&(me.numb-=dt)<=0){me.numb=0;if(me.leg)log('Your leg hurts again')}
   if(me.sick>0){const doom=BITE_KILLS&&me.sickB,rest=!doom&&me.warm>50&&me.food>35&&me.water>35,was=me.sick;me.sick=clamp(me.sick+dt*(rest?-.14:.1),0,100);if(was<70&&me.sick>=70)log('You are very sick');
     if(me.sick<=0){me.sick=me.sickB=0;log('You feel healthy again')}else if(me.sick>70&&(doom||me.hp>30)){me.hp-=dt*.15;if(me.hp<=0)return drop()}
     if((coughT-=dt)<0){coughT=rand(12,26);sfx('cough')}}
-  me.limp=lame()?.6:0}
+  me.limp=lame()?me.leg>0?1:me.gside||1:0}
 
 // ---------- treating a friend ----------
 const needs=m=>m.cd&1&&me.band?'band':m.cd&2&&count('splint')?'splint':m.cd&4&&count('pills')?'pills':m.hp<70&&me.band?'band':'';
@@ -96,8 +100,8 @@ function patNear(){const s=Math.sin(me.face),c=Math.cos(me.face);near.pat=null;
 function patHold(dt,on){const old=patOld;patOld=near.pat?.id;
   if(near.pat&&near.pat.id===(old??near.pat.id)&&on('KeyE')){if((patT+=dt)>1.8){const w=needs(near.pat),e={k:'cure',to:near.pat.id,w};lose(w,1);net.event(e,net.host?e.to:undefined);log('You treated '+near.pat.n);learn(3,15);near.pat.cd&=w==='band'?~1:w==='splint'?~2:~4;patT=0;keys.delete('KeyE')}}else patT=0}
 function bodyEvent(e,from){if(e.k!=='cure'||!['band','splint','pills'].includes(e.w))return;if(e.to===net.id){if(me.st===0){cure(e.w);log((mates.get(from)?.n||'A friend')+' treated you')}}else if(net.host)net.event(e,e.to)}
-const bodyPack=()=>({cd:(me.cut?1:0)|(me.leg&&!me.spl?2:0)|(me.sick?4:0)|(lame()?8:0)|viceBits(),wr:WSLOT.map(s=>me.wear[s])});
-function mateBody(m,s){m.cd=F(s.cd)|0;m.limp=m.cd&8?.6:0;const w=okWears((_,i)=>s.wr?.[i]),k=WSLOT.map(s=>w[s]).join();m.wear=w;if(k===(m.m.wk||WSLOT.map(()=>'').join()))return;scene.remove(m.m.g);m.m.skin.skeleton.dispose();m.m=outfit(m.c,w,m.lk);m.m.wk=k}
+const bodyPack=()=>({cd:(me.cut?1:0)|(me.leg&&!me.spl?2:0)|(me.sick?4:0)|(lame()?8|(me.limp<0?512:0):0)|viceBits(),wr:WSLOT.map(s=>me.wear[s])});
+function mateBody(m,s){m.cd=F(s.cd)|0;m.limp=m.cd&8?m.cd&512?-1:1:0;const w=okWears((_,i)=>s.wr?.[i]),k=WSLOT.map(s=>w[s]).join();m.wear=w;if(k===(m.m.wk||WSLOT.map(()=>'').join()))return;scene.remove(m.m.g);m.m.skin.skeleton.dispose();m.m=outfit(m.c,w,m.lk);m.m.wk=k}
 const genHours=()=>{const h=hm.gen.f/20;return h<1?'almost no fuel':Math.round(h)+' h of fuel'};
 const bodyTip=()=>{const w=needs(near.pat);return patT?'Treating '+near.pat.n+' '+Math.round(patT/1.8*100)+'%':'Hold E to '+{band:'bandage ',splint:'put a splint on ',pills:'give antibiotics to '}[w]+near.pat.n};
 const selfTip=()=>me.cut&&me.band?'H: bandage the wound':me.leg&&!me.spl&&count('splint')?'Your leg is broken. Use a splint from your backpack':'';
@@ -106,7 +110,7 @@ const pourFuel=()=>{if(near.use?.k==='gen'&&count('fuel')){lose('fuel',1);gestur
 
 // ---------- HUD and backpack screen ----------
 {const w=el('div');w.id='wx';$('horde').after(w);const c=el('div');c.id='cond';$('vit').prepend(c)}
-function conds(){const L=[];if(me.cut)L.push(['Bleeding','']);if(me.leg)L.push([(me.spl?'Leg in a splint':'Broken leg')+(me.numb>0?', numbed':''),me.spl||me.numb>0?'m':'']);if(me.sick)L.push([me.sick>70?'Very sick':'Sick','']);if(me.wet>35)L.push([me.wet>75?'Soaked':'Wet','m']);return L.concat(viceConds())}
+function conds(){const L=[];if(me.cut)L.push(['Bleeding','']);if(me.gsw>0&&!me.leg)L.push(['Shot in the leg'+(me.numb>0?', numbed':''),me.numb>0?'m':'']);if(me.leg)L.push([(me.spl?'Leg in a splint':'Broken leg')+(me.numb>0?', numbed':''),me.spl||me.numb>0?'m':'']);if(me.sick)L.push([me.sick>70?'Very sick':'Sick','']);if(me.wet>35)L.push([me.wet>75?'Soaked':'Wet','m']);return L.concat(viceConds())}
 let condK='';
 function bodyHud(){const r=rainAt(g.t),f=fogAt(g.t);txt($('wx'),Math.round(tempAt(g.t))+' °C'+(r>.6?', heavy rain':r>.1?', rain':f>.35?', fog':''));txt($('wrn'),String(Math.ceil(me.warm)));$('wr').style.width=me.warm+'%';$('wrn').style.color=me.warm<30?'#9fd0ea':'';
   const C=me.st?[]:conds(),k=JSON.stringify(C);if(k!==condK){condK=k;bagDirty=true;$('cond').replaceChildren(...C.map(([s,c])=>el('span',c,s)))}}
