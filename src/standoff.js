@@ -129,7 +129,7 @@ function seekP(z,w,n,dt,to){const S=w.seek;if(!z.sp||z.spT<g.t){z.sp=null;for(le
 // ---- how it looks, on every machine ----
 const UPARMS={R:[-2.75,0,-.42],L:[-2.75,0,.42],Re:-.35,Le:-.35},ONKNEES={...KNEEL_UP,y:.53,hx:.02,up:[0,0,0],head:[.05,0,0],LR:[.02,0,-.09],LL:[.02,0,.09],LRk:1.62,LLk:1.62,...UPARMS},
   WOUNDED={...LIE_BACK,up:[.12,0,0],head:[.35,.15,0],R:[-.35,0,.34],Re:-1.55,L:[-.25,0,.75],Le:-.5,LL:[-.7,0,.16],LLk:1.25};
-function handsPose(m,z,dt){const h=z.hu|0;if(h&&m.hu!==h){m.hf=m.hu&&m.hw>.3?poseNow(m):null;m.hu=h;m.hw=m.hf?0:Math.min(m.hw||0,.2)}m.hw=clamp((m.hw||0)+(h?dt*(h===3?2.6:3.4):-dt*3),0,1);if(!m.hw){m.hu=0;return}
+function handsPose(m,z,dt){const h=z.hu===4?0:z.hu|0;if(h&&m.hu!==h){m.hf=m.hu&&m.hw>.3?poseNow(m):null;m.hu=h;m.hw=m.hf?0:Math.min(m.hw||0,.2)}m.hw=clamp((m.hw||0)+(h?dt*(h===3?2.6:3.4):-dt*3),0,1);if(!m.hw){m.hu=0;return}
   const k=m.hw*m.hw*(3-2*m.hw),t=performance.now()/1000+z.id,base=poseNow(m),q=m.hu===3?{...WOUNDED,up:[.12+Math.sin(t*2.3)*.03,0,0],head:[.35,.15+Math.sin(t*.7)*.3,0]}:m.hu===2?ONKNEES:{...base,...UPARMS};
   if(m.hu<3)m.up.rotation.x+=Math.sin(t*2)*.01;hitMix(m,base,q,k,true);if(m.hu===3){m.hips.rotation.y*=1-k;m.hips.rotation.z*=1-k}
   // what they still carry hangs on the back
