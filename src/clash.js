@@ -49,7 +49,7 @@ function swarm(w,L,pl){const A=L[0],n=Math.min(10,1+L.length+gunsW(L)*2+(Math.ra
   for(const o of zeds.values())if(o.st===0&&!TYPES[o.t].gun&&!o.al&&!o.h&&!o.bt&&Math.hypot(o.x-A.x,o.z-A.z)<40){o.bt=one(L).id;o.sw=1;k++}
   if(k)w.sw={at:g.t,n:k,said:0,aid:0};return k}
 function swarmTick(w,L,pl){
-  if(!w.sw){if(w.zT===undefined)w.zT=g.t+rand(50,260);if(g.t>w.zT&&!w.feud&&!hordeOn.on&&w.go!=='rob'&&w.go!=='guard'&&!inPost(L[0].x,L[0].z,20)){w.zT=g.t+(swarm(w,L,pl)?rand(260,560):40)}return}
+  if(!w.sw){if(w.zT===undefined)w.zT=g.t+rand(50,260);if(g.t>w.zT&&!w.feud&&!hordeOn.on&&w.go!=='rob'&&w.go!=='guard'&&!L.some(rides)&&!inPost(L[0].x,L[0].z,20)){w.zT=g.t+(swarm(w,L,pl)?rand(260,560):40)}return}
   let left=0,nd=99;for(const o of zeds.values())if(o.st!==3&&!TYPES[o.t].gun)for(const z of L){const d=Math.hypot(o.x-z.x,o.z-z.z);if(d<30||o.sw&&d<60){left++;nd=Math.min(nd,d);break}}
   if(!w.sw.said&&nd<24){w.sw.said=1;sayW(w,one(L),one(L.length<2?WS.swarm1:WS.swarm))}
   if(w.sw.said&&!w.sw.aid&&w.mood!=='foe'&&g.t-w.sw.at>7&&(left>=L.length+1||L.some(z=>z.hp<70))){const p=pl.find(p=>!p.st&&Math.hypot(p.x-L[0].x,p.z-L[0].z)<50);if(p){w.sw.aid=p.id;sayW(w,one(L),one(WS.aid(nameOf(p.id))))}}
@@ -66,7 +66,7 @@ function clashSim(st,pl){
   for(const w of wander)if(w.feud&&w.feud.a===w)feudTick(w.feud,st);
   wander.forEach((w,i)=>{if(on[i].length)swarmTick(w,on[i],pl);else{w.sw=null;if(w.feud)endFeud(w.feud,null,'');for(const m of w.mem)if(!m.dead)m.hp=Math.min(100,m.hp+st*.25)}});
   for(let i=0;i<wander.length;i++)for(let j=0;j<i;j++){const a=wander[i],b=wander[j];if(a.feud||b.feud||a.team&&a.team.id===b.team?.id||a.cd?.get(b.id_)>g.t)continue;const A=on[i],B=on[j];
-    if(A.length&&B.length){if(a.sw||b.sw||a.flee>g.t||b.flee>g.t||[a,b].some(w=>w.go==='rob'||w.go==='guard'||w.mood==='foe'&&livingW(w).some(z=>z.al)))continue;const d=gapW(A,B);if(d<34&&(d<8||A.some(p=>B.some(q=>sight(p.x,p.y+1.6,p.z,q.x,q.y+1.4,q.z)))))crossW(a,b,A,B)}
+    if(A.length&&B.length){if(a.sw||b.sw||A.some(rides)||B.some(rides)||a.flee>g.t||b.flee>g.t||[a,b].some(w=>w.go==='rob'||w.go==='guard'||w.mood==='foe'&&livingW(w).some(z=>z.al)))continue;const d=gapW(A,B);if(d<34&&(d<8||A.some(p=>B.some(q=>sight(p.x,p.y+1.6,p.z,q.x,q.y+1.4,q.z)))))crossW(a,b,A,B)}
     else if(!A.length&&!B.length&&a.mem.some(m=>!m.dead)&&b.mem.some(m=>!m.dead)&&Math.hypot(a.x-b.x,a.z-b.z)<45){onceW(a,b);if(badW(a)||badW(b)?Math.random()<.75:Math.random()<.15)farFight(a,b)}}
   if((farT-=st)<0){farT=rand(110,240);const L=wander.filter((w,i)=>!on[i].length&&w.mem.some(m=>!m.dead));if(L.length&&!hordeOn.on)farFight(one(L))}}
 // a player shoots at the ones a group is fighting
