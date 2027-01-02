@@ -21,11 +21,11 @@ for(const m of[boardI,leafI]){m.frustumCulled=false;m.castShadow=m.receiveShadow
 for(const h of homes)for(const o of h.ops){for(let k=0;k<(o.k==='d'?6:3);k++)boardI.setColorAt(o.bi+k,shade('#77583a',.78+hash(k+o.x,o.z)*.4));if(o.k==='d')for(const k of[0,1])leafI.setColorAt(o.li+k,h.col.clone().multiplyScalar(1.4))}
 const putI=(m,i,x,y,z,w,hh,d,ry,rz)=>{_o.position.set(x,y,z);_o.rotation.set(0,ry,rz);_o.scale.set(w,hh,d);_o.updateMatrix();m.setMatrixAt(i,_o.matrix)},hideI=(m,i)=>{_o.scale.setScalar(0);_o.updateMatrix();m.setMatrixAt(i,_o.matrix)};
 function drawOp(o){const mineH=o.h===hm.h,n=boardsOf(o);boardI.instanceMatrix.needsUpdate=true;
-  if(o.k==='w'){for(let k=0;k<3;k++)k<n?putI(boardI,o.bi+k,o.x+o.nx*.17,1.2+k*.36,o.z+o.nz*.17,o.w+.35,.17,.045,o.hor?0:Math.PI/2,(hash(k+o.h.x,o.h.z+o.c)-.5)*.24):hideI(boardI,o.bi+k);return}
+  if(o.k==='w'){for(let k=0;k<3;k++)k<n?putI(boardI,o.bi+k,o.x+o.nx*.17,1.2+k*.36,o.z+o.nz*.17,o.w+.35,.17,.045,o.hor?0:Math.PI/2,(hash(k+o.h.x,o.h.z+o.c)-.5)*.24+(o.jz||0)):hideI(boardI,o.bi+k);return}
   leafI.instanceMatrix.needsUpdate=true;const a=o.a,c=Math.cos(a),s=Math.sin(a);
   for(const k of[0,1]){if(o.hp<=0||(k&&!mineH)){hideI(leafI,o.li+k);for(let j=0;j<3;j++)hideI(boardI,o.bi+k*3+j);continue}
     const g=k?-1:1,hg=-g*(o.w/2-.04),dx=o.ax*g*c-o.nx*s,dz=o.az*g*c-o.nz*s,x=o.x+o.ax*hg+dx*.47-o.nx*.03,z=o.z+o.az*hg+dz*.47-o.nz*.03,ry=Math.atan2(-dz,dx),qx=o.nx*c+o.ax*g*s,qz=o.nz*c+o.az*g*s;
-    putI(leafI,o.li+k,x,1.17,z,.95,2.2,.07,ry,0);for(let j=0;j<3;j++)j<n?putI(boardI,o.bi+k*3+j,x+qx*.06,.55+j*.62,z+qz*.06,.93,.18,.05,ry,(hash(j,k+o.c)-.5)*.16):hideI(boardI,o.bi+k*3+j)}}
+    putI(leafI,o.li+k,x,1.17,z,.95,2.2,.07,ry,0);for(let j=0;j<3;j++)j<n?putI(boardI,o.bi+k*3+j,x+qx*.06,.55+j*.62,z+qz*.06,.93,.18,.05,ry,(hash(j,k+o.c)-.5)*.16+(o.jz||0)):hideI(boardI,o.bi+k*3+j)}}
 function resetOps(h){for(const o of h.ops){o.hp=o.k==='d'?DOORHP:o.b?180:0;o.open=o.k==='d';o.a=o.ang||0;if(o.sol)o.sol.off=true;drawOp(o)}}
 for(const h of homes)resetOps(h);
 // walking grid: openings of the home are gates that zombies can go through at a price
@@ -67,7 +67,7 @@ net.home=e=>{const id=String(e.w||'').slice(0,20);if(id&&wd.id!==id){wd={id,n:cl
 
 // ---------- spike barriers ----------
 const traps=new Map(),TRAPHP=40;
-function showTrap(id,x,z,a,hp){const m=spikeModel();m.position.set(x,floorAt(x,z),z);m.rotation.y=a;scene.add(m);traps.set(id,{id,x,z,a,hp,m})}
+function showTrap(id,x,z,a,hp){const m=spikeModel();m.position.set(x,floorAt(x,z),z);m.rotation.y=a;scene.add(m);traps.set(id,{id,x,z,a,hp,m});setDown(m)}
 function placeSpikes(){if(me.st||!count('spikes')||tooHigh())return;const x=me.x+Math.sin(me.face)*1.3,z=me.z+Math.cos(me.face)*1.3,q={x,z};push(q,.45,me.y);if(Math.hypot(q.x-x,q.z-z)>.3||[...traps.values()].some(t=>Math.hypot(t.x-q.x,t.z-q.z)<1)){log('No room for spikes here');return}lose('spikes',1);gesture('spikes');sfx('place');ask({k:'trap',x:r1(q.x),z:r1(q.z),a:r1(me.face)})}
 function onSpikes(z,dt){for(const t of traps.values()){const dx=z.x-t.x,dz=z.z-t.z;if(dx*dx+dz*dz>1.1)continue;const s=Math.sin(t.a),c=Math.cos(t.a);if(Math.abs(dx*c-dz*s)>.95||Math.abs(dx*s+dz*c)>.6)continue;
     z.sp=(z.sp||0)-dt;if(z.sp<0){z.sp=.55;sfx('spike',z.x,z.y+.3,z.z);z.hp-=18;z.stg=Math.max(z.stg,.1);t.hp--;if(z.hp<=0){z.st=3;z.dt=0;z.dx=rand(-1,1);z.dz=rand(-1,1);z.hd=0}if(t.hp<=0){gone(traps,t.id);objT=0}}return .35}return 1}

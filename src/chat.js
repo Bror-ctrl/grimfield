@@ -11,7 +11,7 @@ function chatLine(n,s,c){const p=el('p'),b=el('b','',n+': ');b.style.color=c;p.a
 // key: who it floats over ('w'+number, a friend's id). Survivors are only heard close by
 function hearSay(key,n,s,z){s=chatText(s);if(!s||z&&Math.hypot(z.x-me.x,z.z-me.z)>60)return;sayings.set(key,{s,until:performance.now()+2800+s.length*55});chatLine(n,s,z?'#e8dcb8':PCOL[mates.get(key)?.c??net.slot])}
 function chatShow(v){if(v===!chatIn.hidden)return;chatIn.hidden=!v;if(v){keys.clear();fire=me.aim=false;chatIn.value='';chatIn.focus()}else chatIn.blur()}
-function chatSend(s){s=chatText(s);const now=performance.now();if(!s||now<chatMay)return;chatMay=now+500;chatLine(name,s,PCOL[net.slot]);if(together())net.event({k:'chat',s});if(net.host)heardChat(net.id,s)}
+function chatSend(s){s=chatText(s);const now=performance.now();if(!s||now<chatMay)return;chatMay=now+500;chatLine(name,s,PCOL[net.slot]);if(mayGest())gesture('talk');if(together())net.event({k:'chat',s});if(net.host)heardChat(net.id,s)}
 chatIn.addEventListener('keydown',e=>{e.stopPropagation();if(e.code==='Enter'||e.code==='NumpadEnter'){e.preventDefault();if(!e.repeat){chatSend(chatIn.value);chatShow(false)}}else if(e.code==='Escape'||e.code==='Tab'){e.preventDefault();chatShow(false)}});
 chatIn.addEventListener('blur',()=>{chatIn.hidden=true});
 addEventListener('keydown',e=>{if(e.code!=='Enter'&&e.code!=='NumpadEnter'||e.repeat||!playing||ui||mode==='menu'||typing(e))return;e.preventDefault();chatShow(true)});
