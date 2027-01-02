@@ -2,6 +2,8 @@
 Object.assign(ITEMS,{
   venison:{n:'raw venison',p:'pieces of raw venison',max:4,food:12,ill:10,raw:'Raw meat',cook:'venisonh',val:6,t:'Cook it over a campfire. Eating it raw makes you ill.'},
   venisonh:{n:'roast venison',p:'pieces of roast venison',max:4,food:45,water:2,hot:25,val:11,t:'A good, heavy meal.'},
+  fowl:{n:'raw bird meat',p:'pieces of raw bird meat',max:4,food:8,ill:9,raw:'Raw meat',cook:'fowlh',val:4,t:'Cook it over a campfire. Eating it raw makes you ill.'},
+  fowlh:{n:'roast bird',p:'roast birds',max:4,food:28,water:1,hot:18,val:7,t:'Small, but good and hot.'},
   rabbitm:{n:'raw rabbit',p:'raw rabbits',max:3,food:10,ill:8,raw:'Raw meat',cook:'rabbith',val:8,t:'Cook it over a campfire. Eating it raw makes you ill.'},
   rabbith:{n:'roast rabbit',max:3,food:38,water:2,hot:20,val:14},
   perch:{n:'raw perch',p:'raw perch',max:3,food:8,ill:6,raw:'Raw fish',cook:'perchh',val:5,t:'Cook it over a campfire. Eating it raw makes you ill.'},
@@ -25,7 +27,7 @@ Object.assign(MORE_MODELS,(()=>{
   const berry=(x,y,z,r)=>b=>b.ball(x,y,z,r,'#8e1f34');
   const cap=(b,x,z,h,r,c)=>{b.cyl(x,-.07+h/2,z,r*.35,r*.45,h,'#ddd3bc',8);b.loft([[-.07+h-.01,r,r,0],[-.07+h+r*.45,r*.7,r*.7,0],[-.07+h+r*.75,r*.15,r*.15,0]],c,9,mat4(x,0,z),1)};
   return{
-    venison:steak('#8c2f28','#a8463a'),venisonh:steak('#6b3a22','#84492a',1),rabbitm:leg('#b0655a','#c07a6c'),rabbith:leg('#8a5026','#a4662e'),
+    venison:steak('#8c2f28','#a8463a'),venisonh:steak('#6b3a22','#84492a',1),rabbitm:leg('#b0655a','#c07a6c'),fowl:leg('#c98a80','#d9a49a'),fowlh:leg('#a8662a','#c07f34'),rabbith:leg('#8a5026','#a4662e'),
     perch:fish('#6f7a3a','#d8d2b0',.28,'#39401f'),perchh:fish('#a8742e','#d6a552',.28,'#6a4018',1),trout:fish('#5f6f72','#c9c4b4',.34,'#a8564c'),trouth:fish('#b07c34','#dcaa58',.34,'#70461c',1),
     pike:fish('#4d6038','#c4c096',.52,'#9fa858'),pikeh:fish('#956a2a','#cb9a48',.52,'#5e3a16',1),
     berries:b=>{for(let i=0;i<16;i++){const a=i*2.4,r=.018+(i%5)*.012;berry(Math.cos(a)*r,-.04+(i<6?.04:i<12?.015:0),Math.sin(a)*r,.027)(b)}b.box(.03,.04,0,.07,.006,.04,'#4e7a34',.6,0,.3);return b},
@@ -92,8 +94,8 @@ function wildNear(dt,on){
     if(count('rod')){const q=castSpot();if(q){const w={t:'fish',q};act1('wild','fish',1.45,{wild:w},me.x+Math.sin(me.yaw)*1.5,me.y+.8,me.z+Math.cos(me.yaw)*1.5);if(!near.wild&&!count('empty'))near.wild=w}}if(!free)near.wild=null}
   if(near.wild)near.pump=near.fire=null}
 function wildHold(dt,on){const a=near.wild?.t==='carcass'?near.wild.a:null;
-  if(a&&on('KeyE')&&!ui){const T=a.k===2?1:1.7;if(skinning!==a){skinning=a;skinT=0;lootReady('a'+a.id);me.face=Math.atan2(a.x-me.x,a.z-me.z);gesture('skin');sfx('skin')}me.skin=true;me.face=Math.atan2(a.x-me.x,a.z-me.z);
-    if((skinT+=dt)>T&&lootReady('a'+a.id)){keys.delete('KeyE');skinning=null;me.skin=false;const id='a'+a.id,L=lootList(id)||[];if(!L.length){a.done=true;log('Nothing left on it')}else openBag({n:a.k===2?'Rabbit':a.k===1?'Stag':'Deer',id,get items(){return lootList(id)||[]}})}}
+  if(a&&on('KeyE')&&!ui){const T=a.k>=2?1:1.7;if(skinning!==a){skinning=a;skinT=0;lootReady('a'+a.id);me.face=Math.atan2(a.x-me.x,a.z-me.z);gesture('skin');sfx('skin')}me.skin=true;me.face=Math.atan2(a.x-me.x,a.z-me.z);
+    if((skinT+=dt)>T&&lootReady('a'+a.id)){keys.delete('KeyE');skinning=null;me.skin=false;const id='a'+a.id,L=lootList(id)||[];if(!L.length){a.done=true;log('Nothing left on it')}else openBag({n:['Deer','Stag','Rabbit','Crow','Pigeon','Goose','Hawk'][a.k],id,get items(){return lootList(id)||[]}})}}
   else{if(skinning&&me.gk==='skin')gesture('');skinning=null}}
 // E pressed. Returns true if it was for something here
 function wildKey(){
@@ -103,8 +105,8 @@ function wildKey(){
     if(net.host)hostPick(w.i,net.id);else{picked.set(w.i,Date.now());plantT=0;net.event({k:'lp',i:w.i})}const p=plantsWild[w.i];me.face=Math.atan2(p.x-me.x,p.z-me.z);gesture(w.t==='berry'?'berry':'pick');sfx('pluck');near.wild=null;return true}
   return w.t==='carcass'}          // held, not pressed
 function wildTip(){const f=me.fi;if(f)return f.ph===1?'Casting…':f.ph===2?'Waiting for a bite. E: pull the line in':f.ph===3?'A bite! Press E now':'Reeling it in…';
-  if(skinning)return'Skinning '+Math.min(100,Math.round(skinT/(skinning.k===2?1:1.7)*100))+'%';const w=near.wild;if(!w)return'';
-  return w.t==='carcass'?'Hold E to skin the '+['deer','stag','rabbit'][w.a.k]:w.t==='berry'?'E: pick berries':w.t==='mush'?'E: pick mushrooms':'E: cast your line'}
+  if(skinning)return'Skinning '+Math.min(100,Math.round(skinT/(skinning.k>=2?1:1.7)*100))+'%';const w=near.wild;if(!w)return'';
+  return w.t==='carcass'?'Hold E to '+(w.a.k>2?'pluck the ':'skin the ')+['deer','stag','rabbit','crow','pigeon','goose','hawk'][w.a.k]:w.t==='berry'?'E: pick berries':w.t==='mush'?'E: pick mushrooms':'E: cast your line'}
 
 // ---------- posing: the rod, picking and skinning ----------
 GEST.berry=1.2;GEST.skin=1.8;
