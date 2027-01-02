@@ -2,7 +2,7 @@
 // What is broken is a set of short keys. The host keeps it, says when something breaks, and it is saved with the world.
 // Marks, prints and bent grass are each PC's own and are never sent.
 const broken=new Set(),BROKEN_MAX=900;
-const okKey=k=>typeof k==='string'&&/^(w-?\d{1,5}_-?\d{1,5}|u-?\d{1,5}_-?\d{1,5}\.\d{1,3}|l-?\d{1,5}_-?\d{1,5}|t-?\d{1,5}_-?\d{1,5}\.-?\d{1,3}|c\d{1,3}\.\d{1,2}|g-?\d{1,5}_-?\d{1,5}\.\d|f\d{1,3}\.[01]|h)$/.test(k);
+const okKey=k=>typeof k==='string'&&/^(w-?\d{1,5}_-?\d{1,5}|u-?\d{1,5}_-?\d{1,5}\.\d{1,3}|l-?\d{1,5}_-?\d{1,5}|t-?\d{1,5}_-?\d{1,5}\.-?\d{1,3}|c\d{1,3}\.\d{1,2}|g-?\d{1,5}_-?\d{1,5}\.\d|f\d{1,3}\.[01]|r\d{1,3}|h)$/.test(k);
 function okBroken(a){return Array.isArray(a)?[...a.filter(okKey).slice(0,BROKEN_MAX),...a.filter(okDown).slice(0,DOWN_MAX)]:[]}      // what cars knocked down (smash.js) is in the same list
 let reactVer=1,drawnVer=0,lampBack=0;
 function reactLoad(a){broken.clear();const L=okBroken(a);for(const k of L)if(okKey(k))broken.add(k);downLoad(L.filter(k=>!okKey(k)));lampBack=0;reactVer++}
@@ -62,9 +62,10 @@ function spotOf(k){const p=paneBy.get(k);if(p)return{x:p.x,y:(p.y0+p.y1)/2,z:p.z
   if(k[0]==='t'){const t=tubeBy.get(k);return t&&{x:t.x,y:t.y,z:t.z,r:20}}
   if(k[0]==='l'){const L=streetLamps.find(q=>q.k===k);return L&&{x:L.x,y:L.y,z:L.z,r:24}}
   if(k==='h')return hm.h&&{x:hm.h.x,y:2.45,z:hm.h.z,r:18};
+  if(k[0]==='r'){const s=RSETS[+k.slice(1)];return s&&{x:s.x,y:s.y,z:s.z,r:16}}
   if(k[0]==='g'){const w=wreckGlass.find(q=>q.k===k);return w&&{x:w.x,y:height(w.x,w.z)+1.2,z:w.z,r:26}}
   const c=cars[+k.slice(1).split('.')[0]];return c&&{x:c.x,y:height(c.x,c.z)+1.2,z:c.z,r:26}}
-function showBreak(k){const s=spotOf(k);if(!s||Math.hypot(s.x-me.x,s.z-me.z)>90)return;const lamp=k[0]==='l'||k[0]==='t'||k==='h';
+function showBreak(k){const s=spotOf(k);if(!s||Math.hypot(s.x-me.x,s.z-me.z)>90)return;const lamp=k[0]==='l'||k[0]==='t'||k[0]==='r'||k==='h';
   sfx('glass',s.x,s.y,s.z);spray(s.x,s.y,s.z,lamp?8:16,cGlassBit,1.8,1.6,.07,.9);if(lamp)spray(s.x,s.y,s.z,14,cSparkBit,2.6,2.4,.035,.6)}
 // mine: this PC broke it. The host makes the noise that the dead hear, and tells the others
 function smash(k,by){if(broken.has(k)||!okKey(k)||broken.size>=BROKEN_MAX||!spotOf(k))return;broken.add(k);reactVer++;showBreak(k);
@@ -77,7 +78,7 @@ function smash(k,by){if(broken.has(k)||!okKey(k)||broken.size>=BROKEN_MAX||!spot
 // ---- a shot or a swing ----
 // break the glass and lamps along a line from o in direction d, as far as max
 function breakAlong(o,d,max,by){
-  breakWrecks(o,d,max,by);breakTubes(o,d,max,by);
+  breakWrecks(o,d,max,by);breakTubes(o,d,max,by);breakRadios(o,d,max,by);
   for(const p of glassList){if(paneGone(p))continue;const a=p.hor?d.z:d.x;if(Math.abs(a)<1e-4)continue;const t=((p.hor?p.z-o.z:p.x-o.x))/a;if(t<=0||t>max)continue;const y=o.y+d.y*t,u=p.hor?o.x+d.x*t-p.x:o.z+d.z*t-p.z;if(Math.abs(u)<p.w/2&&y>p.y0&&y<p.y1)smash(p.k,by)}
   const ball=(x,y,z,r,extra)=>{const t=(x-o.x)*d.x+(y-o.y)*d.y+(z-o.z)*d.z;return t>0&&t<max+extra&&Math.hypot(o.x+d.x*t-x,o.y+d.y*t-y,o.z+d.z*t-z)<r};
   for(const L of streetLamps)if(!broken.has(L.k)&&ball(L.x,L.y,L.z,.3,.6))smash(L.k,by);

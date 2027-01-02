@@ -27,7 +27,7 @@ function carLamps(c,vf){const m=c.m,S=m.sig,D=m.dials,bat=!!c.bat,li=bat&&!!c.li
   m.lamps.visible=li;m.lamps.children.forEach((k,i)=>{if(i)k.scale.set(hi?1.15:1,hi?1.15:1,hi?2:1)});S.left.visible=D.left.visible=!!l;S.right.visible=D.right.visible=!!r;S.brake.visible=bat&&!!c.br;S.rev.visible=bat&&!!c.rv;
   D.high.visible=hi;D.warn.visible=bat&&(c.hp<25||c.fuel<5);
   const turn_=(g,u)=>g.rotation.z=-2.3+4.6*clamp(u,0,1);turn_(D.spd,Math.abs(vf)*3.6/100);turn_(D.fuel,bat?c.fuel/c.K.tank:0);turn_(D.temp,bat?c.hp/100:0)}
-function resetCars(){for(const c of cars){const s=carStart(c.i);Object.assign(c,{kept:0,usedAt:0,npc:null,x:c.q.x,z:c.q.z,yaw:c.q.ry,vx:0,vz:0,w:0,sr:0,bat:s[0],ty:s[1],tm:(1<<s[1])-1,fuel:s[2],hp:s[3],dm:dentGuess(c.i,s[3]),died:0,hpWas:0,items:[],on:false,li:0,hb:0,bl:0,hz:0,br:0,rv:0,mv:0,buf:[],play:null,src:'',ex:0,ez:0,ea:0,fix:false});c.seats.fill(null);noHoles(c);c.fresh=1;pose(c,0)}me.car=-1;leaving=false;carsT=0}
+function resetCars(){for(const c of cars){const s=carStart(c.i);Object.assign(c,{kept:0,usedAt:0,npc:null,x:c.q.x,z:c.q.z,yaw:c.q.ry,vx:0,vz:0,w:0,sr:0,bat:s[0],ty:s[1],tm:(1<<s[1])-1,fuel:s[2],hp:s[3],dm:dentGuess(c.i,s[3]),died:0,hpWas:0,items:[],on:false,li:0,hb:0,bl:0,hz:0,br:0,rv:0,rad:0,mv:0,buf:[],play:null,src:'',ex:0,ez:0,ea:0,fix:false});c.seats.fill(null);noHoles(c);c.fresh=1;pose(c,0)}me.car=-1;leaving=false;carsT=0}
 function loadCars(a){(a||[]).forEach((o,i)=>{const c=cars[i];if(!o||!c||c.q.ev&&!o.k)return;Object.assign(c,{kept:o.k||0,x:o.x,z:o.z,yaw:o.a,bat:o.b,ty:o.y,tm:tyreMask(o.m,o.y,c.K.tyres),fuel:o.f,hp:o.h,dm:o.dn,hpWas:0,items:o.it});
     const p={};let bad=0;carFree(i,()=>{for(const t of c.K.rings){const x=p.x=c.x+Math.sin(c.yaw)*t,z=p.z=c.z+Math.cos(c.yaw)*t;push(p,c.K.W/2-.05,height(x,z));bad=Math.max(bad,Math.hypot(p.x-x,p.z-z))}});if(bad>.35)Object.assign(c,{x:c.q.x,z:c.q.z,yaw:c.q.ry});pose(c,0)})}      // something stands there now: back to where it was found
 const carSave=()=>cars.map(c=>({...(c.kept?{k:1}:{}),x:r1(c.x),z:r1(c.z),a:r3(c.yaw%6.28319),b:c.bat,y:c.ty,m:c.tm,f:r1(c.fuel),h:r1(c.hp),dn:c.dm,it:c.items}));
@@ -82,12 +82,12 @@ const unwire=(a,src)=>{const c=cars[a?.[0]];if(!c||drives(c))return;feed(c,src,a
 const carPack=()=>{const c=cars[me.car];return{...(c&&drives(c)?{cs:wire(c)}:{}),...caPack()}};                     // sent by a driver, and by anyone working on a car
 const carTake=(id,s)=>{if(Array.isArray(s.cs)&&cars[s.cs[0]]?.seats[0]===id)unwire(s.cs,id);caTake(id,s)};        // received from a driver
 const carRoll=()=>cars.filter(c=>npcD(c)||c.mv&&!c.seats[0]).map(wire),carRolls=L=>{if(Array.isArray(L))for(const a of L)if(Array.isArray(a)&&cars[a[0]]&&(!cars[a[0]].seats[0]||npcD(cars[a[0]])))unwire(a,'host')};      // empty cars still rolling
-const carsMsg=()=>({k:'cars',d:cars.map(c=>[r1(c.x),r1(c.z),r3(c.yaw),c.bat,c.ty,r1(c.fuel),r1(c.hp),c.seats,c.items,c.mv?1:0,carF(c),c.tm,c.dm])});
+const carsMsg=()=>({k:'cars',d:cars.map(c=>[r1(c.x),r1(c.z),r3(c.yaw),c.bat,c.ty,r1(c.fuel),r1(c.hp),c.seats,c.items,c.mv?1:0,carF(c),c.tm,c.dm,c.rad|0])});
 function carNet(now){if(now<carsT||now<carsAt+120)return;carsT=now+4000;carsAt=now;net.event(carsMsg())}
 function takeCars(e){if(!Array.isArray(e.d))return;e.d.forEach((a,i)=>{const c=cars[i];if(!c||!Array.isArray(a))return;const was=c.seats[0];c.bat=a[3]?1:0;c.ty=clamp(F(a[4])|0,0,c.K.tyres);c.tm=tyreMask(a[11],c.ty,c.K.tyres);c.items=okItems(a[8],c.cap);const mineNow=drives(c);
     if(!(leaving&&me.car<0&&Array.isArray(a[7])&&a[7].includes(net.id)))c.seats=c.K.seats.map((_,n)=>typeof a[7]?.[n]==='string'?a[7][n]:null);
     if(!mineNow||!drives(c)){c.fuel=clamp(F(a[5]),0,c.K.tank);c.hp=clamp(F(a[6]),0,100);c.dm=F(a[12])&DMAX}
-    if(!c.seats[0])carSetF(c,F(a[10]));
+    c.rad=clamp(F(a[13])|0,0,3);if(!c.seats[0])carSetF(c,F(a[10]));
     if(!c.seats[0]&&!a[9]){const r=[clamp(F(a[0]),-HALF,HALF),clamp(F(a[1]),-HALF,HALF),F(a[2])];if(!c.rest||c.src!=='rest'||r.some((v,n)=>Math.abs(v-c.rest[n])>.002)){c.rest=r;c.src='rest';c.buf=[];c.play=null;c.fix=true}}else if(c.src==='rest'&&!c.seats[0])c.fix=true});
   if(leaving&&!e.d.some(a=>a?.[7]?.includes?.(net.id)))leaving=false;bagDirty=true}
 
@@ -182,7 +182,7 @@ function carKey(e){                           // true when a key was used
   if(me.car<0||me.st)return false;me.bino=false;const c=cars[me.car];
   if(me.seat===0&&/^(Comma|Period|KeyJ|KeyK)$/.test(e.code)){if(e.repeat)return true;if(!c.bat){log('The car needs a battery');return true}const was=c.bl||c.hz;
     if(e.code==='KeyJ')c.hz^=1;else if(e.code==='KeyK'){c.hb^=1;if(c.hb)me.fl=c.li=1}else{const s=e.code==='Comma'?1:-1;c.bl=c.bl===s?0:s;c.turned=0}if(!was&&(c.bl||c.hz))c.bt=performance.now();sfx('dry',c.x,c.y+1,c.z,{v:.3});return true}
-  if(e.code==='KeyF'){leaveCar();return true}if(e.code==='KeyC'){askCar({k:'carin',c:c.i,s:me.seat?undefined:sample(c)});return true}return me.seat===0&&(/^Digit|^KeyR$/.test(e.code))}
+  if(e.code==='KeyB'){if(!e.repeat)carRadio();return true}if(e.code==='KeyF'){leaveCar();return true}if(e.code==='KeyC'){askCar({k:'carin',c:c.i,s:me.seat?undefined:sample(c)});return true}return me.seat===0&&(/^Digit|^KeyR$/.test(e.code))}
 addEventListener('mousemove',e=>{if(playing&&!ui&&Math.abs(e.movementX)+Math.abs(e.movementY)>1)me.looked=performance.now()});
 
 // ---------- what you see ----------
