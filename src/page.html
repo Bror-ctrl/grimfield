@@ -76,7 +76,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:17px;margin-bottom:8px
 .pane{background:var(--pane);border-radius:4px;padding:16px 18px;display:flex;flex-direction:column;overflow:hidden}
 .pane h2{font-size:26px;display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex:none}.pane h2 small{font-size:18px;font-weight:600;color:var(--dim)}
 #ptools{display:flex;gap:6px;margin-bottom:10px;flex:none}#ptools button{flex:1;min-height:36px;font-size:17px;padding:0 10px}#ptools kbd{margin-left:5px}
-.pane.over,.ns.over,.sl.over{box-shadow:inset 0 0 0 2px var(--sel)}
+.held>*{opacity:.25}.sl{touch-action:none}.pane.over,.ns.over,.sl.over{box-shadow:inset 0 0 0 2px var(--sel)}
 body.bagon :is(#styl,#vit,#gun,#jobl,#team,#cross,#tip,#top,#tags,#fps,#room,#mark){visibility:hidden}body.bagon #log{right:auto;left:50%;top:22px;transform:translateX(-50%);justify-items:center}body.bagon #log div{background:#0d0f0ef2;padding:3px 14px}
 #bagh{grid-column:1/-1;text-align:center;font-size:17px;color:#d5d7ce;text-shadow:0 1px 3px #000}#bagh span{margin:0 10px;white-space:nowrap}
 .grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}#lootg.grid{grid-template-columns:repeat(5,minmax(0,1fr));overflow:auto}#bagg{align-content:start;overflow:auto;flex:0 1 auto;min-height:130px}
@@ -129,7 +129,7 @@ body.bagon :is(#styl,#vit,#gun,#jobl,#team,#cross,#tip,#top,#tags,#fps,#room,#ma
   <div id="youtop"><canvas id="doll" width="300" height="528"></canvas><div><div id="bvit"></div><div id="worn"></div></div></div>
   <div id="youl"><div id="bodyp"></div><div id="guns"></div></div><div id="skills"></div></section>
  <section class="pane" id="packp" data-drop="pack"><h2><span id="bagn">Backpack</span><small id="bagc"></small></h2><div id="ptools"><button id="tidy" type="button">Stack and sort <kbd>S</kbd></button><button id="fillm" type="button"></button></div><div class="grid" id="bagg"></div><div id="info"></div><div id="craft"></div></section>
- <div id="bagh"><span>Click to take or pick</span><span>Drag to move</span><span>Right-click to use</span><span><kbd>Tab</kbd> Close</span></div>
+ <div id="bagh"><span>Click to take or pick</span><span>Drag to move, stack or swap</span><span>Right-click to use</span><span><kbd>Tab</kbd> Close</span></div>
 </div>
 <section id="menu" class="side">
  <h1>Grimfield</h1><p>Survive the dead together. 1 to 4 players, each on their own PC.</p>
