@@ -4,7 +4,7 @@ const sameLv=y=>!(Math.abs(y-me.y)>1.7);                                        
 function nearLad(){if(me.lad||me.car>=0)return;for(let i=0;i<ladders.length;i++){const L=ladders[i];if(Math.abs(me.x-L.x)>3||Math.abs(me.z-L.z)>3)continue;
     const up=Math.abs(me.y-L.y0)<1,dn=!up&&Math.abs(me.y-L.y1)<.8;if(!up&&!dn)continue;const d=up?Math.hypot(me.x-L.x,me.z-L.z):Math.hypot(me.x-L.top[0],me.z-L.top[1]);if(d>(up?1.15:1.3))continue;
     const use={k:'lad',g:i,d,up};act1('use','lad'+i,d,{use},L.x+Math.sin(L.a)*.42,up?me.y+1.3:L.y1+.6,L.z+Math.cos(L.a)*.42);if(!near.use||d<near.use.d)near.use=use}}
-const ladTip=()=>me.lad?'W: up. S: down. Space: let go':'E: climb '+(near.use.up?'up':'down');
+const ladTip=()=>me.lad?'W: up. S: down. Space: let go':'F: climb '+(near.use.up?'up':'down');
 function useLad(u){const L=ladders[u.g];if(!L||me.st||me.bed||me.use||me.heal)return;me.cr=0;me.aim=false;me.re=0;me.fill=null;sfx('ladder',L.x,me.y+1,L.z);
   me.lad=u.up?{L,t:0}:{L,t:1e-4,in:true,p:[me.x,me.y,me.z],q:[L.x,L.y1-1.15,L.z]}}
 function ladMe(dt,f,fast,drop){const s=me.lad;if(!s)return false;const L=s.L;me.vx=me.vz=me.vy=0;me.v=0;me.aim=false;me.face=turn(me.face,L.a,dt*12);
