@@ -74,7 +74,10 @@ gesturePose=function(m,k,p,t,v){
   if(e==='dance'){const a=Math.sin(t*7),b=Math.abs(Math.sin(t*7));m.hips.position.y-=b*.09*w;m.hips.position.x+=a*.09*w;m.up.rotation.y+=a*.35*w;m.up.rotation.z-=a*.14*w;m.head.rotation.z=a*.15*w;
     m.LR.rotation.x-=b*.3*w;m.LRk.rotation.x+=b*.55*w;m.LL.rotation.x-=b*.3*w;m.LLk.rotation.x+=b*.55*w;h('R',-.3,.4+a*.26,.28);h('L',.3,.4-a*.26,.28)}};
 const canEmote=()=>playing&&!ui&&!me.st&&!me.bed&&!(me.car>=0)&&!me.use&&!me.heal&&!me.re;
-function wheel(v){TG.wheel=v?performance.now()+5000:0;emoteBox.hidden=!v;if(v&&!emoteBox.firstChild)emoteBox.append(...EMOTES.map(([,n],i)=>el('span','',(i+1)+'  '+n)))}
+// nine on a page. Y turns the page, and after the last one it closes the list
+let emPage=0;
+function wheel(v){TG.wheel=v?performance.now()+6000:0;emoteBox.hidden=!v;if(!v){emPage=0;return}const n=Math.ceil(EMOTES.length/9);
+  emoteBox.replaceChildren(...EMOTES.slice(emPage*9,emPage*9+9).map(([,n],i)=>el('span','',(i+1)+'  '+n)),el('span','','Y  '+(emPage<n-1?'More':'Close')))}
 const emoting=()=>!!me.gk?.startsWith('em_');
 const stopEmote=()=>{if(emoting())gesture('')};
 
@@ -166,8 +169,8 @@ addEventListener('keydown',e=>{
   if(mode==='menu'||typing(e)||e.ctrlKey||e.metaKey)return;
   if(e.code==='KeyN'){if(e.repeat)return;if(!TG.mic)micStart();else if(TG.mode==='ptt')TG.held=true;else TG.on=!TG.on;apply();return}
   if(!playing||ui||e.repeat)return;
-  if(TG.wheel){const i=/^Digit([1-9])$/.exec(e.code)?.[1]-1;if(i>=0&&EMOTES[i]){e.stopImmediatePropagation();if(canEmote())gesture('em_'+EMOTES[i][0]);wheel(false);return}}
-  if(e.code==='KeyY'){if(canEmote())wheel(!TG.wheel)}
+  if(TG.wheel){const i=/^Digit([1-9])$/.exec(e.code)?.[1]-1;if(i>=0){e.stopImmediatePropagation();const q=EMOTES[emPage*9+i];if(!q)return;if(canEmote())gesture('em_'+q[0]);wheel(false);return}}
+  if(e.code==='KeyY'){if(TG.wheel){const last=(emPage+1)*9>=EMOTES.length;emPage++;wheel(!last)}else if(canEmote())wheel(true)}
   else if(e.code==='KeyP'&&me.st<2){if(mapOn)mapPing(TG.cur.x,TG.cur.y);else sendPing(aimPing())}
   else if(/^(Key[WASDCEF]|Space|Digit\d)$/.test(e.code))stopEmote()},true);
 addEventListener('keyup',e=>{if(e.code==='KeyN'&&TG.held){TG.held=false;apply()}});
