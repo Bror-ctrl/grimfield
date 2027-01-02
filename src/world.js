@@ -19,11 +19,12 @@ const ID=new THREE.Matrix4(),tri=v=>{const g=new THREE.BufferGeometry();g.setAtt
 const _t=new Float64Array(9),flatPts=g=>{if(!g.index)return g.attributes.position.array;if(g.flat)return g.flat;const p=g.attributes.position.array,I=g.index.array,o=new Float32Array(I.length*3);for(let i=0;i<I.length;i++){const a=I[i]*3;o[i*3]=p[a];o[i*3+1]=p[a+1];o[i*3+2]=p[a+2]}return g.flat=o};
 // round shapes of the same size are made once
 const shapeOf=new Map(),shape=(C,...a)=>{const k=C.name+a.join();let g=shapeOf.get(k);if(!g){if(shapeOf.size>3000)shapeOf.clear();shapeOf.set(k,g=new C(...a))}return g};
+let knocking=null;      // what is being built right now that a car can knock down (knock.js)
 class Build{
   constructor(){this.p=[];this.n=[];this.c=[];this.M=null;this.sk=null;this.bi=0}
   add(geo,m,col,jit=0){
     // every shape in the world goes through here, also while somebody is driving past, so it works on plain numbers and makes no copies
-    const S=flatPts(geo),c=col.isColor?col:lin(col),e=m.elements,E=this.M&&this.M.elements,f=Math.fround,P=this.p,N=this.n,K=this.c,sk=this.sk;
+    const S=flatPts(geo),c=col.isColor?col:lin(col),e=m.elements,E=this.M&&this.M.elements,f=Math.fround,P=this.p,N=this.n,K=this.c,sk=this.sk,kn=this.big&&knocking,t0=kn&&P.length;
     for(let i=0;i<S.length;i+=9){
       for(let j=0;j<9;j+=3){const X=S[i+j],Y=S[i+j+1],Z=S[i+j+2];let w=1/(e[3]*X+e[7]*Y+e[11]*Z+e[15]),x=f((e[0]*X+e[4]*Y+e[8]*Z+e[12])*w),y=f((e[1]*X+e[5]*Y+e[9]*Z+e[13])*w),z=f((e[2]*X+e[6]*Y+e[10]*Z+e[14])*w);
         if(E){w=1/(E[3]*x+E[7]*y+E[11]*z+E[15]);const u=f((E[0]*x+E[4]*y+E[8]*z+E[12])*w),v=f((E[1]*x+E[5]*y+E[9]*z+E[13])*w);z=f((E[2]*x+E[6]*y+E[10]*z+E[14])*w);x=u;y=v}_t[j]=x;_t[j+1]=y;_t[j+2]=z}
@@ -32,7 +33,7 @@ class Build{
       const k=1+(jit?(Math.sin(i*12.9+_t[0]*7.1+_t[2]*3.3)*jit):0),r=c.r*k,g=c.g*k,b=c.b*k;
       if(this.big){this.big.tri(nx,ny,nz,r,g,b);continue}
       P.push(_t[0],_t[1],_t[2],_t[3],_t[4],_t[5],_t[6],_t[7],_t[8]);N.push(nx,ny,nz,nx,ny,nz,nx,ny,nz);K.push(r,g,b,r,g,b,r,g,b);if(sk)for(let j=0;j<3;j++)sk.push(this.bi,0,0,0);
-    }return this}
+    }if(kn)(P.marks??=[]).push({S:kn,a:t0,b:P.length});return this}
   // loft: stacked rings [y, half width, half depth, z shift]; col can be a function(ring, side) and return null to leave a gap. Side 0 faces +z.
   loft(rings,col,n=10,m=ID,e=.8,cap=true){
     const J=this.j||0,P=(r,i)=>{if(J){const q=1+(hash(r[0]*91+r[1]*37,((i%n)+n)%n+(r[4]||0)*50)-.5)*J;r=[r[0],r[1]*q,r[2]*q,r[3],r[4]]}const a=(i+.5)/n*Math.PI*2,s=Math.sin(a),c=Math.cos(a);return[Math.sign(s)*Math.abs(s)**e*r[1]+(r[4]||0),r[0],Math.cos(a)>=0?Math.abs(c)**e*r[2]+r[3]:-(Math.abs(c)**e)*r[2]+r[3]]};
@@ -60,18 +61,20 @@ class Tris{constructor(){this.a=new Float32Array(15*64);this.length=0}      // f
 class BigBuild extends Build{constructor(){super();this.big=this.p=new Tris()}}
 const SIZES=[.6,.42,.3,.21,.15,.1,.07,.04,0],packed={half:true,mat:null,glass:null,px:1.2,all:[]};
 function packGeo(T){const N=T.length,a=T.a,P=new Float32Array(N*9),M=new Int8Array(N*12),C=packed.half?new Uint16Array(N*12):new Float32Array(N*12),I=new Uint32Array(N*3),B=new Uint8Array(N),count=new Array(SIZES.length).fill(0);
-  let v=0;const old=[0,0,0],now=[0,0,0],H=THREE.DataUtils.toHalfFloat,one=packed.half?H(1):1;let cr=-1,cg=-1,cb=-1,hr=0,hg=0,hb=0;
-  for(let t=0;t<N;t++){const o=t*15,nx=a[o+9],ny=a[o+10],nz=a[o+11],r=a[o+12],g=a[o+13],b=a[o+14];
+  const marks=T.marks||[];let mi=0,v=0;const old=[0,0,0],now=[0,0,0],H=THREE.DataUtils.toHalfFloat,one=packed.half?H(1):1;let cr=-1,cg=-1,cb=-1,hr=0,hg=0,hb=0;
+  for(let t=0;t<N;t++){let cut=false;if(mi<marks.length){if(t===marks[mi].b){marks[mi++].w=v;cut=true}if(mi<marks.length&&t===marks[mi].a){marks[mi].v=v;cut=true}}      // what can be knocked down shares no corners with anything else
+    const o=t*15,nx=a[o+9],ny=a[o+10],nz=a[o+11],r=a[o+12],g=a[o+13],b=a[o+14];
     if(r!==cr||g!==cg||b!==cb){cr=r;cg=g;cb=b;hr=packed.half?H(r):r;hg=packed.half?H(g):g;hb=packed.half?H(b):b}
-    const q=o-15,same=t&&a[q+9]===nx&&a[q+10]===ny&&a[q+11]===nz&&a[q+12]===r&&a[q+13]===g&&a[q+14]===b;
+    const q=o-15,same=t&&!cut&&a[q+9]===nx&&a[q+10]===ny&&a[q+11]===nz&&a[q+12]===r&&a[q+13]===g&&a[q+14]===b;
     for(let k=0;k<3;k++){const x=a[o+k*3],y=a[o+k*3+1],z=a[o+k*3+2];let id=-1;if(same)for(let j=0;j<3;j++)if(a[q+j*3]===x&&a[q+j*3+1]===y&&a[q+j*3+2]===z){id=old[j];break}
       if(id<0){id=v++;P[id*3]=x;P[id*3+1]=y;P[id*3+2]=z;const m=id*4;M[m]=Math.round(nx*127);M[m+1]=Math.round(ny*127);M[m+2]=Math.round(nz*127);C[m]=hr;C[m+1]=hg;C[m+2]=hb;C[m+3]=one}now[k]=id;I[t*3+k]=id}
     old[0]=now[0];old[1]=now[1];old[2]=now[2];
     const ux=a[o+3]-a[o],uy=a[o+4]-a[o+1],uz=a[o+5]-a[o+2],vx=a[o+6]-a[o],vy=a[o+7]-a[o+1],vz=a[o+8]-a[o+2],s=Math.sqrt(Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx));let k=0;while(s<SIZES[k])k++;B[t]=k;count[k]++}
+  if(mi<marks.length)marks[mi].w=v;
   const at=[],ends=[];let e=0;for(const n of count){at.push(e);e+=n;ends.push(e*3)}
   const X=v<65536?new Uint16Array(N*3):new Uint32Array(N*3);for(let t=0;t<N;t++){const o=at[B[t]]++*3;X[o]=I[t*3];X[o+1]=I[t*3+1];X[o+2]=I[t*3+2]}
   const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(P.slice(0,v*3),3));G.setAttribute('normal',new THREE.BufferAttribute(M.slice(0,v*4),4,true));
-  G.setAttribute('color',packed.half?new THREE.Float16BufferAttribute(C.slice(0,v*4),4):new THREE.BufferAttribute(C.slice(0,v*4),4));G.setIndex(new THREE.BufferAttribute(X,1));G.ends=ends;G.computeBoundingSphere();return G}
+  G.setAttribute('color',packed.half?new THREE.Float16BufferAttribute(C.slice(0,v*4),4):new THREE.BufferAttribute(C.slice(0,v*4),4));G.setIndex(new THREE.BufferAttribute(X,1));G.ends=ends;G.computeBoundingSphere();if(marks.length)knockGeo(G,marks);return G}
 // a mesh that never moves. shadow: throws shadows
 function packMesh(b,shadow,mat=packed.mat){const g=packGeo(b.p),m=new THREE.Mesh(g,mat),S=g.boundingSphere,all=g.index.count,shade=g.ends[4];
   m.castShadow=!!shadow;m.receiveShadow=true;m.matrixAutoUpdate=false;
@@ -135,7 +138,7 @@ function ray(x,y,z,dx,dy,dz,max,ground=true){   // distance to the first wall, t
 const inFree=(x,z)=>!block[(Math.floor(z)+HALF)*HALF*2+Math.floor(x)+HALF];
 const block=new Uint8Array(HALF*2*HALF*2);
 function bakeBlock(){for(let i=-420;i<-220;i++)for(let j=-190;j<0;j++)if(deepWater(i+.5,j+.5))block[(j+HALF)*HALF*2+i+HALF]=1;
-  for(const o of cols){if(o.off)continue;const g=o.r?height(o.x,o.z):0;if(o.y0>g+1.6||o.y1<g+.35)continue;const k=.33,a=o.r?o.x-o.r:o.x0,b=o.r?o.x+o.r:o.x1,c=o.r?o.z-o.r:o.z0,d=o.r?o.z+o.r:o.z1;
+  for(const o of cols){if(o.off)continue;o.baked=true;const g=o.r?height(o.x,o.z):0;if(o.y0>g+1.6||o.y1<g+.35)continue;const k=.33,a=o.r?o.x-o.r:o.x0,b=o.r?o.x+o.r:o.x1,c=o.r?o.z-o.r:o.z0,d=o.r?o.z+o.r:o.z1;
   for(let i=Math.floor(a-k);i<=b+k;i++)for(let j=Math.floor(c-k);j<=d+k;j++){const x=i+.5,z=j+.5;if(Math.abs(x)>=HALF||Math.abs(z)>=HALF)continue;
     if(Math.hypot(x-clamp(x,a,b),z-clamp(z,c,d))<k)block[(j+HALF)*HALF*2+i+HALF]=1}}}
 
@@ -390,7 +393,7 @@ function buildWorld(scene,mat){
    for(let x=-119;x<-100;x+=2)for(let z=-97;z<-71;z+=1.6)if(R()<.7)sheaf(at(x,z),x,z,R()<.5?'#b99b45':'#8f9a3f')}
   // army camp
   {const b=at(95,-90),post=(x,z)=>{b.box(x,1.2,z,.14,2.4,.14,'#6d7468')};
-   const fence=(a,c,e,f)=>{const n=Math.round(Math.hypot(e-a,f-c)/3),hz=c===f;for(let i=0;i<=n;i++)post(lerp(a,e,i/n),lerp(c,f,i/n));for(const y of[.5,1.2,1.9])b.box((a+e)/2,y,(c+f)/2,hz?Math.abs(e-a):.05,.07,hz?.05:Math.abs(f-c),'#8b9285');solidBox((a+e)/2,(c+f)/2,hz?Math.abs(e-a):.1,hz?.1:Math.abs(f-c),0,1.5)};
+   const fence=(a,c,e,f)=>{const n=Math.round(Math.hypot(e-a,f-c)/3),hz=c===f;for(let i=0;i<n;i++){const x=lerp(a,e,(i+.5)/n),z=lerp(c,f,(i+.5)/n),l=Math.hypot(e-a,f-c)/n;knock('c',x,z,()=>{post(lerp(a,e,i/n),lerp(c,f,i/n));post(lerp(a,e,(i+1)/n),lerp(c,f,(i+1)/n));for(const y of[.5,1.2,1.9])b.box(x,y,z,hz?l:.05,.07,hz?.05:l,'#8b9285');solidBox(x,z,hz?l:.1,hz?.1:l,0,1.5)},{n:hz?0:Math.PI/2})}};
    fence(73,-112,117,-112);fence(73,-112,73,-68);fence(117,-112,117,-68);fence(73,-68,90,-68);fence(100,-68,117,-68);
    for(const[x,z]of[[81,-104],[81,-95],[81,-86]]){solidBox(x,z,6,4,0,2);oldTents.push(cols[cols.length-1]);loot.push({x:x+1.6,z:z+.2,k:'mil'})}
    for(const[x,z,c]of[[108,-106,'#7b3f2f'],[108,-102.6,'#44606a']]){b.box(x,1.3,z,8,2.5,2.6,c);for(let i=-3;i<=3;i++)b.box(x+i*1.1,1.3,z+1.33,.12,2.3,.06,'#4a3a34');solidBox(x,z,8,2.6,0,2.6)}
@@ -440,17 +443,17 @@ function buildWorld(scene,mat){
   // power line along the main road, lamps, guard rails
   const poles=[];for(let x=-140;x<=140;x+=28){if(Math.abs(x)<8)continue;const z=8.6,b=at(x,z),y=height(x,z);b.cyl(x,y+4,z,.11,.17,8.4,'#584331',7);b.box(x,y+7.5,z,.12,.14,2.2,'#4d3a2b');for(const s of[-.95,0,.95])b.cyl(x,y+7.66,z+s,.05,.06,.18,'#a9b0a8',6);if(Math.round(x/28)%3===0)b.cyl(x+.28,y+6.6,z,.22,.22,.75,'#6f7674',8);solid({x,z,r:.2,y0:y,y1:y+8,pole:1});poles.push([x,y+7.7,z])}
   for(let i=0;i<poles.length-1;i++)for(const s of[-.95,0,.95]){const[a,b0]=[poles[i],poles[i+1]];for(let k=0;k<5;k++){const u=k/5,v=(k+1)/5,Y=t=>lerp(a[1],b0[1],t)-3.2*t*(1-t),x0=lerp(a[0],b0[0],u),x1=lerp(a[0],b0[0],v);at((x0+x1)/2,a[2]).box((x0+x1)/2,(Y(u)+Y(v))/2,a[2]+s,Math.hypot(x1-x0,Y(v)-Y(u)),.022,.022,'#1d1f20',0,0,Math.atan2(Y(v)-Y(u),x1-x0))}}
-  for(const[x,z]of[[-50,-6.6],[-14,-6.6],[48,-6.6],[6.6,34],[-6.6,56],[6.6,-34],[-6.6,-58]].map(q=>moved(...q))){const b=at(x,z),i=Math.abs(z)<7;b.cyl(x,2.6,z,.06,.1,5.2,'#565d5c',8);b.cyl(x,.2,z,.16,.19,.4,'#474d4c',8);b.box(i?x:x-Math.sign(x)*.7,5.2,i?z-Math.sign(z)*.7:z,i?.1:1.5,.08,i?1.5:.1,'#565d5c');b.box(i?x:x-Math.sign(x)*1.4,5.14,i?z-Math.sign(z)*1.4:z,.3,.12,.3,'#c9c6b4');lamps.push([i?x:x-Math.sign(x)*1.4,i?z-Math.sign(z)*1.4:z]);solid({x,z,r:.14,y0:0,y1:5,pole:1})}
-  const rail=(x0,z0,x1,z1)=>{const l=Math.hypot(x1-x0,z1-z0),h=z0===z1,b=at((x0+x1)/2,(z0+z1)/2);for(let t=0;t<=l;t+=2)b.box(lerp(x0,x1,t/l),.3,lerp(z0,z1,t/l),.12,.75,.12,'#6f7370');for(const y of[.5,.64])b.box((x0+x1)/2,y,(z0+z1)/2,h?l:.07,.1,h?.07:l,y>.6?'#b3b6b0':'#9a9d98');solidBox((x0+x1)/2,(z0+z1)/2,h?l:.15,h?.15:l,0,.8)};
+  for(const[x,z]of[[-50,-6.6],[-14,-6.6],[48,-6.6],[6.6,34],[-6.6,56],[6.6,-34],[-6.6,-58]].map(q=>moved(...q)))knock('l',x,z,()=>{const b=at(x,z),i=Math.abs(z)<7;b.cyl(x,2.6,z,.06,.1,5.2,'#565d5c',8);b.cyl(x,.2,z,.16,.19,.4,'#474d4c',8);b.box(i?x:x-Math.sign(x)*.7,5.2,i?z-Math.sign(z)*.7:z,i?.1:1.5,.08,i?1.5:.1,'#565d5c');b.box(i?x:x-Math.sign(x)*1.4,5.14,i?z-Math.sign(z)*1.4:z,.3,.12,.3,'#c9c6b4');lamps.push([i?x:x-Math.sign(x)*1.4,i?z-Math.sign(z)*1.4:z]);solid({x,z,r:.14,y0:0,y1:5,pole:1})});
+  const rail=(x0,z0,x1,z1)=>{const l=Math.hypot(x1-x0,z1-z0),h=z0===z1,b=at((x0+x1)/2,(z0+z1)/2),n=Math.round(l/2);for(let i=0;i<n;i++){const w=l/n,x=lerp(x0,x1,(i+.5)/n),z=lerp(z0,z1,(i+.5)/n);knock('g',x,z,()=>{for(const e of[0,1])b.box(lerp(x0,x1,(i+e)/n),.3,lerp(z0,z1,(i+e)/n),.12,.75,.12,'#6f7370');for(const y of[.5,.64])b.box(x,y,z,h?w:.07,.1,h?.07:w,y>.6?'#b3b6b0':'#9a9d98');solidBox(x,z,h?w:.15,h?.15:w,0,.8)},{n:h?0:Math.PI/2})}};
   rail(-132,5.3,-108,5.3);rail(-90,-5.3,-78,-5.3);rail(102,5.3,130,5.3);rail(5.3,88,5.3,112);rail(-5.3,-120,-5.3,-92);
   for(const[x,z]of[[-34,-9],[-19,-11],[13,-10],[27,10],[-54,10],[52,-10],[-10,38],[10,-52]]){const b=at(x,z);b.box(x,.6,z,1.5,.95,.95,'#3d5744');for(let i=-2;i<=2;i++)b.box(x+i*.3,.6,z,.07,.85,1.02,'#334a3a');b.box(x-.38,1.16,z,.74,.08,1.02,'#2b3d31',0,0,.12);b.box(x+.38,1.13,z,.74,.08,1.02,'#2b3d31');for(const s of[-1,1])b.box(x+s*.55,.09,z,.16,.16,.8,'#191b1c');for(let i=0;i<4;i++)b.ball(x+(R()-.5)*2.4,.2,z+(R()-.5)*1.8,.22+R()*.12,['#23272a','#2f3437','#4b4636'][R()*3|0],.8,1,0,R()*6);solidBox(x,z,1.4,.9,0,1.2)}
   // picket fences stood here between the houses; yards.js fences every plot now. The dice they threw are still thrown, so nothing after them moves
   for(let n=0;n<5;n++)for(let i=-3.4;i<=3.4;i+=.34)if(R()<.88)R();
   // street clutter: signs, mailboxes, barrels, tyres, crates, a roadblock
   const post=(x,z,ry,h)=>{const b=at(x,z);b.M=mat4(x,height(x,z),z,1,1,1,ry,0,(hash(x,z)-.5)*.16);b.cyl(0,h/2,0,.03,.035,h,'#7d8280',6);solid({x,z,r:.07,y0:0,y1:h});return b};
-  for(const[x,z,ry]of[[6.6,6.7,Math.PI],[-6.6,-6.7,0],[6.7,-6.6,Math.PI/2],[-6.7,6.6,-Math.PI/2]]){const b=post(x,z,ry,2.5);b.cyl(0,2.3,.045,.36,.36,.03,'#8f2d24',8,1,Math.PI/2,0,0);b.box(0,2.3,.066,.42,.09,.01,'#ded9ca');b.M=null}
-  for(const[x,z,ry,c]of[[-100,5.9,-Math.PI/2,'#b39a3f'],[104,-5.9,Math.PI/2,'#b39a3f'],[5.9,104,Math.PI,'#4a6a4f'],[-5.9,-104,0,'#4a6a4f']]){const b=post(x,z,ry,2.6);if(c==='#b39a3f'){b.box(0,2.2,.045,.6,.6,.025,c,0,0,Math.PI/4);b.box(0,2.2,.062,.07,.34,.01,'#26282a')}else{b.box(0,2.25,.045,1.5,.6,.03,c);b.box(-.1,2.36,.064,1,.09,.01,'#d9d6c8');b.box(-.25,2.16,.064,.7,.09,.01,'#d9d6c8')}b.M=null}
-  for(const[x,z]of[[-59,-7],[-41,-7],[43,-7],[63,-7],[-59,7],[-41,7],[-21,7],[63,7]]){const b=post(x,z,z<0?0:Math.PI,1);b.bev(0,1.12,.05,.2,.26,.46,'#5d6a70');b.box(.115,1.2,-.05,.015,.16,.05,'#8f2d24');b.M=null}
+  for(const[x,z,ry]of[[6.6,6.7,Math.PI],[-6.6,-6.7,0],[6.7,-6.6,Math.PI/2],[-6.7,6.6,-Math.PI/2]])knock('s',x,z,()=>{const b=post(x,z,ry,2.5);b.cyl(0,2.3,.045,.36,.36,.03,'#8f2d24',8,1,Math.PI/2,0,0);b.box(0,2.3,.066,.42,.09,.01,'#ded9ca');b.M=null});
+  for(const[x,z,ry,c]of[[-100,5.9,-Math.PI/2,'#b39a3f'],[104,-5.9,Math.PI/2,'#b39a3f'],[5.9,104,Math.PI,'#4a6a4f'],[-5.9,-104,0,'#4a6a4f']])knock('s',x,z,()=>{const b=post(x,z,ry,2.6);if(c==='#b39a3f'){b.box(0,2.2,.045,.6,.6,.025,c,0,0,Math.PI/4);b.box(0,2.2,.062,.07,.34,.01,'#26282a')}else{b.box(0,2.25,.045,1.5,.6,.03,c);b.box(-.1,2.36,.064,1,.09,.01,'#d9d6c8');b.box(-.25,2.16,.064,.7,.09,.01,'#d9d6c8')}b.M=null});
+  for(const[x,z]of[[-59,-7],[-41,-7],[43,-7],[63,-7],[-59,7],[-41,7],[-21,7],[63,7]])knock('m',x,z,()=>{const b=post(x,z,z<0?0:Math.PI,1);b.bev(0,1.12,.05,.2,.26,.46,'#5d6a70');b.box(.115,1.2,-.05,.015,.16,.05,'#8f2d24');b.M=null});
   const barrel=(x,z,c,down)=>{const b=at(x,z),y=height(x,z);b.M=mat4(x,y+(down?.3:0),z,1,1,1,x*3,down?Math.PI/2:0);b.cyl(0,down?0:.45,0,.3,.3,.9,c,12);for(const k of[.02,.3,.6,.88])b.cyl(0,(down?-.45:0)+k,0,.315,.315,.035,tint(c,.75),12);b.M=null;solid({x,z,r:.32,y0:y,y1:y+.9})},
    tyres=(x,z,n)=>{for(let i=0;i<n;i++){const b=at(x,z);b.cyl(x+(hash(i,x)-.5)*.12,.12+i*.21,z+(hash(i,z)-.5)*.12,.36,.36,.2,'#212324',12);b.cyl(x,.125+i*.21,z,.2,.2,.205,'#0f1011',10)}solid({x,z,r:.38,y0:0,y1:n*.21})},
    crate=(x,z,s,y=0,ry=.3)=>{const b=at(x,z);b.M=mat4(x,y+s/2,z,1,1,1,ry);b.box(0,0,0,s*.94,s*.94,s*.94,'#755a3b');for(const a of[-1,1])for(const c of[-1,1]){b.box(a*s*.47,0,c*s*.47,s*.1,s,s*.1,'#8d7150');b.box(0,a*s*.47,c*s*.47,s,s*.1,s*.1,'#8d7150');b.box(a*s*.47,c*s*.47,0,s*.1,s*.1,s,'#8d7150')}b.M=null;if(!y){solidBox(x,z,s*1.05,s*1.05,0,s);crates0.push([x,z,s,ry])}else stacked.push([x,z])};
@@ -459,7 +462,7 @@ function buildWorld(scene,mat){
   // roadblock on the eastern road, pushed aside so that a car fits through on the south side. The old places stay reserved (off), or everything random after this would move
   const aside=[[72,-2.6],[72.6,-.9],[75.4,5.3]];for(const[x0,z0]of[[72,-2.6],[72.6,.4],[70.4,2.8]])solid({x0:x0-.35,x1:x0+.35,z0:z0-.95,z1:z0+.95,y0:0,y1:1,off:true});
   for(const[x,z,ry]of[[...aside[0],.2],[...aside[1],-.15],[...aside[2],1.3]]){const b=at(x,z);b.M=mat4(x,.04,z,1,1,1,ry+Math.PI/2);for(const s of[-.8,.8]){b.box(s,.45,.18,.07,1,.07,'#8d8a7e',0,.35);b.box(s,.45,-.18,.07,1,.07,'#8d8a7e',0,-.35)}for(const y of[.55,.85])for(let i=0;i<6;i++)b.box(-.83+i*.333,y,0,.333,.17,.05,i%2?'#a34a2c':'#d3cdbd');b.M=null}
-  for(let i=0;i<9;i++){const x=66+hash(i,4)*9,z=(hash(i,8)-.5)*7,b=at(x,z),dn=hash(i,2)>.6;b.M=mat4(x,.05+(dn?.13:0),z,1,1,1,i,dn?1.45:0);b.box(0,.02,0,.34,.04,.34,'#2a2b2c');b.cyl(0,.27,0,.035,.13,.5,'#b2532c',8);b.cyl(0,.3,0,.075,.095,.09,'#d6d1c2',8);b.M=null}
+  for(let i=0;i<9;i++){const x=66+hash(i,4)*9,z=(hash(i,8)-.5)*7,b=at(x,z),dn=hash(i,2)>.6;knock('p',x,z,()=>{b.M=mat4(x,.05+(dn?.13:0),z,1,1,1,i,dn?1.45:0);b.box(0,.02,0,.34,.04,.34,'#2a2b2c');b.cyl(0,.27,0,.035,.13,.5,'#b2532c',8);b.cyl(0,.3,0,.075,.095,.09,'#d6d1c2',8);b.M=null},{soft:.2})}
   for(let k=0;k<3;k++)for(let i=0;i<5-k;i++)for(const s of[-1,1])at(66,s*5.5).bev(66+(i-2+k/2)*.78,.2+k*.3,s*5.4,.8,.32,.46,tint('#9c8d66',.85+hash(i,k)*.25));for(const s of[-1,1])solidBox(66,s*5.4,4,.5,0,1);
   // litter and leaves
   for(let i=0;i<420;i++){const h=R()<.5,t=(R()-.5)*150,o=(R()-.5)*13,x=h?t:o,z=h?o:t,p=R();if(!FREE(x,z))continue;const y=Math.abs(o)<4.05?.063:h&&Math.abs(o)<6.1&&Math.abs(t)>6&&Math.abs(t)<74?.16:.022;if(p<.55)at(x,z).box(x,y,z,.05+R()*.07,.008,.04+R()*.06,['#7c6431','#8a5a2c','#5e5a30'][i%3],R()*3,R()*.3);else if(p<.85)at(x,z).box(x,y+.004,z,.21,.006,.28,['#bdb7a6','#a9a493'][i%2],R()*3,.04);else at(x,z).cyl(x,y+.035,z,.033,.033,.12,['#8a3a2c','#7d8486','#4b6349'][i%3],7,1,Math.PI/2,0,R()*3)}

@@ -3,9 +3,9 @@
 // Marks, prints and bent grass are each PC's own and are never sent.
 const broken=new Set(),BROKEN_MAX=900;
 const okKey=k=>typeof k==='string'&&/^(w-?\d{1,5}_-?\d{1,5}|l-?\d{1,5}_-?\d{1,5}|c\d{1,3}\.\d{1,2}|g-?\d{1,5}_-?\d{1,5}\.\d|f\d{1,3}\.[01]|h)$/.test(k);
-function okBroken(a){return Array.isArray(a)?a.filter(okKey).slice(0,BROKEN_MAX):[]}
+function okBroken(a){return Array.isArray(a)?[...a.filter(okKey).slice(0,BROKEN_MAX),...a.filter(okDown).slice(0,DOWN_MAX)]:[]}      // what cars knocked down (smash.js) is in the same list
 let reactVer=1,drawnVer=0,lampBack=0;
-function reactLoad(a){broken.clear();for(const k of okBroken(a))broken.add(k);lampBack=0;reactVer++}
+function reactLoad(a){broken.clear();const L=okBroken(a);for(const k of L)if(okKey(k))broken.add(k);downLoad(L.filter(k=>!okKey(k)));lampBack=0;reactVer++}
 
 // ---- glass in every window ----
 const atKey=(c,x,z)=>c+Math.round(x*2)+'_'+Math.round(z*2);
@@ -54,8 +54,8 @@ function smash(k,by){if(broken.has(k)||!okKey(k)||broken.size>=BROKEN_MAX||!spot
   if(net.host){const s=spotOf(k);noise(s.x,s.z,s.r,by??net.id);net.event({k:'brk',b:k});if(k==='h')lampBack=0}else net.event({k:'brk',b:k})}
 {const ev=net.on.event,join=net.on.join;
   net.on.event=(from,e)=>{if(e?.k==='brk'){if(mode!=='menu'&&okKey(e.b))net.host?smash(e.b,from):!broken.has(e.b)&&(broken.add(e.b),reactVer++,showBreak(e.b));return}
-    if(e?.k==='brkq'){if(net.host)net.event({k:'brkl',l:[...broken]},from);return}if(e?.k==='brkl'){if(!net.host)reactLoad(e.l);return}ev(from,e)};
-  net.on.join=(id,slot,n)=>{join(id,slot,n);net.event({k:'brkl',l:[...broken]},id)}}
+    if(e?.k==='brkq'){if(net.host)net.event({k:'brkl',l:allBroken()},from);return}if(e?.k==='brkl'){if(!net.host)reactLoad(e.l);return}ev(from,e)};
+  net.on.join=(id,slot,n)=>{join(id,slot,n);net.event({k:'brkl',l:allBroken()},id)}}
 
 // ---- a shot or a swing ----
 // break the glass and lamps along a line from o in direction d, as far as max
@@ -114,4 +114,4 @@ function bendGrass(){const P=grassPush;let n=0;const put=(x,z,r,k=1)=>{if(n<P.le
 function reactTick(dt){drawBroken();bendGrass();if(mode==='menu')return;
   const wet=rainV>.25;if(me.car<0&&!me.st)step1('me',me.x,me.y,me.z,wet);for(const m of mates.values())if(!m.st)step1(m.id,m.x,m.y,m.z,wet);for(const z of zeds.values())if(z.st!==3&&Math.abs(z.x-me.x)<22&&Math.abs(z.z-me.z)<22)step1(z.id,z.x,z.y,z.z,wet);if(walked.size>200)walked.clear();
   // the lamp at home gets a new bulb at seven in the morning
-  if(net.host&&lampOut()){lampBack||=g.t+(((7-hourOf(g.t)+24)%24)||24)*20;if(g.t>=lampBack){broken.delete('h');lampBack=0;reactVer++;net.event({k:'brkl',l:[...broken]});tell('A new bulb is in the lamp at home')}}}
+  if(net.host&&lampOut()){lampBack||=g.t+(((7-hourOf(g.t)+24)%24)||24)*20;if(g.t>=lampBack){broken.delete('h');lampBack=0;reactVer++;net.event({k:'brkl',l:allBroken()});tell('A new bulb is in the lamp at home')}}}

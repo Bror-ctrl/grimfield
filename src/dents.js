@@ -27,7 +27,7 @@ function beatDent(c,lx,lz,e){if(Math.random()>.28+.5*e)return;const Z=dentZones(
 function ramDent(c,lx,lz,big,v){if(Math.random()<(big?.9:.2+v*.012))dent(c,clamp(lx,-.8,.8),Math.sign(lz)*c.K.half,1,big?3:2);if(lz>0&&v>12&&Math.random()<(big?.6:.12))breakPane(c,paneNo(c,0))}
 // each repair of the engine beats out the worst dents as well. At 100% the windows, lamps and bumpers are new
 function mendDents(c){const top=Math.ceil((100-c.hp)/25);for(let z=0;z<6;z++)c.dm=withDent(c.dm,z,Math.min(top,dentAt(c,z)));
-  if(c.hp>=100&&carGlassGone(c)){for(const k of[...broken])if(k.startsWith('c'+c.i+'.')||k.startsWith('f'+c.i+'.'))broken.delete(k);reactVer++;net.event({k:'brkl',l:[...broken]})}}
+  if(c.hp>=100&&carGlassGone(c)){for(const k of[...broken])if(k.startsWith('c'+c.i+'.')||k.startsWith('f'+c.i+'.'))broken.delete(k);reactVer++;net.event({k:'brkl',l:allBroken()})}}
 const DENT_TELL='Repairs take out dents too. At 100% it gets new windows and lamps';
 
 // ---------- the shape ----------
