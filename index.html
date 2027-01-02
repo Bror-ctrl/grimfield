@@ -5364,7 +5364,7 @@ function engine(dt){if(!ready4())return;const L=cars.filter(c=>c.on).map(c=>[Mat
     const mine=c.i===me.car;put(e,mine?.2+rev*.1:.28+rev*.12,mine?undefined:c.x,c.z,7,110)}}
 
 // rain on the ground, or drumming on the roof (body.js calls this every frame)
-function rainSound(v,inside){if(v<.02)return;const L=loop('rain',(L,g)=>{L.a=filtN('lowpass',3200,0,g);src(L,L.a,'noise');L.hi=gainN(.35,g);const h=filtN('highpass',4500,0,L.hi);src(L,h,'noise')});if(!L)return;glide(L.a.frequency,inside?550:3200,.3);glide(L.hi.gain,inside?0:.3,.3);put(L,v*(inside?.2:.11))}
+function rainSound(v,inside){if(v<.02)return;const L=loop('rain',(L,g)=>{L.a=filtN('lowpass',3200,0,g);src(L,L.a,'noise');L.hi=gainN(.35,g);const h=filtN('highpass',4500,0,L.hi);src(L,h,'noise')});if(!L)return;glide(L.a.frequency,inside?550:3200,.3);glide(L.hi.gain,inside?0:.3,.3);put(L,v*(inside?.2:.11)*(REC.drizzle?.35:1))}
 function genSound(x,z){const L=loop('gen',(L,g)=>{const lp=filtN('lowpass',420,2,g);L.am=gainN(.6,lp);src(L,L.am,'sawtooth',56);src(L,L.am,'square',29);const lg=gainN(.5);lg.connect(L.am.gain);src(L,lg,'square',11);const n=gainN(.5,g),b=filtN('bandpass',1500,1.5,n);src(L,b,'noise')});if(L)put(L,.38,x,z,4,55)}
 function heliSound(x,y,z){const L=loop('heli',(L,g)=>{L.am=gainN(.55,g);const lp=filtN('lowpass',240,1,L.am);const n=gainN(2.6,lp);src(L,n,'noise');src(L,lp,'sawtooth',46);const lg=gainN(.5);lg.connect(L.am.gain);src(L,lg,'sawtooth',10.5);const w=gainN(.04,g),b=filtN('bandpass',2600,8,w);src(L,b,'noise')});if(L)put(L,.75,x,z,40,340)}
 function planeSound(x,z){const L=loop('plane',(L,g)=>{const lp=filtN('lowpass',340,1,g);L.a=src(L,lp,'sawtooth',63);L.b=src(L,lp,'sawtooth',65.5);const n=gainN(.8,g),b=filtN('lowpass',500,0,n);src(L,b,'noise')});if(!L)return;const d=Math.hypot(x-me.x,z-me.z,72);put(L,.3,x,z,90,700);glide(L.a.frequency,d>220?59:64,.6)}
@@ -5407,23 +5407,76 @@ function selfSounds(dt){
 // wind, birds, crickets, owls, water and far-off voices
 function ambience(dt,now){const H=hourOf(g.t),night=nightK,inside=indoors(me.x,me.z)||me.car>=0,gust=.6+.4*vn(now/3700,4.2),rain=rainV;
   const W=loop('wind',(L,g)=>{L.a=filtN('lowpass',450,.5,g);src(L,L.a,'noise');L.wh=gainN(0,g);const b=filtN('bandpass',900,9,L.wh);src(L,b,'noise');L.b=b});
-  if(W){glide(W.a.frequency,(inside?220:300)+gust*320,.8);glide(W.wh.gain,!inside&&night>.5?Math.max(0,vn(now/5200,9)-.55)*.5:0,1.5);glide(W.b.frequency,700+vn(now/2600,2)*500,1);put(W,(inside?.025:.05)*gust+fogAt(g.t)*.015+rain*.03)}
-  if(typeof lakeD==='function'){const d=lakeD(me.x,me.z);if(d<40){const L=loop('lake',(L,g)=>{L.a=filtN('bandpass',550,.7,g);src(L,L.a,'noise')});if(L){glide(L.a.frequency,400+vn(now/900,7)*400,.3);put(L,.09*(1-Math.max(0,d)/40)*(.5+vn(now/1300,3)))}}}
+  if(W){glide(W.a.frequency,(inside?220:300)+gust*320,.8);glide(W.wh.gain,!inside&&night>.5?Math.max(0,vn(now/5200,9)-.55)*.5:0,1.5);glide(W.b.frequency,700+vn(now/2600,2)*500,1);put(W,((inside?.025:.05)*gust+fogAt(g.t)*.015+rain*.03)*(REC.wind?.4:1))}
+  if(typeof lakeD==='function'){const d=lakeD(me.x,me.z);if(d<40){const L=loop('lake',(L,g)=>{L.a=filtN('bandpass',550,.7,g);src(L,L.a,'noise')});if(L){glide(L.a.frequency,400+vn(now/900,7)*400,.3);put(L,.09*(1-Math.max(0,d)/40)*(.5+vn(now/1300,3))*(REC.lap?.25:1))}}}
   const around=(name,lo,hi,h,o)=>{const a=rand(0,6.283),d=rand(lo,hi),x=me.x+Math.cos(a)*d,z=me.z+Math.sin(a)*d;sfx(name,x,height(x,z)+h,z,o)},quiet=inside?{v:.4}:{};
   if((sm.bird-=dt)<0){const day=H>5&&H<20&&night<.5&&rain<.2,dawn=H>5&&H<9;sm.bird=day?rand(1,dawn?2.5:7):rand(.7,2.4);
-    if(day)Math.random()<.07?around('crow',30,80,10,quiet):around('bird',10,40,rand(3,9),quiet);else if(night>.5&&rain<.1)Math.random()<.04?around('owl',30,70,7,quiet):around('cricket',6,22,.2,quiet)}
+    if(day)Math.random()<.07?around('crow',30,80,10,quiet):around('bird',10,40,rand(3,9),quiet);else if(night>.5&&rain<.1)Math.random()<.04?around('owl',30,70,7,quiet):REC.cricket||around('cricket',6,22,.2,quiet)}
   if((sm.moan-=dt)<0){sm.moan=rand(14,34)*(night>.5?.6:1.4);around('groan',35,50,1.5,{v:night>.5?1.5:1,e:rand(.8,1.1),max:90,ref:9})}
-  if(rain>.6&&(sm.thunder-=dt)<0){sm.thunder=rand(25,70);sfx('thunder',undefined,0,0,{v:inside?.35:.7})}
+  if(rain>.6&&(sm.thunder-=dt)<0){sm.thunder=rand(25,70);sfx('thunder',undefined,0,0,{v:inside?.35:.7});if(REC.thunder)playRec(master,ac.currentTime+.4,REC.thunder[0],inside?.18:.45,rand(.75,1.1))}
   if(inside&&rain>.25&&!me.bed&&Math.random()<dt*2)around('drip',2,6,2,{})}
 function sndTick(dt,now){if(!ready4())return;dropLoops(now);
   if(mode==='menu'||(mode==='solo'&&!playing)||!(dt>0)){for(const L of loops.values())L.used=Math.min(L.used,now-400);sm.ui=null;sm.zed=new WeakMap();sm.mate.clear();sm.car=[];sm.st=0;sm.re=0;sm.heal=0;return}
-  zombieSounds(dt);mateSounds(dt);carSounds();selfSounds(dt);ambience(dt,now)}
+  zombieSounds(dt);mateSounds(dt);carSounds();selfSounds(dt);ambience(dt,now);recAmbience(dt)}
 // a small click under every button
 addEventListener('click',e=>{if(e.target.closest?.('button')){wake();sfx('ui')}},true);
 window.GFS={SFX,sfx,wake,get ac(){return ac},get out(){return sndOut},loops,get voices(){return voices.length}};
 // plain noise bursts and beeps without a place, for code that only needs a quick blip
 function burst(freq,dur,v,type='lowpass'){if(ready4()&&v>=.004)nz(master,ac.currentTime,v,dur,freq*1.5,{type,to:freq*.5})}
 function tone(a,b,dur,v,type='sawtooth',lp=600){if(ready4()&&v>=.004)os(master,ac.currentTime,v,dur,a,{to:b,type,lp,a:dur*.25})}
+
+// ---------- recordings: the world around you. CC0 files in sounds/ (see sounds/CREDITS.md) ----------
+// They are fetched once, after the first click. Until then, or if a file is missing (a page opened from disk), the sounds
+// made in sound.js play instead.
+const REC={};                                     // name: [buffers]
+const seq=(n,from=1)=>Array.from({length:n},(_,i)=>from+i);
+const RECSETS={bird:seq(5).map(i=>'bird-'+i),crow:['crow-1'],owl:seq(3).map(i=>'owl-'+i),wolf:['wolf_howl-1','wolf_howl-2'],dog:['dog-1','dog-4'],
+  forest:['forest-1'],wood:['forest-2','forest-3'],wind:['wind-4'],gust:['wind-1','wind-2'],drizzle:['rain-1'],downpour:['rain-2'],thunder:['thunder-1'],
+  stream:['water_flow-2'],lap:seq(4).map(i=>'ocean_wave-'+i),fire:['campfire-1'],cricket:['crickets-1','crickets-2'],frog:seq(3).map(i=>'frog-'+i),
+  creak:seq(3).map(i=>'creak'+i),metal:seq(3,0).map(i=>'impactMetal_light_00'+i),dooropen:['doorOpen_1','doorOpen_2'],doorshut:['doorClose_1','doorClose_2','doorClose_4'],
+  stepgrass:seq(5,0).map(i=>'footstep_grass_00'+i),stephard:seq(5,0).map(i=>'footstep_concrete_00'+i),stepwood:seq(5,0).map(i=>'footstep_wood_00'+i),stepdirt:seq(5,0).map(i=>'footstep_carpet_00'+i)};
+const LOOPED=['forest','wood','wind','drizzle','downpour','stream','fire','cricket'];
+// cut the silence at both ends, level to the same peak, and for a loop fade the end into the start
+function tidy(b,looped){const d=b.getChannelData(0),sr=b.sampleRate;let a=0,z=d.length-1,pk=0;for(const v of d)pk=Math.max(pk,Math.abs(v));if(!pk)return null;
+  while(a<z&&Math.abs(d[a])<pk*.01)a++;while(z>a&&Math.abs(d[z])<pk*.01)z--;const X=looped?Math.min(sr*.6|0,(z-a)/4|0):0,n=z-a+1-X,o=ac.createBuffer(1,n,sr),e=o.getChannelData(0),k=.8/pk;
+  for(let i=0;i<n;i++)e[i]=d[a+i]*k;for(let i=0;i<X;i++){const q=i/X*Math.PI/2;e[i]=e[i]*Math.sin(q)+d[a+n+i]*k*Math.cos(q)}return o}
+let recAsked=false;
+function loadRecs(){if(recAsked||!ready4()||location.protocol==='file:')return;recAsked=true;
+  for(const[k,L]of Object.entries(RECSETS))Promise.all(L.map(f=>fetch('sounds/'+f+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>ac.decodeAudioData(a)).then(b=>tidy(b,LOOPED.includes(k))).catch(()=>null)))
+    .then(a=>{a=a.filter(Boolean);if(a.length)REC[k]=a})}
+const pickRec=a=>a[Math.random()*a.length|0];
+function playRec(out,t,b,v,rate=1){const s=ac.createBufferSource();s.buffer=b;s.playbackRate.value=rate;s.connect(gainN(v,out));s.start(t)}
+// let recording k take the place of the made sound name, at loudness v. tune: how much the pitch may wander
+function useRec(name,k,v,o={}){const made=SFX[name],opt={...(made?made[0]:{ref:4,max:60}),...o.opt},tune=o.tune??.06;
+  SFX[name]=[opt,(q,t,e)=>{const a=REC[k];if(a)playRec(q,t,pickRec(a),v*(typeof e==='number'&&!o.flat?e:1),rand(1-tune,1+tune));else made?.[1](q,t,e)}]}
+useRec('bird','bird',.16,{opt:{len:3,ref:12}});useRec('crow','crow',.4,{tune:.12});useRec('owl','owl',.3,{opt:{len:5},flat:1});
+useRec('dooropen','dooropen',.5,{flat:1});useRec('doorshut','doorshut',.65,{flat:1});
+useRec('stepgrass','stepgrass',.34,{tune:.1});useRec('stepdirt','stepdirt',.42,{tune:.1});useRec('stephard','stephard',.34,{tune:.1});useRec('stepwood','stepwood',.4,{tune:.1});
+useRec('wolf','wolf',.45,{opt:{ref:60,max:400,echo:.9,len:5},tune:.08,flat:1});useRec('dog','dog',.3,{opt:{ref:25,max:160,echo:.7,len:1},tune:.15,flat:1});
+useRec('frog','frog',.25,{opt:{ref:8,max:45,len:1},tune:.15,flat:1});useRec('creak','creak',.5,{opt:{ref:8,max:45,echo:.3,len:1},tune:.25,flat:1});
+useRec('clank','metal',.2,{opt:{ref:10,max:60,echo:.6,len:1},tune:.35,flat:1});useRec('lap','lap',.25,{opt:{ref:8,max:45,len:3},tune:.12,flat:1});
+useRec('gust','gust',.3,{opt:{len:6},tune:.2,flat:1});
+// a recording that goes round and round
+function recLoop(key,k,v,x,z,ref,max,lp){if(!REC[k]||v<.004&&!loops.has(key))return;const L=loop(key,(L,g)=>{const s=ac.createBufferSource();s.buffer=REC[k][Math.random()*REC[k].length|0];s.loop=true;s.connect(g);s.start(0,Math.random()*s.buffer.duration);L.stop.push(s)});if(L)put(L,v*1.5,x,z,ref,max,lp)}
+const recT={gust:8,far:40,town:12,frog:3};
+// once a frame, from sndTick: what lies around me
+function recAmbience(dt){loadRecs();const H=hourOf(g.t),night=nightK,inside=indoors(me.x,me.z)||me.car>=0,rain=rainV,out=inside?.3:1,muffle=inside?800:18000;
+  const day=clamp(1-night*1.4,0,1)*(1-clamp(rain*3,0,1)),wd=woodAt(me.x,me.z),town=placeAt(me.x,me.z),wild=town?.25:1;
+  recLoop('r-forest','forest',.16*day*(.25+.75*wd)*wild*out,undefined,0,0,0,muffle);recLoop('r-wood','wood',.08*day*wd*out,undefined,0,0,0,muffle);
+  recLoop('r-wind','wind',(.14+.08*vn(performance.now()/4100,5)+rain*.1)*(inside?.25:1),undefined,0,0,0,inside?500:18000);
+  recLoop('r-cricket','cricket',.09*clamp(night*1.5-.5,0,1)*(rain<.1?1:0)*(town?.5:1)*out,undefined,0,0,0,muffle);
+  recLoop('r-drizzle','drizzle',Math.min(1,rain*3)*(1-rain*.6)*.5*(inside?.5:1),undefined,0,0,0,inside?700:18000);
+  recLoop('r-downpour','downpour',clamp(rain*1.6-.4,0,1)*.45*(inside?.6:1),undefined,0,0,0,inside?650:18000);
+  const shore=typeof lakeD==='function'?lakeD(me.x,me.z):99;
+  if(shore<45){recLoop('r-water','stream',.1*(1-Math.max(0,shore)/45)*out);if((recT.frog-=dt)<0){recT.frog=rand(2.5,4);const a=rand(0,6.283);
+    for(let r=4;r<40;r+=4){const x=me.x+Math.cos(a)*r,z=me.z+Math.sin(a)*r;if(Math.abs(lakeD(x,z))<4){sfx('lap',x,LAKE.y,z,quiet4(inside));if(night>.5&&Math.random()<.5)sfx('frog',x,LAKE.y+.2,z,quiet4(inside));break}}}}
+  let fire=null,fd=30;for(const f of fires.values()){const d=Math.hypot(f.x-me.x,f.z-me.z);if(d<fd){fd=d;fire=f}}
+  if(fire)recLoop('r-fire','fire',.6*clamp(fire.t/40,.4,1),fire.x,fire.z,3,30);
+  const at=(name,lo,hi,h,o)=>{const a=rand(0,6.283),d=rand(lo,hi),x=me.x+Math.cos(a)*d,z=me.z+Math.sin(a)*d;sfx(name,x,height(x,z)+h,z,o)};
+  if((recT.gust-=dt)<0){recT.gust=rand(12,30);if(!inside)at('gust',6,14,3,{ref:12,max:60})}
+  if((recT.far-=dt)<0){recT.far=rand(45,110);if(rain<.3)night>.5?at('wolf',120,220,2,quiet4(inside)):Math.random()<.5&&at('dog',60,120,1,quiet4(inside))}
+  if((recT.town-=dt)<0){recT.town=rand(6,18);if(town){at(Math.random()<(town.danger>1?.5:.25)?'clank':'creak',9,28,rand(1,5),quiet4(inside))}}}
+const quiet4=inside=>inside?{v:.35}:{};
 
 // Magazines, attachments, armour and binoculars, and the long-range rifle.
 // A magazine is a thing of its own: mg is the gun it fits, mcap how many rounds it holds, and each one carries its own rounds in r.
