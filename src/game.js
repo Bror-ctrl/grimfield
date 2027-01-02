@@ -344,6 +344,7 @@ addEventListener('pagehide',store);document.addEventListener('visibilitychange',
 //#include party.js
 //#include standoff.js
 //#include ride.js
+//#include speechtext.js
 //#include captive.js
 //#include farjobs.js
 //#include hunt.js
@@ -608,6 +609,7 @@ window.GF={feel:{hab:k=>hash(k,0)*6|0,CF,flies,moves1,shells,treeMove,builds,gon
 //#include ox.js
 //#include speak.js
 //#include ears.js
+//#include speakmore.js
 //#include radiodata.js
 //#include radio.js
 //#include jonas.js

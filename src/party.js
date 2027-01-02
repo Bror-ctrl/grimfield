@@ -9,7 +9,7 @@ const teamed=(c)=>c.w.team?.id===c.id,mates0=id=>wander.filter(w=>w.team?.id===i
 function teamUp(c){const w=c.w;w.team={id:c.id,since:g.t};w.go='follow';w.who=c.id;w.ask=null;w.job=null;w.until=1e9;w.chatT=g.t+30;c.L.forEach((z,i)=>{doW(z,'');soonW(w,.5+i*.5,z,null,()=>gestW(z,i?'em_thumb':'em_cheer'))});teamSend()}
 function teamEnd(w,cool=200){w.team=null;w.job=null;w.foes=null;if(w.go==='follow'||w.go==='hold')leaveW(w,cool);teamSend()}
 const raidOn=w=>w.job?.k==='camp'&&w.job.on;
-function raidPlan(c){const w=c.w,i=campNear(c.z.x,c.z.z);if(i<0)return'There are no bandits left around here. We did that';const m=CAMPS[i];w.job={k:'camp',c:i,on:0,at:g.t};c.then(()=>markFor(c.id,m.x,m.z,'Raid: '+m.n));return'The '+m.n.toLowerCase()+', '+Math.round(Math.hypot(m.x-c.z.x,m.z-c.z.z)/10)*10+' metres to the '+wayOf(c.z,m)+'. Lead the way, and say when'}
+function raidPlan(c){const w=c.w,i=campNear(c.z.x,c.z.z);if(i<0)return'There are no bandits left around here. We did that';const m=CAMPS[i];w.job={k:'camp',c:i,on:0,at:g.t};c.then(()=>markFor(c.id,m.x,m.z,'Raid: '+m.n));return'The '+m.n.toLowerCase()+', '+Math.max(50,Math.round(Math.hypot(m.x-c.z.x,m.z-c.z.z)/50)*50)+' metres to the '+wayOf(c.z,m)+'. Lead the way, and say when'}
 const NOPE={careful:['No. We keep clear of bandits. That\'s why we\'re alive','Bandits? No. Anything else, but not that'],loner:['I don\'t pick fights','Not for me. Not for anyone']};
 
 Object.assign(TOPIC,{

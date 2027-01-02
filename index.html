@@ -4343,7 +4343,7 @@ function planeModel(){const b=new Build();b.loft([[-7,.25,.3,.5],[-4,.7,.8,.2],[
 </script>
 <script>
 // Network: the host's browser runs the world; friends connect straight to it with a room code (WebRTC through PeerJS).
-const PROTO=49,PFX='grimfield-'+PROTO+'-';
+const PROTO=50,PFX='grimfield-'+PROTO+'-';
 // What is said about somebody sixteen times a second is mostly the same as before (name, clothes, face), so only what changed is sent. A message can get
 // lost: what changed is repeated for KEEP ms, and all of it is sent now and then. '~' marks a message that only holds changes
 const KEEP=600,WHOLE=1400;
@@ -8800,13 +8800,13 @@ function buy(k,n){const price=worth(k)*n,d=ITEMS[k];if(count('coin')<price)retur
   if(d.w){if(me.have[d.w])return;pay(price);receive(foundGun(k),true);log('Bought a '+d.n)}
   else if(d.cap){if(d.cap<=me.cap)return;pay(price);receive({k,n:1},true)}
   else{pay(price);const left=give(k,n);if(left){give('coin',worth(k)*left);if(left===n){log('Backpack is full');return drawBag()}}log('Bought '+itemName(k,n-left))}
-  gesture('give');deal_()}
-function sell(it,n){const price=payFor(it.k,n);if(!price||!me.items.includes(it))return;it.n-=n;if(!it.n)me.items.splice(me.items.indexOf(it),1);const left=give('coin',price);if(left)putDown({k:'coin',n:left},true);log('Sold for '+itemName('coin',price));gesture('give');deal_()}
+  gesture('give');postDid(dealKind(k));deal_()}
+function sell(it,n){const price=payFor(it.k,n);if(!price||!me.items.includes(it))return;it.n-=n;if(!it.n)me.items.splice(me.items.indexOf(it),1);const left=give('coin',price);if(left)putDown({k:'coin',n:left},true);log('Sold for '+itemName('coin',price));gesture('give');postDid('sell');deal_()}
 function sellActs(A,it){if(it.k==='coin')return;const one=payFor(it.k,1),all=payFor(it.k,it.n);if(!all){A.append(el('span','','The trader will not buy this'));return}
   if(one&&it.n>1&&!ITEMS[it.k].sip)A.append(btn('Sell one, '+one,()=>sell(it,1)));A.append(btn((it.n>1?'Sell all '+it.n+', ':'Sell, ')+all,()=>sell(it,it.n)))}
 function sellGun(w){const k=WPK[w],price=payFor(k,1),b=btn('Sell, '+price,()=>{if(!me.have[w])return;for(const q of strip(w,me.mods[w],me.mag[w]))if(stash(q))putDown(q,true);
-    me.have[w]=0;me.mods[w]=0;me.mag[w]=0;if(me.w===w){me.w=0;me.re=0}const l=give('coin',price);if(l)putDown({k:'coin',n:l},true);log('Sold the '+WEP[w].n.toLowerCase()+' for '+itemName('coin',price));deal_()});return b}
-function openTrade(){openBag({trade:1,n:'Trader',items:[]})}
+    me.have[w]=0;me.mods[w]=0;me.mag[w]=0;if(me.w===w){me.w=0;me.re=0}const l=give('coin',price);if(l)putDown({k:'coin',n:l},true);log('Sold the '+WEP[w].n.toLowerCase()+' for '+itemName('coin',price));postDid('sellgun');deal_()});return b}
+function openTrade(){postDid('look');openBag({trade:1,n:'Trader',items:[]})}
 function drawTrade(){const box=$('recs');box.hidden=false;$('lootg').hidden=true;$('lall').hidden=true;$('lootn').textContent='Trader';const coins=count('coin');
   const row=([k,n])=>{const d=ITEMS[k],price=worth(k)*n,have=d.w&&me.have[d.w]||d.cap&&d.cap<=me.cap,e=el('div','rec'),m=el('img');m.src=icons[k];m.alt='';const t=el('div');
     t.append(el('b','',cap1(itemName(k,n))),el('span','',price+(price===1?' coin':' coins')+(have?', you have one':'')));e.append(m,t,btn('Buy',()=>buy(k,n),have||coins<price));return e};
@@ -9483,15 +9483,15 @@ const answer=(w,z,s,f)=>soonW(w,1+s.length*.028+Math.random()*.7,z,s,f);
 
 // ---- what they say ----
 const WS={
-  hi:['hey!','Hi there. Friendly!','oh, living people. Hi!','Hey, don\'t shoot, we\'re friendly','Hello! You alright?','yo, friendly'],hi1:['hey! Friendly here','Hi. Just me, don\'t shoot','oh, a person. Hello!'],
-  small:['Quiet today. I don\'t like it','Found a whole can of peaches yesterday. Best day in weeks','My feet are killing me','Did you hear the helicopter the other day?','Search the kitchens, people forget the top cupboards','Keep your shoes dry. Trust me','Stay off the road at night, they hear you coming','That military place is full of soldiers. Dead ones','I miss coffee','You should see the view from the towers','Crouch past them and they barely notice','nice backpack'],
-  fish:['So how many are you?','You got a base around here?','Anyone else with you?','That\'s a nice bag you have there','You carrying much?','Is it just you out here?','Got any guns on you?'],
-  bye:['We should keep moving. Stay safe!','Right, we\'re off. Good luck out there','Take care. Don\'t get bitten','Ok, got to go. See you around'],bye1:['I should keep moving. Stay safe!','Ok, I\'m off. Good luck'],
-  turn:['Nothing personal.','Sorry. We need it more than you do','Now!','ok get them','You really shouldn\'t trust people'],turn1:['Nothing personal.','Sorry. I need it more than you','You really shouldn\'t trust people'],
-  foe:['There! Get them!','Wrong road, friend','Your stuff is ours','People! Shoot!','You picked the wrong day'],foe1:['Wrong road, friend','Your stuff is mine now','You picked the wrong day'],
-  got:['Got one','lol','Too easy','Should have stayed home'],warn:['Hey! Watch where you hit!','Ow! What was that for?','Stop that! I\'m friendly!'],angry:['That\'s it!','They\'re hostile! Shoot back!','You asked for it'],
-  killed:n=>['You killed '+n+'!',n+'! No!','They got '+n+'!'],aim:['Easy. Point that somewhere else','Could you lower that gun?','Hey, guns down please'],
-  dead:['Zombie!','Behind you!','I got it','One less'],cheer:['haha nice','Good moves','That made my day'],idle:[['How far is it?','Not far','You said that an hour ago'],['I\'m hungry','You\'re always hungry'],['What day is it?','Does it matter?'],['Did you lock the door?','What door?','Exactly'],['Shh. Did you hear that?','It\'s just the wind'],['If we find a car, I\'m driving','No chance'],['You snore, you know','I do not','You do']]};
+  hi:['hey!','Hi there. Friendly!','oh, living people. Hi!','Hey, don\'t shoot, we\'re friendly','Hello! You alright?','yo, friendly','Look at that, a living person. Hi!','Hey there! You look like you could use some company','Morning! Or whatever it is'],hi1:['hey! Friendly here','Hi. Just me, don\'t shoot','oh, a person. Hello!','Hey. It\'s good to see a face that isn\'t grey','Hi! Sorry, I\'m not used to people'],
+  small:['Quiet today. I don\'t like it','Found a whole can of peaches yesterday. Best day in weeks','My feet are killing me','Did you hear the helicopter the other day?','Search the kitchens, people forget the top cupboards','Keep your shoes dry. Trust me','Stay off the road at night, they hear you coming','That military place is full of soldiers. Dead ones','I miss coffee','You should see the view from the towers','Crouch past them and they barely notice','nice backpack','I had eggs once this month. Real eggs. I nearly cried','You get used to the smell. That\'s the worst part','Somebody painted a smile on a door back there. I didn\'t like it','If you find batteries, keep them. Everybody wants batteries','I used to hate Mondays. Now I don\'t know when they are','The crows always know first. Watch the crows','My watch stopped weeks ago. I still look at it','Do you ever just stop and listen to how quiet it is?','I slept in a bathtub last night. Best sleep in days','It smells like rain','I found a letter yesterday. I didn\'t read it. Felt wrong','You walk quieter than most people','Three pairs of socks. That\'s my secret','I keep thinking I hear a train'],
+  fish:['So how many are you?','You got a base around here?','Anyone else with you?','That\'s a nice bag you have there','You carrying much?','Is it just you out here?','Got any guns on you?','Where did you sleep last night?','You must have a good place to keep all that','Is that thing loaded?'],
+  bye:['We should keep moving. Stay safe!','Right, we\'re off. Good luck out there','Take care. Don\'t get bitten','Ok, got to go. See you around','Time to go. Watch the corners','We\'ve stood here long enough. Good luck','Look after yourself out there'],bye1:['I should keep moving. Stay safe!','Ok, I\'m off. Good luck','Time to go. Watch the corners','Look after yourself out there'],
+  turn:['Nothing personal.','Sorry. We need it more than you do','Now!','ok get them','You really shouldn\'t trust people','You were nice. That\'s the sad part'],turn1:['Nothing personal.','Sorry. I need it more than you','You really shouldn\'t trust people','You were nice. That\'s the sad part'],
+  foe:['There! Get them!','Wrong road, friend','Your stuff is ours','People! Shoot!','You picked the wrong day','That\'s far enough! It all ends here!','Look what we found! Get them!'],foe1:['Wrong road, friend','Your stuff is mine now','You picked the wrong day','You should have gone the other way'],
+  got:['Got one','lol','Too easy','Should have stayed home','Stay down','Check the bag'],warn:['Hey! Watch where you hit!','Ow! What was that for?','Stop that! I\'m friendly!','Hey! Are you blind?','What is wrong with you?'],angry:['That\'s it!','They\'re hostile! Shoot back!','You asked for it','I trusted you!','Big mistake!'],
+  killed:n=>['You killed '+n+'!',n+'! No!','They got '+n+'!'],aim:['Easy. Point that somewhere else','Could you lower that gun?','Hey, guns down please','Finger off the trigger, please'],
+  dead:['Zombie!','Behind you!','I got it','One less','On your left!','There\'s one!','That one\'s mine'],cheer:['haha nice','Good moves','That made my day','I haven\'t laughed in weeks','Look at you!'],idle:[['How far is it?','Not far','You said that an hour ago'],['I\'m hungry','You\'re always hungry'],['What day is it?','Does it matter?'],['Did you lock the door?','What door?','Exactly'],['Shh. Did you hear that?','It\'s just the wind'],['If we find a car, I\'m driving','No chance'],['You snore, you know','I do not','You do'],['Did you eat my crackers?','What crackers?','The ones on your jacket'],['I spy something grey','A zombie','...Yes'],['Your turn to carry the water','I carried it yesterday','You carried it for ten minutes'],['Do you think it\'s like this everywhere?','I try not to think about it'],['I had a dream about pizza','Don\'t','With extra cheese','Please don\'t'],['Where are we sleeping tonight?','Somewhere with a door','You always want a door'],['My knee hurts','Your knee always hurts'],['Is that smoke over there?','Just mist','It had better be']]};
 function leaveW(w,cool){w.go='walk';w.who=null;w.coolTo=g.t+cool;w.path=[];w.rest=0;for(const z of livingW(w))if(z.gk||z.ju)doW(z,'')}
 function standDown(w){w.mood='friend';w.fake=false;for(const z of livingW(w)){z.al=0;z.tg=null;z.m='post';z.tm=1;z.react=0}}
 function anger(w,id,line,t=.9){if(w.mood==='foe')return;w.mood='foe';w.go='walk';w.q=[];w.hurt=1;w.seen=g.t;const L=livingW(w),p=everyone().find(q=>q.id===id);if(line!=='')sayW(w,one(L)||null,line||one(WS.angry));
@@ -9511,7 +9511,7 @@ function sawEmote(p,id,k){const z=nearW(p,24),w=z&&wanderOf(z);if(!w||w.mood==='
 // ---- a group's mind, four times a second ----
 const emoSeen=new Map();
 function simWander(dt,pl,up){
-  for(const w of wander)for(let i=0;i<w.q.length;i++){const q=w.q[i];if(g.t<q.at)continue;w.q.splice(i--,1);const z=zeds.get(q.i);if(!z||z.st===3)continue;if(q.s)sayW(w,z,q.s);q.f?.()}
+  for(const w of wander)for(let i=0;i<w.q.length;i++){const q=w.q[i];if(g.t<q.at)continue;if(q.c&&(w.go!==q.c||w.ask||livingW(w).some(z=>z.al>0))){w.q.splice(i--,1);continue}w.q.splice(i--,1);const z=zeds.get(q.i);if(!z||z.st===3)continue;if(q.s)sayW(w,z,q.s);q.f?.()}
   if((wanT-=dt)>0)return;const st=.25-wanT;wanT=.25;
   for(let i=wander.length;i<WN;i++)newWander(i,pl);
   const all=[[net.id,me],...mates];for(const[id,p]of all){const n=p.gn||0,o=emoSeen.get(id);if(o!==undefined&&o!==n&&p.gk?.startsWith('em_')&&!p.st)sawEmote(p,id,p.gk);emoSeen.set(id,n)}
@@ -9548,13 +9548,20 @@ function simWander(dt,pl,up){
       else if(g.t>w.chatT&&!danger&&!w.sw&&pd<18){w.chatT=g.t+rand(12,22);const z=one(L),r=Math.random();if(r<.45&&!w.ask)askSome(w,z,w.who);else if(r<.72)sayW(w,z,one(w.fake&&r<.6?WS.fish:WS.small));else doW(z,one(['eat','drink','smoke','map']))}}
     else if(w.go==='ride'){if(!w.ride)endRide(w)}
     else if(w.go==='hold'){if(!w.team)w.go='walk'}
-    else if(w.go==='follow'&&w.team){if(p&&g.t>w.chatT&&!danger&&!fight&&!w.sw&&!raidOn(w)&&pd<20){w.chatT=g.t+rand(25,45);if(Math.random()<.35&&!w.ask&&!w.job)askSome(w,one(L),w.who);else sayW(w,one(L),one(w.fake?WS.fish:WS.small))}}
+    else if(w.go==='follow'&&w.team){if(p&&!danger&&!fight&&!w.sw&&!raidOn(w)&&g.t>w.chatT-18&&g.t>(w.talk||0)+20)chatW(w,L,pl);if(p&&g.t>w.chatT&&!danger&&!fight&&!w.sw&&!raidOn(w)&&pd<20){w.chatT=g.t+rand(25,45);if(Math.random()<.35&&!w.ask&&!w.job)askSome(w,one(L),w.who);else sayW(w,one(L),one(w.fake?WS.fish:WS.small))}}
     else if(w.go==='follow'){if(!p||pd>60||g.t>w.until){if(p&&pd<60)soonW(w,.1,A,one(solo?WS.bye1:WS.bye),()=>gestW(A,'em_wave'));w.go='walk';w.coolTo=g.t+300;w.who=null;w.path=[]}else if(g.t>w.chatT){w.chatT=g.t+rand(30,50);sayW(w,one(L),one(w.fake?WS.fish:WS.small))}}
     else{if(g.t>(w.nodT||0)&&!danger){const q=pl.find(p=>!p.st&&L.some(z=>Math.hypot(p.x-z.x,p.z-z.z)<6));if(q){w.nodT=g.t+rand(35,70);const z=L.slice().sort((a,b)=>Math.hypot(a.x-q.x,a.z-q.z)-Math.hypot(b.x-q.x,b.z-q.z))[0];sayW(w,z,one(WS.nod))}}walkW(w,L,pl)}})}
+// they talk among themselves as they go. The next line waits until the last one has been said
+Object.assign(WS,{chat:[['I miss real bread','Warm, with butter','Stop it. I\'m walking here'],['My boots are letting water in','Both of them?','Just the ones I\'m wearing'],['Which way are we going?','Forward','That\'s not a direction','It is today'],['Do you remember phones?','I remember mine ringing at dinner','I\'d answer it now'],['You\'re quiet today','Just tired','We\'ll stop soon'],['How much water have we got?','Enough for today','And tomorrow?','Ask me tomorrow'],['I could sleep for a week','You can have one night','Half a night','Done'],['What\'s the first thing you\'d do if this ended?','A bath','For how long?','Until somebody drags me out'],['Did you see that house back there?','The one with the swing?','Yeah. I didn\'t like how it was moving'],['I used to jog, you know','You?','Twice. I used to jog twice'],['If I get bitten, you can have my boots','I don\'t want your boots','You say that now'],['Tell me something good','We found water','Something better','We found it twice'],['Stop humming','I wasn\'t humming','You were. The same four notes'],['What was your job again?','I\'ve told you','Tell me again. It passes the time','No'],['It\'s getting colder','We need a roof before dark','And a fire','One thing at a time'],['My back is killing me','Swap bags?','Yours is heavier','That\'s why I asked'],['Do you still count the days?','I stopped at a hundred','Why a hundred?','Seemed rude to keep going'],['I saw a fox this morning','Did you try to eat it?','I said good morning','That\'s new'],['We should find a car','With fuel?','Now you\'re just being greedy'],['When we get somewhere safe, I\'m planting tomatoes','You killed a cactus once','That was a different world'],['Is it Sunday?','Could be','It feels like a Sunday','They all do'],['Keep your eyes on the trees','I am','The other trees too'],['I can\'t stop thinking about soup','What kind?','Any kind. I\'m not proud'],['Remember the man with the bicycle?','The one who wouldn\'t stop talking?','I hope he\'s alright','Me too. Quietly, somewhere else'],['You walk too fast','You walk too slow','Let\'s both be annoyed and keep moving'],['What do you think is over those mountains?','More of this','Or people with coffee','I\'m going with the coffee'],['How are the feet?','Don\'t ask','That good?'],['I had the dream again','The exam one?','Worse. Everything was normal','That one hurts'],['If we find chocolate, we share it','Of course','You answered too fast'],['Did you check that ammo?','Twice','Check it a third time','You check it'],['Somebody should write all this down','Who would read it?','Somebody who missed it','Lucky them']]});
+function chatW(w,L,pl){
+  if(g.t<(w.banT||0))return;if(L.length<2||L.some(z=>z.al>0||z.hu)||w.q.length||!pl.some(p=>Math.hypot(p.x-L[0].x,p.z-L[0].z)<60)){w.banT=g.t+3;return}
+  w.told??=new Set();const all=[...WS.chat,...WS.idle],N=all.filter(c=>!w.told.has(c[0])),c=one(N.length?N:all),k=Math.random()*L.length|0;w.told.add(c[0]);let t=.2;
+  c.forEach((s,i)=>{soonW(w,t,L[(k+i)%L.length],s);w.q[w.q.length-1].c=w.go;t+=1.1+s.length*.065});w.banT=g.t+t+rand(12,28)}
 // where the group is heading. At a place they rest: sit, eat, look at the map, talk
 function walkW(w,L,pl){
   if(w.rest>g.t){if(g.t>(w.restT||0)&&!L.some(z=>z.al)){w.restT=g.t+rand(5,10);const z=one(L),r=Math.random();if(w.seek){if(r<.4)sayW(w,z,one(WS.find));return}
       if(r<.3&&L.length>1){const a=one(WS.idle);a.forEach((s,i)=>soonW(w,i*2.4,L[(L.indexOf(z)+i)%L.length],s))}else if(r<.5)gestW(z,'em_sit');else if(r<.56)gestW(z,'em_dance');else doW(z,one(['eat','drink','map','smoke']))}return}
+  if(w.path.length&&w.mood!=='foe')chatW(w,L,pl);
   const A=L[0];if(w.path.length){const[X,Z]=w.path[0];if(Math.hypot(X-A.x,Z-A.z)<2.2){w.path.shift();w.stuck=0}else if(!L.some(z=>z.al)&&A.st<2&&(w.stuck+=.25)>16){w.path.shift();w.stuck=0;A.path=null}
     if(!w.path.length){w.rest=g.t+rand(25,55);w.restT=g.t+2;w.seek=Math.random()<.55?{x:A.x,z:A.z}:null;for(const z of L)z.spot=z.sp=null}}
   else pickGoal(w,pl)}
@@ -9620,14 +9627,14 @@ const nameOf=id=>id===net.id?name:mates.get(id)?.n||'Survivor',plur=(s,solo)=>s.
 
 // ---- a person: temper and past come from the same number as the face ----
 const TEMPER=['warm','grumpy','nervous','joker','quiet','old hand'],
-  PAST=[['a mechanic','I can still tell a bad gearbox by the sound'],['a school cook','Two hundred portions a day. Now I open one can'],['a nurse','Keep wounds clean. Cloth is not a bandage'],['a teacher','Geography. Turns out maps are useful'],['a truck driver','Thirty years of roads, and now I walk them'],['a bus driver','Route 9. I still know every stop'],['an electrician','If a house hums, somebody has a generator'],['a fisherman','Hollow Lake still has fish, if you can wait'],['a postal worker','I know who lived in every one of these houses'],['a guard at the prison','Don\'t go in there. Really'],['a hairdresser','Yes, I do my own'],['an accountant','I count cans now'],['a student','Two exams left. I think I passed'],['a soldier, for a while','I left before it all went wrong. I don\'t talk about it'],['a carpenter','Good doors save lives. Board up the windows too'],['a farmer out at Ashdown','The animals were the first to notice'],['a pilot, small planes','No, I can\'t fly the big ones at Harrow'],['a musician','Badly paid then, badly paid now']],
+  PAST=[['a mechanic','I can still tell a bad gearbox by the sound'],['a school cook','Two hundred portions a day. Now I open one can'],['a nurse','Keep wounds clean. Cloth is not a bandage'],['a teacher','Geography. Turns out maps are useful'],['a truck driver','Thirty years of roads, and now I walk them'],['a bus driver','Route 9. I still know every stop'],['an electrician','If a house hums, somebody has a generator'],['a fisherman','Hollow Lake still has fish, if you can wait'],['a postal worker','I know who lived in every one of these houses'],['a guard at the prison','Don\'t go in there. Really'],['a hairdresser','Yes, I do my own'],['an accountant','I count cans now'],['a student','Two exams left. I think I passed'],['a soldier, for a while','I left before it all went wrong. I don\'t talk about it'],['a carpenter','Good doors save lives. Board up the windows too'],['a farmer out at Ashdown','The animals were the first to notice'],['a pilot, small planes','No, I can\'t fly the big ones at Harrow'],['a musician','Badly paid then, badly paid now'],['a baker','Up at four every day. At least now I sleep in'],['a lifeguard','I still count heads everywhere I go'],['a radio repairman','Listen to enough static and you start to hear things'],['a librarian','Books burn badly, and I hate that I know that'],['a plumber','Water always finds a way. So do they']],
   FROM=['Grimfield, two streets from the church','Millbrook','Harrow, up on the fourth floor','Elmsworth','a trailer in Pinewood','the coast, a long way from here','over the mountains','Harrow, near the station'],
-  LOST=['My brother went for help the first week. I still look at every face','Everyone I knew was in the city','I had a dog. I like to think it\'s fine','My neighbours. I locked the door and heard them knock. I think about that','Nobody close. That makes it easier, and it doesn\'t','My kids are with their grandparents, up north. That\'s what I believe'],
-  WISH=['A hot shower','Real coffee, in a real cup','To sleep one whole night','Fresh bread','To hear a phone ring','A boat, and somewhere to go with it','My own bed','A quiet beach with nobody on it. Nobody at all'],
-  FEAR=['The ones that scream','Hordes. You hear them before you see them','The dark. Everybody says it isn\'t, but it is','Stairs. You never know what\'s at the top','People, mostly','The big ones. A bat does nothing','Getting sick. It\'s such a stupid way to go'],
-  HOB=['playing cards','whittling spoons','reading old newspapers','naming the crows','singing, quietly','collecting key rings','drawing maps','chess, against myself'],
-  TIPS=['Crouch when you go past them. They hear feet before they see you','Aim for the head, or don\'t bother','Boil the water. Always','Close doors behind you. It buys you seconds, and seconds are everything','Keep one can for the day you find nothing','Shoot once, move twice. Every shot calls them','Screwdrivers open locks quietly','Check the trunks of cars. Everyone forgets the trunks','Wear something thick on your arms','Dark clothes at night, not red ones','Never fight in a doorway you can\'t leave by','If you\'re cold and wet, find a fire first and food second','Cleared streets stay quiet for a while. Use that time'],
-  JOKES=[['Why did the zombie cross the road?','It heard you reload'],['What does a zombie eat at a restaurant?','The waiter'],['Know why I trust zombies?','They only want you for your brain'],['What\'s the worst thing about living on canned beans?','Sharing a tent'],['I asked a zombie how it was doing','It said it was dead tired']];
+  LOST=['My brother went for help the first week. I still look at every face','Everyone I knew was in the city','I had a dog. I like to think it\'s fine','My neighbours. I locked the door and heard them knock. I think about that','Nobody close. That makes it easier, and it doesn\'t','My kids are with their grandparents, up north. That\'s what I believe','My father wouldn\'t leave the house. He said somebody had to feed the cat','I had a whole street of people I waved to. I never learned their names','My best friend. We had a plan for this, as a joke. I followed the plan'],
+  WISH=['A hot shower','Real coffee, in a real cup','To sleep one whole night','Fresh bread','To hear a phone ring','A boat, and somewhere to go with it','My own bed','A quiet beach with nobody on it. Nobody at all','Ice in a glass','My mother\'s cooking. Even the bad days','Being bored','Music from another room','Saying see you tomorrow, and knowing it\'s true'],
+  FEAR=['The ones that scream','Hordes. You hear them before you see them','The dark. Everybody says it isn\'t, but it is','Stairs. You never know what\'s at the top','People, mostly','The big ones. A bat does nothing','Getting sick. It\'s such a stupid way to go','Silence. It means something heard them first','Running out of people to talk to','Forgetting what my sister\'s voice sounds like','Mirrors. I don\'t know who that is any more'],
+  HOB=['playing cards','whittling spoons','reading old newspapers','naming the crows','singing, quietly','collecting key rings','drawing maps','chess, against myself','counting stars','fixing watches that nobody needs','writing letters I can\'t send','learning bird calls'],
+  TIPS=['Crouch when you go past them. They hear feet before they see you','Aim for the head, or don\'t bother','Boil the water. Always','Close doors behind you. It buys you seconds, and seconds are everything','Keep one can for the day you find nothing','Shoot once, move twice. Every shot calls them','Screwdrivers open locks quietly','Check the trunks of cars. Everyone forgets the trunks','Wear something thick on your arms','Dark clothes at night, not red ones','Never fight in a doorway you can\'t leave by','If you\'re cold and wet, find a fire first and food second','Cleared streets stay quiet for a while. Use that time','Sleep high up. They\'re bad at stairs','Never trust a door that\'s already open','If a place looks untouched, ask yourself why','Keep one hand free. Always','Don\'t run until you have to. Running is loud and it makes you hungry','Look at their feet. Fresh blood means they were chasing someone','Cook before dark. A fire at night is an invitation','Turn off the headlights before you stop the car'],
+  JOKES=[['Why did the zombie cross the road?','It heard you reload'],['What does a zombie eat at a restaurant?','The waiter'],['Know why I trust zombies?','They only want you for your brain'],['What\'s the worst thing about living on canned beans?','Sharing a tent'],['I asked a zombie how it was doing','It said it was dead tired'],['What do you call a zombie with no legs?','Late'],['How many survivors does it take to change a light bulb?','Who still has light bulbs?'],['My doctor told me to avoid red meat','So I run'],['Why don\'t zombies like fast food?','They can\'t catch it'],['I used to be afraid of the dark','Now the dark has company']];
 const factMemo=new Map();
 function factsOf(k){let f=factMemo.get(k);if(f)return f;const R=rng(k*104729+7),o=L=>L[R()*L.length|0];f={t:o(TEMPER),job:o(PAST),from:o(FROM),lost:o(LOST),wish:o(WISH),fear:o(FEAR),hob:o(HOB),tip:o(TIPS),joke:o(JOKES)};factMemo.set(k,f);return f}
 // the same answer sounds different from different people
@@ -9684,7 +9691,7 @@ const TOPIC={
   news:{say:'Seen any danger around here?',re:/\b(bandits?|raiders?|danger|hostile|careful|news|seen any|safe)\b/i,a:c=>{const o=wander.find(q=>q!==c.w&&(q.mood==='foe'||q.style==='rob'||q.fake&&Math.random()<.5)&&q.mem.some(m=>!m.dead)),m=CAMPS.slice().sort((a,b)=>Math.hypot(a.x-c.z.x,a.z-c.z.z)-Math.hypot(b.x-c.z.x,b.z-c.z.z))[0];
     if(o&&Math.random()<.6){c.then(()=>markFor(c.id,o.x,o.z,'Armed group seen here'));return(o.mood==='foe'?'There\'s a group to the '+wayOf(c.z,o)+' that shoots first':'There are people to the '+wayOf(c.z,o)+' I wouldn\'t turn my back on')+'. I\'ll mark it for you'}c.then(()=>markFor(c.id,m.x,m.z,'Bandits'));return'The '+m.n.toLowerCase()+', to the '+wayOf(c.z,m)+'. Bandits. I\'ll mark it for you'}},
   loot:{say:'Know any good places to search?',ok:calm,re:/\b(loot|good places?|where.*(find|get)|search|guns?|steder)\b/i,a:c=>{const L=PLACES.map(p=>[p,GOODS.find(g=>g[0].test(p.n))]).filter(a=>a[1]&&Math.hypot(a[0].x-c.z.x,a[0].z-c.z.z)>90).sort((a,b)=>Math.hypot(a[0].x-c.z.x,a[0].z-c.z.z)-Math.hypot(b[0].x-c.z.x,b[0].z-c.z.z)).slice(0,5),[p,g]=one(L);c.then(()=>markFor(c.id,p.x,p.z,cap1(g[1].split(',')[0])));return p.n+', to the '+wayOf(c.z,p)+'. '+cap1(g[1])+'. '+g[2]}},
-  well:{say:'Where can I fill my bottles?',re:/\b(pump|well|fill|bottles?)\b/i,a:c=>{const p=pumps.slice().sort((a,b)=>Math.hypot(a.x-c.z.x,a.z-c.z.z)-Math.hypot(b.x-c.z.x,b.z-c.z.z))[0];if(!p)return'The lake. Boil it';c.then(()=>markFor(c.id,p.x,p.z,'Water pump'));return'There\'s a hand pump to the '+wayOf(c.z,p)+', about '+Math.round(Math.hypot(p.x-c.z.x,p.z-c.z.z)/10)*10+' metres. Boil it first'}},
+  well:{say:'Where can I fill my bottles?',re:/\b(pump|well|fill|bottles?)\b/i,a:c=>{const p=pumps.slice().sort((a,b)=>Math.hypot(a.x-c.z.x,a.z-c.z.z)-Math.hypot(b.x-c.z.x,b.z-c.z.z))[0];if(!p)return'The lake. Boil it';c.then(()=>markFor(c.id,p.x,p.z,'Water pump'));return'There\'s a hand pump to the '+wayOf(c.z,p)+', about '+Math.max(50,Math.round(Math.hypot(p.x-c.z.x,p.z-c.z.z)/50)*50)+' metres. Boil it first'}},
   lostme:{say:'Where are we?',re:/\b(where (are we|am i)|hvor er (vi|jeg))\b/i,a:c=>{const p=placeAt(c.z.x,c.z.z,20);return p?'This is '+p.n:'Out in the middle of nothing. Grimfield is to the '+wayOf(c.z,{x:0,z:0})}},
   goal:{say:'Where are you heading?',re:/\b(where.*(going|headed|heading|off to)|going where|hvor skal)\b/i,a:c=>c.w.goal&&c.w.goal!=='x'?'Heading for '+c.w.goal+'. Then somewhere else. Always somewhere else':'Wherever there\'s food'},
   horde:{say:'When is the next horde?',re:/\b(hordes?|tonight)\b/i,a:c=>{const n=hm.next-dayOf(g.t);return n<=0?'Tonight. Be behind a good door by ten':n===1?'Tomorrow night, I think. You can feel it':'Not for '+n+' days, if it keeps to its habit'}},
@@ -9804,11 +9811,11 @@ setTimeout(()=>Object.assign(GF,{factsOf,knowOf,sayOptions,gotGift,fame,fameAdd,
 // ---------- the valley is not kind to other survivors either: the dead come for them, and groups fight each other ----------
 // Included after talk.js. Only the host runs this. A quarrel (w.feud, the same object on both groups) starts with words, 'row', and may end in 'fight'.
 // A player can calm them down while they shout, or pick a side.
-Object.assign(WS,{swarm:['They\'re coming! Backs together!','Zombies! On the road!','Here they come','Watch the trees!'],swarm1:['Oh no. Oh no no no','Here they come'],aid:n=>['A little help here, '+n+'!',n+'! Help us!','Don\'t just stand there, '+n+'!'],clear:['Is that all of them?','Everyone in one piece?','That was too close','Keep moving. The noise will bring more'],clear1:['Still here. Ha','That was too close'],
-  back:['Fall back! Go, go!','Leave it! Run!','We\'re done here! Run!'],won:['Let them run','And stay away!','Is everyone ok?'],open:['Over there! Take them!','Shoot!'],calmd:['...Fine. Not today','Forget it. It\'s not worth it','Just go. All of you'],meet:['Hey over there! Friendly!','Easy. We\'re just passing','Hi! Any news from the road?'],meet2:['Same here. Stay safe','Quiet behind us. You?','Hello! Mind the camp on your way'],avoid:['Keep walking. Don\'t look at them','Not worth it. Move on'],side:['They were on our side! Thank you','I owe you one','Good timing, friend']});
+Object.assign(WS,{swarm:['They\'re coming! Backs together!','Zombies! On the road!','Here they come','Watch the trees!','Stay close! Nobody runs!','Aim for the heads!','How many are there?'],swarm1:['Oh no. Oh no no no','Here they come','Ok. Ok. I can do this','Not again'],aid:n=>['A little help here, '+n+'!',n+'! Help us!','Don\'t just stand there, '+n+'!'],clear:['Is that all of them?','Everyone in one piece?','That was too close','Keep moving. The noise will bring more','Reload. Then breathe','Anyone bitten? Show me your arms'],clear1:['Still here. Ha','That was too close','Breathe. Just breathe','That\'s all of them. I think'],
+  back:['Fall back! Go, go!','Leave it! Run!','We\'re done here! Run!','Not worth dying for! Move!'],won:['Let them run','And stay away!','Is everyone ok?','That\'s what you get'],open:['Over there! Take them!','Shoot!'],calmd:['...Fine. Not today','Forget it. It\'s not worth it','Just go. All of you'],meet:['Hey over there! Friendly!','Easy. We\'re just passing','Hi! Any news from the road?','Hey! We come in peace, more or less'],meet2:['Same here. Stay safe','Quiet behind us. You?','Hello! Mind the camp on your way','Same to you. Keep your heads down'],avoid:['Keep walking. Don\'t look at them','Not worth it. Move on'],side:['They were on our side! Thank you','I owe you one','Good timing, friend','You didn\'t have to do that. Thank you']});
 // what they argue about: line for line, the first group begins
-const ROWS=[['That\'s our bag you\'re carrying!','We found it. It\'s ours now','Put it down','Make me'],['You! You were at the farm the night Jonah died','I don\'t know any Jonah','Liar!','Get that gun out of my face'],['This road is ours','Nobody owns a road','We do. Turn around','No. You turn around'],['You took our water last week','You left it behind','We were coming back for it!','Then you should have been faster'],['Stop following us','We were here first','Last chance. Walk','Or what?']],
-  TOLLS=[['Bags on the ground. All of you','You have to be joking','Do I look like I\'m joking?','Come and take them']];
+const ROWS=[['That\'s our bag you\'re carrying!','We found it. It\'s ours now','Put it down','Make me'],['You! You were at the farm the night Jonah died','I don\'t know any Jonah','Liar!','Get that gun out of my face'],['This road is ours','Nobody owns a road','We do. Turn around','No. You turn around'],['You took our water last week','You left it behind','We were coming back for it!','Then you should have been faster'],['Stop following us','We were here first','Last chance. Walk','Or what?'],['You told them where we slept!','That was not us','Then who was it?','Does it matter now?'],['That\'s my jacket','It was hanging on a fence','Because I was washing it!','Finders keepers'],['You left my brother behind','He was already gone','He was calling for you!','I\'m not doing this again']],
+  TOLLS=[['Bags on the ground. All of you','You have to be joking','Do I look like I\'m joking?','Come and take them'],['Nobody walks here for free','We don\'t have anything','Everybody has something','Not for you']];
 const badW=w=>w.mood==='foe'||w.style==='rob',otherW=w=>w.feud&&(w.feud.a===w?w.feud.b:w.feud.a),warW=w=>w.feud?.st==='fight';
 const gapW=(A,B)=>{let d=1e9;for(const a of A)for(const b of B)d=Math.min(d,Math.hypot(a.x-b.x,a.z-b.z));return d};
 const onceW=(w,o,t=420)=>{(w.cd??=new Map()).set(o.id_,g.t+t);(o.cd??=new Map()).set(w.id_,g.t+t)};
@@ -9901,7 +9908,7 @@ const teamed=(c)=>c.w.team?.id===c.id,mates0=id=>wander.filter(w=>w.team?.id===i
 function teamUp(c){const w=c.w;w.team={id:c.id,since:g.t};w.go='follow';w.who=c.id;w.ask=null;w.job=null;w.until=1e9;w.chatT=g.t+30;c.L.forEach((z,i)=>{doW(z,'');soonW(w,.5+i*.5,z,null,()=>gestW(z,i?'em_thumb':'em_cheer'))});teamSend()}
 function teamEnd(w,cool=200){w.team=null;w.job=null;w.foes=null;if(w.go==='follow'||w.go==='hold')leaveW(w,cool);teamSend()}
 const raidOn=w=>w.job?.k==='camp'&&w.job.on;
-function raidPlan(c){const w=c.w,i=campNear(c.z.x,c.z.z);if(i<0)return'There are no bandits left around here. We did that';const m=CAMPS[i];w.job={k:'camp',c:i,on:0,at:g.t};c.then(()=>markFor(c.id,m.x,m.z,'Raid: '+m.n));return'The '+m.n.toLowerCase()+', '+Math.round(Math.hypot(m.x-c.z.x,m.z-c.z.z)/10)*10+' metres to the '+wayOf(c.z,m)+'. Lead the way, and say when'}
+function raidPlan(c){const w=c.w,i=campNear(c.z.x,c.z.z);if(i<0)return'There are no bandits left around here. We did that';const m=CAMPS[i];w.job={k:'camp',c:i,on:0,at:g.t};c.then(()=>markFor(c.id,m.x,m.z,'Raid: '+m.n));return'The '+m.n.toLowerCase()+', '+Math.max(50,Math.round(Math.hypot(m.x-c.z.x,m.z-c.z.z)/50)*50)+' metres to the '+wayOf(c.z,m)+'. Lead the way, and say when'}
 const NOPE={careful:['No. We keep clear of bandits. That\'s why we\'re alive','Bandits? No. Anything else, but not that'],loner:['I don\'t pick fights','Not for me. Not for anyone']};
 
 Object.assign(TOPIC,{
@@ -10200,15 +10207,139 @@ QS.ride={ok:c=>!c.w.team&&!inEv(c.w)&&!c.w.ride&&!c.w.feud&&c.K.v>=2&&natW(c.w)!
   o:[['Sure, get in',.5,'Thank you!',c=>{const s=plur(rideYes(c),c.solo);c.fns.forEach(f=>f());return s}],['Sorry, not now',-.1,'Worth a try'],['What\'s in it for me?',0,'My company? ...And something from my bag',c=>{const s=rideYes(c);c.fns.forEach(f=>f());return'I\'ll find you something from my bag. '+plur(s,c.solo)}]]};
 setTimeout(()=>Object.assign(GF,{rides,rideYes,getIn,stepOut,carFor}),0);
 
+// ---------- what camp bandits, their leader, the trader and the guard say ----------
+// Every line here is recorded (tools/morelines.js reads this file, tools/voices.py makes voice/more/). A changed or new line is silent until it is recorded.
+// Nothing here may give away the mystery. Conversations are lists of lines, said in turn by two people.
+const SP={
+ raid:{
+  spot:['Over there! Somebody\'s here!','Intruder! Grab your guns!','We\'ve got company!','Hey! Who said you could come in here?','There! At the edge of the camp!','Wake up! We\'re under attack!'],
+  spot1:['Who are you? Get out of my camp!','You picked the wrong camp, friend!','I may be alone, but I\'ve got a gun!'],
+  noise:['Did you hear that?','Who\'s there?','Hold on. I heard something','Something moved out there','That wasn\'t the wind'],
+  hurt:['Argh! I\'m hit!','They got me! I\'m still up!','You\'ll pay for that!','My arm! They hit my arm!','Is that all you\'ve got?'],
+  man:['They got one of us!','Man down! Man down!','No! You\'ll pay for that one!','We\'re losing people here!','Stay low! They can shoot!'],
+  load:['Reloading! Cover me!','I\'m out! Changing magazine!','Give me a second, I\'m empty!','Loading! Don\'t let them come closer!'],
+  heal:['I\'m bleeding! Keep them busy!','Patching myself up! Give me a minute!','Cover me, I\'m hurt!'],
+  flank:['Keep them busy, I\'m going around!','I\'ll take them from the side!','Cover me! I\'m moving!','Going left! Keep shooting!'],
+  lost:['Where did they go?','I can\'t see them. Anybody?','They\'re hiding. Keep your eyes open','Did they run?'],
+  look:['I\'ll go and look','Come out, come out. We only want to talk','I know you\'re around here somewhere','You can\'t hide forever','I can hear you breathing'],
+  calm:['They\'re gone. Back to your posts','Must have run off. Cowards','Stay sharp. They may come back','Nothing. I\'m going back to the fire'],
+  taunt:['You should have stayed home!','Come on! Show yourself!','We can do this all day!','Nice boots! I\'ll take them when you\'re dead!','You call that shooting?','There\'s more of us than you!'],
+  taunt1:['I\'m not finished yet!','Come and get me, then!','I can do this alone!'],
+  down:['Got one! Go through their pockets!','That\'s one down!','Stay down!','Ha! Who\'s next?'],
+  dead:['Dead ones! Put them down!','Zombies at the camp!','Here comes another one. I\'ve got it','Shoot it before it gets to the tents!','They smelled the food again'],
+  who:['Nobody. I used to fix elevators','Why, are you writing a book? I was a bouncer. Then there were no more doors','I had a shop in Harrow. People like me came and took it all. So here I am','Just somebody who got hungry','I drove an ice cream truck. Go on, laugh'],
+  why:['Because asking nicely didn\'t work','You do it once because you\'re starving. The second time is easier','You\'re in my camp with a gun. What do you call that?','There\'s no law anymore. There\'s only who has the food','I\'m not proud of it. Happy now?'],
+  lead:['You don\'t want to meet our leader. Nobody does twice','Sits in the stronghold, with the best food and the best guns','Our leader never gives up. So don\'t waste your breath','We get shouted at a lot. But we eat every day'],
+  camps:['They never leave anyone alone. At night they walk in circles around the tents','There\'s a stash in the camp. But you\'ve seen that already, haven\'t you?','When we hear shots, we all go and look. Remember that'],
+  mark:['We hid some things outside the camp. I\'ll show you on the map','There\'s a little something buried in the grass out there. Here, on your map'],
+  none:['There\'s nobody left. You got them all'],
+  c0:['The scrapper camp. There\'s still a few of them left','The scrapper camp. Only one left there, last I heard'],
+  c1:['The raider camp. There\'s still a few of them left','The raider camp. Only one left there, last I heard'],
+  c2:['The raider stronghold. The leader is there, and the leader won\'t give up. Don\'t even ask','The raider stronghold. Only one left there, last I heard'],
+  c3:['The airfield gang. There\'s still a few of them left','The airfield gang. Only one left there, last I heard'],
+  solo:['I hate this shift','If it rains tonight, I\'m quitting','One more week of beans. One more week','I should have stayed in the city','Cold. Always so cold','Nothing out there. Just trees. And more trees','My turn to cook tomorrow. They\'ll be sorry','What was that song again? No. It\'s gone'],
+  talk:[
+   ['Anything?','Nothing. Same as the last four hours'],
+   ['You snored all night','I was on watch all night','Exactly'],
+   ['What\'s for dinner?','Beans','We had beans yesterday','And tomorrow you\'ll have beans again'],
+   ['You think they have food at the trading post?','They have a guard with a rifle too','I only asked about the food'],
+   ['Did you ever shoot before all this?','Only at the fair. I won a bear'],
+   ['I heard the boss wants more people','More people means less food','Go and tell the boss that, then','...No'],
+   ['My boots are falling apart','Wait for someone with better boots'],
+   ['Somebody came through here last night','How do you know?','Fresh tracks by the sandbags. Small feet'],
+   ['If you could eat anything right now','Pizza. Don\'t talk to me about pizza'],
+   ['Did you lock the stash?','I thought you locked it','Great. Just great'],
+   ['They say the military left crates all over the valley','They say a lot of things','I\'ve seen one. By the road, still closed'],
+   ['You ever think about leaving?','And go where?','I don\'t know. The sea'],
+   ['One of them walked right past me yesterday. This close','And you did what?','I held my breath and thought about my mother'],
+   ['How many bullets do you have left?','Enough','That means none, doesn\'t it?'],
+   ['Put that light out. You can see it for miles','It\'s dark. I\'m scared of the dark','You\'re a bandit!'],
+   ['I miss football','You never played football','I miss watching football'],
+   ['That helicopter again. Did you see it?','It never lands. Nobody\'s coming for us','Nobody\'s coming for people like us, anyway'],
+   ['There\'s something big out in the woods','A bear?','No. It walks like a man. A very big man','Stop it. I have the night watch'],
+   ['If someone sneaks in here, we\'re finished','Nobody can sneak in here','They only have to crouch and come from behind'],
+   ['Happy birthday, by the way','You remembered?','It\'s a can of peaches. Don\'t cry']]},
+ boss:{
+  spot:['Who dares to walk into my camp?','Guests! Give them a warm welcome!','You\'ve got nerve. I\'ll keep your head for that'],
+  order:['Spread out! Don\'t let them breathe!','Nobody takes what\'s ours!','Two of you, go around! Now!','Hold the line! Whoever runs answers to me!','First one to drop them gets first pick of the loot!','Shoot, don\'t stare!'],
+  hurt:['You\'ll need more than that!','Ha! I\'ve had worse for breakfast!','That was my good jacket!'],
+  man:['Get up! ...Useless!','That was one of mine! You\'ll pay for that!'],
+  last:['All of them? You killed all of them? Then it\'s you and me','So it\'s just us now. Good. I was getting bored'],
+  load:['Cover me, you fools!','Empty! Keep their heads down!'],
+  lost:['Find them! I want them found!','They can\'t be far. Turn over every stone'],
+  calm:['Gone. Double the watch tonight','If they come back, don\'t wake me. Just shoot'],
+  down:['That\'s how it\'s done!','Leave the boots. Those are mine'],
+  dead:['Get those things away from my camp!'],
+  solo:['Who drank my coffee?','We move when I say we move','Clean that gun. It\'s a disgrace','I don\'t like tonight. Keep the fire small','Everything in this valley is mine. They just don\'t know it yet'],
+  talk:[['Boss, the food is running out','Then go and find somebody who has some'],['Boss, can I have Sunday off?','There are no Sundays anymore']]},
+ trade:{
+  hi:['Well, hello! Come in, come in','A customer! And alive, too. Welcome','Welcome to the trading post. Look all you like','Ah, a new face. Coins on the counter, guns in the holster'],
+  again:['You again! Good. I like people who come back','Back already? What do you need?','There you are. I was starting to worry','Still in one piece, I see. Welcome back'],
+  night:['Out at this hour? Come in, quickly','We never close. Where would I go?'],
+  hurt:['You look terrible. I have bandages, you know','You\'re bleeding on my floor. Buy a bandage, please'],
+  look:['Take your time','See anything you like?','All of it works. Most of it','The rare things change every day. Come back tomorrow for more','Everything must go. It\'s been everything must go for two years'],
+  buy:['Good choice','A pleasure doing business','Use it well','You won\'t find it cheaper. You won\'t find it at all','Sold! No returns'],
+  gun:['Careful with that. It bites','Point it away from me, please. Thank you','That one has never let anybody down. That I know of'],
+  food:['Enjoy your meal. Check the date. Actually, don\'t','Eat it while it\'s still food'],
+  med:['I hope you won\'t need it','Keep it dry, and keep it close'],
+  wear:['That suits you. Really','Previous owner only wore it once. Poor thing'],
+  sell:['I can find a home for this','Hm. Fine. Here you go','I\'ll take it. Somebody always wants one','You drive a hard bargain','Where do you find all these things?'],
+  sellgun:['One less gun out there. Good','Does it still shoot? Never mind. I\'ll take it'],
+  bye:['Come back alive. Dead people don\'t pay','Take care out there','Mind the road. And tell your friends about me','Goodbye! Close the gate behind you'],
+  solo:['Forty-one, forty-two, forty-three... No. Again','Slow day. They\'re all slow days','Somebody should really fix this roof','Who buys three left boots? Me. I buy three left boots','Business was better before the end of the world. Not much, but better','Hm. Where did I put the good scissors?'],
+  any:['Hm? I only really understand coins, friend','You\'ll have to ask someone else about that','Interesting. Are you buying anything?','I\'m a trader, not a fortune teller'],
+  who:['Just the trader. I had a name on a sign once, but the sign burned','They call me a lot of things. Cheap is never one of them'],
+  how:['I have a roof, a fence and a guard. I\'m the richest person in the valley','Can\'t complain. Nobody listens anyway','My back hurts, my feet are cold, and I\'m alive. So, good'],
+  job:['I sold insurance. Nobody was covered for this','I had a little shop, two streets from the church. Same thing, really, but with a cash register'],
+  news:['People say the bandits in the camps are getting hungry. Hungry people are careless','Somebody saw smoke behind the hills. Nobody went to look','A group came through yesterday. Nice manners. I counted my spoons after they left','There are more strangers on the roads these days. Some of them are even friendly'],
+  camps:['Bandits. Three camps of them. I\'ll mark the closest one. Don\'t go there alone','There\'s a camp not far from here. I\'ll show you on the map. They shoot well, so find cover'],
+  cheap:['These are the friend prices','Cheaper? I have a guard to feed!','Go and ask the other trading post. Oh, wait'],
+  rare:['There are a few special things on top of the list today. Tomorrow they\'re gone','New things every morning. Don\'t ask me where they come from'],
+  coins:['Coins? Sell me what you don\'t need. Cans, clothes, guns. I\'m not picky','The bandits carry coins. They\'re not going to hand them over, though'],
+  tip:['Buy bandages before you need them. Not after','Never carry everything you own. One bad day, and it\'s somebody else\'s','Small sounds, short visits. That\'s how you stay alive in town','Keep something to sell for the day you find nothing to eat'],
+  guard:['Our guard hasn\'t slept since spring, I think. I don\'t ask','Best shot in the valley. Costs me two cans a day. Worth every bean'],
+  dead:['They don\'t come in here. And if they try, they get a bullet from the tower','I sold one of them a hat once. He just stood there. Very polite, until he wasn\'t'],
+  war:['I miss the sound of a full shop. And fresh bread. Mostly the bread','Some days I hear a car and think it\'s all over. Then it drives on'],
+  joke:['Do I have any brains for sale? That\'s what the last one asked. We didn\'t let him in','What\'s the difference between a trader and a bandit? I say thank you'],
+  thanks:['No, thank you','Don\'t thank me. Pay me'],
+  rude:['Say that again and everything costs double','Look up at the tower. See that rifle? Now try again','I\'ve been insulted by better people'],
+  rob:['Rob me? With that rifle pointing at your back? Oh, you\'re funny','Put that down before my guard sees it. I mean it']},
+ guard:{
+  hi:['Welcome. Keep your gun down inside the fence','Come on in. I\'m watching the road','You\'re fine. Go and talk to the trader','Hands where I can see them. Good. Go on in'],
+  again:['Oh, it\'s you. Go on in','Back again? The gate\'s open'],
+  night:['Stop! ...Ah, a living one. Come in','Not a good night to be outside. Get in here'],
+  shot:['Got it','One less','Stay inside the fence! They\'re out there','That one was getting too close','Clean shot. Did you see that?'],
+  fire:['Hey! No shooting in here!','Stop that! You\'ll bring every dead thing in the valley!'],
+  solo:['Nothing on the road','Movement in the trees. No. Just a bird','My feet are numb','Four hundred and twelve. That\'s how many so far. Not that I\'m counting'],
+  any:['Can\'t talk. Watching the road','Ask the trader. I just shoot','Not now'],
+  who:['I\'m the one who keeps you alive while you shop','Just the guard. That\'s enough'],
+  how:['Cold, tired, and up a tower. Same as always','Better than the ones down there'],
+  job:['I was a biathlete. Skis and a rifle. Only the rifle turned out to be useful','Night watch at a warehouse. Eleven years, and nothing ever happened. I miss that'],
+  news:['There\'s always something moving after dark. Be indoors by ten','I saw headlights last night. They didn\'t stop','Shots from the camps this morning. Somebody\'s having a bad day'],
+  tip:['Breathe out, then shoot. Never the other way around','Aim for the head. Everything else is a waste','Always know where your way out is. Always'],
+  trader:['Cheats at cards. But fair with the food','Talks too much. Pays on time'],
+  come:['And leave the trader alone? Not a chance','I\'ve got a tower and a chair. Why would I leave?'],
+  thanks:['Just doing my job','Mm. Be careful out there'],
+  rude:['I have a rifle and a very boring job. Think about that','Careful. I don\'t miss'],
+  rob:['Point that somewhere else. I won\'t ask twice']},
+ // the trader begins, the guard answers, and so on
+ post:[
+  ['Anything out there?','No','You always say no','And you\'re always still alive'],
+  ['Do you want coffee?','We have coffee?','No. I was only asking'],
+  ['You missed a spot on the fence','You have two hands. Use them'],
+  ['How many today?','Six. Seven, if that last one stays down'],
+  ['Cards tonight?','You still owe me nine cans','So that\'s a yes'],
+  ['Do you ever come down from there?','When it\'s over','It\'s been two years','Then it\'s not over']]};
+
 // ---------- bandits in the camps who give up: threats, the wounded, and what you do with a captive ----------
 // Included after ride.js. The host runs it. z.hu as in standoff.js: 1 hands up, 2 on their knees, 3 down with a wound, and 4: no weapon, running away. With any of them the weapon is gone.
 // It lies on the ground as a real thing (z.gd), and whoever is not watched goes for it. A captive counts as beaten for the camp (c.dead). The leader never gives up.
 const campB=z=>TYPES[z.t].gun&&!TYPES[z.t].own&&z.cp>=0&&z.cp<100,BOSS=B0+3,campsB=()=>[...zeds.values()].filter(z=>campB(z)&&z.st!==3),fightersB=ci=>campsB().filter(z=>z.cp===ci&&!z.hu),nameB=z=>z.t===BOSS?'Raider leader':'Bandit';
-const BS={no:['Ha! Come and take it!','In your dreams','You drop yours!','Do you know whose camp this is?'],fists:['With what? Your fists?','Look at this one. Not even a gun!'],boss:['I don\'t kneel for anyone','My people die on their feet. So do I'],cruel:['You shoot people who give up. I\'d rather die standing','They shoot prisoners! Keep fighting!'],
-  quiet:['Ok... Ok. Don\'t shoot. Nobody has to hear this','Easy! Hands are up. I won\'t shout'],yes:['Alright! It\'s on the ground. Don\'t shoot','Ok, ok! You win','I\'m not dying for this camp'],yield:['Ok! Ok! I give up!','Don\'t shoot! I\'m done! Look, it\'s on the ground','Stop! I surrender!'],alone:['They\'re all dead... I\'m done. Don\'t shoot!','Enough! There\'s only me left. I give up!'],
-  hit:['I\'m hit! I\'m down!','Ahh! My leg...','I can\'t get up!'],help:['Help... somebody','It won\'t stop bleeding','Water... please'],mercy:['Please... don\'t. I\'m done','I won\'t try anything','What are you going to do with me?'],knees:['Ok... on my knees. See?','Fine. Just stay calm'],hands:['They\'re up! They\'re up!'],none:['It\'s on the ground already. Look','I have nothing left to drop'],
-  loot:['That\'s everything. I swear','Take it. It was somebody else\'s anyway'],noloot:['You already took everything'],grab:['Your mistake!','Should have taken the gun!'],run:['I\'m out of here!','Go, go, go!'],up:['I\'m not done yet!'],dead:['They\'re coming! Let me go!'],free:['You\'re letting me go? ...Thank you','I\'m gone. You won\'t see me again'],
-  saved:['You... you helped me. Why?','The others would have let me bleed out'],call:['It\'s over! Put them down! They\'ll let us live!','Stop shooting! It\'s not worth it!'],coward:['Coward!','Shut up and die, then!'],info0:['That\'s all I know. I swear'],shot:['They shot him! He had given up!']};
+const BS={no:['Ha! Come and take it!','In your dreams','You drop yours!','Do you know whose camp this is?','Make me!','You first!','Is that supposed to scare me?'],fists:['With what? Your fists?','Look at this one. Not even a gun!','Go home and find a gun first!'],boss:['I don\'t kneel for anyone','My people die on their feet. So do I','I built this place. You\'ll have to bury me in it'],cruel:['You shoot people who give up. I\'d rather die standing','They shoot prisoners! Keep fighting!'],
+  quiet:['Ok... Ok. Don\'t shoot. Nobody has to hear this','Easy! Hands are up. I won\'t shout','Alright. Nice and quiet. See? Nobody needs to get hurt'],yes:['Alright! It\'s on the ground. Don\'t shoot','Ok, ok! You win','I\'m not dying for this camp','Fine! Fine! I\'m putting it down!','They don\'t feed me well enough for this'],yield:['Ok! Ok! I give up!','Don\'t shoot! I\'m done! Look, it\'s on the ground','Stop! I surrender!','Enough! Please! I\'ve had enough!'],alone:['They\'re all dead... I\'m done. Don\'t shoot!','Enough! There\'s only me left. I give up!','Everyone\'s gone. What\'s the point? I give up!'],
+  hit:['I\'m hit! I\'m down!','Ahh! My leg...','I can\'t get up!','Oh no. Oh no, that\'s a lot of blood!'],help:['Help... somebody','It won\'t stop bleeding','Water... please','Please... I don\'t want to die here','Somebody... anybody'],mercy:['Please... don\'t. I\'m done','I won\'t try anything','What are you going to do with me?','I have a family. I had a family','Just tell me what you want'],knees:['Ok... on my knees. See?','Fine. Just stay calm','Alright, alright. I\'m down'],hands:['They\'re up! They\'re up!'],none:['It\'s on the ground already. Look','I have nothing left to drop'],
+  loot:['That\'s everything. I swear','Take it. It was somebody else\'s anyway','There. It\'s all yours','You\'re robbing a robber. Funny, isn\'t it?'],noloot:['You already took everything'],grab:['Your mistake!','Should have taken the gun!','You turned your back. Big mistake!'],run:['I\'m out of here!','Go, go, go!','Don\'t shoot! I\'m leaving!'],up:['I\'m not done yet!','You should have finished me!'],dead:['They\'re coming! Let me go!'],free:['You\'re letting me go? ...Thank you','I\'m gone. You won\'t see me again','Really? I... thank you. I won\'t forget this'],
+  saved:['You... you helped me. Why?','The others would have let me bleed out','I shot at you, and you patch me up. I don\'t understand you'],call:['It\'s over! Put them down! They\'ll let us live!','Stop shooting! It\'s not worth it!','Do as I say! They let me live! Put your guns down!'],coward:['Coward!','Shut up and die, then!','Traitor!','We\'ll remember this!'],info0:['That\'s all I know. I swear','I\'ve told you everything'],shot:['They shot him! He had given up!','That one had their hands up! Monsters!']};
 const bQ=[];const sayB=(z,s)=>{if(z&&z.st!==3)weEvent({k:'wsay',i:z.id,s})},laterB=(t,f)=>bQ.push({at:g.t+t,f});
 const wanderEvent0=wanderEvent;wanderEvent=function(e){const z=zeds.get(e.i);if(z&&campB2(z)){if(e.k==='wsay')hearSay('w'+z.id,nameB(z),e.s,z);return}wanderEvent0(e)};
 const campB2=z=>TYPES[z.t].gun&&!TYPES[z.t].own;      // on a friend's machine z.cp is not known
@@ -10269,9 +10400,8 @@ const banditLoot0=banditLoot;banditLoot=function(z){if(!campB2(z)||!z.hu&&!z.gv)
 function tellsB(z,p){const c=camps[z.cp];if(z.told)return sayB(z,one(BS.info0));z.told=1;
   if(!(c.hid>g.t)&&Math.random()<.6)for(let i=0;i<40;i++){const a=rand(0,6.28),d=rand(28,55),x=c.x+Math.sin(a)*d,y=c.z+Math.cos(a)*d;if(!inFree(x,y)||deepWater(x,y))continue;c.hid=g.t+1500;
     for(const[j,it]of[{k:'coin',n:12+(Math.random()*20|0)},{k:one(['am9','shell','am5']),n:8+(Math.random()*8|0)},{k:one(['beans','band','pain','fuel']),n:1}].entries())hostDrop(it,x+Math.sin(j*2.1)*.45,y+Math.cos(j*2.1)*.45,height(x,y));
-    markFor(p.id,x,y,'Hidden by bandits');return sayB(z,'We hid some things outside the camp, to the '+wayOf(c,{x,z:y})+'. I\'ll show you on the map')}
-  const o=camps.filter(q=>q!==c&&!(g.t<q.at)&&q.dead.length<q.who.length),q=o.length&&one(o);if(!q)return sayB(z,'There\'s nobody left. You got them all');const n=q.who.length-q.dead.length;markFor(p.id,q.x,q.z,q.n);
-  sayB(z,'The '+q.n.toLowerCase()+'. '+(n>1?n+' of them, last I heard':'Only one left there, last I heard')+(q.who.includes(3+B0)?'. Their leader won\'t give up, don\'t even ask':''))}
+    markFor(p.id,x,y,'Hidden by bandits');return sayB(z,one(SP.raid.mark))}
+  const o=camps.filter(q=>q!==c&&!(g.t<q.at)&&q.dead.length<q.who.length),q=o.length&&one(o);if(!q)return sayB(z,one(SP.raid.none));const n=q.who.length-q.dead.length;markFor(p.id,q.x,q.z,q.n);sayB(z,SP.raid['c'+camps.indexOf(q)][n>1?0:1])}
 function callB(z,p){const c=camps[z.cp],F=fightersB(z.cp);if(z.called||!F.length)return sayB(z,one(BS.mercy));z.called=1;sayB(z,one(BS.call));let n=0;
   for(const q of F)if(Math.random()<.1+lostB(c)*.5-spirit(q,c)){n++;laterB(rand(1.5,4),()=>{if(q.st!==3&&!q.hu){giveIn(q,2,p.id);sayB(q,one(BS.yes))}})}if(!n)laterB(2,()=>{const q=F.find(q=>q.st!==3&&!q.hu);if(q)sayB(q,one(q.t===BOSS?BS.boss:BS.coward))})}
 const ASKB={loot:'Empty your pockets',info:'Tell me what you know',call:'Tell the others to stop shooting',kneel:'On your knees!',hands:'Get up. Keep your hands up',free:'You can go. Get out of here'};
@@ -12370,6 +12500,7 @@ requestAnimationFrame(walkieFrame);
 Object.assign(window.GF,{WK,radioKey,wkFar});
 
 // ---------- text chat: Enter, type, Enter. Friends read it wherever they are; other survivors (wanderers.js) hear it within 30 m and answer ----------
+const POSTP={};      // the trader and the guard, filled in speakmore.js
 const CHATK=100,chatL=[],sayings=new Map();let chatMay=0,opts=[],optWho='',optI=0,optPage=0,optT=0;const OPTN=8;
 {const s=el('style','',`
 #chat{position:fixed;left:20px;bottom:172px;width:min(400px,38vw);z-index:4;pointer-events:none;font-size:17px;line-height:1.25;text-shadow:0 1px 3px #000c}
@@ -12410,7 +12541,7 @@ net.on.event=(from,e)=>{if(e?.k==='chat'){if(mode==='menu'||!mates.has(from))ret
   if(!net.host&&['wsay','wem','wml'].includes(e?.k)){if(mode!=='menu')wanderEvent(e);return}if(!net.host&&e?.k==='wtm'){teamTake(e);return}if(!net.host&&e?.k==='wfar'){farShots({x:F(e.x),z:F(e.z),n:F(e.n),w:F(e.w)|0});return}event1(from,e)};
 function chatTick(now){if(mode==='menu'){if(chatL.length){chatL.length=0;chatOut.replaceChildren();sayings.clear()}chatShow(false);return}if(!playing||ui)chatShow(false);
   const open=!chatIn.hidden;if(open&&now>optT){optT=now+1000;askOpts()}toldTick(now);for(const l of chatL){const a=now-l.at;l.p.style.opacity=open?1:clamp((14000-a)/1500,0,1)}chatOut.hidden=!open&&!chatL.some(l=>now-l.at<14000);chatBox.hidden=!playing;
-  for(const[k,q]of sayings){const z=k[0]==='w'?zeds.get(+k.slice(1)):null,m=z||mates.get(k);if(now>q.until||!m||m.st===3||z&&!TYPES[z.t].gun){sayings.delete(k);continue}if(z?z.vis===false:Math.hypot(m.x-me.x,m.z-me.z)>45)continue;
+  for(const[k,q]of sayings){const z=k[0]==='w'?zeds.get(+k.slice(1)):POSTP[k]||null,m=z||mates.get(k);if(now>q.until||!m||m.st===3||z&&!TYPES[z.t].gun){sayings.delete(k);continue}if(z?z.vis===false:Math.hypot(m.x-me.x,m.z-me.z)>45)continue;
     tag('say'+k,m.x,m.y+(z&&z.gk==='em_sit'&&z.v<.1?1.4:2.15)+.12+Math.hypot(m.x-cam.position.x,m.z-cam.position.z)*.035,m.z,q.s,'#fff');tags.get('say'+k).classList.add('say')}}
 Object.assign(GF,{chatSend,chatShow,sayings});
 
@@ -12422,15 +12553,59 @@ Object.assign(GF,{chatSend,chatShow,sayings});
 const SOL=2e5,EVTYPES=['strand','hurt','lead','hunted','camp','pass'];
 let ev=null,evT=0,evLast='',evWho=new Map(),heliC=null,heliDay=0,heliSend=0,evHonk=0,evT0=0;
 Object.assign(WS,{
-  eCall:['Hey! Over here! Please, stop!','Hello! Can you help me?','Wait! Don\'t go! We need a hand here','Hey! You there! Please!'],
-  eThanks:['You saved us. Really','I didn\'t think anyone would stop. Thank you','There are still good people. I\'ll remember this','Thank you. I mean it'],eThanks1:['You saved me. Really','I didn\'t think anyone would stop. Thank you','There are still good people. I\'ll remember this','Thank you. I mean it'],
-  eSpring:['Now!','Ok, now! Come out!','Sorry about this. Now!','You really stopped. Unbelievable. Now!'],eNo:['Oh. Ok. I understand','Please... ok. Somebody else will come. Maybe','Right. Nobody ever does'],
-  eSteal:['Hey! That\'s our car! Stop!','No, no, no! Get out of there!'],eRoll:['Hop in. Let\'s go','Get in, quick','Ok, let\'s move'],eCome:['This way! Come on','Keep up! It\'s not far','Please, hurry','Over here!'],
-  eFake:['Help... over here...','Please. Come closer. I can\'t shout','I can\'t feel my leg. Come here, please'],eRun:['HELP! They\'re right behind me!','Help! Somebody! Please!','Oh no. Shoot them! Please!'],
-  eFire:['Hey there. Come, sit down. It\'s warm here','Oh! You scared me. Sit, sit','Smoke brings people. Glad it\'s you'],eFire2:['Listen to that. Nothing. Lovely','Is it done yet? I\'m starving','We used to do this every summer','Put another log on','Look at all those stars'],
-  eHalt:['Halt! Military! Stay where you are!','Stop! Not one more step!','Contact! Hands where I can see them!','That\'s far enough! Who are you?'],eHot:['Contact! Open fire!','They\'re on us! Shoot!','Movement! Fire, fire!'],
-  eRadio:['Mayday, mayday. We are down. Does anybody read?','Any station, this is Hawk two. We are on the ground','Nothing. Just static','Watch the tree line','How long until dark?','They heard that for miles. Stay sharp'],
-  eWalk:['Nobody is coming for us. We walk. Move out','That\'s it. Grab what you can carry. We\'re leaving']});
+  eAfter:['Can we talk after?'],
+  eGive:['Here. It\'s not much','Take this. Please','This is for you','We don\'t need it as much as you do','No, take it. I insist'],
+  eWorks:['It works! Listen to that!','That did it! Ha!','Oh, you beauty. It works!','She\'s running! I could kiss you!','Yes! Yes! Hear that?'],
+  eStop:['Oh, thank you for stopping!','Thank goodness. A person','Hi! Don\'t shoot. I just need help','You stopped. Nobody stops anymore','Oh, thank you. We\'ve been waving at nothing all day'],
+  eBleed:['Please! Do you have a bandage? I can\'t stop it','Over here! Help! It won\'t stop bleeding','Help us! There\'s so much blood!','Hurry! I\'m holding it, but I can\'t hold it for long!'],
+  eCry:['Hey! Hey, you! Wait!','Please! I need help!','Stop! Please! I saw you, I know you can hear me!'],
+  eAsk:['Please, you have to come. My friend is hurt!','My friend is hurt, bad. I can\'t carry them alone. Please!','Someone is bleeding back there. Please, come with me!','There\'s been an accident. My friend can\'t walk. Please come!'],
+  eOdd:['They were right here...','Just behind here','Look, over there','Strange. I left them by that tree','Just a little further'],
+  ePhew:['Is that all of them? ...I thought that was it','I can\'t... breathe... Thank you','I thought I was dead. I really thought I was dead','My legs are shaking. Look at them'],
+  eBite1:['Just me. Why do you ask?','Yes. All alone. Come closer, I don\'t bite','Only me and the crows. Come on, have a look at it'],
+  eHurt:['I fell on some glass. It won\'t stop','They got my side. Not a bite. I swear','A dog got me. A normal one, I think','Barbed wire, in the dark. Stupid. So stupid'],
+  eThis:['Thank you! This way','Oh, thank you. Follow me','You\'re an angel. Stay close to me'],
+  eLater:['Please. Can you just come and help?','Later. Help me first, ok?','Yes, yes. Just come here','Talk later. Please!','Does it matter? Just come over here'],
+  eSerious:['You\'re serious? Oh, wow. Give me a minute','That\'s the one! Let me put it in','Yes! Ok, watch the road for me','Where did you even find that? Never mind. Give it here','I won\'t forget this. Two minutes, no more'],
+  eSorry:['You didn\'t have to do that. Here','I had you wrong. Take this','That\'s more than we could ask for. Take this, soldier','Good work. Here, you\'ll need it out there'],
+  eWake:['No... no, please. Wake up','Stay with me! Please! Stay with me...'],
+  eThere:['There! Please. Have you got a bandage?','Here! Quick, a bandage, anything!'],
+  eLate:['No... we were too late','Give me a moment. Please'],
+  eMove:['Right. Time to move on','Fire\'s dying. Let\'s get going'],
+  eLook:['I don\'t know. Just come and look at it with me, will you?'],
+  eStay:['Stay as long as you like','Warm your hands. There\'s room'],
+  ePot:['Of course. Here, there\'s some left in the pot','Sit, sit. Eat something, you look half dead'],
+  eTwice:['We heard you the first time'],
+  eWell:['We\'ll live. Lost the bird, lost the radio. Keep your distance'],
+  eEasy:['You actually had one. Oh, this is almost too easy'],
+  eKeep:['We\'re good now. Keep it'],
+  eLeg:['My leg. I think it\'s broken. Or bitten. Just help me up'],
+  eLeft:['They left me. Please, come here'],
+  eWas:['I was. Then this happened'],
+  eRush:['There\'s no time! Just come'],
+  eSay:['What? Why would you even say that?'],
+  eRob:['Look at me. Do I look like I could rob you?'],
+  eMe:['Just me. I know how it looks. I\'d be careful too'],
+  eSee:['Just the ones you see. I know how it looks'],
+  eArt:['My friend cut an artery on a fence. I tied it off, but it\'s coming through','A deep cut, in the leg. I tied it off, but it\'s coming through'],
+  eFar:['Just over there. A minute, no more','Not far. Behind those trees, I\'ll show you'],
+  ePump:['There are gas pumps not far from here. I\'ll show you on your map','Try the gas station. I\'ll mark it for you'],
+  eGarage:['We passed a garage full of tools. I\'ll show you on your map','Try that garage down the road. I\'ll mark it for you'],
+  eAff:['Affirmative. One of us is bleeding, and our kit burned. We need a bandage'],
+  eTip:['Oh, and a tip','One more thing, before you go'],
+  eWhy:['Tail rotor. One bang, and then we were passengers','Old machine, no spare parts, too many hours. Something had to give','Bird strike, I think. A crow. Two years of this, and it was a crow'],
+  ePlan:['Wait for a pickup that isn\'t coming. Then walk','Hold here until we know who\'s out there. After that, north','Count the bullets. Split the water. Move at first light'],
+  eUp:['Quiet. Roads full of cars, and nobody in them','You see the smoke first. Then you see what\'s walking around it','The city is the worst. Stay out of the middle of it'],
+  eArmy:['I\'m wearing the uniform, and I don\'t know. That should tell you something','There are some of us left. Not enough to come and get you','We were told two weeks. That was a long time ago'],
+  eCall:['Hey! Over here! Please, stop!','Hello! Can you help me?','Wait! Don\'t go! We need a hand here','Hey! You there! Please!','Please! Don\'t drive past! We\'re stuck!','Over here! We mean no harm!'],
+  eThanks:['You saved us. Really','I didn\'t think anyone would stop. Thank you','There are still good people. I\'ll remember this','Thank you. I mean it','If we ever meet again, the food is on us'],eThanks1:['You saved me. Really','I didn\'t think anyone would stop. Thank you','There are still good people. I\'ll remember this','Thank you. I mean it','If we ever meet again, the food is on me'],
+  eSpring:['Now!','Ok, now! Come out!','Sorry about this. Now!','You really stopped. Unbelievable. Now!','That\'s close enough. Now!','You have a kind heart. Shame. Now!'],eNo:['Oh. Ok. I understand','Please... ok. Somebody else will come. Maybe','Right. Nobody ever does','I get it. I wouldn\'t trust me either'],
+  eSteal:['Hey! That\'s our car! Stop!','No, no, no! Get out of there!','Get away from the car! Thief!','That\'s all we have! Please!'],eRoll:['Hop in. Let\'s go','Get in, quick','Ok, let\'s move','Everybody in. Seat belts, I\'m serious'],eCome:['This way! Come on','Keep up! It\'s not far','Please, hurry','Over here!','Just a bit further!','Are you still there? Good. This way'],
+  eFake:['Help... over here...','Please. Come closer. I can\'t shout','I can\'t feel my leg. Come here, please','Somebody... please. I\'m so cold','You\'re a good person. I can tell. Come closer'],eRun:['HELP! They\'re right behind me!','Help! Somebody! Please!','Oh no. Shoot them! Please!','They won\'t stop! They won\'t stop!','Don\'t just stand there! Shoot!'],
+  eFire:['Hey there. Come, sit down. It\'s warm here','Oh! You scared me. Sit, sit','Smoke brings people. Glad it\'s you','Friend or foe? ...You look hungry. Friend, then','Evening. Pull up a log'],eFire2:['Listen to that. Nothing. Lovely','Is it done yet? I\'m starving','We used to do this every summer','Put another log on','Look at all those stars','I had a house with a fireplace once. Didn\'t use it enough','Who\'s got the first watch?','Smell that? That\'s almost coffee','If anything comes, we leave the pot and run. I mean it. Leave the pot'],
+  eHalt:['Halt! Military! Stay where you are!','Stop! Not one more step!','Contact! Hands where I can see them!','That\'s far enough! Who are you?','Freeze! Identify yourself!','Weapons down! Do it now!'],eHot:['Contact! Open fire!','They\'re on us! Shoot!','Movement! Fire, fire!','Enemy on the left! Engage!','Light them up!'],
+  eRadio:['Mayday, mayday. We are down. Does anybody read?','Any station, this is Hawk two. We are on the ground','Nothing. Just static','Watch the tree line','How long until dark?','They heard that for miles. Stay sharp','Base, this is Hawk two. Please. Anybody','How much water do we have left?','Keep your helmet on. I don\'t care how hot it is','I\'ve got movement. No. Just a deer','Check your corners. Check them again','My mother told me to become a baker'],
+  eWalk:['Nobody is coming for us. We walk. Move out','That\'s it. Grab what you can carry. We\'re leaving','Time\'s up. Nobody heard us. On your feet, we\'re moving']});
 // what can be wrong with a car. k and n: what it takes, do: the work (caranim.js), at: what they say, look: what you find
 const PART={fuel:{k:'fuel',n:1,do:'fuel',s:'a can of fuel',at:['We\'re out of fuel|I\'m out of fuel','The tank is bone dry']},tyre:{k:'tyre',n:1,do:'tyre',s:'a tyre',at:['The tyre blew, and there\'s no spare','We hit something and lost a tyre|I hit something and lost a tyre']},
   bat:{k:'battery',n:1,do:'bat',s:'a battery',at:['It just died. I think it\'s the battery','The battery is gone. Not even a click']},hp:{k:'scrap',n:2,do:'hp',s:'2 pieces of scrap metal',at:['The engine is coughing. I can patch it with some scrap metal','Something broke in the engine. Two bits of metal and I can fix it']}};
@@ -12538,8 +12713,8 @@ function spring(w,E,p,foe){if(E.sprung)return;E.sprung=1;E.st='sprung';const L=l
   if(foe||Math.random()<.22)return anger(w,p.id,'',1.4);w.style='rob';w.go='rob';w.who=p.id;w.robT=36;w.paid=0;w.bluff=w.begged=0;w.talk=g.t;soonW(w,1.8,L.find(q=>q!==z)||z,one(WS.hold))}
 // thanks, a gift and maybe a hint
 function thank(w,z,id,t=1.2){const c=ctx(w,z,id);if(!c)return;trust(w,id,3);fameAdd(c.n,1.2);w.talk=g.t;const[k,n]=one([['am9',16],['shell',6],['am5',16],['medkit',1],['band',2],['coin',35],['soup',2],['cig',5],['mag1',1]]);soonW(w,t,z,one(c.solo?WS.eThanks1:WS.eThanks),()=>gestW(z,'em_wave'));
-  soonW(w,t+2.6,z,one(['Here. It\'s not much','Take this. Please','This is for you']),()=>{const p=everyone().find(q=>q.id===id);if(p)handOver(z,p,{k,n})});
-  if(Math.random()<.6){const q=ctx(w,z,id),a=TOPIC.loot.a(q);soonW(w,t+5.8,z,'And a tip: '+a,()=>q.fns.forEach(f=>f()))}}
+  soonW(w,t+2.6,z,one(WS.eGive),()=>{const p=everyone().find(q=>q.id===id);if(p)handOver(z,p,{k,n})});
+  if(Math.random()<.6){const q=ctx(w,z,id),a=TOPIC.loot.a(q);soonW(w,t+5.6,z,one(WS.eTip));soonW(w,t+7.4,z,a,()=>q.fns.forEach(f=>f()))}}
 
 // ---- getting into the car and away ----
 function toCar(w,E){E.st='board';E.boardT=g.t+70;for(const z of livingW(w))z.e=null}
@@ -12563,34 +12738,34 @@ const TICK={
       if(!E.workT){if(Math.hypot(z.x-q.x,z.z-q.z)<.3||(E.slow+=st)>14){E.workT=g.t+CAW[T.do]*.97;if(E.part==='hp'||E.part==='bat')setOpen(caLid(c),true);npcDoes(z,T.do,c,E.part==='tyre'?E.w:+(E.part==='bat'&&caDead(c)))}return}
       if(g.t<E.workT)return;if(E.part==='fuel')c.fuel=Math.max(c.fuel,CAN_L*.8);if(E.part==='tyre'){c.tm|=1<<E.w;c.ty=[0,1,2,3,4,5].filter(j=>c.tm>>j&1).length}if(E.part==='bat'){c.bat=1;c.pulled=1}if(E.part==='hp')c.hp=Math.max(c.hp,45);carsT=0;bagDirty=true;E.workT=0;E.st='wait'}
     const A=carPt(c,c.K.W/2+1,1.1);
-    if(!E.trap&&!lacks(c)&&E.st==='wait'){E.st='thank';E.tT=g.t+10.5;const id=E.by??p?.id;c.hz=0;carsT=0;sayW(w,z,one(['It works! Listen to that!','That did it! Ha!','Oh, you beauty. It works!']));if(id!==undefined)thank(w,z,id,1.6)}
+    if(!E.trap&&!lacks(c)&&E.st==='wait'){E.st='thank';E.tT=g.t+10.5;const id=E.by??p?.id;c.hz=0;carsT=0;sayW(w,z,one(WS.eWorks));if(id!==undefined)thank(w,z,id,1.6)}
     if(E.st==='thank'){if(p)evStand(z,...A,{v:1.6,face:look1(z,p)});if(g.t>E.tT){sayW(w,z,one(WS.eRoll));toCar(w,E)}return}
     // the others: one keeps an eye on the road, one sits down for a while
     for(const q of L)if(q!==z&&!w.mem[q.slot].hid){if(!q.e)evStand(q,q.x,q.z,{face:()=>c.yaw+1.57+Math.sin(g.t*.3+q.id)*1.3});if(!q.gk&&g.t>(q.sitT||0)){q.sitT=g.t+rand(40,80);if(pd>20)gestW(q,'em_sit')}}
     if(p&&pd<48&&!(E.callT>g.t)&&sight(z.x,z.y+1.6,z.z,p.x,p.y+eyeH(p),p.z)){E.callT=g.t+(E.told?30:rand(9,14));if(!E.told){gestW(z,'em_wave');if(pd>8)sayW(w,z,one(WS.eCall))}}
-    const close=p&&pd<(p.car>=0?12:8.5);if(close&&!E.told){E.told=1;E.hi=g.t;w.talk=g.t;soonW(w,.5,z,one(['Oh, thank you for stopping!','Thank goodness. A person','Hi! Don\'t shoot. I just need help']));soonW(w,3.2,z,eSay(w,one(T.at))+'. Do you have '+T.s+'?',()=>gestW(z,'em_point'))}
+    const close=p&&pd<(p.car>=0?12:8.5);if(close&&!E.told){E.told=1;E.hi=g.t;w.talk=g.t;soonW(w,.5,z,one(WS.eStop));soonW(w,3.2,z,eSay(w,one(T.at))+'. Do you have '+T.s+'?',()=>gestW(z,'em_point'))}
     if(p&&pd<(E.told?18:48))evStand(z,...(E.told&&pd>4&&pd<9?[z.x,z.z]:A),{v:1.7,r:E.told?2.2:.6,face:look1(z,p)});else evStand(z,...A,{v:1.5,face:()=>c.yaw-1.57+Math.sin(g.t*.25)*1.2});
     if(E.trap&&E.told&&pd<10&&!(p.car>=0)){if((E.trig-=st)<0)spring(w,E,p)}
     else if(E.told&&pd>40&&g.t-E.hi>20&&!E.bye){E.bye=1;if(!E.trap&&E.near2)soonW(w,.1,z,'Come back if you find '+T.s+'!')}},
-  hurt(w,E,L,p,pd,st){const z=actor(w,L);if(!z){for(const q of L)if(!E.trap&&!E.cry){E.cry=1;sayW(w,q,'No... no, please. Wake up')}return E.trap&&p?spring(w,E,p,true):evOver(w)}const o=L.find(q=>q!==z&&!w.mem[q.slot].hid);
+  hurt(w,E,L,p,pd,st){const z=actor(w,L);if(!z){for(const q of L)if(!E.trap&&!E.cry){E.cry=1;sayW(w,q,one(WS.eWake))}return E.trap&&p?spring(w,E,p,true):evOver(w)}const o=L.find(q=>q!==z&&!w.mem[q.slot].hid);
     if(z.hu!==3){if(E.trap&&p)return spring(w,E,p);if(p)thank(w,z,p.id,2.5);E.st='up';const id=p?.id;evOver(w);if(id!==undefined){w.go='meet';w.who=id;w.stop=g.t+26;w.talk=g.t}return}
-    if(pd<52&&!E.seen){E.seen=g.t;if(!E.trap)z.bl=g.t+200;z.helpT=1e9;E.cT=0}if(E.seen&&pd<45&&g.t>E.cT){E.cT=g.t+rand(9,16);if(o&&Math.random()<.6){sayW(w,o,one(['Please! Do you have a bandage? I can\'t stop it','Over here! Help! It won\'t stop bleeding']));gestW(o,'em_wave')}else sayW(w,z,one(E.trap?WS.eFake:WS.help))}
+    if(pd<52&&!E.seen){E.seen=g.t;if(!E.trap)z.bl=g.t+200;z.helpT=1e9;E.cT=0}if(E.seen&&pd<45&&g.t>E.cT){E.cT=g.t+rand(9,16);if(o&&Math.random()<.6){sayW(w,o,one(WS.eBleed));gestW(o,'em_wave')}else sayW(w,z,one(E.trap?WS.eFake:WS.help))}
     if(o)evStand(o,z.x+.95,z.z+.5,{face:pd<16?look1(o,p):Math.atan2(z.x-o.x,z.z-o.z),st:pd<16?0:2});if(E.trap&&p&&pd<3.6&&!(p.car>=0)&&(E.trig=(E.trig||0)+st)>1)spring(w,E,p)},
   lead(w,E,L,p0,pd0,st,pl){const z=actor(w,L),p=everyone().find(q=>q.id===E.to);if(!z)return evOver(w);const f=w.mem[1]?.z&&zeds.get(w.mem[1].z),d=p?Math.hypot(p.x-z.x,p.z-z.z):99,T=w.mem[1];
     if(f&&f.st!==3&&!E.trap&&f.hu===3&&!E.there)f.bl=g.t+150;
     if(!p||p.st||d>75)return void((E.lost=(E.lost||0)+st)>6&&evOver(w));E.lost=0;
-    if(E.st==='come'){evStand(z,p.x,p.z,{v:4.9,r:5.5,face:look1(z,p)});if(d<30&&!E.cried){E.cried=1;sayW(w,z,one(['Hey! Hey, you! Wait!','Please! I need help!']))}if(d<7.5){E.st='ask';E.askT=g.t+45;w.talk=g.t;soonW(w,.6,z,one(['Please, you have to come. My friend is hurt!','My friend is hurt, bad. I can\'t carry them alone. Please!','Someone is bleeding back there. Please, come with me!']),()=>gestW(z,'em_point'))}return}
+    if(E.st==='come'){evStand(z,p.x,p.z,{v:4.9,r:5.5,face:look1(z,p)});if(d<30&&!E.cried){E.cried=1;sayW(w,z,one(WS.eCry))}if(d<7.5){E.st='ask';E.askT=g.t+45;w.talk=g.t;soonW(w,.6,z,one(WS.eAsk),()=>gestW(z,'em_point'))}return}
     if(E.st==='ask'){evStand(z,z.x,z.z,{r:3,face:look1(z,p)});if(g.t>E.askT){sayW(w,z,one(WS.eNo));evOver(w)}return}
     const D=Math.hypot(E.D[0]-z.x,E.D[1]-z.z);
-    if(E.st==='lead'){if(D<(E.trap?3:2)){E.st='there';E.there=g.t;if(!E.trap&&f){sayW(w,z,'There! Please. Have you got a bandage?');gestW(z,'em_point');f.bl=g.t+170}return}if(d>13){evStand(z,z.x,z.z,{r:1,face:look1(z,p)});if(!(E.hT>g.t)){E.hT=g.t+rand(8,12);sayW(w,z,one(WS.eCome));gestW(z,'em_come')}}else if(d<9||z.mv)evStand(z,...E.D,{v:d<5?4:3.1,r:.8});return}
-    if(E.trap){evStand(z,z.x,z.z,{r:3,face:look1(z,p)});if(!E.odd){E.odd=1;sayW(w,z,one(['They were right here...','Just behind here','Look, over there']))}if(d<11&&g.t-E.there>2.6||g.t-E.there>25)spring(w,E,p);return}
-    if(T.dead){if(!E.cry){E.cry=1;sayW(w,z,'No... we were too late')}return evOver(w)}evStand(z,E.D[0]+.95,E.D[1]+.5,{st:d>6?2:0,face:f?Math.atan2(f.x-z.x,f.z-z.z):0});if(f&&f.hu!==3){thank(w,z,p.id,2.8);evOver(w);w.go='meet';w.who=p.id;w.stop=g.t+28;w.talk=g.t}},
+    if(E.st==='lead'){if(D<(E.trap?3:2)){E.st='there';E.there=g.t;if(!E.trap&&f){sayW(w,z,one(WS.eThere));gestW(z,'em_point');f.bl=g.t+170}return}if(d>13){evStand(z,z.x,z.z,{r:1,face:look1(z,p)});if(!(E.hT>g.t)){E.hT=g.t+rand(8,12);sayW(w,z,one(WS.eCome));gestW(z,'em_come')}}else if(d<9||z.mv)evStand(z,...E.D,{v:d<5?4:3.1,r:.8});return}
+    if(E.trap){evStand(z,z.x,z.z,{r:3,face:look1(z,p)});if(!E.odd){E.odd=1;sayW(w,z,one(WS.eOdd))}if(d<11&&g.t-E.there>2.6||g.t-E.there>25)spring(w,E,p);return}
+    if(T.dead){if(!E.cry){E.cry=1;sayW(w,z,one(WS.eLate))}return evOver(w)}evStand(z,E.D[0]+.95,E.D[1]+.5,{st:d>6?2:0,face:f?Math.atan2(f.x-z.x,f.z-z.z):0});if(f&&f.hu!==3){thank(w,z,p.id,2.8);evOver(w);w.go='meet';w.who=p.id;w.stop=g.t+28;w.talk=g.t}},
   hunted(w,E,L,p0,pd0,st,pl){const z=actor(w,L),p=everyone().find(q=>q.id===E.to);if(!z||!p)return evOver(w);const d=Math.hypot(p.x-z.x,p.z-z.z);
     if(!E.zs){let n=0;const a0=Math.atan2(z.x-p.x,z.z-p.z);for(let k=0;k<40&&n<3+(Math.random()<.5);k++){const a=a0+rand(-.8,.8),r=rand(13,20),x=z.x+Math.sin(a)*r,y=z.z+Math.cos(a)*r;if(!inFree(x,y)||deepWater(x,y))continue;addZed(x,y,pickType(x,y));const q=zeds.get(zid-1);q.bt=z.id;q.sw=1;q.hc=areaOf(x,y);n++}E.zs=1}
-    const left=[...zeds.values()].filter(o=>o.st!==3&&!TYPES[o.t].gun&&Math.hypot(o.x-z.x,o.z-z.z)<32).length;if(!left){E.calm=(E.calm||0)+st;if(E.calm>2){const k=d<50;if(k){soonW(w,.3,z,one(['Is that all of them? ...I thought that was it','I can\'t... breathe... Thank you']));thank(w,z,p.id,3.4)}evOver(w);if(k){w.go='meet';w.who=p.id;w.stop=g.t+30;w.talk=g.t}return}}else E.calm=0;
+    const left=[...zeds.values()].filter(o=>o.st!==3&&!TYPES[o.t].gun&&Math.hypot(o.x-z.x,o.z-z.z)<32).length;if(!left){E.calm=(E.calm||0)+st;if(E.calm>2){const k=d<50;if(k){soonW(w,.3,z,one(WS.ePhew));thank(w,z,p.id,3.4)}evOver(w);if(k){w.go='meet';w.who=p.id;w.stop=g.t+30;w.talk=g.t}return}}else E.calm=0;
     if(d<60&&!(E.cT>g.t)&&left){E.cT=g.t+rand(6,10);sayW(w,z,one(WS.eRun))}if(d<11||left&&z.hp<40)E.st='fight';evStand(z,p.x,p.z,{v:5.2,r:6,face:look1(z,p),run:1});if(d>120||g.t-E.at>150)evOver(w)},
   camp(w,E,L,p,pd,st,pl,danger){const f=[...fires.values()].find(f=>Math.hypot(f.x-E.x,f.z-E.z)<1);if(f&&f.t<90)f.t=150;
-    if(g.t>E.until&&!(pd<25)||!f){sayW(w,one(L),'Right. Time to move on');return evOver(w)}
+    if(g.t>E.until&&!(pd<25)||!f){sayW(w,one(L),one(WS.eMove));return evOver(w)}
     for(const z of L){const m=w.mem[z.slot];z.sx??=m.px;z.sz_??=m.pz;evStand(z,z.sx,z.sz_,{face:Math.atan2(E.x-z.x,E.z-z.z)});if(!z.gk&&!(z.ju>performance.now())&&!danger&&Math.hypot(z.x-z.sx,z.z-z.sz_)<.8)gestW(z,'em_sit')}
     if(p&&pd<13&&!E.told&&sight(L[0].x,L[0].y+1,L[0].z,p.x,p.y+1.4,p.z)){E.told=1;w.talk=g.t;sayW(w,L[0],one(WS.eFire))}else if(pd<30&&g.t>(E.cT||0)&&g.t-w.talk>8){E.cT=g.t+rand(14,26);const z=one(L);if(Math.random()<.5&&L.length>1)one(WS.idle).forEach((s,i)=>soonW(w,i*2.4,L[(L.indexOf(z)+i)%L.length],s));else sayW(w,z,one(WS.eFire2))}},
   pass(w){evOver(w)},
@@ -12615,31 +12790,34 @@ const wanderDiedE=wanderDied;wanderDied=function(z){if(z.ride)getOut(z);wanderDi
 const clearHomeE=clearHome;clearHome=function(){clearHomeE();evReset()};
 
 // ---- talking about it ----
-const evWord=s=>/\b(what happened|what'?s wrong|problem|hva (skjer|har)|galt)\b/i.test(s)?'what':/\b(where|hvor)\b/i.test(s)?'where':/\b(alone|just you|how many|trap|trust|lying|felle|alene|lyver)\b/i.test(s)?'alone':/\b(sit|sitte)\b/i.test(s)?'sit':/^\W*(no|nope|nei|sorry|can'?t)\b/i.test(s)?'no':/\b(yes|yeah|yep|ok|okay|sure|lead|coming|help you|ja|greit|kommer)\b/i.test(s)?'yes':/\b(hurt|wounded|crash|skadet)\b/i.test(s)?'saw':'';
+const evWord=s=>/\b(crash(ed)?|go down|shot down|styrtet)\b.*\b(why|how|what|hvorfor)\b|\b(why|how|what|hvorfor)\b.*\b(crash(ed)?|go down|shot down|styrtet?)\b/i.test(s)?'why':/\b(what now|your plan|will you do|what are you going to do|planen)\b/i.test(s)?'plan':/\b(from (up )?(there|the air)|valley look|ovenfra)\b/i.test(s)?'up':/\b(army|military|rescue|backup|h[æe]ren|milit[æe]ret)\b/i.test(s)?'army':/\b(what happened|what'?s wrong|problem|hva (skjer|har)|galt)\b/i.test(s)?'what':/\b(where|hvor)\b/i.test(s)?'where':/\b(alone|just you|how many|trap|trust|lying|felle|alene|lyver)\b/i.test(s)?'alone':/\b(sit|sitte)\b/i.test(s)?'sit':/^\W*(no|nope|nei|sorry|can'?t)\b/i.test(s)?'no':/\b(yes|yeah|yep|ok|okay|sure|lead|coming|help you|ja|greit|kommer)\b/i.test(s)?'yes':/\b(hurt|wounded|crash|skadet)\b/i.test(s)?'saw':'';
+// what you can ask the soldiers
+const HEQ={why:['What made you crash?','eWhy'],plan:['What will you do now?','ePlan'],up:['What does the valley look like from up there?','eUp'],army:['Is the army coming back?','eArmy']};
 function evAnswer(c,k){const{w,z,id}=c,E=w.ev,T=PART[E.part],one1=w.mem.filter(m=>!m.dead&&!(m.hid&&!E.sprung)).length<2;w.talk=g.t;
   if(E.k==='strand'){if(k==='what'||k==='yes')return answer(w,z,eSay({mem:one1?[1].map(()=>({dead:0})):w.mem},one(T.at))+'. '+cap1(T.s)+' would do it'),1;
-    if(k==='where'){if(E.trap&&Math.random()<.5)return answer(w,z,'I don\'t know. Just come and look at it with me, will you?'),1;const L=E.part==='fuel'?GAS.map(p=>({x:p[0],z:p[1],n:'Gas pumps'})):boxes.filter(b=>b.k==='toolchest').map(b=>({x:b.x,z:b.z,n:'Garage with tools'})),b=L.sort((a,b)=>Math.hypot(a.x-z.x,a.z-z.z)-Math.hypot(b.x-z.x,b.z-z.z))[0];if(!b)return 0;E.near2=1;return answer(w,z,(E.part==='fuel'?'There are pumps ':'We passed a garage ')+wayOf(z,b)+' of here. Try there',()=>markFor(id,b.x,b.z,b.n)),1}
-    if(k==='alone'){if(E.trap)E.trig=Math.min(E.trig,3.5);return answer(w,z,E.trap?one(['Just me. Why do you ask?','Yes. All alone. Come closer, I don\'t bite']):one1?'Just me. I know how it looks. I\'d be careful too':'Just the ones you see. I know how it looks'),1}
+    if(k==='where'){if(E.trap&&Math.random()<.5)return answer(w,z,one(WS.eLook)),1;const L=E.part==='fuel'?GAS.map(p=>({x:p[0],z:p[1],n:'Gas pumps'})):boxes.filter(b=>b.k==='toolchest').map(b=>({x:b.x,z:b.z,n:'Garage with tools'})),b=L.sort((a,b)=>Math.hypot(a.x-z.x,a.z-z.z)-Math.hypot(b.x-z.x,b.z-z.z))[0];if(!b)return 0;E.near2=1;return answer(w,z,one(E.part==='fuel'?WS.ePump:WS.eGarage),()=>markFor(id,b.x,b.z,b.n)),1}
+    if(k==='alone'){if(E.trap)E.trig=Math.min(E.trig,3.5);return answer(w,z,E.trap?one(WS.eBite1):one1?one(WS.eMe):one(WS.eSee)),1}
     if(k==='no'){trust(w,id,-.3);answer(w,z,one(WS.eNo));if(E.trap&&Math.random()<.5)E.trig=1.5;return 1}}
-  if(E.k==='hurt'){if(k==='what'||k==='saw')return answer(w,z,E.trap?'My leg. I think it\'s broken. Or bitten. Just help me up':one(['I fell on some glass. It won\'t stop','They got my side. Not a bite. I swear'])),1;if(k==='alone')return answer(w,z,E.trap?'They left me. Please, come here':'I was. Then this happened'),1;if(k==='no')return answer(w,z,one(WS.eNo)),1}
-  if(E.k==='lead'&&E.st!=='come'){if(k==='yes'&&E.st==='ask'){E.st='lead';trust(w,id,.5);return answer(w,z,one(['Thank you! This way','Oh, thank you. Follow me']),()=>gestW(z,'em_come')),1}if(k==='no'){answer(w,z,one(WS.eNo),()=>{if(E.st==='ask')evOver(w)});return 1}
-    if(k==='what'||k==='saw')return answer(w,z,E.trap?'There\'s no time! Just come':whoIs(w.mem[1].k).n+' cut an artery on a fence. I tied it off, but it\'s coming through'),1;if(k==='where')return answer(w,z,(E.trap?'Just over there. ':'')+cap1(wayOf(z,{x:E.D[0],z:E.D[1]}))+' of here. A minute, no more'),1;if(k==='alone')return answer(w,z,E.trap?'What? Why would you even say that?':'Look at me. Do I look like I could rob you?'),1}
-  if(E.k==='camp'&&k==='sit'){if(E.fed)answer(w,z,'Stay as long as you like');else{E.fed=1;trust(w,id,1.5);answer(w,z,'Of course. Here, there\'s some left in the pot',()=>handOver(z,c.p,{k:'soup',n:1}))}return 1}
-  if(E.k==='heli'&&k==='saw'){if(E.saw)return answer(w,z,'We heard you the first time'),1;E.saw=1;trust(w,id,1.4);const h=c.L.find(q=>q.hu===3);return answer(w,z,h?'Affirmative. '+whoIs(h.k).n+' is bleeding, and our kit burned. We need a bandage':'We\'ll live. Lost the bird, lost the radio. Keep your distance'),1}return 0}
+  if(E.k==='hurt'){if(k==='what'||k==='saw')return answer(w,z,E.trap?one(WS.eLeg):one(WS.eHurt)),1;if(k==='alone')return answer(w,z,E.trap?one(WS.eLeft):one(WS.eWas)),1;if(k==='no')return answer(w,z,one(WS.eNo)),1}
+  if(E.k==='lead'&&E.st!=='come'){if(k==='yes'&&E.st==='ask'){E.st='lead';trust(w,id,.5);return answer(w,z,one(WS.eThis),()=>gestW(z,'em_come')),1}if(k==='no'){answer(w,z,one(WS.eNo),()=>{if(E.st==='ask')evOver(w)});return 1}
+    if(k==='what'||k==='saw')return answer(w,z,E.trap?one(WS.eRush):one(WS.eArt)),1;if(k==='where')return answer(w,z,one(WS.eFar)),1;if(k==='alone')return answer(w,z,E.trap?one(WS.eSay):one(WS.eRob)),1}
+  if(E.k==='camp'&&k==='sit'){if(E.fed)answer(w,z,one(WS.eStay));else{E.fed=1;trust(w,id,1.5);answer(w,z,one(WS.ePot),()=>handOver(z,c.p,{k:'soup',n:1}))}return 1}
+  if(E.k==='heli'&&HEQ[k]){trust(w,id,(w.hq??=new Set()).has(k)?0:.4);w.hq.add(k);return answer(w,z,one(WS[HEQ[k][1]])),1}
+  if(E.k==='heli'&&k==='saw'){if(E.saw)return answer(w,z,one(WS.eTwice)),1;E.saw=1;trust(w,id,1.4);const h=c.L.find(q=>q.hu===3);return answer(w,z,h?one(WS.eAff):one(WS.eWell)),1}return 0}
 const talkToE=talkTo;talkTo=function(w,z,id,s,key){const E=w.ev;if(!E||E.over||w.mood==='foe'||w.go==='rob'||w.go==='held'||key?.startsWith('th:')||!key&&threatOf(s))return talkToE(w,z,id,s,key);const c=ctx(w,z,id);if(!c)return;
   const k=key?.startsWith('ev:')?key.slice(3):key?'':evWord(s);if(k&&evAnswer(c,k))return;
-  if(E.trap&&!E.sprung){w.talk=g.t;return answer(w,z,key==='name'||/\bname|hvem\b/i.test(s)?'I\'m '+whoIs(z.k).n+'. Can we talk after?':one(['Please. Can you just come and help?','Later. Help me first, ok?','Yes, yes. Just come here']))}
+  if(E.trap&&!E.sprung){w.talk=g.t;return answer(w,z,key==='name'||/\bname|hvem\b/i.test(s)?whoIs(z.k).n+'. '+one(WS.eAfter):one(WS.eLater))}
   const go=w.go;talkToE(w,z,id,s,key);if(go==='ev'&&(w.go==='meet'||w.go==='guard'))w.go='ev'};
 const sayingsE=sayings_;sayings_=function(w,z,id){const E=w.ev;if(!E||E.over||w.mood==='foe'||w.go==='rob'||w.go==='held')return sayingsE(w,z,id);const T=PART[E.part],c=ctx(w,z,id);if(!c)return[];const q=(k,s)=>['ev:'+k,s],th=c.p.w?['hands','arms','loot'].map(k=>['th:'+k,DEMAND[k][0]]):[];
   if(E.k==='strand')return E.st==='wait'?[q('what','What happened?'),['need:'+T.k+':'+T.n,'I have '+T.s+' for you'],q('where','Where can I find '+T.s+'?'),q('alone','Are you alone out here?'),q('no','Sorry, I can\'t help you'),['name','Who are you?'],...th]:[['name','Who are you?'],...th];
   if(E.k==='hurt')return[['give:band','Hold still. I have a bandage'],q('what','What happened to you?'),q('alone','Are you alone?'),q('no','I can\'t help you'),...th];
   if(E.k==='lead')return E.st==='ask'?[q('yes','Ok. Lead the way'),q('what','What happened?'),q('where','Where is it?'),q('alone','How do I know this isn\'t a trap?'),q('no','No. I\'m sorry'),...th]:[['give:band','Hold still. I have a bandage'],q('where','How far is it?'),q('no','I changed my mind'),...th];
-  if(E.k==='camp')return[q('sit','Mind if I sit with you?'),...sayingsE(w,z,id)];if(E.k==='heli'&&!E.saw)return[q('saw','I saw you go down. Is anyone hurt?'),...sayingsE(w,z,id)];return sayingsE(w,z,id)};
+  if(E.k==='camp')return[q('sit','Mind if I sit with you?'),...sayingsE(w,z,id)];if(E.k==='heli')return[...E.saw?[]:[q('saw','I saw you go down. Is anyone hurt?')],...Object.keys(HEQ).filter(k=>!w.hq?.has(k)).map(k=>q(k,HEQ[k][0])),...sayingsE(w,z,id)];return sayingsE(w,z,id)};
 const gotGiftE=gotGift;gotGift=function(id,kind,i){const z=zeds.get(i),w=z&&z.cp>=100&&wanderOf(z),E=w?.ev;if(E&&!E.over&&kind==='need'&&E.k==='strand'&&z.st!==3){const T=PART[E.part],a=actor(w,livingW(w))||z,c=cars[E.c];if(w.mood==='foe'||w.go==='rob')return gotGiftE(id,'ammo',i);w.talk=g.t;
-    if(E.trap){const p=everyone().find(q=>q.id===id);answer(w,a,'You actually had one. Oh, this is almost too easy',()=>p&&spring(w,E,p));return}
-    if(E.st!=='wait'||!lacks(c)){hostDrop({k:T.k,n:T.n},z.x+.6,z.z+.6,z.y);return answer(w,a,'We\'re good now. Keep it')}
-    E.by=id;E.st='fix';E.slow=0;E.workT=0;E.w=[0,1,2,3].find(j=>!(c.tm>>j&1))??0;gestW(a,'pick');return answer(w,a,one(['You\'re serious? Oh, wow. Give me a minute','That\'s the one! Let me put it in','Yes! Ok, watch the road for me']))}
-  if(E&&!E.over&&kind==='band'&&(E.k==='heli')&&aidDown(ctx(w,z,id))){E.hot=0;const p=ctx(w,z,id);trust(w,id,2.5);soonW(w,4.2,livingW(w).find(q=>q.hu!==3)||z,one(['You didn\'t have to do that. Here','I had you wrong. Take this']),()=>{const q=livingW(w).find(q=>q.hu!==3);if(q)handOver(q,p.p,{k:'am5',n:30})});return}
+    if(E.trap){const p=everyone().find(q=>q.id===id);answer(w,a,one(WS.eEasy),()=>p&&spring(w,E,p));return}
+    if(E.st!=='wait'||!lacks(c)){hostDrop({k:T.k,n:T.n},z.x+.6,z.z+.6,z.y);return answer(w,a,one(WS.eKeep))}
+    E.by=id;E.st='fix';E.slow=0;E.workT=0;E.w=[0,1,2,3].find(j=>!(c.tm>>j&1))??0;gestW(a,'pick');return answer(w,a,one(WS.eSerious))}
+  if(E&&!E.over&&kind==='band'&&(E.k==='heli')&&aidDown(ctx(w,z,id))){E.hot=0;const p=ctx(w,z,id);trust(w,id,2.5);soonW(w,4.2,livingW(w).find(q=>q.hu!==3)||z,one(WS.eSorry),()=>{const q=livingW(w).find(q=>q.hu!==3);if(q)handOver(q,p.p,{k:'am5',n:30})});return}
   gotGiftE(id,kind,i)};
 
 // ---------- the helicopter that comes down. Everyone gets where and when (heliC) from the host and draws it from the clock ----------
@@ -12991,34 +13169,50 @@ setTimeout(()=>Object.defineProperties(Object.assign(GF,{OX,oxCome,oxAct,oxZ,oxR
 
 // ---------- survivors say their lines out loud ----------
 // Included after chat.js. Everybody plays the same recorded line, picked by its text, so nothing extra goes over the network.
-// voice/index.json lists the lines; voice/<name>.bin holds one voice, fetched the first time somebody with it is near. Made by tools/voices.py.
-// A line that is not recorded is only text, as before. So is everything when the page is opened as a file or the download fails.
-let spIdx=null,spAsk=0,spOn=save('talk')!=='0';const spPacks=new Map(),spNow=new Map(),spLines=new Map();
+// SPSETS: the folders with recordings. Each has index.json (lines: [[key, how]], voices: {name: {h, n: [size of each line, 0 = not recorded]}}) and one <name>.bin per voice,
+// fetched the first time somebody with that voice is near. Made by tools/voices.py. More folders can be pushed here before the first survivor is met.
+// A line that changes each time is put together from pieces ("Hollow Lake" + "to the north"). If any piece is missing it is only text, as before. So is everything when the page is opened as a file or a download fails.
+const SPSETS=['voice/','voice/talk/'],spSets=new Map(),spNow=new Map();let spOn=save('talk')!=='0';
 const SPHOW={talk:{v:.75,ref:5,max:42},firm:{v:.85,ref:6,max:50},shout:{v:1.05,ref:9,max:60}};
 const spKey=s=>s.toLowerCase().replace(/[^a-z0-9#]/g,'');
-// slim and broad bodies have two voices each, and everyone their own pitch
-const voiceOf=k=>{const R=rng(k*3571+29);return{v:(whoIs(k).lk[LI.body]?'s':'b')+(1+(R()*2|0)),r:.93+R()*.14}};
-function spFind(s){let i=spLines.get(spKey(s));if(i!==undefined)return i;
-  for(const n of[name,...[...mates.values()].map(m=>m.n),...WNAMES])if(n&&s.includes(n)){i=spLines.get(spKey(s.split(n).join('#')));if(i!==undefined)return i}}
-function spLoad(){if(spIdx||spAsk>performance.now()||!location.protocol.startsWith('http'))return;spAsk=performance.now()+6e4;
-  fetch('voice/index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(o=>{if(!o)return;o.lines.forEach((l,i)=>spLines.set(l[0],i));spIdx=o}).catch(()=>{})}
-function spPack(v){let P=spPacks.get(v);if(P||!spIdx?.voices[v])return P;const V=spIdx.voices[v];let o=0;spPacks.set(v,P={b:null,at:V.n.map(n=>(o+=n)-n),n:V.n});
-  P.p=fetch('voice/'+v+'.bin?'+V.h).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>{P.b=b}).catch(()=>{setTimeout(()=>spPacks.delete(v),6e4)});return P}
-// z says s. Late is worse than silent, so a line that took long to load is dropped
-function speak(z,s){if(!spOn||!ready4())return;spLoad();if(!spIdx)return;const i=spFind(s);if(i===undefined)return;const V=voiceOf(z.k),P=spPack(V.v),t0=performance.now();if(!P)return;
-  P.p.then(()=>P.b&&ac.decodeAudioData(P.b.slice(P.at[i],P.at[i]+P.n[i]))).then(b=>{if(!b||performance.now()-t0>900||z.st===3||zeds.get(z.id)!==z||mode==='menu')return;
-    hush(z.id);const H=SPHOW[spIdx.lines[i][1]]||SPHOW.talk,o=voice(z.x,z.y+1.6,z.z,{...H,len:b.duration,wall:700,echo:H===SPHOW.shout?.12:.04});if(!o)return;
-    const q=ac.createBufferSource();q.buffer=b;q.playbackRate.value=V.r;q.connect(o.out);q.start(o.t);const e={q,g:o.out,s,at:ac.currentTime};spNow.set(z.id,e);spSaid.push([s.toLowerCase().match(/[a-z']+/g)||[],performance.now()+b.duration*1e3+2000]);q.onended=()=>{if(spNow.get(z.id)===e)spNow.delete(z.id)}}).catch(()=>{})}
+// slim and broad bodies have two voices each, and everyone their own pitch. z: the one who speaks
+let voiceOf=(k,z)=>{const R=rng(k*3571+29);return{v:(whoIs(k).lk[LI.body]?'s':'b')+(1+(R()*2|0)),r:.93+R()*.14}};
+// who is still there to say something, and who may speak soon
+let spHere=z=>zeds.get(z.id)===z&&z.st!==3,spCrowd=()=>[...zeds.values()].filter(z=>TYPES[z.t].own&&z.st!==3&&Math.hypot(z.x-me.x,z.z-me.z)<90);
+function spLoad(){if(!location.protocol.startsWith('http'))return;for(const d of SPSETS){const S=spSets.get(d);if(S&&(S.idx||S.ask>performance.now()))continue;const N={d,ask:performance.now()+6e4,idx:null,lines:new Map(),packs:new Map()};spSets.set(d,N);
+  fetch(d+'index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(o=>{if(!o)return;o.lines.forEach((l,i)=>N.lines.set(l[0],i));N.idx=o}).catch(()=>{})}}
+function spPack(v){for(const S of spSets.values()){const V=S.idx?.voices[v];if(!V||S.packs.has(v))continue;let o=0;const P={b:null,at:V.n.map(n=>(o+=n)-n),n:V.n};S.packs.set(v,P);
+  P.p=fetch(S.d+v+'.bin?'+V.h).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>{P.b=b}).catch(()=>{setTimeout(()=>S.packs.delete(v),6e4)})}}
+// one recording for these words in this voice: {P the pack, i its number, how}
+function spGet(k,v){for(const S of spSets.values()){const i=S.lines.get(k),P=i===undefined?null:S.packs.get(v);if(P&&P.n[i])return{P,i,how:S.idx.lines[i][1]}}return null}
+const spHas=k=>{for(const S of spSets.values())if(S.lines.has(k))return true;return false};
+function spFind(s){const S=spSets.get(SPSETS[0]);return S?.lines.get(spKey(s))}
+// the recordings that make up a line, or null. Names of players are left out, and so is what nobody says out loud
+const SPMUTE=new Set(['','#','haha','lol']);
+function spPlan(s,v){let t=s;for(const n of[name,...[...mates.values()].map(m=>m.n)].sort((a,b)=>b.length-a.length))if(n)t=t.replace(new RegExp('(?<![A-Za-z0-9])'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![A-Za-z0-9])','g'),'#');
+  const A=t.split(/\s+/).map(spKey).filter(Boolean),B=[...A],F=t.split(/\s+/).filter(w=>spKey(w));WNAMES.forEach(n=>F.forEach((w,i)=>{if(w.replace(/[^A-Za-z]/g,'')===n)B[i]='#'}));
+  // the fewest pieces that cover it all
+  const n=A.length,C=Array(n+1).fill(null);C[n]=[];
+  for(let i=n-1;i>=0;i--){if((SPMUTE.has(A[i])||SPMUTE.has(B[i]))&&C[i+1])C[i]=C[i+1];
+    for(let j=i+1;j<=n&&j<i+30;j++){if(!C[j]||C[i]&&C[i]!==C[i+1]&&C[i].length<=C[j].length+1)continue;const h=spGet(A.slice(i,j).join(''),v)||spGet(B.slice(i,j).join(''),v);if(h)C[i]=[h,...C[j]]}}
+  return C[0]?.length?C[0]:null}
+const spMiss=new Map(),spHit=new Map();      // what was only text, for the tests
+// z says s. Late is worse than silent, so a line that took long to load is dropped. True when there is something to play
+function speak(z,s){if(!spOn||!ready4())return false;spLoad();const V=voiceOf(z.k,z),t0=performance.now();if(!V)return false;spPack(V.v);const L=spPlan(s,V.v);if(!L){if([...spSets.values()].every(S=>S.idx))spMiss.set(s,(spMiss.get(s)||0)+1);return false}spHit.set(s,(spHit.get(s)||0)+1);
+  Promise.all(L.map(q=>q.P.p.then(()=>ac.decodeAudioData(q.P.b.slice(q.P.at[q.i],q.P.at[q.i]+q.P.n[q.i]))))).then(D=>{if(performance.now()-t0>900||!spHere(z)||mode==='menu')return;
+    hush(z.id);let b=D[0];if(D.length>1){const gap=ac.sampleRate*.05|0;b=ac.createBuffer(1,D.reduce((n,d)=>n+d.length+gap,0),ac.sampleRate);let at=0;for(const d of D){b.copyToChannel(d.getChannelData(0),0,at);at+=d.length+gap}}
+    const H=SPHOW[L[0].how]||SPHOW.talk,o=voice(z.x,z.y+1.6,z.z,{...H,len:b.duration,wall:700,echo:H===SPHOW.shout?.12:.04});if(!o)return;
+    const q=ac.createBufferSource();q.buffer=b;q.playbackRate.value=V.r;q.connect(o.out);q.start(o.t);const e={z,q,g:o.out,s,at:ac.currentTime};spNow.set(z.id,e);spSaid.push([s.toLowerCase().match(/[a-z']+/g)||[],performance.now()+b.duration*1e3+2000]);q.onended=()=>{if(spNow.get(z.id)===e)spNow.delete(z.id)}}).catch(()=>{});return true}
 // the microphone may pick up a survivor from the loudspeakers, also a short shout. True when all the words were just said out loud (ears.js)
 const spSaid=[];
 function spEcho(s){const now=performance.now(),W=s.toLowerCase().match(/[a-z']+/g)||[];while(spSaid[0]&&spSaid[0][1]<now)spSaid.shift();return W.length>0&&spSaid.some(([b])=>W.every(w=>b.includes(w)))}
 // nobody talks over themselves, and nobody finishes a sentence after they die
 function hush(id){const e=spNow.get(id);if(!e)return;spNow.delete(id);try{e.g.gain.setTargetAtTime(0,ac.currentTime,.025);e.q.stop(ac.currentTime+.12)}catch{}}
-setInterval(()=>{for(const id of spNow.keys()){const z=zeds.get(id);if(!z||z.st===3||mode==='menu')hush(id)}
+setInterval(()=>{for(const[id,e]of spNow)if(mode==='menu'||!spHere(e.z))hush(id);
   // have the voices ready before they open their mouths
-  if(spOn&&ready4()&&mode!=='menu')for(const z of zeds.values())if(TYPES[z.t].own&&z.st!==3&&Math.hypot(z.x-me.x,z.z-me.z)<90){spLoad();if(spIdx)spPack(voiceOf(z.k).v)}},500);
+  if(spOn&&ready4()&&mode!=='menu')for(const z of spCrowd()){spLoad();const V=voiceOf(z.k,z);if(V)spPack(V.v)}},500);
 $('talk').checked=spOn;$('talk').onchange=e=>{spOn=e.target.checked;save('talk',spOn?'1':'0');if(!spOn)for(const id of[...spNow.keys()])hush(id)};
-Object.assign(window.GFS,{spNow,spPacks,spLines,spFind,voiceOf,speak,spEcho,spIndex:()=>spIdx});
+Object.assign(window.GFS,{spNow,spSets,SPSETS,spFind,spPlan,spMiss,spHit,spHas,voiceOf:(k,z)=>voiceOf(k,z),speak,spEcho});
 
 // ---------- survivors hear what you say: the browser turns the microphone into words, and they answer as if it had been typed ----------
 // Included after chat.js. The words are made on the speaker's own PC or by the maker of the browser, never by this game. Only the words go to the host ({k:'heard'}).
@@ -13026,7 +13220,7 @@ Object.assign(window.GFS,{spNow,spPacks,spLines,spFind,voiceOf,speak,spEcho,spIn
 const SRec=window.SpeechRecognition||window.webkitSpeechRecognition,TRACKS=!!window.SpeechRecognition||/Chrom(e|ium)\/(13[5-9]|1[4-9]\d|[2-9]\d\d)/.test(navigator.userAgent)&&!/Mobile|Android/.test(navigator.userAgent);
 const EARS={on:save('ears')==='local'||save('ears')==='cloud'?save('ears'):save('ears')==='no'?'no':'',lang:save('earlang')==='nb-NO'?'nb-NO':'en-US',can:'',rec:null,at:0,errs:0,ask:false,cap:'',capT:0,told:[],busy:false,plain:!TRACKS,bad:''};
 const MAKER=/Edg\//.test(navigator.userAgent)?'Microsoft':/Chrom(e|ium)\//.test(navigator.userAgent)?'Google':/Safari\//.test(navigator.userAgent)?'Apple':'its maker';
-const folkNear=r=>{let b=null,bd=r;if(mode!=='menu')for(const z of zeds.values())if(TYPES[z.t].own&&z.st!==3){const d=Math.hypot(z.x-me.x,z.z-me.z);if(d<bd){bd=d;b=z}}return b};
+let folkNear=r=>{let b=null,bd=r;if(mode!=='menu')for(const z of zeds.values())if(TYPES[z.t].own&&z.st!==3){const d=Math.hypot(z.x-me.x,z.z-me.z);if(d<bd){bd=d;b=z}}return b};
 
 // ---- can this browser do it here, without sending the sound anywhere? 'local' yes, 'get' after a download, 'cloud' no ----
 // Only asked when it is needed. Some browsers have the question but crash on it: a mark left from last time means never ask again
@@ -13068,7 +13262,7 @@ let saidAt=0;
 function earsSaid(L){L=L.map(chatText).filter(Boolean);const now=performance.now();if(!L.length||now-saidAt<250||isEcho(L[0]))return;if(!folkNear(48))return;saidAt=now;
   // of the things the browser thinks I said, the first one that means something to them
   const s=L.find(t=>!['any','ask'].includes(topicOf(t)))||L[0];EARS.cap='';chatLine(name+' (voice)',s,PCOL[net.slot]);if(mayGest())gesture('talk');
-  const g=giftSaid(s),z=g&&folkNear(8);if(g&&z){optI=z.id;handGift('give',g,0,null);return}
+  const g=giftSaid(s),z=g&&folkNear(8);if(g&&z&&!z.who&&(TYPES[z.t].own||z.hu)){optI=z.id;handGift('give',g,0,null);return}
   net.host?heardVoice(net.id,s):net.event({k:'heard',s})}
 
 // ---- what they make of it. The host runs this ----
@@ -13126,6 +13320,108 @@ elang.onchange=()=>{EARS.lang=elang.value;save('earlang',EARS.lang);earsStop(tru
 function earsUI(){eon.checked=EARS.on==='local'||EARS.on==='cloud';eon.disabled=elang.disabled=!SRec||EARS.busy;txt(enote,!SRec?'This browser cannot turn speech into words. Chrome can. You can still type.':EARS.busy?'Downloading the language...':(EARS.bad?EARS.bad+' ':'')+earsWhere()+' It only listens while your microphone is live and a survivor is near. They answer in English.')}
 $('pts').addEventListener('click',()=>{if(!EARS.can)earsCan()});earsUI();setInterval(()=>{try{earsTick()}catch(e){console.error(e)}},200);
 Object.assign(GF,{EARS,earsSaid,heardVoice,topicOf,giftSaid,earsAsk,norskKey});
+
+// ---------- camp bandits, the trader and the guard talk ----------
+// Included after ears.js. What they say is in speechtext.js, the recordings in voice/more/. The host decides who says what, and everybody hears it.
+// Bandits talk among themselves while nobody has seen you, and call out to each other in a fight: only as a voice and a bubble, not in the chat.
+// The trader and the guard can be talked to like survivors: Enter, or by voice (heardVoice). They are not in zeds, so they have a list of their own.
+SPSETS.push('voice/more/');
+Object.assign(POSTP,{'@t0':{id:'@t0',who:'trade',n:'Trader',x:POST.stand.x+.35,y:0,z:POST.stand.z,t:B0,st:0,vis:true},'@t1':{id:'@t1',who:'guard',n:'Guard',x:POST.tower.x,y:POST.tower.y,z:POST.tower.z,t:B0,st:0,vis:true}});
+const TRA=POSTP['@t0'],GUA=POSTP['@t1'],durS=s=>.9+s.length*.066;
+// ---- whose voice ----
+{const v0=voiceOf,h0=spHere,c0=spCrowd;
+ voiceOf=(k,z)=>z?.who?{v:z.who==='trade'?'t1':'g4',r:1}:z&&campB2(z)?{v:z.t===BOSS?'g3':z.id%2?'g1':'g2',r:z.t===BOSS?.93:.93+z.id*37%13/100}:v0(k,z);
+ spHere=z=>!!z.who||h0(z);
+ spCrowd=()=>[...c0(),...[...zeds.values()].filter(z=>campB2(z)&&z.st!==3&&Math.hypot(z.x-me.x,z.z-me.z)<80),...Math.hypot(POST.x-me.x,POST.z-me.z)<60?[TRA,GUA]:[]]}
+// a voice and a bubble, without a line in the chat
+function hearQuiet(key,s,z){s=chatText(s);if(!s||Math.hypot(z.x-me.x,z.z-me.z)>60)return;sayings.set(key,{s,until:performance.now()+2200+s.length*50});speak(z,s)}
+const wanderEventV=wanderEvent;wanderEvent=function(e){if(e.k==='wsay'&&e.q){const z=zeds.get(e.i);if(z)hearQuiet('w'+z.id,e.s,z);return}wanderEventV(e)};
+const mutter=(z,s)=>{if(z&&z.st!==3&&zeds.get(z.id)===z)weEvent({k:'wsay',i:z.id,s,q:1})};
+// not the same line twice in a row, for each list
+const lastS=new Map(),pickS=L=>{let s=one(L);for(let i=0;i<6&&L.length>1&&lastS.get(L)===s;i++)s=one(L);lastS.set(L,s);return s};
+
+// ---- camps: what they shout in a fight ----
+const KCOOL={spot:25,spot1:25,noise:12,hurt:7,man:6,load:7,heal:12,flank:12,lost:14,look:12,calm:20,taunt:13,taunt1:13,down:8,dead:16,order:12,last:999};
+function yell(z,kind,p=1,gap=2.6){const c=camps[z.cp];if(!c||z.hu||z.st===3||Math.random()>p)return false;const boss=z.t===BOSS,L=(boss?SP.boss:SP.raid)[kind];if(!L)return false;
+  const t=(c.yl??={});if(c.yT>g.t||t[kind]>g.t)return false;const s=pickS(L);c.yT=g.t+Math.max(gap,durS(s)*.8);t[kind]=g.t+(KCOOL[kind]||10);mutter(z,s);return true}
+const aloneB=z=>fightersB(z.cp).length<2;
+const simBanditV=simBandit;simBandit=function(z,T,dt,up){if(!camps[z.cp]||z.hu)return simBanditV(z,T,dt,up);
+  const al=z.al>0,m=z.m,then=z.then,fl=z.flanked,shot=z.shot,zt=z.zt;simBanditV(z,T,dt,up);if(z.hu||z.st===3||!zeds.has(z.id))return;const on=z.al>0,boss=z.t===BOSS;
+  if(!al&&on){if(z.sees)yell(z,aloneB(z)&&!boss?'spot1':'spot');else if(z.heard)yell(z,'noise',.8)}
+  else if(al&&!on)yell(z,'calm',.8);
+  if(shot&&z.hp>0)yell(z,'hurt',.55,1.2);
+  if(!on){if(z.zt!==zt&&z.zt>dt*2)yell(z,'dead',.5);return}
+  if(z.m!==m||z.then!==then&&z.m==='go'){if(z.m==='load')yell(z,'load',aloneB(z)?0:.6);else if(z.m==='heal')yell(z,'heal',aloneB(z)?0:.8);else if(z.m==='go'&&z.then==='search')yell(z,Math.random()<.5?'lost':'look',.7);else if(z.m==='fire')yell(z,boss?'order':aloneB(z)?'taunt1':'taunt',.22)}
+  if(z.flanked!==fl)yell(z,'flank',.7)};
+const banditDiedV=banditDied;banditDied=function(z){banditDiedV(z);const c=z.cp<100&&camps[z.cp];if(!c||z.hu)return;const F=fightersB(z.cp).filter(q=>q!==z&&Math.hypot(q.x-z.x,q.z-z.z)<32);if(!F.length)return;
+  const b=F.find(q=>q.t===BOSS);laterB(.7,()=>{const q=F.length===1&&b?b:one(F);yell(q,F.length===1&&b?'last':'man',.85,1)})};
+
+// ---- camps: what they talk about when it is quiet ----
+function campChat(c,ci,pl){const A=campsB().filter(z=>z.cp===ci&&!z.hu);if(!A.length||A.some(z=>z.al>0)||nearD(pl,c.x,c.z)>62){c.chT=Math.max(c.chT||0,g.t+4);return}if(c.chT>g.t)return;
+  const still=z=>zeds.get(z.id)===z&&z.st!==3&&!z.hu&&!(z.al>0);let P=null,bd=17;for(const a of A)for(const b of A)if(a!==b&&b.t!==BOSS){const d=Math.hypot(a.x-b.x,a.z-b.z)+(a.id%2===b.id%2?3:0)+Math.random()*4;if(d<bd){bd=d;P=[b,a]}}
+  if(!P||Math.random()<.2){const z=one(A);c.chT=g.t+rand(14,26);return mutter(z,pickS((z.t===BOSS?SP.boss:SP.raid).solo))}
+  const L=pickS(P[1].t===BOSS?SP.boss.talk:SP.raid.talk);let t=.1,off=false;L.forEach((s,i)=>{const z=P[i%2];laterB(t,()=>{if(off||(off=!P.every(still)))return;{const o=P[1-i%2];if(z.m==='post'&&z.st===0)z.look=Math.atan2(o.x-z.x,o.z-z.z);mutter(z,s)}});t+=durS(s)+.45});c.chT=g.t+t+rand(13,26)}
+
+// ---- captives can be asked more ----
+Object.assign(ASKB,{who:'Who are you?',why:'Why do you rob people?',lead:'Tell me about your leader',camps:'How do you keep watch in the camps?'});
+Object.assign(REB,{lead:/\b(leader|boss|in charge|sjef\w*|leder\w*)\b/i,who:/\b(who are you|your name|what did you do before|hvem er du|hva heter du)\b/i,why:/\b(why do you|why are you|why would you|hvorfor)\b/i,camps:/\b(keep watch|guards?|vakt\w*)\b/i});
+const captiveTalkV=captiveTalk;captiveTalk=function(p,z,k,s){if(z.hu===4)return;const q=k||['lead','who','why','camps'].find(q=>REB[q].test(s));if(!['lead','who','why','camps'].includes(q)||z.hu===3)return captiveTalkV(p,z,k,s);z.idle=0;(z.askd??=new Set()).add(q);sayB(z,pickS(SP.raid[q]))};
+const sayOptionsB=sayOptions;sayOptions=function(id){const r=sayOptionsB(id),z=zeds.get(r?.i);if(z&&campB2(z)&&z.hu&&z.hu<3)r.L.push(...['who','why','lead','camps'].filter(k=>!z.askd?.has(k)).map(k=>['bd:'+k,ASKB[k]]));return r};
+
+// ---------- the trading post ----------
+// what can be said to them: [words in the menu, what a typed or spoken line must hold]
+const POSTQ={hi:['Hello!',/\b(hi|hey|hello|yo|hallo|hei|heisann|morning|evening)\b/i],how:['How are you?',/\b(how are you|how'?s it|you ok|hvordan g[åa]r)\b/i],news:['Any news?',/\b(news|heard anything|going on|nytt|nyheter)\b/i],camps:['Any bandits around here?',/\b(bandits?|raiders?|camps?|danger|banditter)\b/i],
+  rare:['Got anything special today?',/\b(special|rare|new things|anything new|what do you (have|sell)|spesielt)\b/i],cheap:['Can you do a better price?',/\b(cheap\w*|price|discount|expensive|bargain|billig\w*|pris\w*|dyrt?)\b/i],coins:['How do I get coins?',/\b(coins?|money|cash|penger|mynter)\b/i],tip:['Any advice?',/\b(tips?|advice|teach|r[åa]d)\b/i],
+  guard:['Who is that up in the tower?',/\b(guard|tower|vakt\w*|t[åa]rn\w*)\b/i],trader:['What is the trader like?',/\b(trader|shop|selger\w*|butikk\w*)\b/i],job:['What did you do before all this?',/\b(before (all )?this|your job|for a living|used to|jobb\w*)\b/i],war:['What do you miss the most?',/\b(miss|savner)\b/i],dead:['Do zombies ever get in here?',/\b(zombies?|dead|zombier)\b/i],
+  joke:['Know any jokes?',/\b(jokes?|funny|vits)\b/i],come:['Want to come with us?',/\b(come with|join|follow|bli med)\b/i],who:['Who are you?',/\b(who are you|your name|hvem er du|heter)\b/i],thanks:['Thanks',/\b(thanks?|thank you|thx|takk)\b/i],bye:['See you',/\b(bye|goodbye|see you|later|ha det|hadet)\b/i]};
+const ORDER=['who','how','camps','rare','cheap','coins','tip','job','war','joke','come','trader','guard','dead','news','thanks','bye','hi'];
+let pq=[],ptT=0,ptIdle=0,ptSaid=-99,ptFire=0;const seenP=new Map();
+const postHear=(w,s)=>{const z=POSTP[w];if(z&&typeof s==='string'){if(Math.hypot(me.x-z.x,me.z-z.z)<16)hearSay(w,z.n,s,z);else hearQuiet(w,s,z)}};
+const postSay=(z,s)=>{ptSaid=g.t;net.event({k:'psay',w:z.id,s});postHear(z.id,s)},laterP=(t,z,s)=>pq.push({at:g.t+t,z,s});
+const postBusy=()=>pq.some(q=>!q.small)||g.t-ptSaid<2.5,noSmall=()=>pq=pq.filter(q=>!q.small);      // a customer goes before small talk
+// the one this player would be talking to, if any
+function postBy(p){if(Math.hypot(p.x-POST.x,p.z-POST.z)>POST.r+6)return null;const a=Math.hypot(p.x-TRA.x,p.z-TRA.z),b=Math.hypot(p.x-GUA.x,p.z-GUA.z);return a<8&&a<b+4?TRA:b<13?GUA:a<8?TRA:null}
+// a survivor or a bandit who stands closer is meant instead
+const postFor=p=>{const z=postBy(p);if(!z)return null;const d=Math.hypot(z.x-p.x,z.z-p.z),o=hearsW(p),b=banditBy(p,14);return o&&Math.hypot(o.x-p.x,o.z-p.z)<d||b&&Math.hypot(b.x-p.x,b.z-p.z)<d?null:z};
+const postTopic=(z,s)=>threatOf(s)?'rob':VRUDE.test(s)?'rude':ORDER.find(k=>SP[z.who][k]&&POSTQ[k][1].test(s))||'any';
+function postTalk(p,z,s,key){const k=key?.startsWith('pt:')?key.slice(3):postTopic(z,s),L=Object.hasOwn(SP[z.who],k)&&Array.isArray(SP[z.who][k])&&(k in POSTQ||['rob','rude','any'].includes(k))?SP[z.who][k]:SP[z.who].any,a=pickS(L);pq=pq.filter(q=>!q.small);laterP(.45+a.length*.012,z,a);
+  const K=seenP.get(p.id);if(K){(K.asked??=new Set()).add(z.who+k);if(k==='bye')K.bye=g.t}
+  if(k==='camps'&&z===TRA){const c=CAMPS.slice().sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0];markFor(p.id,c.x,c.z,c.n)}}
+const sayOptionsP=sayOptions;sayOptions=function(id){const p=everyone().find(q=>q.id===id),z=p&&!p.st&&postFor(p);if(!z)return sayOptionsP(id);const A=seenP.get(id)?.asked,L=Object.keys(POSTQ).filter(k=>SP[z.who][k]);
+  return{i:0,n:'the '+z.n.toLowerCase(),L:[...L.filter(k=>!A?.has(z.who+k)),...L.filter(k=>A?.has(z.who+k))].map(k=>['pt:'+k,POSTQ[k][0]])}};
+const heardChatP=heardChat;heardChat=function(id,s,key){const p=everyone().find(q=>q.id===id),z=p&&p.st!==2&&!p.safe&&(!key||key.startsWith('pt:'))&&postFor(p);if(z)return postTalk(p,z,s,key);if(!key?.startsWith('pt:'))heardChatP(id,s,key)};
+const heardVoiceP=heardVoice;heardVoice=function(id,s){const t=chatText(s),p=everyone().find(q=>q.id===id),z=p&&!p.st&&!p.safe&&postFor(p);if(!z||!t||performance.now()-(voiceAt.get(id)??-9e3)<500)return heardVoiceP(id,s);
+  const f=id===net.id?me.face:p.tf??p.face??0,d=Math.hypot(z.x-p.x,z.z-p.z),looks=d<2.6||Math.cos(Math.atan2(z.x-p.x,z.z-p.z)-f)>.5,k=postTopic(z,t),friends=everyone().some(q=>q.id!==id&&!q.st&&Math.hypot(q.x-p.x,q.z-p.z)<14);
+  if(!looks||k==='any'&&friends)return heardVoiceP(id,s);voiceAt.set(id,performance.now());postTalk(p,z,t);return true};
+
+// what the trader says about a deal. d: look, buy, gun, food, med, wear, sell, sellgun
+function postDid(d){if(!net.host)return net.event({k:'pdid',d});if(!Object.hasOwn(SP.trade,d)||pq.some(q=>!q.small)||g.t-ptSaid<(d==='look'?3:5)||Math.random()<.3)return;pq=[];laterP(.5,TRA,pickS(SP.trade[['gun','food','med','wear'].includes(d)&&Math.random()<.35?'buy':d]))}
+const dealKind=k=>{const i=ITEMS[k];return i.w?'gun':i.wear?'wear':i.food||i.water?'food':/^(band|pills|splint|medkit|pain)$/.test(k)?'med':'buy'};
+const guardShotV=guardShot;guardShot=function(i){guardShotV(i);if(net.host&&g.t-ptSaid>9&&Math.random()<.5&&pq.length<1)laterP(1,GUA,pickS(SP.guard.shot))};
+// four times a second on the host: who comes, who goes, and the small talk in between
+function simPost(up){for(let i=0;i<pq.length;i++)if(g.t>=pq[i].at){const q=pq.splice(i--,1)[0];postSay(q.z,q.s)}
+  let near=0;for(const p of up){const d=Math.hypot(p.x-TRA.x,p.z-TRA.z),b=Math.hypot(p.x-GUA.x,p.z-GUA.z),in_=inPost(p.x,p.z,3);let K=seenP.get(p.id);if(!K)seenP.set(p.id,K={n:0,g:0,tr:-999,gu:-999,sh:p.sh,at:0});
+    if(Math.hypot(p.x-POST.x,p.z-POST.z)<30)near++;const night=nightK>.5;
+    if(in_&&!(p.car>=0)){if(g.t-K.gu>150&&!postBusy()){const s=pickS(SP.guard[night&&Math.random()<.5?'night':K.g?'again':'hi']);K.g++;noSmall();laterP(.3,GUA,s)}K.gu=g.t;
+      if(p.sh!==K.sh&&K.sh!==undefined&&g.t>ptFire&&![...zeds.values()].some(z=>z.st!==3&&!TYPES[z.t].gun&&inPost(z.x,z.z,20))){ptFire=g.t+20;pq=[];laterP(.5,GUA,pickS(SP.guard.fire))}
+      const a=aimedAt(p,[TRA,GUA]);if(a&&g.t>(K.aim||0)){if(K.aimS&&g.t-K.aimS<1.5){K.aim=g.t+14;pq=[];laterP(.1,a,pickS(SP[a.who].rob))}else K.aimS??=g.t}else if(!a)K.aimS=null}
+    K.sh=p.sh;
+    if(d<5.5){if(g.t-K.tr>90&&!postBusy()){const hp=p.hp??(p.id===net.id?me.hp:100),s=pickS(SP.trade[hp<45?'hurt':night&&Math.random()<.5?'night':K.n?'again':'hi']);K.n++;K.at=g.t;noSmall();laterP(.3,TRA,s);K.tr=g.t}else if(g.t-K.tr<=90)K.tr=g.t;if(d<4)K.stay=(K.stay||0)+.25}
+    else if(d>7.5&&K.stay>6&&d<14){K.stay=0;if(!(g.t-K.bye<20)&&!pq.some(q=>!q.small)){noSmall();laterP(.6,TRA,pickS(SP.trade.bye))}}else if(d>20)K.stay=0}
+  if(!near){ptIdle=g.t+rand(12,25);noSmall();return}if(g.t<ptIdle||pq.length||postBusy())return;ptIdle=g.t+rand(35,70);
+  const r=Math.random();if(r<.5){const L=pickS(SP.post);let t=.1;L.forEach((s,i)=>{pq.push({at:g.t+t,z:i%2?GUA:TRA,s,small:1});t+=durS(s)+.5});ptIdle+=t}else laterP(.1,r<.78?TRA:GUA,pickS((r<.78?SP.trade:SP.guard).solo))}
+let moreT=0;const simCampsV=simCamps;simCamps=function(dt,pl,up){simCampsV(dt,pl,up);if((moreT-=dt)>0)return;moreT=.25;const L=pl.filter(p=>!p.safe);camps.forEach((c,ci)=>{if(c.out)campChat(c,ci,L);
+    // somebody they shot is down
+    for(const p of pl){const k='dn'+p.id;if(p.st===1&&!c[k]&&c.out){c[k]=1;const z=campsB().find(z=>z.cp===ci&&!z.hu&&z.tg===p.id);if(z)laterB(1,()=>yell(z,'down',.9,1))}else if(!p.st)c[k]=0}});simPost(L.filter(p=>!p.st))};
+const resetCampsV=resetCamps;resetCamps=function(){resetCampsV();for(const c of camps){c.chT=c.yT=0;c.yl={};for(const k in c)if(k.startsWith('dn'))delete c[k]}pq=[];seenP.clear();ptSaid=-99;ptIdle=ptFire=0;bQ.length=0};
+const event3=net.on.event;net.on.event=(from,e)=>{if(e?.k==='psay'){if(!net.host&&mode!=='menu'&&Object.hasOwn(POSTP,e.w))postHear(e.w,e.s);return}
+  if(e?.k==='pdid'){if(net.host&&mode!=='menu'&&typeof e.d==='string')postDid(e.d);return}event3(from,e)};
+
+// ---- on every machine: what the hint says, and when the microphone listens ----
+const folkNear0=folkNear;folkNear=r=>{let b=folkNear0(r),bd=b?Math.hypot(b.x-me.x,b.z-me.z):r;if(mode==='menu')return b;for(const z of[...[...zeds.values()].filter(z=>campB2(z)&&z.st!==3&&z.hu!==4),TRA,GUA]){const d=Math.hypot(z.x-me.x,z.z-me.z);if(d<Math.min(bd,z.who?13:z.hu?14:26)){bd=d;b=z}}return b};
+const talkHintV=talkHint;talkHint=function(){const h=talkHintV();if(h)return/^Enter: (talk to the bandit|tell them)/.test(h)?h+earsHint():h;if(me.st||me.car>=0||!chatIn.hidden)return'';const z=postBy(me);return z?'Enter: talk to the '+z.n.toLowerCase()+earsHint():''};
+setTimeout(()=>Object.assign(GF,{heardVoice,heardChat,sayOptions}),0);
+Object.assign(window.GFS,{sayings,SP,POSTP,postBy,postTopic,seenP,postQ:()=>pq,yell,campChat,hearQuiet,durS});
 
 // Made by tools/radio.py, do not edit. id: [seconds, words or title, and for speech: where it starts in radio/say.bin, bytes]
 const RADIOV="4fad1213",RCLIP={"d_id":[4.94,"This is Valley F.M., ninety six point two. I'm Mack, I'm in a basement, and I have a lot of records.",0,24912],
