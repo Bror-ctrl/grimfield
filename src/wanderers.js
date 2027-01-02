@@ -6,18 +6,19 @@
 // mood: 'friend' or 'foe'. fake: acts as a friend until turn runs out, then the group attacks.
 const W0=TYPES.length,WN=3,WFAR=130;   // pistol, hunting rifle, shotgun, rifle, bat, axe, machete, submachine gun
 for(const[w,d,gap,burst]of[[1,9,.4,3],[8,22,1.6,1],[2,16,1.1,1],[3,8,.2,4],[5,13],[14,15],[10,14],[7,5,.13,5]])TYPES.push({hp:100,v:w===5||w===14||w===10?4.9:3.7,idle:1.3,d,r:.4,s:1,gun:1,w,gap:gap||1,burst:burst||1,mag:WEP[w].mag||1,dmg:d,own:1,hand:WEP[w].melee});
+TYPES.push({hp:100,v:4.4,idle:1.3,d:5,r:.4,s:1,gun:1,w:0,gap:1,burst:1,mag:1,dmg:5,own:1,hand:1});   // UN in standoff.js: nothing in their hands
 const wanderT=z=>!!TYPES[z.t].own,WNAMES=['Mags','Rook','Dani','Kit','Sasha','Robin','Jules','Moss','Tove','Nix','Ash','Bo','Alex','Sam','Wren','Frankie','Charlie','Remy','Sky','Noor','Ike','Billie','Jo','Max','Kim','Lou','Toni','Marlo','Reese','Quinn','Echo','Jonas','Linn','Viggo','Petra','Hale','Mika','Odd','Runa','Teo'];
 const whoMemo=new Map();
 function whoIs(k){let q=whoMemo.get(k);if(q)return q;const R=rng(k*7919+13),r=n=>R()*n|0,a=LOOKF.map(f=>r(f[3].length));if(R()<.6||a[LI.extra]===6)a[LI.extra]=0;
   if(a[LI.body]){a[LI.beard]=0;a[LI.hair]=2+r(6)}if(a[LI.hairc]===9)a[LI.hairc]=r(9);whoMemo.set(k,q={n:WNAMES[k%WNAMES.length],lk:a});return q}
 const noGun=new THREE.Object3D();noGun.visible=false;
-function wanderModel(z){const m=playerModel(0,undefined,whoIs(z.k).lk),w=weaponModel(TYPES[z.t].w);m.wm=WEP.map(()=>noGun);m.back=[];m.up.add(w);m.wm[TYPES[z.t].w]=w;return m}
-function wanderPose(m,z,dt){const T=TYPES[z.t],now=performance.now(),s=m.s??={st:0,sh:z.sh||0,ml:z.ml||0,re:0,hp:100,hv:0,md:0,car:-1,gn:z.gn||0,c:z.k%7};
+function wanderModel(z){const m=playerModel(0,undefined,whoIs(z.k).lk),w=weaponModel(TYPES[z.t].w);m.wm=WEP.map(()=>noGun);m.back=[];m.up.add(w);m.wm[TYPES[z.t].w]=w;m.wt=TYPES[z.t].w;return m}
+function wanderPose(m,z,dt){const T=TYPES[z.t];if(m.wt!==T.w){m.up.remove(m.wm[m.wt]);m.wm[m.wt]=noGun;m.up.add(m.wm[T.w]=weaponModel(T.w));m.wt=T.w}const now=performance.now(),s=m.s??={st:0,sh:z.sh||0,ml:z.ml||0,re:0,hp:100,hv:0,md:0,car:-1,gn:z.gn||0,c:z.k%7};
   let pt=0;if(z.st===4&&!T.hand){let bd=60;for(const q of[me,...mates.values()]){const dx=q.x-z.x,dz=q.z-z.z,d=Math.hypot(dx,dz)||1;if(d<bd&&!q.st&&(dx*Math.sin(z.yaw)+dz*Math.cos(z.yaw))/d>.95){bd=d;pt=clamp(Math.atan2(q.y-z.y-.2,d),-.6,.6)}}}
   const busy=z.ju>now?z.jb:'';
   Object.assign(s,{x:z.x,y:z.y,z:z.z,face:z.yaw,v:z.v,w:T.w,sh:z.sh||0,ml:z.ml||0,swing:z.sw=Math.max(0,(z.sw||0)-dt*(WEP[T.w].sw||2.6)),re:z.st===5&&!T.hand?1:0,act:z.st===4||z.st===2,cr:z.st===2||z.st===5||noLegs(z)?1:0,pitch:pt,gn:z.gn||0,gk:z.gk||'',
     job:busy==='eat'?2:busy==='drink'?3:busy==='band'?1:0,uk:busy==='eat'?'beans':busy==='drink'?'water':null,mp:busy==='map',cd:busy==='smoke'?16:0});
-  dress(m,s,dt);if(z.hit){m.a.flinch=1;z.hit=0}woundPose(m,z,true);hitPose(m,z,true)}
+  dress(m,s,dt);if(z.hit){m.a.flinch=1;z.hit=0}if(z.hu!==3)woundPose(m,z,true);hitPose(m,z,true);handsPose(m,z,dt)}
 
 // ---- the way between places: along the roads ----
 const wayN=[],wayE=[];                    // points about 12 m apart, and which ones are joined
@@ -46,9 +47,9 @@ let wanId=1;
 const freshW=w=>Object.assign(w,{id_:wanId++,path:[],rest:0,stop:0,go:'walk',who:null,ang:0,angAt:0,gift:0,talk:0,chatT:0,coolTo:0,said:0,turn:rand(18,70),q:[],back:w.back||0,stuck:0,seen:0});
 const resetWander=()=>{wander=[];fame.clear();killSeen.clear()};
 const packWander=()=>wander.map(w=>({m:w.mood==='foe'?1:0,f:w.fake?1:0,y:['open','wary','rob'].indexOf(w.style),d:w.need?[w.need.k,w.need.g[0]]:0,u:packKnow(w),x:Math.round(w.x),z:Math.round(w.z),b:Math.round(w.back),q:w.mem.map(m=>[m.k,m.t-W0,Math.round(m.hp),m.dead?1:0])}));
-const okWander=L=>(Array.isArray(L)?L:[]).slice(0,WN).map(w=>({m:w?.m?1:0,f:w?.f?1:0,y:clampN(w?.y,0,2,0)|0,d:(n=>n?[n.k,n.g[0]]:0)(okNeed(w?.d)),u:okKnow(w?.u),x:clampN(w?.x,-LIM,LIM,0),z:clampN(w?.z,-LIM,LIM,0),b:clampN(w?.b,0,1e7,0),q:(Array.isArray(w?.q)?w.q:[]).slice(0,4).filter(Array.isArray).map(m=>[clampN(m[0],1,1e6,1)|0,clampN(m[1],0,7,0)|0,clampN(m[2],1,100,100),m[3]?1:0])})).filter(w=>w.q.length);
+const okWander=L=>(Array.isArray(L)?L:[]).slice(0,WN).map(w=>({m:w?.m?1:0,f:w?.f?1:0,y:clampN(w?.y,0,2,0)|0,d:(n=>n?[n.k,n.g[0]]:0)(okNeed(w?.d)),u:okKnow(w?.u),x:clampN(w?.x,-LIM,LIM,0),z:clampN(w?.z,-LIM,LIM,0),b:clampN(w?.b,0,1e7,0),q:(Array.isArray(w?.q)?w.q:[]).slice(0,4).filter(Array.isArray).map(m=>[clampN(m[0],1,1e6,1)|0,clampN(m[1],0,8,0)|0,clampN(m[2],1,100,100),m[3]?1:0])})).filter(w=>w.q.length);
 const loadWander=L=>{wander=okWander(L).map(w=>freshW({x:w.x,z:w.z,mood:w.m?'foe':'friend',fake:!!w.f,style:['open','wary','rob'][w.y],need:okNeed(w.d),know:loadKnow(w.u),back:w.b,mem:w.q.map(m=>({k:m[0],t:W0+m[1],hp:m[2],dead:m[3],z:0}))}))};
-const wanderOf=z=>wander[z.cp-100],campOf=z=>z.cp>=100?wanderOf(z):camps[z.cp],memOf=z=>wanderOf(z)?.mem[z.slot],livingW=w=>w.mem.map(m=>zeds.get(m.z)).filter(z=>z&&z.st!==3);
+const wanderOf=z=>wander[z.cp-100],campOf=z=>z.cp>=100?wanderOf(z):camps[z.cp],memOf=z=>wanderOf(z)?.mem[z.slot],livingW=w=>w.mem.map(m=>zeds.get(m.z)).filter(z=>z&&z.st!==3).sort((a,b)=>(a.hu===3)-(b.hu===3));
 const goal_=(t,L)=>L.reduce((b,p)=>Math.hypot(p.x-t.x,p.z-t.z)<Math.hypot(b.x-t.x,b.z-t.z)?p:b);
 function pickGoal(w,pl){const L=PLACES.filter(p=>goalOk(p)&&Math.hypot(p.x-w.x,p.z-w.z)>70);if(!L.length)return;let c=Array.from({length:5},()=>L[Math.random()*L.length|0]);
   const quiet=g.t<w.coolTo||w.mood==='foe'&&g.t<480;      // hostile ones do not come looking on the first day, and nobody comes straight back
@@ -57,7 +58,7 @@ function pickGoal(w,pl){const L=PLACES.filter(p=>goalOk(p)&&Math.hypot(p.x-w.x,p
   const p=!quiet&&Math.random()<.6?c.sort((a,b)=>nearD(pl,a.x,a.z)-nearD(pl,b.x,b.z))[0]:quiet?c.sort((a,b)=>nearD(pl,b.x,b.z)-nearD(pl,a.x,a.z))[0]:c[0];
   w.path=wayTo(w.x,w.z,p.x,p.z);w.goal=p.n}
 function wanderIn(w,i,j,x,z){for(let k=0;k<30;k++){const a=rand(0,6.28),d=.4+k*.3,X=x+Math.cos(a)*d,Z=z+Math.sin(a)*d;if(!inFree(X,Z)||deepWater(X,Z)||[...zeds.values()].some(o=>Math.hypot(o.x-X,o.z-Z)<.8))continue;
-    const m=w.mem[j],id=zid;addZed(X,Z,m.t);const q=zeds.get(id);Object.assign(q,{k:m.k,hp:m.hp,cp:100+i,slot:j,mag:TYPES[m.t].mag,m:'post',tm:1,healed:0});m.z=id;return q}}
+    const m=w.mem[j],id=zid;addZed(X,Z,m.t);const q=zeds.get(id);Object.assign(q,{k:m.k,hp:m.hp,cp:100+i,slot:j,mag:TYPES[m.t].mag,m:'post',tm:1,healed:0,gv:m.gv>g.t?1:0});m.z=id;return q}}
 // what everyone sees and hears them do
 const weEvent=e=>{net.event(e);wanderEvent(e)};
 const gestW=(z,k)=>{z.gt=g.t+Math.min(8,GEST[k]||0);weEvent({k:'wem',i:z.id,g:k})},doW=(z,b)=>weEvent({k:'wem',i:z.id,b});
@@ -92,7 +93,7 @@ const nearW=(p,r)=>{let b=null,bd=r;for(const z of zeds.values())if(z.cp>=100&&z
 // those who shoot at you hear you from further off
 const hearsW=p=>nearW(p,30)||(z=>z&&wanderOf(z)?.mood==='foe'?z:null)(nearW(p,48));
 function heardChat(id,s,key){const p=everyone().find(q=>q.id===id);if(!p||p.st===2||p.safe)return;const z=hearsW(p),w=z&&wanderOf(z);if(w)talkTo(w,z,id,s,key)}
-function sawEmote(p,id,k){const z=nearW(p,24),w=z&&wanderOf(z);if(!w||w.mood==='foe'||w.go==='rob')return;
+function sawEmote(p,id,k){const z=nearW(p,24),w=z&&wanderOf(z);if(!w||w.mood==='foe'||w.go==='rob'||w.go==='held')return;
   if(w.go==='guard'){w.talk=g.t;const c=ctx(w,z,id);if(c)gain(c,k,k==='em_wave'||k==='em_sit'?.9:.4);answer(w,z,k==='em_dance'?'...Are you dancing? At gunpoint?':one(['I see you waving. Keep your hands where they are','Ok. Ok. Hi']));return}
   trust(w,id,.15);if(w.go!=='follow'){w.go='meet';w.who=id;w.stop=g.t+70}w.talk=g.t;
   if(k==='em_come'){answer(w,z,one(['Ok, coming','Sure, lead the way']),()=>{w.go='follow';w.until=g.t+180});return}
@@ -109,14 +110,17 @@ function simWander(dt,pl,up){
   clashSim(st,pl);teamSim(st,pl);
   wander.forEach((w,i)=>{
     if(w.mem.every(m=>m.dead)){if(!w.back)w.back=g.t+rand(700,1100);else if(g.t>w.back)newWander(i,pl);return}
-    for(const m of w.mem){const z=zeds.get(m.z);if(z&&z.st!==3){m.hp=z.hp;if(!z.al&&z.hp<100&&!z.hurtT)z.hp=Math.min(100,z.hp+st*.5)}else m.z=0}
+    for(const m of w.mem){const z=zeds.get(m.z);if(z&&z.st!==3){m.hp=z.hp;if(!z.al&&z.hp<100&&!z.hurtT&&z.hu!==3)z.hp=Math.min(100,z.hp+st*.5)}else m.z=0}
     const L=livingW(w),d=nearD(pl,w.x,w.z);
     // ---- put them into the world, one at a time
     const miss=w.mem.findIndex(m=>!m.dead&&!m.z);if(miss>=0&&(L.length?nearD(pl,L[0].x,L[0].z)<WFAR-15:d<WFAR-15)){const x=L[0]?.x??w.x,z=L[0]?.z??w.z,fd=nearD(pl,x,z);if(w.part||fd>75||fd>16&&!pl.some(p=>Math.hypot(p.x-x,p.z-z)<80&&inView(p,x,z))){wanderIn(w,i,miss,x,z);w.part=w.mem.some(m=>!m.dead&&!m.z)}}
+    if(!L.length)for(const m of w.mem)if(m.t===UN&&!m.dead&&g.t-(m.un??=g.t)>600)m.t=W0+4+(Math.random()*3|0);      // somebody always finds a bat
     if(!L.length&&w.team)return;if(!L.length){w.go='walk';w.q=[];if(w.rest>g.t)return;if(!w.path.length){if(w.goal)w.rest=g.t+rand(30,70);w.goal='';pickGoal(w,pl);return}
       const[X,Z]=w.path[0],D=Math.hypot(X-w.x,Z-w.z),s=2.3*st;if(D<=s)w.path.shift(),w.x=X,w.z=Z;else w.x+=(X-w.x)/D*s,w.z+=(Z-w.z)/D*s;return}
     const A=L[0],solo=L.length<2,fight=L.some(z=>z.al>0);
     if(!fight){w.x=A.x;w.z=A.z}
+    const danger=L.some(z=>[...zeds.values()].some(o=>o.st!==3&&o.cp!==z.cp&&!o.hu&&Math.hypot(o.x-z.x,o.z-z.z)<15));pointW(w,L,all,st,danger);
+    if(w.mood==='foe'&&beatenW(w,L,all))return;
     if(w.mood==='foe'){const s=L.find(z=>z.sees);if(s&&g.t-w.seen>40){const id=s.tg;if(!w.hurt)sayW(w,s,one(solo?WS.foe1:WS.foe));w.seen=g.t}else if(fight)w.seen=Math.max(w.seen,g.t-20);
       for(const[id,p]of all){const k='dn'+id;if(p.st===1&&!w[k]&&L.some(z=>Math.hypot(z.x-p.x,z.z-p.z)<50&&z.tg===id)){w[k]=1;soonW(w,1.2,one(L),one(WS.got));if(L[1])soonW(w,2.4,L[1],null,()=>gestW(L[1],'em_cheer'))}else if(!p.st)w[k]=0}
       if(!fight)w.hurt=0;if(!w.feud)walkW(w,L,pl);return}
@@ -124,31 +128,32 @@ function simWander(dt,pl,up){
     if(w.ang&&g.t-w.angAt>60)w.ang=0;
     let q=null,qd=26;for(const p of up)if(!(p.car>=0&&p.v>2)){const e=Math.hypot(p.x-A.x,p.z-A.z);if(e<qd&&(w.go!=='walk'||sight(A.x,A.y+1.6,A.z,p.x,p.y+eyeH(p),p.z))){qd=e;q=p}}
     if(w.feud){w.who=null;return}
-    const danger=L.some(z=>[...zeds.values()].some(o=>o.st!==3&&o.cp!==z.cp&&Math.hypot(o.x-z.x,o.z-z.z)<15));
-    if(w.ask&&g.t>w.ask.until)w.ask=null;if(w.go!=='guard'&&w.go!=='rob')for(const[id,p]of all){if(p.st||!p.act||WEP[p.w].melee)continue;const z=L.find(z=>{const a=Math.atan2(z.x-p.x,z.z-p.z);return Math.hypot(z.x-p.x,z.z-p.z)<13&&Math.cos(a-(p.tf??p.face))>.985});if(z&&!danger){w.aimT=(w.aimT||0)+st;if(w.aimT>1.3&&!(w.aimSaid>g.t)){w.aimSaid=g.t+25;w.aimT=0;trust(w,id,-.5);sayW(w,z,one(WS.aim))}}}
+    if(w.go==='held'){heldW(w,L,pl,st,danger);return}if(w.point||L.some(z=>z.hu===3)&&!(w.flee>g.t)&&w.go!=='guard'&&w.go!=='rob')return;      // nobody walks on or chats while one of them is bleeding
+
+    if(w.ask&&g.t>w.ask.until)w.ask=null;
     sawKills(w,L);if(q&&w.go==='walk'&&!danger&&(w.coolTo<g.t||w.who===q.id)&&!(w.flee>g.t))meetW(w,L,q);
     const p=up.find(p=>p.id===w.who),pd=p?Math.hypot(p.x-A.x,p.z-A.z):99;
     if(w.fake&&(w.go==='meet'||w.go==='follow')&&pd<15&&!danger&&(w.turn-=st)<0){const z=one(L);w.fake=false;sayW(w,z,one(solo?WS.turn1:WS.turn));anger(w,w.who,'',1.5);return}
     if(w.go==='guard'||w.go==='rob'){guardW(w,L,p,pd,st);return}
-    if(w.go==='meet'){if(w.fake)w.stop=Math.max(w.stop,g.t+5);
-      if(pd>34||g.t>w.stop&&g.t-w.talk>20){if(pd<34){const z=one(L);soonW(w,.1,z,one(solo?WS.bye1:WS.bye),()=>gestW(z,'em_wave'))}w.go='walk';w.coolTo=g.t+240;w.who=null;w.path=[]}
+    if(w.go==='meet'){if(w.fake)w.stop=Math.max(w.stop,g.t+5);      // a real group soon goes on with its own things
+      if(pd>34||g.t>w.stop&&g.t-w.talk>11){if(pd<34){const z=one(L);soonW(w,.1,z,one(solo?WS.bye1:WS.bye),()=>gestW(z,'em_wave'))}w.go='walk';w.coolTo=g.t+240;w.who=null;w.nodT=g.t+30}
       else if(g.t>w.chatT&&!danger&&!w.sw&&pd<18){w.chatT=g.t+rand(12,22);const z=one(L),r=Math.random();if(r<.45&&!w.ask)askSome(w,z,w.who);else if(r<.72)sayW(w,z,one(w.fake&&r<.6?WS.fish:WS.small));else doW(z,one(['eat','drink','smoke','map']))}}
     else if(w.go==='hold'){if(!w.team)w.go='walk'}
     else if(w.go==='follow'&&w.team){if(p&&g.t>w.chatT&&!danger&&!fight&&!w.sw&&!raidOn(w)&&pd<20){w.chatT=g.t+rand(25,45);if(Math.random()<.35&&!w.ask&&!w.job)askSome(w,one(L),w.who);else sayW(w,one(L),one(w.fake?WS.fish:WS.small))}}
     else if(w.go==='follow'){if(!p||pd>60||g.t>w.until){if(p&&pd<60)soonW(w,.1,A,one(solo?WS.bye1:WS.bye),()=>gestW(A,'em_wave'));w.go='walk';w.coolTo=g.t+300;w.who=null;w.path=[]}else if(g.t>w.chatT){w.chatT=g.t+rand(30,50);sayW(w,one(L),one(w.fake?WS.fish:WS.small))}}
-    else walkW(w,L,pl)})}
+    else{if(g.t>(w.nodT||0)&&!danger){const q=pl.find(p=>!p.st&&L.some(z=>Math.hypot(p.x-z.x,p.z-z.z)<6));if(q){w.nodT=g.t+rand(35,70);const z=L.slice().sort((a,b)=>Math.hypot(a.x-q.x,a.z-q.z)-Math.hypot(b.x-q.x,b.z-q.z))[0];sayW(w,z,one(WS.nod))}}walkW(w,L,pl)}})}
 // where the group is heading. At a place they rest: sit, eat, look at the map, talk
 function walkW(w,L,pl){
-  if(w.rest>g.t){if(g.t>(w.restT||0)&&!L.some(z=>z.al)){w.restT=g.t+rand(5,10);const z=one(L),r=Math.random();
+  if(w.rest>g.t){if(g.t>(w.restT||0)&&!L.some(z=>z.al)){w.restT=g.t+rand(5,10);const z=one(L),r=Math.random();if(w.seek){if(r<.4)sayW(w,z,one(WS.find));return}
       if(r<.3&&L.length>1){const a=one(WS.idle);a.forEach((s,i)=>soonW(w,i*2.4,L[(L.indexOf(z)+i)%L.length],s))}else if(r<.5)gestW(z,'em_sit');else if(r<.56)gestW(z,'em_dance');else doW(z,one(['eat','drink','map','smoke']))}return}
   const A=L[0];if(w.path.length){const[X,Z]=w.path[0];if(Math.hypot(X-A.x,Z-A.z)<2.2){w.path.shift();w.stuck=0}else if(!L.some(z=>z.al)&&A.st<2&&(w.stuck+=.25)>16){w.path.shift();w.stuck=0;A.path=null}
-    if(!w.path.length){w.rest=g.t+rand(25,55);w.restT=g.t+2;for(const z of L)z.spot=null}}
+    if(!w.path.length){w.rest=g.t+rand(25,55);w.restT=g.t+2;w.seek=Math.random()<.55?{x:A.x,z:A.z}:null;for(const z of L)z.spot=z.sp=null}}
   else pickGoal(w,pl)}
 
 // ---- one of them ----
 function calmW(z,T,w,dt){
   const L=livingW(w),A=L[0],n=L.indexOf(z),p=w.who!==null&&everyone().find(q=>q.id===w.who),now=performance.now();if(z.m!=='post'){z.m='post';z.path=null}z.st=0;
-  if(w.feud){rowPose(z,w,L,n,dt);return}
+  if(w.feud){rowPose(z,w,L,n,dt);return}if(careW(z,w,L,dt)||pointPose(z,w,dt))return;
   if(raidOn(w)&&!(w.pull>g.t)){let b=null,bd=90;for(const o of zeds.values())if(o.cp===w.job.c&&o.st!==3){const d=Math.hypot(o.x-z.x,o.z-z.z);if(d<bd){bd=d;b=o}}if(b){z.st=1;walkTo(z,b.x,b.z,bd>30?4.4:2.6,dt);return}}
   const face=a=>z.yaw=turn(z.yaw,a,dt*5),to=(x,y,v,r)=>{const d=Math.hypot(x-z.x,y-z.z);if(d<r){z.mv=0;return true}if(d<r+1.1&&!z.mv)return true;if(z.gt>g.t&&w.go!=='follow')return true;      // finishes the wave first
     z.mv=1;if(z.gk||z.ju>now)doW(z,'');z.st=1;walkTo(z,x,y,v,dt);return false};
@@ -161,6 +166,7 @@ function calmW(z,T,w,dt){
     if(n&&L.length>1){if(to(A.x+Math.cos(b)*s*(n%2?1:-1)+Math.sin(b)*.6,A.z-Math.sin(b)*s*(n%2?1:-1)+Math.cos(b)*.6,T.idle*1.3,.9))face(a)}else if(d<1.3)face(a);else if(d>9&&d<26&&z.gk!=='em_sit')to(p.x,p.z,T.idle*1.2,7)&&face(a);else face(a);return}
   if(w.go==='hold'){holdPose(z,w,L,n,dt,to,face);return}
   if(w.go==='follow'&&p){z.out=undefined;const b=(p.face??p.tf??(p.id===net.id?me.face:mates.get(p.id)?.face)??0)+Math.PI+(n-(L.length-1)/2)*.75,d=Math.hypot(p.x-z.x,p.z-z.z);if(to(p.x+Math.sin(b)*3.2,p.z+Math.cos(b)*3.2,d>14?6.2:d>7?4.8:2.6,1.2))face(z.look=(z.look??z.yaw)+Math.sin(g.t*.6+z.id)*dt*.4);return}
+  if(w.rest>g.t&&w.seek){seekP(z,w,n,dt,to);return}
   if(w.rest>g.t){if(!z.spot){z.spot=[z.x,z.z];for(let k=0;k<12;k++){const a=n/L.length*6.28+rand(-.3,.3),x=A.x+Math.sin(a)*1.7,y=A.z+Math.cos(a)*1.7;if(n&&inFree(x,y)){z.spot=[x,y];break}}z.cx=A.x;z.cz=A.z;if(!n)z.spot=[z.x,z.z]}
     if(to(z.spot[0],z.spot[1],T.idle*1.2,.5))face(L.length>1?n?Math.atan2(A.x-z.x,A.z-z.z):Math.atan2(L[1].x-z.x,L[1].z-z.z):z.yaw+Math.sin(g.t*.5)*.3);return}
   if(!w.path.length)return;const[X,Z]=w.path[0];
@@ -182,6 +188,7 @@ function meleeW(z,T,w,dt,up){
 // who shoots at whom: the dead always, and bandits and these groups at each other. Friendly groups leave other survivors alone
 const foeW=(z,o)=>{if(!TYPES[o.t].gun)return true;if(z.cp===o.cp)return false;const a=z.cp>=100,b=o.cp>=100;if(!a&&!b)return false;if(a&&b)return!!wanderOf(z)?.foes?.has(o.id);return true};
 function simPerson(z,T,dt,up){const w=wanderOf(z);if(!w){zeds.delete(z.id);return}
+  if(z.hu)return helpless(z,w,dt,up);if(z.shot&&w.mood==='foe'&&!w.feud&&up.some(p=>p.id===z.tg)&&givesUp(z,w))return;
   if(z.shot)helpedW(w,z.tg);
   if(z.shot&&w.mood==='friend'){z.shot=0;const id=z.tg;z.tg=null;z.al=0;if(up.some(p=>p.id===id)){if(g.t-w.angAt>.8||z.hp<45){w.ang++;w.angAt=g.t;trust(w,id,-2.5);if(w.go==='guard'||w.go==='rob')w.ang=2;if(w.ang>=2||z.hp<45)anger(w,id);else sayW(w,z,one(WS.warn))}}}
   if(w.mood==='foe'&&w.hold>g.t){if(z.shot){w.hold=0;w.deaf=1}else{const p=up.find(p=>p.id===z.tg)||up[0];z.stg=Math.max(0,z.stg-dt);z.v=0;z.st=4;if(p)z.yaw=turn(z.yaw,Math.atan2(p.x-z.x,p.z-z.z),dt*6);z.al=Math.max(z.al||0,6);return}}
@@ -191,8 +198,8 @@ function simPerson(z,T,dt,up){const w=wanderOf(z);if(!w){zeds.delete(z.id);retur
   if(!isDown(z)&&!meleeW(z,T,w,dt,list))calmW(z,T,w,dt);z.y=standAt(z.x,z.z,z.y)}
 function wanderDied(z){const w=wanderOf(z),m=w?.mem[z.slot];if(!m||m.dead)return;m.dead=1;m.z=0;const L=livingW(w),n=whoIs(z.k).n,by=everyone().some(p=>p.id===z.tg);if(!L.length){if(by&&w.mood==='friend')fameAdd(nameOf(z.tg),-3);return}
   if(by&&w.mood==='friend')fameAdd(nameOf(z.tg),-3);if(by&&w.mood==='friend')anger(w,z.tg,one(WS.killed(n)),.5);else soonW(w,.8,one(L),by?one([n+' is down!','They got '+n+'!']):one(['No, '+n+'!',n+'! Damn it']))}
-function wanderLoot(z){const L=[],q=Math.random,T=TYPES[z.t],add=(k,n,p=1)=>{if(q()<p)L.push(ITEMS[k].w?{k,n:1,mag:0}:ITEMS[k].mg?{k,n:1,r:q()*ITEMS[k].mcap*.6|0}:{k,n})};
-  add(['beans','bar','cereal','soup'][q()*4|0],1,.7);add('water',1,.6);add('band',1,.5);add('coin',3+(q()*12|0),.5);add(WPK[T.w],1,T.hand?.6:.15);if(!T.hand){add(AMK[T.w],T.w===1||T.w===3?5+(q()*9|0):2+(q()*4|0),.8);if(ITEMS['mag'+T.w])add('mag'+T.w,1,.25)}return viceLoot(L,1)}
+function wanderLoot(z,bag){if(z.gv&&!bag)return z.t===UN?[]:[{k:WPK[TYPES[z.t].w],n:1,mag:0}];const L=[],q=Math.random,T=TYPES[z.t],add=(k,n,p=1)=>{if(q()<p)L.push(ITEMS[k].w?{k,n:1,mag:0}:ITEMS[k].mg?{k,n:1,r:q()*ITEMS[k].mcap*.6|0}:{k,n})};
+  add(['beans','bar','cereal','soup'][q()*4|0],1,.7);add('water',1,.6);add('band',1,.5);add('coin',3+(q()*12|0),.5);if(!bag&&T.w)add(WPK[T.w],1,T.hand?.6:.15);if(!T.hand){add(AMK[T.w],T.w===1||T.w===3?5+(q()*9|0):2+(q()*4|0),.8);if(ITEMS['mag'+T.w])add('mag'+T.w,1,.25)}return viceLoot(L,1)}
 // their names, like anyone else's
-function wanderTags(now){for(const z of zeds.values()){if(!TYPES[z.t].own||z.st===3)continue;const d=Math.hypot(z.x-me.x,z.z-me.z);if(d>30)continue;if(!(z.visT>now)){z.visT=now+300;const c=cam.position;z.vis=sight(c.x,c.y,c.z,z.x,z.y+1.6,z.z)}if(z.vis)tag('w'+z.id,z.x,z.y+(z.gk==='em_sit'&&z.v<.1?1.4:2.15),z.z,whoIs(z.k).n,teamIds.get(z.id)>now?'#a9e07a':'#fff')}}
+function wanderTags(now){for(const z of zeds.values()){if(!TYPES[z.t].own||z.st===3)continue;const d=Math.hypot(z.x-me.x,z.z-me.z);if(d>30)continue;if(!(z.visT>now)){z.visT=now+300;const c=cam.position;z.vis=sight(c.x,c.y,c.z,z.x,z.y+1.6,z.z)}if(z.vis)tag('w'+z.id,z.x,z.y+(z.hu===3?.85:z.hu===2||z.gk==='em_sit'&&z.v<.1?1.55:z.hu===1?2.35:2.15),z.z,whoIs(z.k).n,teamIds.get(z.id)>now?'#a9e07a':'#fff')}}
 setTimeout(()=>Object.defineProperty(Object.assign(GF,{newWander,whoIs,wanderModel,wayN,wayE,wayTo,talkTo,heardChat,packWander,okWander,loadWander,livingW,anger,W0,gestAs:gestW,doAs:doW,sayAs:(z,s)=>sayW(wanderOf(z),z,s)}),'wander',{get:()=>wander}),0);

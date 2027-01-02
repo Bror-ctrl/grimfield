@@ -51,14 +51,14 @@ function earsSaid(L){L=L.map(chatText).filter(Boolean);const now=performance.now
 
 // ---- what they make of it. The host runs this ----
 // people swear and talk about killing zombies all the time; only what is said to somebody's face counts
-const VRUDE=/\b(f+uck (you|off)|kill you|shoot you|(you|you'?re|you are) (an? |so )?(\w+ )?(idiot|stupid|dumb|loser|bitch)|shut up|hands up|give me your|drop your|out of my way|hold kjeft|opp med hendene)\b/i,VSWEAR=/\b(fuck\w*|shit\w*|damn\w*|bitch|kill\w*|die|dead man|rob|stupid|idiot|dumb|noob|loser)\b/gi;
+const VRUDE=/\b(f+uck (you|off)|kill you|shoot you|(you|you'?re|you are) (an? |so )?(\w+ )?(idiot|stupid|dumb|loser|bitch)|shut up|out of my way|hold kjeft)\b/i,VSWEAR=/\b(fuck\w*|shit\w*|damn\w*|bitch|kill\w*|die|dead man|rob|stupid|idiot|dumb|noob|loser)\b/gi;
 // Norwegian, for those who talk to them in it. They answer in English
 const NORSK={team:/sl[åa] (oss|meg) sammen|bli med (oss|meg)|holde? sammen|samarbeide/i,raid:/angripe? (bandit|leir)|ta (ut )?(noen |de )?bandit/i,attack:/\b(n[åa]! ?angrip|angrip|k[øo]r p[åa])/i,scout:/(let|lete|s[øo]k|s[øo]ke) (rundt|her|etter)|hjelp meg (å|og|a) lete/i,watch:/(hold|st[åa]) vakt|bli her|vent her/i,come:/kom igjen|bli med (igjen|videre)/i,part:/skille? lag|g[åa] hver v[åa]r/i,calm:/ro (dere|deg) ned|slutt (å|og) kran|ta det (med ro|rolig)/i,sides:/p[åa] (din|deres) side|jeg hjelper/i,
   friendly:/ikke skyt|ikke farlig|jeg er snill|vil ikke ha br[åa]k|kommer i fred/i,gun:/har ikke v[åa]pen|ubev[æe]pnet|legger (ned|bort)/i,need:/trenger (du|dere)/i,med:/medisin|antibiotika|smertestill/i,parts:/\b(tre|planker|stoff|metall|skrap)\b/i,smoke:/sigarett|r[øo]yk/i,name:/hvem er (du|dere)|hva heter/i,how:/hvordan g[åa]r|g[åa]r det bra/i,job:/hva (jobbet|gjorde|drev) (du|dere)/i,from:/hvor .*fra/i,lost:/mistet|familie/i,story:/hvordan (har|overlev)/i,mate:/de andre|vennene dine/i,wish:/savner/i,fear:/redd for/i,tip:/\br[åa]d\b|tips/i,joke:/vits/i,food:/\bmat\b|sulten/i,water:/\bvann\b|t[øo]rst/i,band:/bandasje/i,ammo:/ammunisjon|ammo|\bkuler\b|\bskudd\b/i,news:/banditt|farlig|fare|trygt/i,loot:/hvor (kan|finner).*(finne|utstyr|v[åa]pen|ting)|bra steder/i,well:/fylle .*(flask|vann)|brønn|pumpe/i,lostme:/hvor er (vi|jeg)/i,goal:/hvor skal (du|dere)/i,horde:/horde/i,trade:/bytte|handle|selge|kj[øo]pe/i,many:/hvor mange|er du alene/i,follow:/f[øo]lg(e)? (med|etter)?|kom (hit|med)/i,wait:/\bvent\b|\bstopp\b/i,dance:/\bdans/i,thanks:/\btakk\b/i,sorry:/beklager|unnskyld/i,bye:/ha det|hade( bra)?|vi sees|snakkes/i,why:/hvorfor/i,hi:/\b(hei|hallo|heisann|god (dag|morgen|kveld))\b/i};
 const NORDER=['friendly','gun','sorry','calm','sides','need','scout','raid','attack','team','watch','part','well','food','water','band','ammo','med','lostme','goal','from','name','how','job','lost','mate','follow'];
 const norskKey=s=>NORDER.find(k=>NORSK[k]?.test(s))||Object.keys(NORSK).find(k=>NORSK[k].test(s));
 const cleanSaid=s=>VRUDE.test(s)?s:s.replace(VSWEAR,' ').replace(/\s+/g,' ').trim();
-const topicOf=s=>{if(VRUDE.test(s))return'rude';const t=cleanSaid(s);if(!t)return'any';const k=TYPED.find(k=>k!=='rude'&&TOPIC[k].re.test(t))||'any';return k==='any'||k==='ask'||k==='hi'?norskKey(t)||k:k};
+const topicOf=s=>{if(threatOf(s))return'threat';if(VRUDE.test(s))return'rude';const t=cleanSaid(s);if(!t)return'any';const k=TYPED.find(k=>k!=='rude'&&TOPIC[k].re.test(t))||'any';return k==='any'||k==='ask'||k==='hi'?norskKey(t)||k:k};
 function giftSaid(s){if(!/^(well |ok(ay)? |hey |ja |ok )*(here\b|take (this|some|my|the|a)\b|have (some|a|this)\b|you can have\b|her\b|ta (dette|litt|denne|en|et|min)\b|v[æe]rs[åa]god)/i.test(s)||/\?|\b(where|here we|from here|around here|out here)\b/i.test(s))return'';
   return/\b(food|beans|eat|mat)\b/i.test(s)?'food':/\b(water|drink|vann)\b/i.test(s)?'water':/\b(bandages?|bandasje\w*)\b/i.test(s)?'band':/\b(ammo|bullets|ammunition|ammunisjon|kuler)\b/i.test(s)?'ammo':''}
 const voiceAt=new Map();
@@ -67,11 +67,11 @@ function heardVoice(id,s){s=chatText(s);const p=everyone().find(q=>q.id===id);if
   z??=nearW(p,16)||(q=>q&&wanderOf(q)?.mood==='foe'?q:null)(nearW(p,48))||(q=>q&&['guard','rob'].includes(wanderOf(q)?.go)?q:null)(nearW(p,30));const w=z&&wanderOf(z);if(!w)return false;
   // is it meant for them? They are looked at, already talking, pointing a gun, or called by name. Otherwise it is friends talking to each other
   const d=Math.hypot(z.x-p.x,z.z-p.z),f=id===net.id?me.face:p.tf??p.face??0,looks=d<3||Math.cos(Math.atan2(z.x-p.x,z.z-p.z)-f)>.4,asked=w.ask?.id===id&&w.ask.until>g.t,key=topicOf(s),friends=everyone().some(q=>q.id!==id&&!q.st&&Math.hypot(q.x-p.x,q.z-p.z)<14);
-  if(!named&&!asked&&w.mood!=='foe'&&!['guard','rob'].includes(w.go)&&!looks&&!(w.who===id&&g.t-w.talk<20))return false;
+  if(!named&&!asked&&w.mood!=='foe'&&!['guard','rob','held'].includes(w.go)&&!w.point&&!looks&&!(w.who===id&&g.t-w.talk<20))return false;
   if((key==='any'||key==='ask')&&friends&&!named&&!asked&&w.mood!=='foe')return false;
   voiceAt.set(id,performance.now());const t=cleanSaid(s);
   // in Norwegian the words say nothing to talkTo, so it gets the topic instead. Enemies and robbers have their own ways of listening
-  const nk=key!=='rude'&&!asked&&w.mood!=='foe'&&w.go!=='rob'&&!TYPED.some(k=>!['any','ask','hi','rude'].includes(k)&&TOPIC[k].re.test(t))?norskKey(t):undefined;
+  const nk=key!=='rude'&&key!=='threat'&&w.go!=='held'&&!asked&&w.mood!=='foe'&&w.go!=='rob'&&!TYPED.some(k=>!['any','ask','hi','rude'].includes(k)&&TOPIC[k].re.test(t))?norskKey(t):undefined;
   talkTo(w,z,id,t||s,nk&&Object.hasOwn(TOPIC,nk)?nk:undefined);return true}
 const event2=net.on.event;
 net.on.event=(from,e)=>{if(e?.k!=='heard')return event2(from,e);if(mode!=='menu'&&net.host&&mates.has(from))heardVoice(from,e.s)};
