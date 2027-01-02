@@ -22,12 +22,13 @@ const swimD=(x,z)=>x<-210&&z<10&&lakeD(x,z)<0&&!deckAt(x,z)?LAKE.y-height(x,z):0
 function dockAt(){if(!me.sw)return null;const s=Math.sin(me.yaw),c=Math.cos(me.yaw);for(const D of DECKS){const x=clamp(me.x,D.x0+.3,D.x1-.3),z=clamp(me.z,D.z0+.3,D.z1-.3),E=[[me.x-D.x0,-1,0],[D.x1-me.x,1,0],[me.z-D.z0,0,-1],[D.z1-me.z,0,1]].filter(e=>e[0]<0);if(E.length!==1)continue;
     const[d,nx,nz]=E[0];if(-d>1||-(nx*s+nz*c)<.45)continue;const X=nx?(nx<0?D.x0:D.x1):x,Z=nz?(nz<0?D.z0:D.z1):z;if(!vltIn(X-nx*.8,Z-nz*.8,.3,D.y+.3,D.y+1.5))return{x:X,z:Z,a:Math.atan2(-nx,-nz),Y:D.y,D:.3,k:1,w:0,p:0,A:me.y,B:D.y,by:D.y,X:me.x,Z:me.z}}return null}
 const swimTip=()=>me.sw&&!me.vl?(me.stam<20?'You are getting tired. Swim to the shore':dockAt()?'Space: climb up':''):'';
-function swimMe(dt,f,s,fast){me.swims=!me.safe&&me.car<0;const dep=swimD(me.x,me.z),fl=LAKE.y-SWIM.f;
-  if(!me.sw){if(dep<SWIM.on||me.y>fl+.02||me.st||me.safe)return false;me.sw=1;me.swT=0;me.sl=null;me.cr=0;me.pr=0;me.cv=null;searching=null;const v=-(me.vy||0);if(v>2){spray(me.x,LAKE.y+.03,me.z,clamp(v*5,10,40)|0,cWater,1.6,1+v*.45,.08,.8);sfx('splash',me.x,LAKE.y,me.z,{v:clamp(v/8,.4,1)})}me.sv=[me.vx*.6,me.vz*.6]}
+function swimMe(dt,f,s,fast){if(handsFull()){me.sw=0;return false}const dep=swimD(me.x,me.z),fl=LAKE.y-SWIM.f;
+  if(!me.sw){if(dep<SWIM.on||me.y>fl+.02||me.st||me.safe)return false;me.sw=1;me.swT=0;me.sst=me.stam;me.sl=null;me.cr=0;me.pr=0;me.cv=null;searching=null;const v=-(me.vy||0);if(v>2){spray(me.x,LAKE.y+.03,me.z,clamp(v*5,10,40)|0,cWater,1.6,1+v*.45,.08,.8);sfx('splash',me.x,LAKE.y,me.z,{v:clamp(v/8,.4,1)})}me.sv=[me.vx*.6,me.vz*.6]}
   if(dep<SWIM.off||me.st||me.kd||me.car>=0){me.sw=0;return false}
   me.aim=me.ads=false;me.re=me.reN=0;me.heal=0;me.use=null;me.fill=null;me.bino=false;me.swing=0;me.cr=0;me.wet=100;
+  me.stam=me.sst;      // nobody gets their breath back out here
   const l=Math.hypot(f,s),tired=me.stam<1,hard=fast&&l&&!tired&&!(me.swX&&me.stam<20),load=1+Math.max(0,me.items.length/Math.max(1,room())-.5);me.swX=fast&&me.stam<2?1:me.stam>20?0:me.swX;
-  const sp=!l?0:tired?.6:(hard?SWIM.fast:SWIM.slow)*(lame()?.7:1),sy=Math.sin(me.yaw),cy=Math.cos(me.yaw),e=1-Math.exp(-dt*2.6),v=me.sv??=[0,0];me.stam=clamp(me.stam-dt*load*(hard?6.5:l?.75:.15),0,100);
+  const sp=!l?0:tired?.6:(hard?SWIM.fast:SWIM.slow)*(lame()?.7:1),sy=Math.sin(me.yaw),cy=Math.cos(me.yaw),e=1-Math.exp(-dt*2.6),v=me.sv??=[0,0];me.stam=me.sst=clamp(me.stam-dt*load*(hard?6.5:l?.75:.15),0,100);
   v[0]=lerp(v[0],l?(sy*f-cy*s)/l*sp:0,e);v[1]=lerp(v[1],l?(cy*f+sy*s)/l*sp:0,e);const ox=me.x,oz=me.z;let x=ox+v[0]*dt,z=oz+v[1]*dt;
   // a dock is over the water: I stop at its edge and have to climb
   const near=(x,z)=>DECKS.some(D=>x>D.x0-.38&&x<D.x1+.38&&z>D.z0-.38&&z<D.z1+.38);if(near(x,z)&&!near(ox,oz)){if(!near(x,oz))z=oz;else if(!near(ox,z))x=ox;else{x=ox;z=oz}}
@@ -38,7 +39,7 @@ function swimMe(dt,f,s,fast){me.swims=!me.safe&&me.car<0;const dep=swimD(me.x,me
   if(tired&&(me.swH=(me.swH||0)+dt)>1){me.swH=0;hurt(5);log('You can\'t stay afloat much longer')}
   return true}
 // knocked out in the water: floating, and the waves take me to the shore
-function floatMe(dt){if(!(me.x<-210&&me.z<10)||deckAt(me.x,me.z))return;const d=LAKE.y-height(me.x,me.z);if(d<.3)return;me.sw=0;const dx=me.x-LAKE.x,dz=me.z-LAKE.z,l=Math.hypot(dx,dz)||1;me.x+=dx/l*dt*2.2;me.z+=dz/l*dt*2.2;me.y=Math.max(me.y,LAKE.y-.2)}
+function floatMe(dt){if(haulerOf(net.id)||!(me.x<-210&&me.z<10)||deckAt(me.x,me.z))return;const d=LAKE.y-height(me.x,me.z);if(d<.3)return;me.sw=0;const dx=me.x-LAKE.x,dz=me.z-LAKE.z,l=Math.hypot(dx,dz)||1;me.x+=dx/l*dt*2.2;me.z+=dz/l*dt*2.2;me.y=Math.max(me.y,LAKE.y-.2)}
 
 // ---- the body ----
 function glideTick(m,s,a,dt){const on=!s.st&&!(s.car>=0)&&!s.bed&&!s.kd,E=(k,to,r)=>{a[k]=clamp((a[k]||0)+Math.sign(to-(a[k]||0))*dt*r,0,1);if(Math.abs(a[k]-to)<dt*r)a[k]=to};
