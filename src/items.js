@@ -31,7 +31,7 @@ const MODN=['silencer','scope','light','','reddot','grip','laser','comp'],none=(
 // how many rounds gun w holds with m fitted to it, and the items that m stands for
 // A pistol, submachine gun or rifle is found without its magazine, which is a thing to find too. NOMAG is the bit that says so.
 // Shotguns, bows and bolt-actions are loaded round by round and need none
-const NOMAG=256,MAGW=[1,3,7],okMods=(w,m)=>(+m&255)&(WEP[w].fit||0)|(MAGW.includes(w)?+m&NOMAG:0);
+const NOMAG=256,MAGW=[1,3,7],EDGE_N=40,BLADES=[4,10,14,12],edgeOf=m=>(m|0)>>9,okMods=(w,m)=>(+m&255)&(WEP[w].fit||0)|(MAGW.includes(w)?+m&NOMAG:0)|(BLADES.includes(w)?Math.max(0,Math.min(EDGE_N,edgeOf(+m)))<<9:0);      // from bit 9 up: how many hits a sharpened blade has left (sharpen.js)
 const foundGun=k=>{const w=ITEMS[k].w,o={k,n:1,mag:0};if(MAGW.includes(w))o.m=NOMAG;return o};
 // what comes off gun w when it is taken apart: its parts, its magazine with n rounds in it, or the n loose rounds
 const strip=(w,m,n)=>{const L=partsOf(w,MAGW.includes(w)?m&~8:m).map(k=>({k,n:1}));if(MAGW.includes(w)){if(!(m&NOMAG))L.push({k:'mag'+w+(m&8?'x':''),n:1,r:n||0})}else if(n&&AMK[w])L.push({k:AMK[w],n});return L};
