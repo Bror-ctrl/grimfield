@@ -165,8 +165,8 @@ function dogHears(id,s){const p=everyone().find(q=>q.id===id);if(!p)return false
   const m=/(?:your name is|i(?:'| wi)ll call you|you(?:'| a)re called|du heter|jeg kaller deg)\s+([\p{L}\d' -]{1,14})/iu.exec(s),named=D.some(d=>s.includes(d.n.toLowerCase())),bare=s.split(/\s+/).length<4;
   if(m&&D.length===1&&!hearsW(p)){D[0].n=clean(m[1].trim().replace(/^./,c=>c.toUpperCase()));dogSay('The dog is called '+D[0].n+' now',id);return true}
   const w=/\b(stay|sit|wait|bli|sitt|vent)\b/.test(s)?'stay':/\b(come|follow|here|kom|hit)\b/.test(s)?'come':'';if(!w||!named&&!(bare&&!hearsW(p)))return false;hostDog({a:'call',w},id);return true}
-const heardChat0=heardChat;heardChat=function(id,s,key){if(key===undefined&&dogHears(id,s))return;return heardChat0(id,s,key)};
-const heardVoice0=heardVoice;heardVoice=function(id,s){return dogHears(id,s)||heardVoice0(id,s)};
+const dogChat0=heardChat;heardChat=function(id,s,key){if(key===undefined&&dogHears(id,s))return;return dogChat0(id,s,key)};
+const dogVoice0=heardVoice;heardVoice=function(id,s){return dogHears(id,s)||dogVoice0(id,s)};
 const event4=net.on.event;
 net.on.event=(from,e)=>{if(e?.k==='dog'){if(net.host&&mode!=='menu'&&mates.has(from))hostDog({a:String(e.a),i:F(e.i),f:String(e.f||''),n:String(e.n||''),w:String(e.w||''),z:e.z},from);return}if(!net.host&&e?.k==='dogn'){askName(F(e.i));return}event4(from,e)};
 // other survivors have not seen one for a long time
