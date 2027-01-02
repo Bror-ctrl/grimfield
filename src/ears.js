@@ -4,7 +4,7 @@
 const SRec=window.SpeechRecognition||window.webkitSpeechRecognition,TRACKS=!!window.SpeechRecognition||/Chrom(e|ium)\/(13[5-9]|1[4-9]\d|[2-9]\d\d)/.test(navigator.userAgent)&&!/Mobile|Android/.test(navigator.userAgent);
 const EARS={on:save('ears')==='local'||save('ears')==='cloud'?save('ears'):save('ears')==='no'?'no':'',lang:save('earlang')==='nb-NO'?'nb-NO':'en-US',can:'',rec:null,at:0,errs:0,ask:false,cap:'',capT:0,told:[],busy:false,plain:!TRACKS,bad:''};
 const MAKER=/Edg\//.test(navigator.userAgent)?'Microsoft':/Chrom(e|ium)\//.test(navigator.userAgent)?'Google':/Safari\//.test(navigator.userAgent)?'Apple':'its maker';
-const folkNear=r=>{let b=null,bd=r;if(mode!=='menu')for(const z of zeds.values())if(TYPES[z.t].own&&z.st!==3){const d=Math.hypot(z.x-me.x,z.z-me.z);if(d<bd){bd=d;b=z}}return b};
+let folkNear=r=>{let b=null,bd=r;if(mode!=='menu')for(const z of zeds.values())if(TYPES[z.t].own&&z.st!==3){const d=Math.hypot(z.x-me.x,z.z-me.z);if(d<bd){bd=d;b=z}}return b};
 
 // ---- can this browser do it here, without sending the sound anywhere? 'local' yes, 'get' after a download, 'cloud' no ----
 // Only asked when it is needed. Some browsers have the question but crash on it: a mark left from last time means never ask again
@@ -46,7 +46,7 @@ let saidAt=0;
 function earsSaid(L){L=L.map(s=>chatText(s)).filter(Boolean);const now=performance.now();if(!L.length||now-saidAt<250||isEcho(L[0]))return;if(!folkNear(48))return;saidAt=now;
   // of the things the browser thinks I said, the first one that means something to them
   const s=L.find(t=>!['any','ask'].includes(topicOf(t)))||L[0];EARS.cap='';chatLine(name+' (voice)',s,PCOL[net.slot]);if(mayGest())gesture('talk');
-  const g=giftSaid(s),z=g&&folkNear(8);if(g&&z){optI=z.id;handGift('give',g,0,null);return}
+  const g=giftSaid(s),z=g&&folkNear(8);if(g&&z&&!z.who&&(TYPES[z.t].own||z.hu)){optI=z.id;handGift('give',g,0,null);return}
   net.host?heardVoice(net.id,s):net.event({k:'heard',s})}
 
 // ---- what they make of it. The host runs this ----
