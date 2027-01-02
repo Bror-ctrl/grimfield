@@ -1,5 +1,6 @@
 // ---------- birds: crows and pigeons on the ground that take off, and flocks, geese and a hawk overhead ----------
-// Only for looking at: nothing here can be hit, and it changes nothing in the game. Deer and rabbits are in hunt.js
+// They can be shot: what falls is an animal like any other (hunt.js), run by the host. Which birds are where follows from the place and the
+// game clock alone, so everyone in a game sees the same flock and can see a friend bring one down.
 const birdMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
 // colours: back and belly, head, beak, legs, the small feathers on the wing and the long ones, the tail and its end, rump
 const BIRDS={
@@ -53,7 +54,7 @@ function birdGeo(kind){const c=BIRDS[kind],G={},R=Math.PI/2,make=fn=>{const b=ne
     for(const a of[-.5,0,.5])b.box(Math.sin(a)*.022,-.096,Math.cos(a)*.022,.007,.007,.046,c.leg,a);b.box(0,-.096,-.018,.007,.007,.034,c.leg)});
   G.armR=wingGeo(c,false,1);G.armL=wingGeo(c,false,-1);G.handR=wingGeo(c,true,1);G.handL=wingGeo(c,true,-1);
   return G}
-const allBirds=[],HIP=.14;   // how high the body rides on its legs
+const allBirds=[],HIP=.14,MAXDOWN=16;   // how high the body rides on its legs
 function birdModel(kind,s){const B=new THREE.Group(),O=(p,x=0,y=0,z=0)=>{const o=new THREE.Object3D();o.position.set(x,y,z);p.add(o);return o},c=BIRDS[kind];
   B.kind=kind;B.rotation.order='YXZ';B.scale.setScalar(s);
   B.torso=O(B,0,HIP,0);B.body=O(B.torso);B.head=O(B.torso,0,.055,.19);B.fold=O(B.torso);
@@ -67,21 +68,29 @@ function wingBeat(B,ph,amp){B.flying=true;const up=Math.cos(ph);
   flap(B,.1+Math.sin(ph)*.75*amp,.04+Math.sin(ph-1)*.6*amp,.05+Math.max(0,up)*.55*amp);
   B.torso.position.y=HIP-Math.sin(ph)*.022*amp;B.torso.rotation.x=0;B.head.rotation.set(Math.sin(ph)*.05*amp,0,0);B.legR.rotation.x=B.legL.rotation.x=1.35}
 
-// ---- overhead: four flocks that wheel about wherever you are. Each circles a point, and moves on to another once you have left it behind ----
+// ---- overhead: a flock of each kind wheels over every stretch of country; you see the nearest. cell: how big a stretch is, in metres ----
 // R: how wide the circle, h: how high, v: metres a second, beat: wing beats (radians a second)
-const flocks=[{kind:'crow',n:7,R:18,h:17,v:5,beat:11,s:1.35},{kind:'goose',n:9,R:55,h:32,v:-9,beat:7.5,s:1.6,vee:1},{kind:'pigeon',n:10,R:13,h:13,v:7,beat:15,s:1.1},{kind:'hawk',n:1,R:26,h:36,v:-5.5,beat:6,s:1.9}]
+const flocks=[{kind:'crow',n:7,R:18,h:17,v:5,beat:11,s:1.35,cell:170},{kind:'goose',n:9,R:55,h:32,v:-9,beat:7.5,s:1.6,vee:1,cell:250},{kind:'pigeon',n:10,R:13,h:13,v:7,beat:15,s:1.1,cell:190},{kind:'hawk',n:1,R:26,h:36,v:-5.5,beat:6,s:1.9,cell:270}]
   .map((F,n)=>Object.assign(F,{num:n,x:1e9,z:1e9,birds:Array.from({length:F.n},(_,i)=>birdModel(F.kind,F.s*(.93+hash(n,i)*.14)))}));
-function moveFlock(F){const a=Math.random()*6.283,d=25+Math.random()*55+F.num*12;F.x=me.x+Math.cos(a)*d;F.z=me.z+Math.sin(a)*d;F.y=Math.max(0,height(F.x,F.z))}
+// which stretch someone is over, and where its flock circles. It only moves on once you are well into the next one
+function placeFlock(F){const at=v=>(v+HALF)/F.cell,far=(v,i)=>i===undefined||Math.abs(at(v)-i-.5)>.6;if(!far(me.x,F.i)&&!far(me.z,F.j))return;
+  F.i=Math.floor(at(me.x));F.j=Math.floor(at(me.z));const j=k=>(hash(F.i*7+F.num,F.j*13+k)-.5)*F.cell*.5;
+  F.x=-HALF+(F.i+.5)*F.cell+j(1);F.z=-HALF+(F.j+.5)*F.cell+j(2);F.y=Math.max(0,height(F.x,F.z))}
+// the flocks fly by the game clock, followed smoothly: what comes over the network is rounded and a little late
+let skyT=0,skyWas=0,scared=0;
+// a number for every bird, the same for everyone: which flock, over which stretch, which of them. Ground birds come after
+const GROUND=9e7,flockId=(F,i)=>F.num*1e7+F.i*1e5+F.j*1e3+i;
+const downed=()=>new Set([...animals.values()].filter(a=>a.bid!==undefined).map(a=>a.bid));
 
 // ---- on the ground: crows out of town and along the roads, pigeons in the streets ----
 const CROWS=[[-30,2.5],[32,-2],[60,7],[-66,-8],[0,30],[2,-45],[95,-40],[-150,1],[-250,12],[0,200],[150,308],[318,300],[322,8],[-318,-60],[-306,262],[200,2],[-6,-300],[-96,-322],[412,-50],[-410,30]],
   PIGEONS=new Set([0,1,4,5,10,11]),
   crows=CROWS.flatMap(([x,z],g)=>Array.from({length:3},(_,i)=>{const pigeon=PIGEONS.has(g),B=birdModel(pigeon?'pigeon':'crow',(pigeon?.92:1.08)*(.92+hash(i,g)*.16));
-    return{B,x:x+(hash(g,i)-.5)*3.5,z:z+(hash(i,g)-.5)*3.5,y:null,t:0,a:0,up:false,down:-9}}));
+    return{B,id:GROUND+g*3+i,x:x+(hash(g,i)-.5)*3.5,z:z+(hash(i,g)-.5)*3.5,y:null,t:0,a:0,up:false,down:-9}}));
 
 // ---- all birds of one kind are drawn together, one call for each part ----
 const PARTS=['body','head','fold','leg','armR','armL','handR','handL'];
-const birdDraw=Object.fromEntries(Object.keys(BIRDS).map(kind=>{const G=birdGeo(kind),max=allBirds.filter(B=>B.kind===kind).length,M={};
+const birdDraw=Object.fromEntries(Object.keys(BIRDS).map(kind=>{const G=birdGeo(kind),max=allBirds.filter(B=>B.kind===kind).length+MAXDOWN,M={};   // room for the ones that were shot
   for(const k of PARTS){const m=M[k]=new THREE.InstancedMesh(G[k],birdMat,max*(k==='leg'?2:1));m.frustumCulled=false;m.count=0;scene.add(m)}return[kind,M]}));
 function drawBirds(){for(const M of Object.values(birdDraw))for(const k of PARTS)M[k].count=0;
   const put=(m,o)=>m.setMatrixAt(m.count++,o.matrixWorld);
@@ -90,19 +99,19 @@ function drawBirds(){for(const M of Object.values(birdDraw))for(const k of PARTS
     if(B.flying&&B.kind==='hawk'){put(M.leg,B.legR);put(M.leg,B.legL)}}
   for(const M of Object.values(birdDraw))for(const k of PARTS){const m=M[k];m.visible=m.count>0;m.instanceMatrix.needsUpdate=true}}
 
-function fly(t){const day=nightK<.6;
-  for(const F of flocks){if(Math.hypot(F.x-me.x,F.z-me.z)>170)moveFlock(F);const s=Math.sign(F.v),w=F.v/F.R;F.birds.forEach((B,i)=>{B.visible=day;if(!day)return;
+function fly(t){const day=nightK<.6,gone=downed(),dt=clamp(t-skyWas,0,.25);skyWas=t;skyT+=dt;if(Math.abs(g.t-skyT)>1.5)skyT=g.t;else skyT+=(g.t-skyT)*.02;
+  for(const F of flocks){placeFlock(F);const s=Math.sign(F.v),w=F.v/F.R,T=skyT;F.birds.forEach((B,i)=>{B.id=flockId(F,i);B.visible=day&&!gone.has(B.id);if(!B.visible)return;
     // geese fly in a V behind their leader, the others in a loose bunch that keeps changing places
-    const rank=(i+1)>>1,side=i%2?1:-1,trail=F.vee?rank*2.1:i*(F.kind==='crow'?2.3:.75)+Math.sin(t*.5+i*2)*.8,out=F.vee?side*rank*1.5:(i%3-1)*1.7+Math.sin(t*.4+i*5)*.9;
-    const a=t*w-trail*s/F.R,R=F.R+(F.n>1?out:0);
-    B.position.set(F.x+Math.cos(a)*R,F.y+F.h+(F.vee?Math.sin(t*.5+rank*.7)*.3:(i%4)*.8+Math.sin(t*.7+i)*.9),F.z+Math.sin(a)*R);
+    const rank=(i+1)>>1,side=i%2?1:-1,trail=F.vee?rank*2.1:i*(F.kind==='crow'?2.3:.75)+Math.sin(T*.5+i*2)*.8,out=F.vee?side*rank*1.5:(i%3-1)*1.7+Math.sin(T*.4+i*5)*.9;
+    const a=T*w-trail*s/F.R+F.i*2+F.j,R=F.R+(F.n>1?out:0);
+    B.position.set(F.x+Math.cos(a)*R,F.y+F.h+(F.vee?Math.sin(T*.5+rank*.7)*.3:(i%4)*.8+Math.sin(T*.7+i)*.9),F.z+Math.sin(a)*R);
     // nose along the circle, and leaning into the turn
     B.rotation.set(0,s>0?-a:Math.PI-a,s*(F.kind==='hawk'?.3:F.vee?.08:.25));
     // a bout of beating, then a glide. The hawk hardly beats at all
     const glide=F.kind==='hawk'?Math.sin(t*.35)<.85:F.vee?false:Math.sin(t*(F.kind==='pigeon'?1.1:.6)+i*(F.kind==='pigeon'?.3:1.9))<-.25;
-    B.amp=lerp(B.amp??1,glide?0:1,.06);wingBeat(B,t*F.beat+i*(F.vee?.55:1.7),B.amp*(F.vee?.7:1))})}
+    const fright=t<scared;B.amp=lerp(B.amp??1,glide&&!fright?0:1,.06);wingBeat(B,t*F.beat*(fright?1.35:1)+i*(F.vee?.55:1.7),B.amp*(F.vee&&!fright?.7:1))})}
   const people=[me,...mates.values()];
-  for(const[i,c]of crows.entries()){const B=c.B,d=Math.hypot(c.x-me.x,c.z-me.z);if(d>90){B.visible=false;if(c.up&&t>c.t+20)c.up=false;continue}
+  for(const[i,c]of crows.entries()){const B=c.B,d=Math.hypot(c.x-me.x,c.z-me.z);B.id=c.id;if(gone.has(c.id)){B.visible=false;c.up=false;continue}if(d>90){B.visible=false;if(c.up&&t>c.t+20)c.up=false;continue}
     c.y??=Math.max(floorAt(c.x,c.z),height(c.x,c.z)+(onRoad(c.x,c.z)||roadD(c.x,c.z)<6?.07:0));
     if(!c.up){const p=people.find(p=>Math.hypot(p.x-c.x,p.z-c.z)<9);if(p&&day){c.up=true;c.t=t+hash(i,2)*.25;c.a=Math.atan2(c.x-p.x,c.z-p.z)+(hash(i,1)-.5);if(d<30&&i%3===0&&B.kind==='crow')sfx('crow',c.x,1,c.z)}}
     if(c.up){const u=Math.max(0,t-c.t);B.visible=day&&u<9;if(u>45&&!people.some(p=>Math.hypot(p.x-c.x,p.z-c.z)<35)){c.up=false;c.down=t}
@@ -123,5 +132,31 @@ function fly(t){const day=nightK<.6;
     B.head.position.set(0,.055+.02*(1-dip)-dip*.04,.185+(walk?Math.sin(t*22+i*2)*.014:0));B.head.rotation.set(.2+dip*.3,!walk&&!peck?Math.sin(Math.floor(t*1.6+i)*7.3)*.9:0,0);
     B.legR.rotation.x=step*.55;B.legL.rotation.x=-step*.55;flap(B,0)}
   // heads of birds in the air sit where the neck ends
-  for(const B of allBirds)if(B.flying)B.head.position.set(0,.02,.2);
+  for(const B of allBirds)if(B.flying&&!B.dead)B.head.position.set(0,.02,.2);
   drawBirds()}
+
+// ---- shooting them ----
+const BKIND=['crow','pigeon','goose','hawk'],FLYR={crow:.36,pigeon:.34,goose:.42,hawk:.42};
+// the nearest living bird along a shot. In the air they get a little more room than their bodies take
+function birdRay(o,d,max){let best=null,bt=max;for(const B of allBirds){if(!B.visible||B.id===undefined)continue;const s=B.scale.x,r=FLYR[B.kind]*s*(B.flying?1:.65),
+    x=B.position.x-o.x,y=B.position.y+HIP*s-o.y,z=B.position.z-o.z,tc=x*d.x+y*d.y+z*d.z,q=x*x+y*y+z*z-tc*tc;if(tc>0&&q<r*r&&tc-r<bt){bt=Math.max(0,tc-r);best={B,t:bt}}}return best}
+function shootBird(B,d,arrow){const p=B.position,e={k:'bshot',b:B.id,s:BKIND.indexOf(B.kind),x:r1(p.x),y:r1(p.y),z:r1(p.z),dx:r1(d.x),dz:r1(d.z),ar:arrow?1:0};
+  net.host?birdDown(e):net.event(e);B.visible=false;learn(0,1);markT=.15;markH=false;sfx('mark');sfx('flesh',p.x,p.y,p.z);blood(p.x,p.y,p.z,8)}
+// somewhere it can be picked up again: out of doors, dry, and not inside anything
+const birdSpot=(x,z)=>Math.abs(x)<LIM-3&&Math.abs(z)<LIM-3&&inFree(x,z)&&lakeD(x,z)>.6&&!roofAt(x,z,height(x,z))&&(()=>{const p={x,z};push(p,.35,height(x,z));return Math.hypot(p.x-x,p.z-z)<.02})();
+// the host: it drops, carried on a little the way the shot went
+function birdDown(e){const bid=Math.floor(e.b),k=e.s|0;if(!(bid>=0)||k<0||k>3||downed().has(bid))return;
+  const sx=clamp(F(e.x),-LIM,LIM),sz=clamp(F(e.z),-LIM,LIM),alt=clamp(F(e.y)-height(sx,sz),0,60),push_=Math.min(5,alt*.14),l=Math.hypot(F(e.dx),F(e.dz))||1;
+  let x=sx+F(e.dx)/l*push_,z=sz+F(e.dz)/l*push_;
+  find:for(let r=0;r<=30;r+=1)for(let a=0;a<(r?Math.ceil(r*4):1);a++){const q=a/Math.max(1,Math.ceil(r*4))*6.283,X=x+Math.cos(q)*r,Z=z+Math.sin(q)*r;if(birdSpot(X,Z)){x=X;z=Z;break find}}
+  const old=[...animals.values()].filter(a=>a.bid!==undefined);if(old.length>=MAXDOWN)dropAnimal(old[0].id);
+  const a=newAnimal(anid++,3+k,x,z,hash(bid%997,3)*6.283);a.st=4;a.hp=0;a.bid=bid;a.sx=sx;a.sz=sz;a.alt=alt;a.arrow=e.ar?1:0}
+// the one on its way down, and then lying there with its wings out
+function deadBird(a,dt){const B=a.m,T=Math.max(.1,Math.sqrt(2*a.alt/7));a.dt2=(a.dt2??a.dt)+dt;const u=Math.min(1,a.dt2/T),h=a.alt*(1-u*u),gy=height(a.x,a.z);
+  B.visible=Math.hypot(a.x-cam.position.x,a.z-cam.position.z)<Math.min(110,scene.fog.far);
+  B.position.set(lerp(a.sx,a.x,u),gy+h+.01,lerp(a.sz,a.z,u));B.flying=true;
+  if(u<1){B.rotation.set(a.dt2*5,a.yaw+a.dt2*3,a.dt2*4);flap(B,.5+Math.sin(a.dt2*17)*.5,Math.sin(a.dt2*13)*.7,.4)}
+  else{B.rotation.set(0,a.yaw,0);flap(B,-.04,-.08,.25);if(!a.fallen){a.fallen=1;if(a.dt2<T+.5&&Math.hypot(a.x-me.x,a.z-me.z)<40)sfx('thud',a.x,gy+.2,a.z)}}
+  B.torso.position.y=u<1?HIP:.07;B.torso.rotation.x=0;B.head.position.set(u<1?0:.03,u<1?.02:-.02,.2);B.head.rotation.set(u<1?.3:0,u<1?0:.9,u<1?0:1.2);B.legR.rotation.x=B.legL.rotation.x=1.35}
+// a shot rings out: birds on the ground nearby take off, and those overhead beat hard
+function scareBirds(x,z){const t=performance.now()/1000;scared=t+4;if(nightK>=.6)return;for(const[i,c]of crows.entries())if(!c.up&&c.B.visible&&Math.hypot(c.x-x,c.z-z)<45){c.up=true;c.t=t+hash(i,2)*.4;c.a=Math.atan2(c.x-x,c.z-z)+(hash(i,1)-.5)}}

@@ -1,8 +1,8 @@
 // ---------- hunting: deer and rabbits. The host runs them, everyone else only draws where they are ----------
-// kind: 0 deer, 1 stag, 2 rabbit. st: 0 grazing or still, 1 walking, 2 listening, 3 running, 4 dead.
+// kind: 0 deer, 1 stag, 2 rabbit, 3-6 a shot crow, pigeon, goose or hawk (wildlife.js). st: 0 grazing or still, 1 walking, 2 listening, 3 running, 4 dead.
 // A dead one stays for a while. It is skinned the way a body is searched.
 const animals=new Map(),carcasses=()=>[...animals.values()].filter(a=>a.st===4);
-const AN=[{hp:70,walk:1,run:8.6,r:.45},{hp:90,walk:1,run:8.2,r:.5},{hp:4,walk:1.2,run:7.5,r:.18}];
+const AN=[{hp:70,walk:1,run:8.6,r:.45},{hp:90,walk:1,run:8.2,r:.5},{hp:4,walk:1.2,run:7.5,r:.18},...Array(4).fill({hp:1,walk:0,run:0,r:.2})];   // the last four are birds, which are only ever dead
 const DEAD_T=240,DEER_MAX=7;let anid=1,herdT=2,calmT=0,senseT=0;
 
 // ---- the models ----
@@ -24,8 +24,8 @@ function deerModel(stag){
 function rabbitModel(){const g=new THREE.Group(),m=p=>{const b=new Build();p(b);const q=new THREE.Mesh(b.geo(),MAT);q.castShadow=true;return q};
   g.add(m(b=>{b.bev(0,.17,-.02,.2,.2,.32,'#9a8468');b.bev(0,.2,-.09,.22,.2,.18,'#9a8468');b.bev(0,.3,.16,.14,.14,.16,'#a8937a');b.ball(0,.22,-.2,.062,'#e8e4d8');for(const s of[-1,1]){b.box(s*.075,.32,.2,.012,.025,.025,'#15130f');b.bev(s*.075,.04,-.04,.06,.07,.2,'#8a745a');b.bev(s*.05,.05,.13,.05,.1,.07,'#8a745a')}b.box(0,.29,.245,.03,.022,.012,'#6a4a40')}));
   g.inner=new THREE.Group();for(const q of[...g.children])g.inner.add(q);g.add(g.inner);g.ears=[-1,1].map(s=>{const e=m(b=>{b.bev(0,.09,0,.045,.18,.025,'#9a8468');b.box(0,.09,.014,.022,.13,.004,'#c49a8a')});e.position.set(s*.04,.35,.12);e.rotation.z=-s*.14;g.inner.add(e);return e});g.inner.scale.setScalar(1.35);return g}
-const animalModel=k=>k===2?rabbitModel():deerModel(k===1);
-function dropAnimal(id){const a=animals.get(id);if(!a)return;if(a.m){scene.remove(a.m);a.m.traverse(o=>o.geometry?.dispose())}animals.delete(id)}
+const animalModel=k=>{if(k>2){const B=birdModel(BKIND[k-3],k===5?1.5:k===6?1.8:1.15);B.dead=true;return B}return k===2?rabbitModel():deerModel(k===1)};
+function dropAnimal(id){const a=animals.get(id);if(!a)return;if(a.m){if(a.m.dead)allBirds.splice(allBirds.indexOf(a.m),1);scene.remove(a.m);a.m.traverse(o=>o.geometry?.dispose())}animals.delete(id)}
 function clearAnimals(){for(const id of[...animals.keys()])dropAnimal(id);herdT=2;calmT=0;for(const h of burrows)h.gone=undefined}
 const newAnimal=(id,k,x,z,yaw)=>{const a={id,k,x,z,y:height(x,z),yaw,st:0,v:0,hp:AN[k].hp,t:rand(1,5),m:null,ph:Math.random()*6,dt:0,flee:0,alert:0,fx:0,fz:0};animals.set(id,a);return a};
 
@@ -92,9 +92,9 @@ function simAnimals(dt){
     for(const c of cars){const v=Math.hypot(c.vx||0,c.vz||0),s=Math.sin(c.yaw),k=Math.cos(c.yaw),dx=a.x-c.x,dz=a.z-c.z,along=dx*s+dz*k,side=dx*k-dz*s;if(Math.abs(along)>c.K.half+.6||Math.abs(side)>1.5)continue;
       if(v>5){hitAnimal(a.id,200,(c.vx||0)/v,(c.vz||0)/v)}else{const q=side<0?-1:1,o=1.5-Math.abs(side);a.x+=k*q*o;a.z-=s*q*o}}}
 }
-const packAnimals=()=>[...animals.values()].map(a=>[a.id,a.k,Math.round(a.x*10),Math.round(a.z*10),Math.round(a.yaw*10),a.st,Math.round(a.v*10)]);
+const packAnimals=()=>[...animals.values()].map(a=>[a.id,a.k,Math.round(a.x*10),Math.round(a.z*10),Math.round(a.yaw*10),a.st,Math.round(a.v*10),...(a.k>2?[a.bid,Math.round(a.sx*10),Math.round(a.sz*10),Math.round(a.alt*10),Math.round(a.dt*10)]:[])]);
 function takeAnimals(L){if(!Array.isArray(L))return;const got=new Set();
-  for(const r of L.slice(0,60)){const id=r[0],k=clamp(r[1]|0,0,2),x=F(r[2])/10,z=F(r[3])/10,yaw=F(r[4])/10;got.add(id);let a=animals.get(id);if(!a){a=newAnimal(id,k,x,z,yaw);if(r[5]===4)a.dt=9}a.tx=x;a.tz=z;a.tyaw=yaw;a.st=clamp(r[5]|0,0,4);a.v=F(r[6])/10}
+  for(const r of L.slice(0,80)){const id=r[0],k=clamp(r[1]|0,0,6),x=F(r[2])/10,z=F(r[3])/10,yaw=F(r[4])/10;got.add(id);let a=animals.get(id);if(!a){a=newAnimal(id,k,x,z,yaw);if(r[5]===4)a.dt=9}a.tx=x;a.tz=z;a.tyaw=yaw;a.st=clamp(r[5]|0,0,4);a.v=F(r[6])/10;if(k>2){a.bid=F(r[7]);a.sx=F(r[8])/10;a.sz=F(r[9])/10;a.alt=clamp(F(r[10])/10,0,60);if(a.dt2===undefined)a.dt=F(r[11])/10;a.x=x;a.z=z;a.yaw=yaw}}
   for(const id of[...animals.keys()])if(!got.has(id))dropAnimal(id)}
 
 // ---- hitting them ----
@@ -108,8 +108,8 @@ function animalSwing(W,s,c){let best=null,bd=W.range+.4;for(const a of animals.v
   if(!best)return false;hurtAnimal(best,W.d*(1+level(1)*.05),s,c);blood(best.x,best.y+(best.k===2?.25:.9),best.z,7);return true}
 
 // ---- skinning: there is one lot of meat on it, for everyone ----
-function carcassLoot(a,kn){if(!a.loot){const knife=kn?1:0;a.loot=a.k===2?[{k:'rabbitm',n:1}]:[{k:'venison',n:(a.k===1?3:2)+knife}];if(a.k<2&&Math.random()<.5)a.loot.push({k:'cloth',n:1})}return a.loot}
-const carcassDist=a=>{if(a.k===2)return Math.hypot(a.x-me.x,a.z-me.z);let d=1e9;const s=a.side||1,c=Math.cos(a.yaw),n=Math.sin(a.yaw);for(const o of[0,.75])for(const f of[-.4,.2,.7])d=Math.min(d,Math.hypot(a.x-c*s*o+n*f-me.x,a.z+n*s*o+c*f-me.z));return d};
+function carcassLoot(a,kn){if(!a.loot&&a.k>2){a.loot=[{k:'fowl',n:a.k===5?2:1}];if(a.arrow&&Math.random()<.65)a.loot.push({k:'arrow',n:1})}if(!a.loot){const knife=kn?1:0;a.loot=a.k===2?[{k:'rabbitm',n:1}]:[{k:'venison',n:(a.k===1?3:2)+knife}];if(a.k<2&&Math.random()<.5)a.loot.push({k:'cloth',n:1})}return a.loot}
+const carcassDist=a=>{if(a.k>=2)return Math.hypot(a.x-me.x,a.z-me.z);let d=1e9;const s=a.side||1,c=Math.cos(a.yaw),n=Math.sin(a.yaw);for(const o of[0,.75])for(const f of[-.4,.2,.7])d=Math.min(d,Math.hypot(a.x-c*s*o+n*f-me.x,a.z+n*s*o+c*f-me.z));return d};
 
 // ---- drawing ----
 function animalView(dt){
@@ -117,6 +117,7 @@ function animalView(dt){
   for(const a of animals.values()){
     if(!net.host&&a.tx!==undefined){const k=1-Math.exp(-dt*11);if(Math.hypot(a.tx-a.x,a.tz-a.z)>8){a.x=a.tx;a.z=a.tz}a.x=lerp(a.x,a.tx,k);a.z=lerp(a.z,a.tz,k);a.yaw+=wrap(a.tyaw-a.yaw)*Math.min(1,dt*10);a.y=height(a.x,a.z)}
     if(!a.m){a.m=animalModel(a.k);scene.add(a.m);if(a.st===4)a.fall=1}
+    if(a.k>2){deadBird(a,dt);continue}
     const m=a.m,d=Math.hypot(a.x-cam.position.x,a.z-cam.position.z);m.visible=d<(a.k===2?90:seen);if(!m.visible)continue;
     const dead=a.st===4;
     // which side it falls to: the one with more room
