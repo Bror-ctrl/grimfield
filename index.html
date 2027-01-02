@@ -42,6 +42,9 @@ label{display:block;font-size:17px;margin-bottom:14px}
 .side label{color:var(--dim)}.side label input[type=text],.side label select{color:var(--ink);margin-top:3px}
 #menu .play button{min-height:54px;font-size:22px}
 #mine{display:flex;align-items:center;gap:12px;margin:-4px 0 12px;font-size:17px;color:var(--dim)}#mine span{flex:1}#mine button{min-height:32px;font-size:16px;padding:0 10px}
+#worlds{max-height:min(34vh,262px);overflow:auto;margin-bottom:8px;display:grid;gap:4px}
+.wc{display:grid;grid-template-columns:1fr auto;gap:0 12px;width:100%;min-height:0;padding:7px 12px 8px;text-align:left;background:var(--tile);border:1px solid var(--line);font-size:16px;line-height:1.25;font-weight:500;color:var(--dim)}.wc b{font-size:20px;font-weight:600;color:var(--ink)}.wc i{font-style:normal;text-align:right;white-space:nowrap}.wc b,.wc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wc:hover{background:#262b26}.wc[aria-checked=true]{background:var(--btnh);border-color:var(--ink);box-shadow:inset 3px 0 var(--ink)}
+#crnm label{margin-bottom:10px;color:var(--dim)}#crnm input{color:var(--ink);height:38px}#crh{margin:-6px 0 10px!important}
 #code{text-transform:uppercase}#code::placeholder{text-transform:none;color:#8b9186}
 details summary{cursor:pointer;color:var(--dim);font-size:17px;margin-bottom:8px}details summary:hover{color:var(--ink)}
 #pause{z-index:4}#invite{background:var(--tile);border-radius:3px;padding:12px 14px 6px;margin-bottom:12px}#invite p{margin:0 0 10px;color:var(--dim)}#invite p b{display:block;font-size:40px;line-height:1.05;color:var(--ink);letter-spacing:.08em}
@@ -149,10 +152,11 @@ button{transition:background-color .09s,transform .06s}button:active:not(:disabl
 </div>
 <section id="menu" class="side">
  <h1>Grimfield</h1><p>Survive the dead together. 1 to 4 players, each on their own PC.</p>
+ <select id="world" hidden></select>
+ <div id="worldl" hidden><div id="worlds" role="radiogroup" aria-label="Your worlds"></div><div class="row small"><button id="wnew" type="button">New world with a new survivor</button></div></div>
  <label for="name">Your name<input type="text" id="name" maxlength="14" autocomplete="off" spellcheck="false"></label>
  <div id="mine" hidden><span id="minet"></span><button id="anew" type="button">Start over</button></div>
  <div class="row small"><button id="lookb" type="button">Make your survivor</button></div>
- <label for="world" style="margin-bottom:8px">World<select id="world"></select></label>
  <details><summary>Save, load or delete a world</summary><div class="row small"><button id="wsave" type="button">Save to file</button><button id="wload" type="button">Load file</button><button id="wdel" type="button">Delete</button><input type="file" id="wfile" accept=".json,application/json" hidden></div></details>
  <div class="row play"><button id="host" class="hot" disabled>Host a game</button><button id="solo" disabled>Play alone</button></div>
  <hr>
@@ -163,7 +167,8 @@ button{transition:background-color .09s,transform .06s}button:active:not(:disabl
  <p id="msg" role="status">Loading the world…</p>
 </section>
 <section id="creator" class="card" hidden>
- <h2>Your survivor</h2>
+ <h2 id="crt">Your survivor</h2><p id="crh" class="hint" hidden></p>
+ <div class="row" id="crnm"><label for="crw" id="crwl">World name<input type="text" id="crw" maxlength="24" autocomplete="off" spellcheck="false"></label><label for="crn" id="crnl">Survivor's name<input type="text" id="crn" maxlength="14" autocomplete="off" spellcheck="false"></label></div>
  <div class="tabs" id="crtabs" role="tablist"></div>
  <div id="crbody"></div>
  <div class="row"><button id="crrand" type="button">Random</button><button id="crold" type="button">Old look</button></div>
@@ -4538,7 +4543,7 @@ function planeModel(){const b=new Build();b.loft([[-7,.25,.3,.5],[-4,.7,.8,.2],[
 </script>
 <script>
 // Network: the host's browser runs the world; friends connect straight to it with a room code (WebRTC through PeerJS).
-const PROTO=53,PFX='grimfield-'+PROTO+'-';
+const PROTO=54,PFX='grimfield-'+PROTO+'-';
 // What is said about somebody sixteen times a second is mostly the same as before (name, clothes, face), so only what changed is sent. A message can get
 // lost: what changed is repeated for KEEP ms, and all of it is sent now and then. '~' marks a message that only holds changes
 const KEEP=600,WHOLE=1400;
@@ -4564,21 +4569,24 @@ const net={peer:null,host:true,code:'',id:'host',slot:0,conns:new Map(),up:null,
   accept(c){
     c.on('open',()=>net.fast(c,m=>{const q=net.conns.get(c.peer);if(!q||q.c!==c)return;q.at=performance.now();if(m.t==='s')net.on.state?.(c.peer,m.s);else if(m.t==='p'&&c.fast.readyState==='open')c.fast.send(JSON.stringify({t:'p',n:m.n}))}));
     c.on('data',m=>{if(!m||typeof m!=='object')return;let q=net.conns.get(c.peer);
-      if(m.t==='hi'){if(q&&q.c===c)return;if(m.v!==PROTO){c.send({t:'no',why:'Your game version is different from the host. Reload the page.'});return}
+      if(m.t==='hi'||m.t==='who'){if(q&&q.c===c)return;if(m.v!==PROTO){c.send({t:'no',why:'Your game version is different from the host. Reload the page.'});return}
         const used=[0,...[...net.conns.values()].map(x=>x.slot)],slot=[1,2,3].find(i=>!used.includes(i));if(!slot){c.send({t:'no',why:'That game is full (4 players).'});return}
+        if(m.t==='who'){c.send({t:'here',...net.on.here?.()});return}
         q={c,slot,at:performance.now()};net.conns.set(c.peer,q);c.send({t:'ok',slot,id:c.peer});net.on.join?.(c.peer,slot,clean(m.n));return}
       if(!q||q.c!==c)return;q.at=performance.now();
       if(m.t==='s')net.on.state?.(c.peer,m.s);else if(m.t==='e')net.on.event?.(c.peer,m.e);else if(m.t==='bye')net.drop(c.peer)});
     c.on('close',()=>{if(net.conns.get(c.peer)?.c===c)net.drop(c.peer)});c.on('error',()=>{})},
   drop(id){const q=net.conns.get(id);if(!q)return;net.conns.delete(id);net.on.leave?.(id);setTimeout(()=>q.c.close(),200)},
-  joinGame(code,name){return new Promise((ok,no)=>{const p=net.peer=new Peer(undefined,net.opts());let done=false;
-      const fail=s=>{if(done)return;done=true;clearTimeout(t);try{p.destroy()}catch{}net.peer=null;no(new Error(s))},t=setTimeout(()=>fail('Could not connect to the host. One of your networks may block direct connections.'),20000);
+  // pick(world) says which name to join with, or null to stay out. It may take a while: a new world asks for a new survivor first
+  wid:'',joinGame(code,pick){return new Promise((ok,no)=>{const p=net.peer=new Peer(undefined,net.opts());let done=false;
+      const fail=s=>{if(done)return;done=true;clearTimeout(t);try{p.destroy()}catch{}net.peer=null;no(new Error(s))};let name='',t=setTimeout(()=>fail('Could not connect to the host. One of your networks may block direct connections.'),20000);
       p.on('error',e=>fail(e.type==='peer-unavailable'?'No game found with the code '+code+'.':'Could not connect ('+e.type+').'));
       p.on('open',()=>{const c=p.connect(PFX+code,{serialization:'json',reliable:true});
-        c.on('open',()=>{net.fast(c,m=>{if(net.up!==c)return;net.last=performance.now();if(m.t==='w')net.on.world?.(m);else if(m.t==='p')net.ping=net.ping?net.ping*.7+(net.last-m.n)*.3:net.last-m.n});c.send({t:'hi',v:PROTO,n:name})});
-        c.on('data',m=>{net.last=performance.now();if(m.t==='ok'){done=true;clearTimeout(t);net.host=false;net.up=c;net.id=m.id;net.slot=m.slot;net.code=code;ok()}
+        c.on('open',()=>{net.fast(c,m=>{if(net.up!==c)return;net.last=performance.now();if(m.t==='w')net.on.world?.(m);else if(m.t==='p')net.ping=net.ping?net.ping*.7+(net.last-m.n)*.3:net.last-m.n});c.send({t:'who',v:PROTO})});
+        c.on('data',m=>{net.last=performance.now();if(m.t==='ok'){done=true;clearTimeout(t);net.host=false;net.up=c;net.id=m.id;net.slot=m.slot;net.code=code;ok(name)}
+          else if(m.t==='here'){if(done||name)return;name=' ';clearTimeout(t);net.wid=/^[a-z0-9]{3,20}$/.test(m.id)?m.id:'';Promise.resolve(pick(m)).then(n=>{if(done)return;if(!n){done=true;try{p.destroy()}catch{}net.peer=null;ok('');return}name=n;t=setTimeout(()=>fail('The host did not answer.'),20000);c.send({t:'hi',v:PROTO,n})})}
           else if(m.t==='no')fail(m.why);else if(m.t==='w')net.on.world?.(m);else if(m.t==='e')net.on.event?.(m.from,m.e)});
-        c.on('close',()=>{if(done&&net.up===c)net.on.lost?.()})})})},
+        c.on('close',()=>{if(done&&net.up===c)net.on.lost?.();else fail('The host closed the game.')})})})},
   room(c){return c.open&&(c.dataChannel?.bufferedAmount||0)<30000},
   world(m){for(const[id,q]of net.conns){const{[id]:_,...p}=m.p;net.quick(q.c,{...m,p})}},      // nobody needs to hear about themselves
   pingAt:0,ping:0,state(s){const c=net.up;if(!c)return;net.quick(c,{t:'s',s});const n=performance.now();if(n-net.pingAt>1000&&c.fast?.readyState==='open'){net.pingAt=n;c.fast.send(JSON.stringify({t:'p',n}))}},
@@ -6279,7 +6287,7 @@ function thinZeds(now){const z=[],h=[],ids=[];for(const q of zeds.values()){ids.
     let s=zSeen.get(q.id);if(!s)zSeen.set(q.id,s={j:'',t:0,w:0});if(s.j!==j){s.j=j;s.t=now}if(now-s.t>500&&now-s.w<700+q.id%8*35)continue;s.w=now;z.push(a);if(up)h.push([q.id,up])}
   if(zSeen.size>zeds.size+40)for(const id of[...zSeen.keys()])if(!zeds.has(id))zSeen.delete(id);
   const k=ids.join();if(k!==zIds){zIds=k;zIdsT=now}const o={z,h};if(now-zIdsT<500||now-zIdsAt>500){zIdsAt=now;o.i=ids}return o}
-net.on={join:(id,slot,n)=>{thinAll();log(n+' joined');objT=0;carsT=0;areaSend=0;homeT=homeAt=0},leave:mateGone,
+net.on={here:()=>({id:wd.id,n:wd.n,ti:wd.ti||undefined}),join:(id,slot,n)=>{thinAll();log(n+' joined');objT=0;carsT=0;areaSend=0;homeT=homeAt=0},leave:mateGone,
   state:(id,s)=>{if(mode!=='menu'&&s&&(s=Thin.join(mates.get(id)?.raw,s))){s.c=net.conns.get(id)?.slot;takeState(id,s)}},
   event:(from,e)=>{if(!e||mode==='menu')return;
     if(e.k==='hit'&&net.host)hitZed(e.i,clamp(F(e.d),0,200),clamp(F(e.x),-9,9),clamp(F(e.z),-9,9),from,e.h,clamp(F(e.w)|0,0,9),clamp(F(e.p)|0,0,5));
@@ -6455,8 +6463,9 @@ function takeAll(){const L=ui?.loot;if(L?.id===undefined)return;takeEvery(L.id);
 let saveT=0,fromSave=null;
 const clampN=(v,a,b,d)=>Number.isFinite(v)?clamp(v,a,b):d;
 function store(){if(mode==='menu'||!mine.m)return;storeWorld();const dead=me.st===2,B=me.bags.map(b=>({x:r1(b.x),y:r1(b.y),z:r1(b.z),items:b.items,cap:b.cap,have:b.have,mag:b.mag,mods:b.mods}));
-  const o={v:1,hp:dead?0:Math.max(15,Math.round(me.hp)),food:r1(me.food),water:r1(me.water),items:ivSave(),cap:me.cap,have:me.have,mag:me.mag,mods:me.mods,xp:me.xp.map(Math.round),w:me.w,x:r1(me.x),y:r1(me.y),z:r1(me.z),bags:B,dead,t:net.host?Math.round(g.t):fromSave?.t||0};o.wd=wd.id;o.body=dead?null:bodySave();save('char',JSON.stringify(o))}
-function readSave(){try{const o=JSON.parse(save('char')||'null');if(!o||o.v!==1)return null;if(Array.isArray(o.have)&&o.have.length===14)o.have.push(1);   // saves from when everyone had the axe
+  const o={v:1,hp:dead?0:Math.max(15,Math.round(me.hp)),food:r1(me.food),water:r1(me.water),items:ivSave(),cap:me.cap,have:me.have,mag:me.mag,mods:me.mods,xp:me.xp.map(Math.round),w:me.w,x:r1(me.x),y:r1(me.y),z:r1(me.z),bags:B,dead,t:net.host?Math.round(g.t):fromSave?.t||0};o.wd=wd.id;o.body=dead?null:bodySave();if(setSlot(sid,{c:o,n:name})===null)storeFull();save('char',JSON.stringify(o))}
+const readSave=()=>charOf(readSlots()[sid]?.c);
+function charOf(o){try{if(!o||o.v!==1)return null;if(Array.isArray(o.have)&&o.have.length===14)o.have.push(1);   // saves from when everyone had the axe
   const gun=(h,m,q)=>({have:WEP.map((_,i)=>!i||h?.[i]?1:0),mag:WEP.map((W,i)=>W.mag?clampN(m?.[i],0,capOf(i,okMods(i,q?.[i])),0)|0:0),mods:WEP.map((W,i)=>okMods(i,q?.[i]))}),cp=v=>[12,18,24].includes(v)?v:BAG0;
   return{hp:clampN(o.hp,15,100,100),food:clampN(o.food,0,100,80),water:clampN(o.water,0,100,80),cap:cp(o.cap),items:(Array.isArray(o.items)?o.items:[]).slice(0,cp(o.cap)+60).flatMap(q=>okItems([q],1).map(i=>{if(Number.isInteger(q.at)&&q.at>=0)ivPos.set(i,q.at);return i})),...gun(o.have,o.mag,o.mods),xp:[0,1,2,3].map(i=>clampN(o.xp?.[i],0,3000,0)),w:clampN(o.w,0,NW-1,0)|0,x:clampN(o.x,-LIM,LIM,0),z:clampN(o.z,-LIM,LIM,14),y:clampN(o.y,-5,60,0),dead:!!o.dead,t:clampN(o.t,0,1e7,0),wd:typeof o.wd==='string'?o.wd:'',body:okBody(o.body),
     bags:(Array.isArray(o.bags)?o.bags:[]).slice(0,3).map(b=>({x:clampN(b.x,-LIM,LIM,0),z:clampN(b.z,-LIM,LIM,0),y:clampN(b.y,-5,60,0),items:okItems(b.items,90),cap:cp(b.cap),...gun(b.have,b.mag,b.mods)}))}}catch{return null}}
@@ -6467,7 +6476,7 @@ function wakeUp(){                              // continue with the saved survi
   Object.assign(me,{hp:o.hp,food:o.food,water:o.water,cap:o.cap,items:o.items,have:o.have,mag:o.mag,mods:o.mods,w:o.have[o.w]?o.w:0},o.body);redress();bagDirty=true;if(net.host&&(!o.wd||o.wd===wd.id)){me.x=o.x;me.z=o.z;me.y=standAt(o.x,o.z,o.y);push(me,.34,me.y);me.y=standAt(me.x,me.z,me.y)}}
 let sure=0;
 function showSaved(){const o=readSave();$('mine').hidden=!o;showLookButton();sure=0;$('anew').textContent='Start over';if(o)$('minet').textContent='Your survivor: '+(o.dead?'died, wakes up with empty hands':Math.round(o.hp)+' health, '+o.items.length+' of '+o.cap+' spaces used')+'.'}
-$('anew').onclick=()=>{if(!sure){sure=1;$('anew').textContent='Delete survivor?';setTimeout(()=>{sure=0;$('anew').textContent='Start over'},4000);return}try{localStorage.removeItem('gf-char')}catch{}showSaved()};
+$('anew').onclick=()=>{if(!sure){sure=1;$('anew').textContent='Delete survivor?';setTimeout(()=>{sure=0;$('anew').textContent='Start over'},4000);return}const S=readSlots();delete S[sid]?.c;putSlots(S);try{localStorage.removeItem('gf-char')}catch{}showSaved();drawWorlds()};
 addEventListener('pagehide',store);document.addEventListener('visibilitychange',()=>{if(document.hidden)store()});
 
 // ---------- the world reacts: window glass, lamps that can be shot out, grass that bends, marks, splashes and prints ----------
@@ -6673,10 +6682,51 @@ function drawRadio(box){const j=hm.job;if(j){const[a,b]=jobText(j),d=el('div','r
   box.replaceChildren(...hm.offers.map((o,i)=>{const[a,b]=offerText(o),d=el('div','rec'),t=el('div');t.append(el('b','',a),el('span','',b));d.append(t,btn('Take',()=>{gesture('radio');ask({k:'job',i});closeBag()}));return d}),el('p','',hm.offers.length?'Jobs done: '+hm.done+'. Rewards land in the storage chest.':'Listening…'))}
 
 
+// ---------- every world has its own survivor ----------
+// gf-chars holds them by world: {c: the survivor's save, lk and bg: look and background, n: the survivor's name, own: hosted here, nw: made on the menu, ti: that world's name, at}.
+// A friend who joins gets a survivor in that world too, found again by the world's id. '' is a survivor from before, who has no world yet: the first world takes them in.
+// gf-char and gf-look are still written (the survivor played last), so an older version of the game can read them.
+const MAXW=12,SLOTID=/^[a-z0-9]{3,20}$/;let sid='';
+const jsonOf=k=>{try{const o=JSON.parse(save(k)||'null');return o&&typeof o==='object'?o:null}catch{return null}};
+const titleOf=s=>String(s||'').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g,'').trim().slice(0,24);
+const worldName=w=>w.ti||w.n+'’s world';
+function readSlots(){if(save('chars')!==null){const o=jsonOf('chars'),S={};for(const k in o)if((!k||SLOTID.test(k))&&o[k]&&typeof o[k]==='object')S[k]=o[k];return S}
+  // from when one survivor went to every world: each world keeps its own copy of them
+  const c=jsonOf('char'),l=jsonOf('look'),L=worlds(),S={};if(!c&&!L.length)return S;const o={lk:l?.lk,bg:l?.bg,n:save('name')||'',at:Date.now()};if(c)o.c=c;
+  for(const w of L)S[w.id]={...o,own:1,at:w.at};if(c&&!L.length)S['']=o;else if(c&&SLOTID.test(c.wd)&&!S[c.wd])S[c.wd]={...o};putSlots(S);return S}
+// survivors whose world is no longer on this PC (a friend's) are kept for when you join it again, the newest 30
+function putSlots(S){const has=new Set(worlds().map(w=>w.id)),loose=Object.keys(S).filter(k=>k&&k!==sid&&!has.has(k)&&!S[k].nw).sort((a,b)=>F(S[b].at)-F(S[a].at));for(const k of loose.slice(30))delete S[k];return save('chars',JSON.stringify(S))}
+function setSlot(id,o){const S=readSlots();S[id]={...S[id],...o,at:Date.now()};return putSlots(S)}
+const hasChar=()=>!!readSlots()[sid]?.c;
+// the look and the name that belong to world id. A world nobody was in yet starts with the look made last
+function takeSlot(id){const q=readSlots()[sid=id],l=q||jsonOf('look');me.lk=okLook(l?.lk);me.bg=okBg(l?.bg);return q}
+// starting or joining a world
+function enterSlot(id,own){const S=readSlots();if(!S[id]){S[id]=S['']||{lk:me.lk,bg:me.bg};delete S[''];putSlots(S)}takeSlot(id);setSlot(id,own?{n:name,own:1}:{n:name});keepLook()}
+function keepLook(){save('look',JSON.stringify({lk:me.lk,bg:me.bg}))}
+// worlds made on the menu that nobody has played yet
+const newWorlds=()=>{const S=readSlots(),has=new Set(worlds().map(w=>w.id));return Object.keys(S).filter(k=>S[k].nw&&!has.has(k)).map(k=>({id:k,at:F(S[k].at),n:clean(S[k].n),ti:titleOf(S[k].ti),nw:1}))};
+const ownWorlds=()=>{const S=readSlots();return worlds().filter(w=>S[w.id]?.own).length+newWorlds().length};
+let fullAt=0;function storeFull(){if(performance.now()-fullAt<12e4&&fullAt)return;fullAt=performance.now();log('This browser has no room to save. Delete a world you do not need')}
+
+// ---------- the list of worlds on the menu. The select #world behind it holds the choice ----------
+const menuWorlds=()=>[...newWorlds(),...worlds()].sort((a,b)=>b.at-a.at);
+function drawWorlds(){const L=menuWorlds(),S=readSlots(),now=$('world').value;$('worldl').hidden=!L.length;
+  $('worlds').replaceChildren(...L.map(w=>{const q=S[w.id],c=charOf(q?.c),b=el('button','wc'),bg=BGS[okBg(q?.bg)]?.n.toLowerCase();b.type='button';b.setAttribute('role','radio');b.setAttribute('aria-checked',w.id===now);b.tabIndex=w.id===now?0:-1;b.dataset.w=w.id;
+    b.append(el('b','',worldName(w)),el('i','',w.nw?'New':'Day '+dayOf(w.t)),el('span','',(q?clean(q.n):'No survivor yet')+(bg?', '+bg:'')+(c?.dead?', died':'')),el('i','',w.nw?'':ago(w.at)));b.onclick=()=>chooseWorld(w.id);return b}));
+  $('worlds').querySelector('[aria-checked=true]')?.scrollIntoView({block:'nearest'})}
+function chooseWorld(id){$('world').value=id;typed=false;worldBtns();const q=takeSlot(id);if(q?.n)$('name').value=clean(q.n);showSaved();drawWorlds()}
+$('worlds').onkeydown=e=>{const d=e.key==='ArrowDown'||e.key==='ArrowRight'?1:e.key==='ArrowUp'||e.key==='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();const L=[...$('worlds').children],i=L.findIndex(b=>b.dataset.w===$('world').value);chooseWorld(L[(i+d+L.length)%L.length].dataset.w);$('worlds').querySelector('[aria-checked=true]').focus()};
+$('wnew').onclick=()=>{wake();if(ownWorlds()>=MAXW){$('msg').textContent='You have '+MAXW+' worlds, and that is the most. Delete one first.';return}$('msg').textContent='';openCreator({k:'world'})};
+let typed=false;$('name').oninput=()=>typed=true;      // a name typed by hand wins over the saved one
+// joining: a world you have been in gives you that survivor back. In a new one you make a new survivor first, unless you never had any. Gives the name to join with, or null
+function slotFor(w){const S=readSlots(),id=SLOTID.test(w.id)?w.id:'';if(S[id]&&id){return Promise.resolve(clean(!typed&&S[id].n||$('name').value))}
+  if(!Object.keys(S).some(k=>k))return Promise.resolve(clean($('name').value));
+  return new Promise(ok=>openCreator({k:'join',id,w:worldName({n:clean(w.n),ti:titleOf(w.ti)}),ok}))}
+
 // ---------- the group's home: one house with doors, boards, storage, a bed and a workbench. The host decides, everyone sees it ----------
 const BOARD=60,DOORHP=120,OPMAX=o=>o.k==='d'?DOORHP+3*BOARD:3*BOARD;            // strength of one board, of a bare door, and the most an opening can take
 const hm={i:-1,h:null,items:[],cap:24,next:3,left:0,ver:0,job:null,offers:[],done:0,drop:0};                       // i: which house, next: the day of the next horde, left: horde zombies still to beat
-let wd={id:'',n:'',old:null},homeT=0,homeAt=0;
+let wd={id:'',n:'',ti:'',old:null},homeT=0,homeAt=0;
 const inHome=(x,z,m=0)=>inBunk(x,z,m)||!!hm.h&&(Math.abs(x-hm.h.x)<hm.h.w/2+m&&Math.abs(z-hm.h.z)<hm.h.d/2+m||inWing(hm.h,x,z,m));
 const boardsOf=o=>clamp(Math.ceil((o.hp-(o.k==='d'?DOORHP:0))/BOARD),0,3);
 let nBoard=0,nLeaf=0;
@@ -6734,11 +6784,11 @@ function stow(it,H=hm){const d=ITEMS[it.k],mx=d.max||1;let n=it.n;if(!d.w)for(co
 function tell(s,to){if(!to||to===net.id)log(s);if(to!==net.id)net.event({k:'say',s},to)}
 const doorSnd=o=>sfx(o.open?'dooropen':'doorshut',o.x,1.2,o.z);
 // the whole home in one message; friends also keep it as their copy of the world
-function homeMsg(){return{k:'home',w:wd.id,n:wd.n,i:hm.i,h:hm.h?hm.h.ops.map(o=>Math.round(o.hp)):[],o:hm.h?hm.h.ops.map(o=>o.open?1:0):[],it:hm.items,cap:hm.cap,nx:hm.next,l:hordeOn.on?Math.max(1,hm.left):0,tm:r1(g.t),j:hm.job,of:hm.offers,jd:hm.done,wn:hm.won?1:0,rs:packRes(),g:genPack(),...storyPack()}}
+function homeMsg(){return{k:'home',w:wd.id,n:wd.n,ti:wd.ti||undefined,i:hm.i,h:hm.h?hm.h.ops.map(o=>Math.round(o.hp)):[],o:hm.h?hm.h.ops.map(o=>o.open?1:0):[],it:hm.items,cap:hm.cap,nx:hm.next,l:hordeOn.on?Math.max(1,hm.left):0,tm:r1(g.t),j:hm.job,of:hm.offers,jd:hm.done,wn:hm.won?1:0,rs:packRes(),g:genPack(),...storyPack()}}
 function homeSend(now){if(now<homeT||now<homeAt+220)return;homeT=now+4000;homeAt=now;net.event(homeMsg())}
 function takeHome(e,quiet){const i=Number.isInteger(e.i)&&homes[e.i]?e.i:-1;if(i!==hm.i)setHome(i);if(hm.h)hm.h.ops.forEach((o,n)=>{const hp=clamp(F(e.h?.[n]),0,OPMAX(o)),op=!!e.o?.[n]&&hp>0;if(hp===o.hp&&op===o.open)return;const was=o.hp,wo=o.open;setOp(o,hp,op);if(quiet)return;if(hp!==was){OPSND(o,hp<=0?'broke':hp>was?'hammer':'bash');chips(o,hp<=0?12:3);if(hp<=0)log(o.k==='d'?'A door was broken down':'A window is open')}else if(op!==wo)doorSnd(o)});
   hm.cap=e.cap===48?48:24;hm.items=okItems(e.it,hm.cap);hm.next=clamp(F(e.nx)|0,0,1e5);hm.left=clamp(F(e.l)|0,0,999);takeJob(e);hm.won=!!e.wn;resNet=okRes(e.rs);if(hm.won&&count('radiopart'))lose('radiopart',9);hm.gen=okGen(e.g);takeStory(e,quiet);bagDirty=true}
-net.home=e=>{const id=String(e.w||'').slice(0,20);if(id&&wd.id!==id){wd={id,n:clean(e.n),old:null};const o=worlds().find(w=>w.id===id);if(o&&o.t>F(e.tm)+30)keepNewer(o);takeHome(e,true);return}takeHome(e)};
+net.home=e=>{const id=String(e.w||'').slice(0,20);if(id&&wd.id!==id){wd={id,n:clean(e.n),ti:titleOf(e.ti),old:null};const o=worlds().find(w=>w.id===id);if(o&&o.t>F(e.tm)+30)keepNewer(o);takeHome(e,true);return}takeHome(e)};
 
 // ---------- spike barriers ----------
 const traps=new Map(),TRAPHP=40;
@@ -6786,27 +6836,29 @@ function simDoors(dt){if(hm.h)for(const o of hm.h.ops)if(o.k==='d'){const w=o.op
 
 // ---------- saved worlds. Everyone who plays in a world keeps a copy, so any of you can continue it ----------
 const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),v=>v.toString(36)).join('').slice(0,12);
-function okWorld(o){if(!o||typeof o!=='object'||o.v!==1||!/^[a-z0-9]{3,20}$/.test(o.id))return null;const A=a=>Array.isArray(a)?a:[],h=o.h&&homes[o.h.i]?o.h:null;return{v:1,id:o.id,pt:okWander(o.pt),rs:okRes(o.rs),dg:okDogsW(o.dg),wr:okFame(o.wr),n:clean(o.n),t:clampN(o.t,0,1e7,0),at:clampN(o.at,0,1e14,0),nx:clampN(o.nx,0,1e5,0)|0,od:(Array.isArray(o.od)?o.od:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<1e5).slice(0,300),
+function okWorld(o){if(!o||typeof o!=='object'||o.v!==1||!/^[a-z0-9]{3,20}$/.test(o.id))return null;const A=a=>Array.isArray(a)?a:[],h=o.h&&homes[o.h.i]?o.h:null;return{v:1,id:o.id,pt:okWander(o.pt),rs:okRes(o.rs),dg:okDogsW(o.dg),wr:okFame(o.wr),n:clean(o.n),ti:titleOf(o.ti),t:clampN(o.t,0,1e7,0),at:clampN(o.at,0,1e14,0),nx:clampN(o.nx,0,1e5,0)|0,od:(Array.isArray(o.od)?o.od:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<1e5).slice(0,300),
     h:h&&{i:h.i,h:A(h.h).slice(0,12).map(F),o:A(h.o).slice(0,12).map(v=>v?1:0)},jb:okJob(o.jb),jd:clampN(o.jd,0,9999,0)|0,won:o.won?1:0,sy:okStory(o.sy),jn:okJn(o.jn),dt:clampN(o.dt,0,1e7,0),it:okItems(o.it,48),cap:o.cap===48?48:24,gen:Array.isArray(o.gen)?[o.gen[0]?1:0,clampN(o.gen[1],0,TANK,0)]:null,tr:A(o.tr).slice(0,20).filter(Array.isArray).map(a=>a.slice(0,4).map(F)),dr:A(o.dr).slice(0,70).filter(Array.isArray).map(a=>[okItem(a[0]),F(a[1]),F(a[2]),F(a[3])]).filter(a=>a[0]),cr:okCars(o.cr),bk:okBroken(o.bk),zc:okAreas(o.zc),bx:okBx(o.bx),bd:okBuilds(o.bd)}}
 function worlds(){try{return(JSON.parse(save('worlds')||'[]')).map(okWorld).filter(Boolean).sort((a,b)=>b.at-a.at)}catch{return[]}}
-const putWorlds=L=>save('worlds',JSON.stringify(L.sort((a,b)=>b.at-a.at).slice(0,8)));
-function snapshot(){return{v:1,id:wd.id,n:wd.n,t:Math.round(g.t),at:Date.now(),nx:hm.next,h:hm.h&&{i:hm.i,h:hm.h.ops.map(o=>Math.round(o.hp)),o:hm.h.ops.map(o=>o.open?1:0)},jb:hm.job,jd:hm.done,won:hm.won?1:0,sy:[...hm.sy],jn:packJn(),dt:Math.round(hm.drop),it:hm.items,cap:hm.cap,gen:genPack(),od:[...opened].filter(Number.isInteger),bx:bxSave(),tr:[...traps.values()].map(t=>[r1(t.x),r1(t.z),r1(t.a),t.hp]),dr:[...drops.values()].map(d=>[d.it,r1(d.x),r1(d.z),r1(d.y)]),cr:carSave(),bk:allBroken(),zc:areaPack(),pt:packWander(),rs:packRes(),dg:packDogsW(),wr:packFame(),bd:buildsSave()}}
+// too many: copies of friends' worlds go first
+function putWorlds(L){L.sort((a,b)=>b.at-a.at);if(L.length>MAXW){const S=readSlots();while(L.length>MAXW){let i=L.length-1;while(i>0&&S[L[i].id]?.own)i--;L.splice(i||L.length-1,1)}}const r=save('worlds',JSON.stringify(L));if(r===null)storeFull();return r}
+function snapshot(){return{v:1,id:wd.id,n:wd.n,ti:wd.ti||undefined,t:Math.round(g.t),at:Date.now(),nx:hm.next,h:hm.h&&{i:hm.i,h:hm.h.ops.map(o=>Math.round(o.hp)),o:hm.h.ops.map(o=>o.open?1:0)},jb:hm.job,jd:hm.done,won:hm.won?1:0,sy:[...hm.sy],jn:packJn(),dt:Math.round(hm.drop),it:hm.items,cap:hm.cap,gen:genPack(),od:[...opened].filter(Number.isInteger),bx:bxSave(),tr:[...traps.values()].map(t=>[r1(t.x),r1(t.z),r1(t.a),t.hp]),dr:[...drops.values()].map(d=>[d.it,r1(d.x),r1(d.z),r1(d.y)]),cr:carSave(),bk:allBroken(),zc:areaPack(),pt:packWander(),rs:packRes(),dg:packDogsW(),wr:packFame(),bd:buildsSave()}}
 function storeWorld(){if(!wd.id||(!net.host&&me.safe))return;putWorlds([snapshot(),...worlds().filter(w=>w.id!==wd.id)])}
-function keepNewer(o){const L=worlds().filter(w=>w.id!==o.id);putWorlds([...L,{...o,id:newId(),n:o.n}]);log('Your newer copy of this world was kept as well')}
+function keepNewer(o){const L=worlds().filter(w=>w.id!==o.id),id=newId(),q=readSlots()[o.id];if(q)setSlot(id,q);putWorlds([...L,{...o,id,n:o.n}]);log('Your newer copy of this world was kept as well')}
 const opened=new Set();              // containers standing open
 function clearHome(){bxLoad();areaTake();opened.clear();reactLoad();resetCars();setHome(-1);clearBuilds();Object.assign(hm,{items:[],cap:24,next:3,left:0,job:null,offers:[],done:0,drop:0,gen:null,won:false});loadStory([]);hm.jn=null;resetCamps();resetWander();loadRes(0);showBeacon();hordeOn.on=false;hordeKey='';me.bed=false;for(const id of[...traps.keys()])gone(traps,id)}
-function loadWorld(id){clearHome();const o=worlds().find(w=>w.id===id);wd={id:o?o.id:newId(),n:o?o.n:name};if(!o)return;bxLoad(o.bx);loadCars(o.cr);reactLoad(o.bk);g.t=o.t;areaTake(o.zc);loadWander(o.pt);loadRes(o.rs);loadDogs(o.dg);loadFame(o.wr);hm.next=Math.max(o.nx,0)||Math.max(3,dayOf(o.t)+2);hm.cap=o.cap;hm.gen=okGen(o.gen);hm.items=o.it.slice(0,o.cap);hm.job=o.jb;hm.done=o.jd;hm.won=!!o.won;loadStory(o.sy);loadJn(o.jn);hm.drop=o.dt;for(const i of o.od)opened.add(i);showBeacon();
+function loadWorld(id){clearHome();const o=worlds().find(w=>w.id===id);wd={id:o?o.id:id||newId(),n:o?o.n:name,ti:o?o.ti:titleOf(id&&readSlots()[id]?.ti)};if(!o)return;bxLoad(o.bx);loadCars(o.cr);reactLoad(o.bk);g.t=o.t;areaTake(o.zc);loadWander(o.pt);loadRes(o.rs);loadDogs(o.dg);loadFame(o.wr);hm.next=Math.max(o.nx,0)||Math.max(3,dayOf(o.t)+2);hm.cap=o.cap;hm.gen=okGen(o.gen);hm.items=o.it.slice(0,o.cap);hm.job=o.jb;hm.done=o.jd;hm.won=!!o.won;loadStory(o.sy);loadJn(o.jn);hm.drop=o.dt;for(const i of o.od)opened.add(i);showBeacon();
   if(o.h){setHome(o.h.i);hm.h.ops.forEach((q,n)=>{setOp(q,clamp(F(o.h.h[n]),0,OPMAX(q)),!!o.h.o[n]);if(q.k==='d')q.a=q.open?q.ang+.2:0;drawOp(q)})}
   for(const t of o.tr)showTrap(oid++,...unwall(t[0],t[1],.3),t[2],clamp(t[3]|0,1,TRAPHP));for(const[it,x,z,y]of o.dr)showDrop(oid++,it,...(loftAt(x,z,y)>1?[x,z]:unwall(x,z,.3)),y);loadBuilds(o.bd)}
 const unwall=(x,z,r)=>{const q={x,z};if(dwellings.some(h=>Math.abs(x-h.x)<h.w/2&&Math.abs(z-h.z)<h.d/2||inWing(h,x,z)))push(q,r,height(x,z));return[q.x,q.z]};
 const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<2?'just now':m<90?m+' min ago':m<2160?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'};
-function showWorlds(pickId){const L=worlds(),S=$('world');S.replaceChildren(...L.map(w=>{const o=el('option','','Continue '+w.n+'’s world, day '+dayOf(w.t)+' ('+ago(w.at)+')');o.value=w.id;return o}),(()=>{const o=el('option','','Start a new world');o.value='';return o})());S.value=pickId??(L[0]?.id||'');worldBtns()}
-let sureW=0;const worldBtns=()=>{const no=!$('world').value;$('wsave').disabled=$('wdel').disabled=no;sureW=0;$('wdel').textContent='Delete'};
-$('world').onchange=worldBtns;
-$('wdel').onclick=()=>{if(!sureW){sureW=1;$('wdel').textContent='Delete world?';setTimeout(()=>{sureW=0;$('wdel').textContent='Delete'},4000);return}putWorlds(worlds().filter(w=>w.id!==$('world').value));showWorlds()};
-$('wsave').onclick=()=>{const o=worlds().find(w=>w.id===$('world').value);if(!o)return;const a=el('a'),u=URL.createObjectURL(new Blob([JSON.stringify({grimfield:1,world:o,char:JSON.parse(save('char')||'null'),look:JSON.parse(save('look')||'null')})],{type:'application/json'}));a.href=u;a.download='grimfield-day-'+dayOf(o.t)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)};
+function showWorlds(pickId){const L=menuWorlds(),S=$('world');S.replaceChildren(...L.map(w=>{const o=el('option','',worldName(w));o.value=w.id;return o}),(()=>{const o=el('option','','Start a new world');o.value='';return o})());chooseWorld(pickId??(L[0]?.id||''))}
+let sureW=0;const worldBtns=()=>{const id=$('world').value;$('wsave').disabled=!worlds().some(w=>w.id===id);$('wdel').disabled=!id;sureW=0;$('wdel').textContent='Delete'};
+$('world').onchange=()=>chooseWorld($('world').value);
+$('wdel').onclick=()=>{if(!sureW){sureW=1;$('wdel').textContent='Delete world and survivor?';setTimeout(()=>{sureW=0;$('wdel').textContent='Delete'},4000);return}const id=$('world').value,S=readSlots();putWorlds(worlds().filter(w=>w.id!==id));delete S[id];sid='';putSlots(S);showWorlds()};
+$('wsave').onclick=()=>{const o=worlds().find(w=>w.id===$('world').value),q=readSlots()[o?.id];if(!o)return;const a=el('a'),u=URL.createObjectURL(new Blob([JSON.stringify({grimfield:1,world:o,char:q?.c||null,look:q?{lk:q.lk,bg:q.bg}:null,name:q?.n})],{type:'application/json'}));a.href=u;a.download='grimfield-'+(worldName(o).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'world')+'-day-'+dayOf(o.t)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)};
 $('wload').onclick=()=>$('wfile').click();
-$('wfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{if(f.size>3e6)throw 0;const j=JSON.parse(await f.text()),o=j.grimfield===1&&okWorld(j.world);if(!o)throw 0;o.at=Date.now();putWorlds([o,...worlds().filter(w=>w.id!==o.id)]);let c='';if(j.look&&!save('look'))loadLook(j.look);if(j.char&&!readSave()){save('char',JSON.stringify(j.char));if(readSave())c=' Your survivor was loaded too.';else localStorage.removeItem('gf-char')}showWorlds(o.id);showSaved();$('msg').textContent='World loaded.'+c}catch{$('msg').textContent='That file is not a Grimfield save.'}};
+$('wfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{if(f.size>3e6)throw 0;const j=JSON.parse(await f.text()),o=j.grimfield===1&&okWorld(j.world);if(!o)throw 0;if(ownWorlds()>=MAXW&&!worlds().some(w=>w.id===o.id)){$('msg').textContent='You have '+MAXW+' worlds, and that is the most. Delete one first.';return}
+  o.at=Date.now();const was=readSlots()[o.id],c=!was?.c&&charOf(j.char)?' Its survivor was loaded too.':'';setSlot(o.id,{own:1,...(c?{c:j.char,lk:j.look?.lk,bg:j.look?.bg,n:clean(j.name||$('name').value)}:{})});putWorlds([o,...worlds().filter(w=>w.id!==o.id)]);showWorlds(o.id);$('msg').textContent='World loaded.'+c}catch{$('msg').textContent='That file is not a Grimfield save.'}};
 
 // ---------- the right half of the backpack screen for the chest and the workbench ----------
 function drawBench(L){if(L.trade)return drawTrade(L);const box=$('recs');box.hidden=!(L.bench||L.radio);$('lootg').hidden=!!(L.bench||L.radio);$('lall').hidden=!!(L.bench||L.chest||L.radio);if(L.radio)drawRadio(box);
@@ -7888,22 +7940,29 @@ const BGS={medic:{n:'Medic',t:'First aid level 2. Starts with 2 extra bandages a
   hiker:{n:'Hiker',t:'Carrying level 2. Starts with extra water and a snack bar.',xp:[0,0,150,0],kit:[['water',1],['bar',1]]},
   mechanic:{n:'Mechanic',t:'Melee and Carrying level 1. Starts with 5 scrap and a fuel can.',xp:[0,50,50,0],kit:[['scrap',5],['fuel',1]]}};
 const okBg=k=>own2(BGS,k)?k:'';
-function loadLook(o){me.lk=okLook(o?.lk);me.bg=okBg(o?.bg);save('look',JSON.stringify({lk:me.lk,bg:me.bg}))}
 {let o=null;try{o=JSON.parse(save('look')||'null')}catch{}me.lk=okLook(o?.lk);me.bg=okBg(o?.bg)}
 function bgKit(){for(const[k,n]of BGS[me.bg]?.kit||[])give(k,n)}
 function bgSkills(){BGS[me.bg]?.xp.forEach((x,i)=>me.xp[i]=Math.max(me.xp[i],x))}
-const showLookButton=()=>{$('lookb').textContent=me.lk||save('char')?'Change your survivor':'Make your survivor'};
+const showLookButton=()=>{$('lookb').textContent=me.lk||hasChar()?'Change your survivor':'Make your survivor'};
 
 // ---------- the creator: a screen on the menu, with the survivor standing in the world ----------
 let creator=null;
 const CRTABS=['Face','Hair','Clothes','Background'],CRX=-1.5,CRZ=13;
 // someone who already has a background keeps it until they start over, so the head starts cannot be collected one by one
-const bgLocked=()=>!!(save('char')&&me.bg);
-function openCreator(){if(mode!=='menu'||creator)return;creator={lk:me.lk?[...me.lk]:randomLook(),old:!me.lk&&!!save('char'),bg:me.bg,tab:'Face',x:CRX,z:CRZ,yaw:0,m:null,key:'',zoom:1};
-  if(!me.lk&&!save('char')){creator.lk=okLook([]);Object.assign(creator.lk,{[LI.skin]:2,[LI.hair]:4,[LI.hairc]:2,[LI.top]:1,[LI.topc]:6,[LI.pantc]:1,[LI.boots]:1})}
+const bgLocked=()=>creator?.k==='edit'&&!!(hasChar()&&me.bg);
+// o.k: 'edit' the survivor of the chosen world, 'world' makes a new world with a new survivor, 'join' makes a survivor for a friend's world (o.ok gets the name, or null)
+function openCreator(o={k:'edit'}){if(mode!=='menu')return;if(creator){if(o.k!=='join')return;closeCreator(false)}const made=o.k!=='edit';creator={...o,lk:!made&&me.lk?[...me.lk]:randomLook(),old:!made&&!me.lk&&hasChar(),bg:made?'':me.bg,tab:'Face',x:CRX,z:CRZ,yaw:0,m:null,key:'',zoom:1};
+  if(!made&&!me.lk&&!hasChar()){creator.lk=okLook([]);Object.assign(creator.lk,{[LI.skin]:2,[LI.hair]:4,[LI.hairc]:2,[LI.top]:1,[LI.topc]:6,[LI.pantc]:1,[LI.boots]:1})}
+  const w=made?null:menuWorlds().find(w=>w.id===$('world').value&&readSlots()[w.id]?.own),n=clean($('name').value);$('crt').textContent=o.k==='world'?'New world':o.k==='join'?'New survivor':'Your survivor';
+  $('crh').hidden=o.k!=='join';$('crh').textContent=o.k==='join'?'You are new in '+o.w+'. Your other survivors stay in their own worlds.':'';
+  $('crwl').hidden=!w&&o.k!=='world';$('crw').value=w?worldName(w):o.k==='world'?freeTitle(n):'';$('crnl').hidden=!made;$('crn').value=$('name').value.trim()?n:'';$('crok').textContent=o.k==='world'?'Create world':o.k==='join'?'Join':'Done';
   $('menu').hidden=true;$('creator').hidden=false;drawCreator();dressPreview()}
-function closeCreator(keep){if(!creator)return;if(keep){me.lk=creator.old?null:creator.lk;if(!bgLocked())me.bg=creator.bg;save('look',JSON.stringify({lk:me.lk,bg:me.bg}))}
-  dropPreview();creator=null;$('creator').hidden=true;if(mode==='menu'){$('menu').hidden=false;showLookButton()}}
+const freeTitle=n=>{const has=new Set(menuWorlds().map(worldName)),t=n+'’s world';let s=t;for(let i=2;has.has(s);i++)s=t+' '+i;return s};
+function closeCreator(keep){if(!creator)return;const{k,id,ok}=creator,lk=creator.old?null:creator.lk,bg=creator.bg,n=clean($('crn').value),ti=titleOf($('crw').value);let show=null;
+  if(keep&&k==='edit'){me.lk=lk;if(!bgLocked())me.bg=bg;keepLook();if(readSlots()[sid])setSlot(sid,{lk:me.lk,bg:me.bg});
+    if(!$('crwl').hidden&&ti){const L=worlds(),w=L.find(w=>w.id===sid);if(!w||ti!==worldName(w)){if(w){w.ti=ti;putWorlds(L)}setSlot(sid,{ti})}}show=sid}
+  else if(keep){if(k==='world'){show=newId();setSlot(show,{lk,bg,n,ti:ti||freeTitle(n),nw:1,own:1})}else setSlot(id,{lk,bg,n})}
+  dropPreview();creator=null;$('creator').hidden=true;if(mode==='menu'){$('menu').hidden=false;if(show)showWorlds(show);else showLookButton();if(k==='world'&&keep)$('msg').textContent='Your new world is ready. Press Host a game or Play alone.'}ok?.(keep?n:null)}
 function dropPreview(){const m=creator.m;if(!m)return;scene.remove(m.g);m.skin.skeleton.dispose();m.skin.geometry.dispose();bodyCache.delete(creator.key);creator.m=null}
 function dressPreview(){const o=creator.old?{...PLOOK[0],seed:11,gear:'#5a5138',strap:'#3a3527',boot:'#4a3625'}:lookBody(creator.lk),key=JSON.stringify(o);if(key===creator.key&&creator.m)return;dropPreview();bodyCache.delete(key);
   creator.key=key;const m=creator.m=human(o);m.g.position.set(CRX,floorAt(CRX,CRZ),CRZ);scene.add(m.g)}
@@ -7920,9 +7979,9 @@ function drawCreator(){const C=creator;
   else $('crbody').replaceChildren(...LOOKF.map((f,i)=>{if(f[2]!==C.tab||(f[0]==='headc'&&!C.lk[LI.head]))return null;const d=el('div','opt'),v=C.lk[i],n=f[3].length;d.append(el('span','',f[1]));
     if(f[3][0][0]==='#'){const s=el('div','sw');f[3].forEach((c,k)=>{const b=btn('',()=>set(i,k));b.style.background=c;b.setAttribute('aria-label',f[1]+' '+(k+1));b.setAttribute('aria-pressed',!C.old&&k===v);s.append(b)});d.append(s)}
     else{const a=btn('◀',()=>set(i,(v+n-1)%n)),z=btn('▶',()=>set(i,(v+1)%n));a.setAttribute('aria-label','Previous '+f[1]);z.setAttribute('aria-label','Next '+f[1]);d.append(a,el('b','',C.old?'Old look':f[3][v]),z)}return d}).filter(Boolean));
-  $('crold').hidden=!save('char')}
+  $('crold').hidden=C.k!=='edit'?!me.lk:!hasChar();$('crold').textContent=C.k!=='edit'?'Same look':'Old look'}
 $('lookb').onclick=()=>{wake();openCreator()};$('crok').onclick=()=>closeCreator(true);$('crno').onclick=()=>closeCreator(false);
-$('crrand').onclick=()=>{creator.old=false;creator.lk=randomLook();drawCreator();dressPreview()};$('crold').onclick=()=>{creator.old=true;drawCreator();dressPreview()};
+$('crrand').onclick=()=>{creator.old=false;creator.lk=randomLook();drawCreator();dressPreview()};$('crold').onclick=()=>{if(creator.k==='edit')creator.old=true;else{creator.old=false;creator.lk=[...me.lk]}drawCreator();dressPreview()};
 {let from=null;$('c').addEventListener('pointerdown',e=>{if(creator)from=e.clientX});addEventListener('pointermove',e=>{if(creator&&from!==null){creator.yaw+=(e.clientX-from)*.012;from=e.clientX}});addEventListener('pointerup',()=>from=null)}
 
 // ---------- shelves show what is really in them ----------
@@ -12486,12 +12545,12 @@ function hud(dt,now){
 $('name').value=save('name')||'';$('sens').value=sens;$('vol').value=vol;
 $('sens').oninput=e=>save('sens',sens=+e.target.value);$('vol').oninput=e=>{save('vol',vol=+e.target.value);if(master)master.gain.value=vol};
 function begin(m){
-  mode=m;name=clean($('name').value);save('name',name);g={t:0,k:{}};zeds.clear();mates.clear();thinAll();heardShots.clear();for(const c of[...corpses.values()])bury(c);clearObjs();wildReset();clearDogs();if(m==='join'){clearHome();wd={id:'',n:''}}else loadWorld($('world').value);if(mine.m)scene.remove(mine.m.g);closeCreator(false);mine.m=outfit(net.slot,undefined,me.lk);wakeUp();arrive=m==='join';me.safe=true;saveT=8;restock();feelT0=performance.now();ivFirst=true;   // nobody is attacked until they press Play
+  mode=m;name=clean($('name').value);save('name',name);g={t:0,k:{}};zeds.clear();mates.clear();thinAll();heardShots.clear();for(const c of[...corpses.values()])bury(c);clearObjs();wildReset();clearDogs();if(m==='join'){clearHome();wd={id:'',n:''}}else loadWorld($('world').value);enterSlot(m==='join'?net.wid:wd.id,m!=='join');if(mine.m)scene.remove(mine.m.g);closeCreator(false);mine.m=outfit(net.slot,undefined,me.lk);wakeUp();arrive=m==='join';me.safe=true;saveT=8;restock();feelT0=performance.now();ivFirst=true;   // nobody is attacked until they press Play
  
   if(net.host){nightK=0;spawnZeds(5,24,72,everyone(),true)}
   $('menu').hidden=true;$('hud').hidden=false;$('invite').hidden=m==='solo';$('pcode').textContent=net.code;$('ptitle').textContent=m==='host'?'Your room is open':m==='join'?'You are in':'Paused';$('pmsg').textContent='';
 }
-function quit(){feelT0=Infinity;store();closeBag(false);clearObjs();clearThrows();wildReset();clearDogs();clearHome();wd={id:'',n:''};fireL.intensity=0;playing=false;if(document.pointerLockElement)document.exitPointerLock();mode='menu';net.close();for(const m of mates.values())scene.remove(m.m.g);mates.clear();zeds.clear();for(const c of[...corpses.values()])bury(c);for(const s of spots)stock(s,null);for(const b of me.bags)scene.remove(b.m);me.bags=[];if(mine.m){scene.remove(mine.m.g);mine.m=null}for(const e of tags.values())e.remove();tags.clear();g.t=0;$('menu').hidden=false;$('pause').hidden=true;$('hud').hidden=true;showSaved();showWorlds()}
+function quit(){feelT0=Infinity;store();closeBag(false);clearObjs();clearThrows();wildReset();clearDogs();clearHome();wd={id:'',n:''};fireL.intensity=0;playing=false;if(document.pointerLockElement)document.exitPointerLock();mode='menu';net.close();for(const m of mates.values())scene.remove(m.m.g);mates.clear();zeds.clear();for(const c of[...corpses.values()])bury(c);for(const s of spots)stock(s,null);for(const b of me.bags)scene.remove(b.m);me.bags=[];if(mine.m){scene.remove(mine.m.g);mine.m=null}for(const e of tags.values())e.remove();tags.clear();g.t=0;$('menu').hidden=false;$('pause').hidden=true;$('hud').hidden=true;showWorlds()}
 let pausedAt=0,regrab=false;
 function pause(){closeBag(false);playing=false;pausedAt=performance.now();keys.clear();fire=me.aim=false;if(mode!=='menu')$('pause').hidden=false}
 function play(){wake();$('pmsg').textContent='';const go=()=>{playing=true;$('pause').hidden=true};if(nolock)return go();
@@ -12504,12 +12563,12 @@ document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElemen
 const busy=b=>{for(const i of['host','solo','join'])$(i).disabled=b};
 $('solo').onclick=()=>{begin('solo');$('pause').hidden=false;play()};
 $('host').onclick=async()=>{wake();busy(true);$('msg').textContent='Opening a room…';try{await net.hostGame();$('msg').textContent='';begin('host');$('pause').hidden=false}catch(e){net.close();$('msg').textContent=e.message}busy(false)};
-$('join').onclick=async()=>{wake();const code=$('code').value.trim().toUpperCase();if(code.length!==5){$('msg').textContent='Type the 5-letter code your friend sees after pressing Host a game.';return}busy(true);$('msg').textContent='Connecting to '+code+'…';try{await net.joinGame(code,clean($('name').value));$('msg').textContent='';begin('join');$('pause').hidden=false}catch(e){$('msg').textContent=e.message}busy(false)};
+$('join').onclick=async()=>{wake();const code=$('code').value.trim().toUpperCase();if(code.length!==5){$('msg').textContent='Type the 5-letter code your friend sees after pressing Host a game.';return}busy(true);$('msg').textContent='Connecting to '+code+'…';try{const n=await net.joinGame(code,slotFor);if(n)$('name').value=n;$('msg').textContent='';if(!n){busy(false);return}begin('join');$('pause').hidden=false}catch(e){if(creator?.k==='join')closeCreator(false);$('msg').textContent=e.message}busy(false)};
 $('code').onkeydown=e=>{if(e.key==='Enter')$('join').click()};
 $('resume').onclick=play;$('leave').onclick=quit;
 $('copy').onclick=()=>{const t=location.protocol.startsWith('http')?location.href.split('#')[0]+'#'+net.code:'Grimfield room code: '+net.code;navigator.clipboard?.writeText(t).then(()=>$('pmsg').textContent='Copied: '+t,()=>$('pmsg').textContent=t)};
 const fromLink=()=>{const c=location.hash.slice(1).toUpperCase();if(/^[A-Z]{5}$/.test(c)){$('code').value=c;$('msg').textContent='Invited to room '+c+'. Type your name and press Join.'}};fromLink();addEventListener('hashchange',fromLink);
-addEventListener('beforeunload',()=>{store();net.close()});showSaved();
+addEventListener('beforeunload',()=>{store();net.close()});
 
 // ---------- loop. A worker keeps the host's world running while its tab is in the background ----------
 let last=performance.now();
@@ -12518,8 +12577,6 @@ function step(now){const dt=Math.min(.25,Math.max(0,(now-last)/1000));last=now;f
 // hidden: nobody sees this tab, but a host's friends are still playing in it. Everything goes on except the drawing
 function frame(now,hidden){if(!hidden)requestAnimationFrame(frame);try{const dt=step(now);light(creator?10.5:mode==='menu'?18.6:hourOf(g.t),creator?creator.x:mode==='menu'?0:me.x,creator?creator.z:mode==='menu'?0:me.z);weatherLook(dt,now);view(dt,now);viceView();smokeTick(dt);sndTick(dt,now);simHatches(dt);simBodies(dt);simFeel(dt);if(mode!=='menu'&&(mode!=='solo'||playing)){simFires(dt,now);dropsT(dt);simDoors(dt);simCrates(dt,now)}explore(dt,now);simStory(dt,now);simQuest2(dt);viewQuest2(dt,now);showShelves();outLook(dt,now);fly(now/1000);skyU.t.value=now/1000;eye.value.copy(cam.position);peaks.position.set(cam.position.x*.92,0,cam.position.z*.92);sky.position.copy(cam.position);(camY=cam.position.y,updatePlants(scene,cam.position.x,cam.position.z,dt));cullTrees(cam,scene.fog.far);if(!hidden)tune(dt);fx(dt);if(!hidden){shadowTurn();ren.render(scene,cam);sightDraw()}hud(dt,now);if(!hidden)fpsTick(now)}catch(e){console.error(e)}}
 try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),66)'])));w.onmessage=()=>{if(document.hidden)frame(performance.now(),true)}}catch{}
-// The saved worlds are read here, last, because reading them needs the cars, jobs and body code above
-// worlds from before homes existed only had a day count in the survivor's save
 window.GF={wheels:{wrecks,carBy,nearWreck,useWreck,useCar,wheelSeen,wheelAim,mine:()=>mine.m},feel:{hab:k=>hash(k,0)*6|0,CF,flies,moves1,shells,treeMove,builds,gone1,addBuild,gesture,camHit,placeBuild,chop,pump,dress,outfit,zedPose,log},smashTick,builds,addBuild,explode:o=>explode(o),carPose:pose,knocks,height,floorAt,downs,knocksNear,knockDown,knockDue,falling,lay,allBroken,reactLoad,inFree,driveStep,cols,pieces,nearParts,gush,walk,testSolid:o=>{solid(o);return()=>{o.off=true}},carShape,dent,crashDent,carWorn,impact,climb:{near:()=>near.use,useLad,floorMap,towerAt,upSpot},acts,gasUse,gasKey,get choices(){return[actL,actNow,actRows()]},SV,bodyL,lootId,lootList,lootReady,takeFrom,putInto,wreckGlass,tubes,streetLamps,opened,openers,wild:{animals,burrows,crows,flocks,atHome,SLOT,plants:plantsWild,picked,spawnDeer,newAnimal,hitAnimal,spook,castSpot,strike,wildKey,everyone},hitZed,broken,glassList,streetLamps,smash,breakAlong,impact,paneIn,noise,lose,crates,callDrop,level,learn,room,job:()=>hm.job,offers:()=>hm.offers,body,sim,cars,askCar,leaveCar,simCars,carSave,inHome,hourOf,dayOf,hm,homes,traps,worlds,ask,hostHome,hordeOn,storeWorld,get wd(){return wd},near,placeSpikes,drops,fires,boxes,pumps,count,give,openBag,closeBag,takeAll,putDown,buildFire,store,readSave,trees:plants.trees,ITEMS,icons,get ui(){return ui},corpses,fell,three:ren,cam,light,tune:v=>{pinned=true;lv=low?3:v<.5?2:v<.9?1:0;quality()},level2:n=>{pinned=true;lv=n;quality()},get gfx(){return[gfx,lv]},me,zeds,mates,net,spots,get g(){return g},set play(v){playing=v},keys,info:ren.info,hurt,addZed,swap,view:()=>[mode,playing]};
 // ---------- playing together: pings, emotes and voice chat ----------
 // Included at the end of game.js (//#include). It changes no other code: it wraps net.on.event and gesturePose, and adds its own screen parts.
@@ -14799,8 +14856,9 @@ if(online&&navigator.serviceWorker)navigator.serviceWorker.register('sw.js',{upd
 window.launchQueue?.setConsumer(l=>{const c=(l.targetURL?new URL(l.targetURL).hash:'').slice(1).toUpperCase();if(!/^[A-Z]{5}$/.test(c))return;
   if(mode==='menu'){$('code').value=c;$('msg').textContent='Invited to room '+c+'. Type your name and press Join.'}else if(c!==net.code)$('pmsg').textContent='You have an invite to room '+c+'. Leave this game first, then join with that code.',$('code').value=c});
 
-// reading saved worlds needs things from every file above, so this stays last
-if(save('worlds')===null){const o=readSave();if(o&&o.t>20)putWorlds([{v:1,id:newId(),n:name,t:o.t,at:Date.now(),nx:0,h:null,it:[],cap:24,tr:[],dr:[]}])}
+// The saved worlds are read here, after every included file, because reading them needs code from all of them
+// worlds from before homes existed only had a day count in the survivor's save
+if(save('worlds')===null){const o=charOf(jsonOf('char'));if(o&&o.t>20)putWorlds([{v:1,id:newId(),n:name,t:o.t,at:Date.now(),nx:0,h:null,it:[],cap:24,tr:[],dr:[]}])}
 showWorlds();
 makeIcons();drawSlots();
 // draw one of everything once, so nothing has to be prepared in the middle of a fight
