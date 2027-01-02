@@ -22,11 +22,14 @@ function carWork(k,c,o={}){const a=act(net.id,k,c.i,o),p=carSpot(c,k,a.j|0),t={x
 const caBench=c=>openBag({bench:1,cid:c.i,n:cap1(c.K.n),items:[]}),caChest=c=>openBag({chest:1,cid:c.i,n:'Trunk',items:[]});
 // a boot stays open until somebody closes it, once opening.js keeps that for everyone
 const caKeeps=()=>typeof setOpen==='function';
+// the bonnet stays up until somebody leaves its panel; 'car'+i is the boot, so the bonnet is numbered from 1000
+const caLid=c=>'car'+(1000+c.i),caUnder=c=>{carWork('lean',c);caBench(c);caUI={i:c.i,part:'hood'}};
 const carOpen=(c,part)=>{if(carBusy())return;const boot=part!=='hood'&&caKeeps(),id='car'+c.i;
-  if(boot&&isOpen(id)){caChest(c);caUI={i:c.i,part};act(net.id,'rummage',c.i);return}if(boot)setOpen(id,true);carWork(part==='hood'?'openhood':'opentrunk',c,{done:()=>{(part==='hood'?caBench:caChest)(c);caUI={i:c.i,part};act(net.id,part==='hood'?'lean':'rummage',c.i)}})};
+  if(part==='hood'&&caKeeps()&&isOpen(caLid(c)))return caUnder(c);
+  if(boot&&isOpen(id)){caChest(c);caUI={i:c.i,part};act(net.id,'rummage',c.i);return}if(boot)setOpen(id,true);carWork(part==='hood'?'openhood':'opentrunk',c,{done:()=>{if(part==='hood'&&caKeeps())setOpen(caLid(c),true);(part==='hood'?caBench:caChest)(c);caUI={i:c.i,part};act(net.id,part==='hood'?'lean':'rummage',c.i)}})};
 // a repair from the bonnet panel: close the panel, do it with your hands, then go back under the bonnet
 function carDo(c,p,pay,w){if(carBusy())return;if(p==='pump'){caUI=null;closeBag();gasBegin(c);return}const K=c.K,j=p==='bat'?+caDead(c):p==='tyre'||p==='xtyre'?w:0;caUI=null;closeBag();
-  carWork(p,c,{j,done:()=>{if(c.seats[0])return log('The driver has to get out first');if(pay&&!pay())return;askCar({k:'carfix',c:c.i,p,w});bagDirty=true;if(p==='bat'||p==='xbat')c.pulled=1;if(!/tyre|fuel/.test(p))carOpen(c,'hood')}})}
+  carWork(p,c,{j,done:()=>{if(c.seats[0])return log('The driver has to get out first');if(pay&&!pay())return;askCar({k:'carfix',c:c.i,p,w});bagDirty=true;if(p==='bat'||p==='xbat')c.pulled=1;if(!/tyre|fuel/.test(p))caUnder(c)}})}
 
 // a car that was found without a battery still holds its dead one, until somebody has had it out
 const caDead=c=>!c.bat&&!c.pulled&&!carStart(c.i)[0];
@@ -46,7 +49,7 @@ function caStep(dt){
   for(const c of cars){const id=c.seats[0],f=id?carF(c)&31:undefined,o=c.wasF;c.wasF=f;if(f===undefined||o===undefined||f===o||caQuiet>0||acts.get(id))continue;if((f^o)&19)act(id,'lights',c.i);else if(f&12&~o)act(id,'stalk',c.i)}
   const a=acts.get(net.id);
   // closing the panel closes the bonnet or boot
-  if(caUI&&!(ui?.loot&&ui.loot.cid===caUI.i)){const c=cars[caUI.i],k=caUI.part;caUI=null;if(k!=='hood'&&caKeeps()){if(a&&a.k in CAW)actEnd(net.id,a)}else if(!me.st&&me.car<0&&me.hurt<.9&&Math.hypot(me.x-c.x,me.z-c.z)<c.K.half+2)carWork(k==='hood'?'shuthood':'shuttrunk',c);else if(a&&a.k in CAW)actEnd(net.id,a)}
+  if(caUI&&!(ui?.loot&&ui.loot.cid===caUI.i)){const c=cars[caUI.i],k=caUI.part;caUI=null;if(k!=='hood'&&caKeeps()){if(a&&a.k in CAW)actEnd(net.id,a)}else if(!me.st&&me.car<0&&me.hurt<.9&&Math.hypot(me.x-c.x,me.z-c.z)<c.K.half+2){if(k==='hood'&&caKeeps())setOpen(caLid(c),false);carWork(k==='hood'?'shuthood':'shuttrunk',c)}else if(a&&a.k in CAW)actEnd(net.id,a)}
   for(const[id,a]of acts){const c=cars[a.c],P=id===net.id?me:mates.get(id);if(!c||!P){actEnd(id,a);continue}a.t+=dt;
     if(id===net.id&&a.k in CAW){
       const moved=['KeyW','KeyA','KeyS','KeyD','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].some(keyOn);
@@ -54,8 +57,8 @@ function caStep(dt){
       if(gasAct(a)){me.vx=me.vz=0}else if(a.way){caAlong(a.way,smooth(clamp(a.t/.35,0,1)));me.y=height(me.x,me.z);me.face=turn(me.face,a.face,dt*14)}me.vx=me.vz=0}
     if(gasAct(a)){gasStep(id,a,c,dt);continue}
     if(a.t>=a.dur){actEnd(id,a);if(id===net.id&&a.done)a.done()}}
-  // nobody drives off with the boot open
-  if(caKeeps())for(const c of cars)if(c.seats[0]===net.id&&isOpen('car'+c.i))setOpen('car'+c.i,false);
+  // nobody drives off with the boot or the bonnet open
+  if(caKeeps())for(const c of cars)if(c.seats[0]===net.id)for(const id of['car'+c.i,caLid(c)])if(isOpen(id))setOpen(id,false);
   for(const c of cars)caCar(c,dt);gasLook()}
 // doors, lids and what lies in the boot
 function caCar(c,dt){const want={},K=c.K,truck=K.half>2.5,set=(k,v)=>{want[k]=Math.max(want[k]||0,v)};
@@ -64,6 +67,7 @@ function caCar(c,dt){const want={},K=c.K,truck=K.half>2.5,set=(k,v)=>{want[k]=Ma
     else if(a.k==='roll')set(truck&&a.n>1?'lid':'d'+a.n,+(u<.6));
     else if(a.k==='opentrunk')set('lid',+(a.t>.15));else if(a.k==='rummage')set('lid',1);else if(a.k==='shuttrunk')set('lid',+(a.t<.25));
     else if(a.k==='openhood')set('hood',+(a.t>.45));else if(a.k==='shuthood')set('hood',+(a.t<.35));else if(a.k==='fuel')set('flap',+(u<.92));else if(a.k==='pump')set('flap',+(a.j===3||a.j===4&&a.pt<.3));else if(a.k==='lean'||a.k==='bat'||a.k==='xbat'||a.k==='hp')set('hood',1)}
+  if(caKeeps()&&isOpen(caLid(c)))set('hood',1);
   const A=c.ang??={},move=k=>{const t=want[k]||0,v=A[k]||0;const r=k[0]==='d'?4.2:k==='hood'?1.8:3;return A[k]=v+clamp(t-v,-dt*r,dt*r)};
   c.m.doors.forEach((d,n)=>d.g.rotation.y=-d.s*smooth(move('d'+n))*1.15);c.m.hood.rotation.x=-smooth(move('hood'))*(truck?1.8:1.45);c.m.lid.g.rotation.x=Math.max(smooth(move('lid')),c.trunkA||0)*c.m.lid.ax;
   // the wheel comes off the car as it comes into the hands, and is on it once it has been pushed home

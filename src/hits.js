@@ -42,9 +42,7 @@ function woundPose(m,z,gun){
     const mir=q=>q.set(q.x,-q.y,-q.z,q.w);for(const[a,b]of[['R','L'],['Re','Le'],['Rh','Lh']]){const q=mir(m[a].quaternion.clone());m[a].quaternion.copy(mir(m[b].quaternion.clone()));m[b].quaternion.copy(q)}
     for(const w of m.wm)if(w&&w.visible){w.position.x*=-1;mir(w.quaternion)}}
   for(const[b,S,E,g]of[[1,'L','Le',1],[2,'R','Re',-1]])if(wd&b){const sw=Math.sin(ph+g)*.18*mv;m[S].rotation.set(.08+sw-m.up.rotation.x,0,g*.14);m[E].rotation.set(-.08,0,0);m.up.rotation.z-=g*.08}
-  if((wd&12)&&!noLegs(z)){const g=wd&4?1:-1,L=g>0?m.LL:m.LR,K=g>0?m.LLk:m.LRk,on=Math.max(0,g*Math.sin(ph))*mv;
-    L.rotation.x=L.rotation.x*.35+.08;L.rotation.z=g*.16;K.rotation.x=K.rotation.x*.2+.05;
-    m.hips.position.y-=.04+on*.12;m.up.rotation.z+=g*(.07+on*.26);m.up.rotation.x+=.14+on*.14;m.head.rotation.z-=g*on*.2}}
+  if((wd&12)&&!noLegs(z))limpPose(m,wd&4?1:-1,z.v)}
 // no heel, knee, hand or head goes under the ground: lift the body by whatever the lowest one is short
 const SOLES=[['LRk',0,-SHIN-.07,-.06],['LRk',0,-SHIN-.07,.17],['LLk',0,-SHIN-.07,-.06],['LLk',0,-SHIN-.07,.17]],JOINTS=[['LRk',0,0,0,.08],['LLk',0,0,0,.08],['Rh',0,-.05,0,.05],['Lh',0,-.05,0,.05],['head',0,.12,0,.13],['hips',0,0,0,.14],['up',0,.3,0,.14],['up',0,.3,.19,.03],['up',0,.3,-.19,.03]],_og=new THREE.Vector3(),_oq=new THREE.Quaternion(),_oe=new THREE.Euler();
 function onGround(m){
@@ -87,3 +85,30 @@ function hitPose(m,z,gun){
   else if(z.rk===4){m.up.rotation.y+=side*e*.75;m.up.rotation.z+=side*e*.18;m.head.rotation.y+=side*e*.45;m.up.rotation.x-=e*.15}
   else if(p<2){m.up.rotation.x-=e*.3;m.up.rotation.y+=side*e*.3;m.hips.position.z-=e*(z.rk===3?.14:.06);if(!gun){m.R.rotation.z-=e*.45;m.L.rotation.z+=e*.45}}
 }
+// ---- a bad leg. g: 1 the left, -1 the right. Used for my survivor, friends, bandits and the dead
+const limpOn=(ph,g)=>Math.max(0,-g*Math.sin(ph));      // how much of my weight is on the bad leg right now
+function limpPose(m,g,v,hand){
+  const mv=ease(.1,.9,v),on=limpOn(m.ph,g)*mv,swing=limpOn(m.ph,-g)*mv,still=1-mv,L=g>0?m.LL:m.LR,K=g>0?m.LLk:m.LRk;
+  // it is held stiff and swung round, and gives way when the weight comes on to it
+  L.rotation.x=lerp(L.rotation.x,L.rotation.x*.3-.05,mv)-.42*on-.3*still;L.rotation.z+=g*(.06+.24*swing+.06*still);K.rotation.x=lerp(K.rotation.x,K.rotation.x*.15+.12,mv)+.85*on+.55*still;
+  m.hips.position.y-=.035+.09*on;m.hips.position.x-=g*(.04*on+.07*still);
+  // the whole body lurches over it
+  m.up.rotation.z-=g*(.07+.3*on-.12*still);m.up.rotation.x+=.14+.24*on;m.head.rotation.z+=g*(.16*on);m.head.rotation.x+=.1*on;
+  if(hand){const S=g>0?m.L:m.R,E=g>0?m.Le:m.Re;S.rotation.set(-.42-m.up.rotation.x*.5,0,g*.06);E.rotation.x=-.18}      // a hand on the thigh
+  onGround(m)}
+// ---- hitboxes for anyone on the ground (crawling, or knocked down): they follow the body as it is drawn
+const HITBOX=[['head',[0,.06,0],'head',[0,.17,0],.14,1],['hips',[0,0,0],'up',[0,.18,0],.18,0],['up',[0,.18,0],'up',[0,.44,0],.2,0],
+  ['R',0,'Re',0,.085,3],['Re',0,'Rh',[0,-.07,0],.075,3],['L',0,'Le',0,.085,2],['Le',0,'Lh',[0,-.07,0],.075,2],
+  ['LR',0,'LRk',0,.115,5],['LRk',0,'LRk',[0,-SHIN-.04,0],.09,5],['LL',0,'LLk',0,.115,4],['LLk',0,'LLk',[0,-SHIN-.04,0],.09,4]],_ha=new THREE.Vector3(),_hb=new THREE.Vector3(),_hc=new THREE.Vector3();
+const at_=(m,n,p,to)=>m[n].localToWorld(p?to.set(p[0],p[1],p[2]):to.set(0,0,0));
+function bodyRay(z,m,o,d,max){                  // null, or where the ray first goes into the body
+  _hc.set(z.x-o.x,z.y+.3-o.y,z.z-o.z);const along=_hc.dot(d);if(along<-2||along-2>max||_hc.lengthSq()-along*along>4)return null;
+  m.g.updateMatrixWorld(true);const k=TYPES[z.t].s;let t=max,part=-1;
+  for(const[a,p,b,q,r0,n]of HITBOX){at_(m,a,p,_ha);at_(m,b,q,_hb);const r=r0*k,steps=Math.ceil(_ha.distanceTo(_hb)/(r*.8))||1;
+    for(let i=0;i<=steps;i++){_hc.copy(_ha).lerp(_hb,i/steps).sub(o);const tc=_hc.dot(d),off=_hc.lengthSq()-tc*tc;if(tc>0&&off<r*r){const in_=tc-Math.sqrt(r*r-off);if(in_<t){t=in_;part=n}}}}
+  return part<0?null:{z,t,head:part===1,part}}
+// where on a body lying down is nearest to (x,z): from the head back to the knees, for hitting with something held
+function nearBody(z,x,y){
+  if(!isDown(z)&&!(TYPES[z.t].low||!TYPES[z.t].gun&&noLegs(z)))return[z.x,z.z];
+  const s=Math.sin(z.yaw),c=Math.cos(z.yaw),back=isDown(z)&&z.rd===1?-1:1,T=TYPES[z.t].s,a=isDown(z)?-.5:-1,b=isDown(z)?.6:.3;
+  const k=clamp(((x-z.x)*s+(y-z.z)*c)*back,a*T,b*T)*back;return[z.x+s*k,z.z+c*k]}
