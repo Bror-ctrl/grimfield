@@ -400,7 +400,7 @@ function zedRay(o,d,max){let best=null,bt=max;for(const z of zeds.values()){if(z
 // which part of them the shot goes through: low down is a leg, out to the side an arm
 function partAt(z,o,d,t){const x=o.x+d.x*t-z.x,zz=o.z+d.z*t-z.z,h=(o.y+d.y*t-z.y)/TYPES[z.t].s,side=x*Math.cos(z.yaw)-zz*Math.sin(z.yaw);
   return h<.8?side>0?4:5:Math.abs(side)>.17*TYPES[z.t].s&&h<1.5?side>0?2:3:0}
-function deal(z,d,dx,dz,head,part){z.hit=1;const e={k:'hit',i:z.id,d:Math.round(d),x:r1(dx),z:r1(dz),h:head?1:0,w:hitKind(me.w),p:head?1:part|0};if(net.host)hitZed(e.i,e.d,e.x,e.z,net.id,head,e.w,e.p);else{net.event(e);punched(z.lo??={},dx,dz,e.w,e.p,e.d)}learn(WEP[me.w].melee?1:0,Math.min(d,100)/25);markT=.15;markH=head;sfx('mark',undefined,0,0,{e:head});sfx(head?'head':!WEP[me.w].melee?'flesh':!me.w||me.w===5?'thud':'cut',z.x,z.y+1.2,z.z)}
+function deal(z,d,dx,dz,head,part){z.hit=1;const e={k:'hit',i:z.id,d:Math.round(d),x:r1(dx),z:r1(dz),h:head?1:0,w:hitKind(me.w),p:head?1:part|0};if(net.host)hitZed(e.i,e.d,e.x,e.z,net.id,head,e.w,e.p);else{net.event(e);punched(z.lo??={},dx,dz,e.w,e.p,e.d)}learn(WEP[me.w].melee?1:0,Math.min(d,100)/25);markT=.15;markH=head;sfx('mark',undefined,0,0,{e:head});sfx(head?'head':!WEP[me.w].melee?'flesh':!me.w?'punch':me.w===5||me.w===11?'smash':me.w===12||me.w===13?'stab':'cut',z.x,z.y+1.2,z.z)}
 let markT=0,markH=false;
 // a heavy weapon is drawn back first: the air is heard when it comes down
 const swingSnd=(w,...a)=>{const t=WEP[w].sw<2?230/WEP[w].sw:0;t?setTimeout(()=>sfx('swing',...a),t):sfx('swing',...a)};
