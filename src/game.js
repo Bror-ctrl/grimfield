@@ -600,8 +600,6 @@ function frame(now,hidden){if(!hidden)requestAnimationFrame(frame);try{const dt=
 try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),66)'])));w.onmessage=()=>{if(document.hidden)frame(performance.now(),true)}}catch{}
 // The saved worlds are read here, last, because reading them needs the cars, jobs and body code above
 // worlds from before homes existed only had a day count in the survivor's save
-if(save('worlds')===null){const o=readSave();if(o&&o.t>20)putWorlds([{v:1,id:newId(),n:name,t:o.t,at:Date.now(),nx:0,h:null,it:[],cap:24,tr:[],dr:[]}])}
-showWorlds();
 window.GF={wheels:{wrecks,carBy,nearWreck,useWreck,useCar,wheelSeen,wheelAim,mine:()=>mine.m},feel:{hab:k=>hash(k,0)*6|0,CF,flies,moves1,shells,treeMove,builds,gone1,addBuild,gesture,camHit,placeBuild,chop,pump,dress,outfit,zedPose,log},smashTick,builds,addBuild,explode:o=>explode(o),carPose:pose,knocks,height,floorAt,downs,knocksNear,knockDown,knockDue,falling,lay,allBroken,reactLoad,inFree,driveStep,cols,pieces,nearParts,gush,walk,testSolid:o=>{solid(o);return()=>{o.off=true}},carShape,dent,crashDent,carWorn,impact,climb:{near:()=>near.use,useLad,floorMap,towerAt,upSpot},acts,gasUse,gasKey,get choices(){return[actL,actNow,actRows()]},SV,bodyL,lootId,lootList,lootReady,takeFrom,putInto,wreckGlass,tubes,streetLamps,opened,openers,wild:{animals,burrows,crows,flocks,atHome,SLOT,plants:plantsWild,picked,spawnDeer,newAnimal,hitAnimal,spook,castSpot,strike,wildKey,everyone},hitZed,broken,glassList,streetLamps,smash,breakAlong,impact,paneIn,noise,lose,crates,callDrop,level,learn,room,job:()=>hm.job,offers:()=>hm.offers,body,sim,cars,askCar,leaveCar,simCars,carSave,inHome,hourOf,dayOf,hm,homes,traps,worlds,ask,hostHome,hordeOn,storeWorld,get wd(){return wd},near,placeSpikes,drops,fires,boxes,pumps,count,give,openBag,closeBag,takeAll,putDown,buildFire,store,readSave,trees:plants.trees,ITEMS,icons,get ui(){return ui},corpses,fell,three:ren,cam,light,tune:v=>{pinned=true;lv=low?3:v<.5?2:v<.9?1:0;quality()},level2:n=>{pinned=true;lv=n;quality()},get gfx(){return[gfx,lv]},me,zeds,mates,net,spots,get g(){return g},set play(v){playing=v},keys,info:ren.info,hurt,addZed,swap,view:()=>[mode,playing]};
 //#include together.js
 //#include walkie.js
@@ -617,6 +615,9 @@ window.GF={wheels:{wrecks,carBy,nearWreck,useWreck,useCar,wheelSeen,wheelAim,min
 //#include quest2.js
 //#include tom.js
 //#include app.js
+// reading saved worlds needs things from every file above, so this stays last
+if(save('worlds')===null){const o=readSave();if(o&&o.t>20)putWorlds([{v:1,id:newId(),n:name,t:o.t,at:Date.now(),nx:0,h:null,it:[],cap:24,tr:[],dr:[]}])}
+showWorlds();
 makeIcons();drawSlots();
 // draw one of everything once, so nothing has to be prepared in the middle of a fight
 {const tmp=new THREE.Group(),show=[bits,fm,...lines,...bodyShow],on=show.map(o=>o.visible);show.forEach(o=>o.visible=true);scene.add(tmp);view(0,0);eye.value.copy(cam.position);updatePlants(scene,cam.position.x,cam.position.z,0);cullTrees(cam,240);light(18.6,0,0);shadowTurn();
