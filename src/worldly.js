@@ -66,11 +66,11 @@ function doorLife(w,pl){const h=denH(w),D=doorsD(h);if(!D.length)return;if(w.dHo
   // nobody looks: they have simply done it
   if(!near){const s=w.at?nightD(hr)?1:0:1;for(const o of D){if(doorSt(o)>2&&!(w.mendT>g.t)){w.mendT=g.t+60;if(w.at&&unseen(pl,o.x,o.z))doorMend(o)}else if(nearD(pl,o.x,o.z)>40||!w.at)shutD(o,s)}w.lock=null;return}
   // out of the house: the last one turns round and locks up
-  const k=w.lock;if(k){const z=zeds.get(k.i),o=D[0];if(!z||z.st===3||w.at||g.t>k.t||danger_(L)){w.lock=null;if(z)z.lk=null}else if(!k.on&&L.every(q=>!inDen(h,q.x,q.z,.3))){k.on=1;z.lk=[o.x+o.nx*.75,o.z+o.nz*.75,o]}}}
+  const k=w.lock;if(k){const z=zeds.get(k.i),o=D[0];if(!z||z.st===3||w.at||g.t>k.t||danger_(L)){w.lock=null;if(z)z.lck=null}else if(!k.on&&L.every(q=>!inDen(h,q.x,q.z,.3))){k.on=1;z.lck=[o.x+o.nx*.75,o.z+o.nz*.75,o]}}}
 const danger_=L=>L.some(z=>z.al>0||z.sv?.m||z.hu);
-{const was=leaveDen;leaveDen=function(w,walk=true){const at=w.at,h=denH(w);was(w,walk);if(!at||!h)return;const L=livingW(w),D=doorsD(h);for(const z of L)z.lk=null;if(walk&&L.length&&D.length){const o=D[0],z=L.slice().sort((a,b)=>Math.hypot(a.x-o.x,a.z-o.z)-Math.hypot(b.x-o.x,b.z-o.z)).at(-1);w.lock={i:z.id,t:g.t+40}}}}
-{const was=calmW;calmW=function(z,T,w,dt){const k=z.lk;if(!k||w.at||!w.lock||w.W||w.war||w.drv&&z.ride)return was(z,T,w,dt);if(z.cl||z.sv?.m)return;z.m='post';const[x,y,o]=k,d=Math.hypot(x-z.x,y-z.z);z.v=0;if(!z.lkT&&d>.45){z.st=1;walkTo(z,x,y,1.8,dt);return}
-    z.st=0;z.yaw=turn(z.yaw,Math.atan2(-o.nx,-o.nz),dt*7);if(!z.lkT){z.lkT=g.t+.5;gestW(z,'door')}else if(g.t>z.lkT&&!z.lkD){z.lkD=1;shutD(o,1,z.id)}else if(g.t>z.lkT+.7){for(const q of doorsD(denH(w)))if(q!==o)shutD(q,1);z.lk=null;z.lkT=z.lkD=0;w.lock=null}}}
+{const was=leaveDen;leaveDen=function(w,walk=true){const at=w.at,h=denH(w);was(w,walk);if(!at||!h)return;const L=livingW(w),D=doorsD(h);for(const z of L)z.lck=null;if(walk&&L.length&&D.length){const o=D[0],z=L.slice().sort((a,b)=>Math.hypot(a.x-o.x,a.z-o.z)-Math.hypot(b.x-o.x,b.z-o.z)).at(-1);w.lock={i:z.id,t:g.t+40}}}}
+{const was=calmW;calmW=function(z,T,w,dt){const k=z.lck;if(!k||w.at||!w.lock||w.W||w.war||w.drv&&z.ride)return was(z,T,w,dt);if(z.cl||z.sv?.m)return;z.m='post';const[x,y,o]=k,d=Math.hypot(x-z.x,y-z.z);z.v=0;if(!z.lckT&&d>.45){z.st=1;walkTo(z,x,y,1.8,dt);return}
+    z.st=0;z.yaw=turn(z.yaw,Math.atan2(-o.nx,-o.nz),dt*7);if(!z.lckT){z.lckT=g.t+.5;gestW(z,'door')}else if(g.t>z.lckT&&!z.lckD){z.lckD=1;shutD(o,1,z.id)}else if(g.t>z.lckT+.7){for(const q of doorsD(denH(w)))if(q!==o)shutD(q,1);z.lck=null;z.lckT=z.lckD=0;w.lock=null}}}
 // somebody at a door of theirs
 function doorHit(o,how,by){const w=denOfDoor(o);if(!w)return;if(typeof by==='number'&&wanderOf(zeds.get(by))===w)return;const L=livingW(w);if(['burst','down','pry'].includes(how))w.broke=1;if(!w.at||!L.length||how==='shut')return;const S=L.filter(z=>z.st===7);
   if(how==='open'||how==='try'?Math.random()<.2:how==='pry'?Math.random()<.45:true){if(S.length){wakeD(w,L,how!=='kick'&&how!=='burst');for(const z of L)z.wkT=g.t+40}if((how==='kick'||how==='burst'||how==='bash')&&!(w.doorT>g.t)){w.doorT=g.t+20;soonW(w,.5,one(L),one(L.length<2?WS.wDoor1:WS.wDoor))}for(const z of L)if(z.ch&&!['trap','lock'].includes(z.ch.k))z.ch={k:'look',x:z.x,z:z.z,yaw:Math.atan2(o.x-z.x,o.z-z.z),t:g.t+12,in:g.t,n:0}}}
@@ -121,12 +121,14 @@ const trapPack=()=>DTR.slice(0,24).map(t=>[t.id,t.k==='jaw'?1:0,r1(t.x*10)/10,r1
 function trapTake(L){if(!Array.isArray(L))return;DTR=L.slice(0,24).filter(Array.isArray).map(a=>{const x=clamp(F(a[2]),-LIM,LIM),z=clamp(F(a[3]),-LIM,LIM);return{id:F(a[0])|0,k:a[1]?'jaw':'can',x,z,ry:F(a[4]),s:a[5]?1:0,w:clamp(F(a[6]),.2,2),d:F(a[7])|0,y:floorAt(x,z)}});dtT=0}
 
 // ---- one of them hangs up the cans and locks the door for the night, and takes the cans down in the morning ----
+// at night, when everybody is in: a door that is not locked yet
+const openAt=(w,L,h)=>{const hr=hourOf(g.t);return(hr>21.8||hr<5)&&L.every(q=>inDen(h,q.x,q.z,.2)&&q.ch?.k!=='trap')&&!canD(h).some(T=>!hasT(h,T)&&!(w.at.trX>g.t+5))?doorsD(h).find(o=>doorSt(o)===0||doorSt(o)===2):null};
 {const was=nextCh;nextCh=function(z,w,L,h){const hr=hourOf(g.t),A=w.at,busy=k=>L.some(o=>o!==z&&o.ch?.k===k);if(!deadR(z.x,z.z,16)&&!z.hu&&!busy('trap')&&!busy('lock')){
     if(canT(hr)&&hr>12||hr>=6&&hr<12){const up=hr<12,T=canD(h).find(T=>!!hasT(h,T)===up);if(T&&!(A.trX>g.t)){A.trX=g.t+14;const tx=Math.sin(T.ry),tz=Math.cos(T.ry);return{k:'trap',x:T.at[0],z:T.at[1],yaw:Math.atan2(tx,tz),t:g.t+30,T,up}}}
-    if(hr>21.6&&A.lkd!==dayOf(g.t)&&L.every(q=>inDen(h,q.x,q.z,.2))){const o=doorsD(h).find(o=>doorSt(o)===0||doorSt(o)===2);if(o){const x=o.x-o.nx*.75,y=o.z-o.nz*.75;if(clearAt(x,y,.3)&&!(A.lkX>g.t)){A.lkX=g.t+10;return{k:'lock',x,z:y,yaw:Math.atan2(o.nx,o.nz),t:g.t+25,o}}}else A.lkd=dayOf(g.t)}
+    const k=openAt(w,L,h);if(k&&!(A.lkX>g.t)){const x=k.x-k.nx*.75,y=k.z-k.nz*.75;A.lkX=g.t+8;if(clearAt(x,y,.3))return{k:'lock',x,z:y,yaw:Math.atan2(k.nx,k.nz),t:g.t+25,o:k}}
     const o=doorsD(h).find(o=>doorSt(o)>2);if(o&&!nightD(hr)&&!(w.mendT>g.t)){w.mendT=g.t+60;return{k:'mendd',x:o.x-o.nx*.8,z:o.z-o.nz*.8,yaw:Math.atan2(o.nx,o.nz),t:g.t+28,o}}}
   return was(z,w,L,h)}}
-{const was=denCalm;denCalm=function(z,T,w,dt){was(z,T,w,dt);const C=z.ch;if(!C?.in||z.cl||z.sv?.m)return;const e=g.t-C.in;
+{const was=denCalm;denCalm=function(z,T,w,dt){was(z,T,w,dt);const C=z.ch;if(!C?.in||z.cl||z.sv?.m)return;if(C.k==='look'&&!(w.at.lkX>g.t)&&g.t-C.in>2&&!(z.wkT>g.t)){const L=livingW(w),h=denH(w);if(openAt(w,L,h)||canT(hourOf(g.t))&&hourOf(g.t)>12&&!(w.at.trX>g.t)&&canD(h).some(T=>!hasT(h,T))){z.ch=null;return}}const e=g.t-C.in;
     if(C.k==='trap'){if(!C.n&&e>.3){C.n=1;gestW(z,C.up?'pick':'spikes')}else if(C.n===1&&e>(C.up?.7:1.2)){C.n=2;const t=hasT(denH(w),C.T);if(C.up){if(t)offT(t)}else if(!t)putT(w,C.T)}else if(C.n===2&&e>1.9)z.ch=null}
     else if(C.k==='lock'){if(!C.n&&e>.3){C.n=1;gestW(z,'door')}else if(C.n===1&&e>.65){C.n=2;shutD(C.o,1,z.id)}else if(C.n===2&&e>1.2)z.ch=null}
     else if(C.k==='mendd'){if(!C.n&&e>.3){C.n=1;doW(z,'nail')}if(C.n&&e>(C.h||.9)){C.h=e+1.5;sfx('hammer',C.o.x,1.3,C.o.z);net.event({k:'evsnd',n:'hammer',x:r1(C.o.x),z:r1(C.o.z)})}if(e>10){doW(z,'');doorMend(C.o);w.broke=0;z.ch=null}}}}
