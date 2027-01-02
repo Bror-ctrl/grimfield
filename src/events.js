@@ -6,15 +6,59 @@
 const SOL=2e5,EVTYPES=['strand','hurt','lead','hunted','camp','pass'];
 let ev=null,evT=0,evLast='',evWho=new Map(),heliC=null,heliDay=0,heliSend=0,evHonk=0,evT0=0;
 Object.assign(WS,{
-  eCall:['Hey! Over here! Please, stop!','Hello! Can you help me?','Wait! Don\'t go! We need a hand here','Hey! You there! Please!'],
-  eThanks:['You saved us. Really','I didn\'t think anyone would stop. Thank you','There are still good people. I\'ll remember this','Thank you. I mean it'],eThanks1:['You saved me. Really','I didn\'t think anyone would stop. Thank you','There are still good people. I\'ll remember this','Thank you. I mean it'],
-  eSpring:['Now!','Ok, now! Come out!','Sorry about this. Now!','You really stopped. Unbelievable. Now!'],eNo:['Oh. Ok. I understand','Please... ok. Somebody else will come. Maybe','Right. Nobody ever does'],
-  eSteal:['Hey! That\'s our car! Stop!','No, no, no! Get out of there!'],eRoll:['Hop in. Let\'s go','Get in, quick','Ok, let\'s move'],eCome:['This way! Come on','Keep up! It\'s not far','Please, hurry','Over here!'],
-  eFake:['Help... over here...','Please. Come closer. I can\'t shout','I can\'t feel my leg. Come here, please'],eRun:['HELP! They\'re right behind me!','Help! Somebody! Please!','Oh no. Shoot them! Please!'],
-  eFire:['Hey there. Come, sit down. It\'s warm here','Oh! You scared me. Sit, sit','Smoke brings people. Glad it\'s you'],eFire2:['Listen to that. Nothing. Lovely','Is it done yet? I\'m starving','We used to do this every summer','Put another log on','Look at all those stars'],
-  eHalt:['Halt! Military! Stay where you are!','Stop! Not one more step!','Contact! Hands where I can see them!','That\'s far enough! Who are you?'],eHot:['Contact! Open fire!','They\'re on us! Shoot!','Movement! Fire, fire!'],
-  eRadio:['Mayday, mayday. We are down. Does anybody read?','Any station, this is Hawk two. We are on the ground','Nothing. Just static','Watch the tree line','How long until dark?','They heard that for miles. Stay sharp'],
-  eWalk:['Nobody is coming for us. We walk. Move out','That\'s it. Grab what you can carry. We\'re leaving']});
+  eAfter:['Can we talk after?'],
+  eGive:['Here. It\'s not much','Take this. Please','This is for you','We don\'t need it as much as you do','No, take it. I insist'],
+  eWorks:['It works! Listen to that!','That did it! Ha!','Oh, you beauty. It works!','She\'s running! I could kiss you!','Yes! Yes! Hear that?'],
+  eStop:['Oh, thank you for stopping!','Thank goodness. A person','Hi! Don\'t shoot. I just need help','You stopped. Nobody stops anymore','Oh, thank you. We\'ve been waving at nothing all day'],
+  eBleed:['Please! Do you have a bandage? I can\'t stop it','Over here! Help! It won\'t stop bleeding','Help us! There\'s so much blood!','Hurry! I\'m holding it, but I can\'t hold it for long!'],
+  eCry:['Hey! Hey, you! Wait!','Please! I need help!','Stop! Please! I saw you, I know you can hear me!'],
+  eAsk:['Please, you have to come. My friend is hurt!','My friend is hurt, bad. I can\'t carry them alone. Please!','Someone is bleeding back there. Please, come with me!','There\'s been an accident. My friend can\'t walk. Please come!'],
+  eOdd:['They were right here...','Just behind here','Look, over there','Strange. I left them by that tree','Just a little further'],
+  ePhew:['Is that all of them? ...I thought that was it','I can\'t... breathe... Thank you','I thought I was dead. I really thought I was dead','My legs are shaking. Look at them'],
+  eBite1:['Just me. Why do you ask?','Yes. All alone. Come closer, I don\'t bite','Only me and the crows. Come on, have a look at it'],
+  eHurt:['I fell on some glass. It won\'t stop','They got my side. Not a bite. I swear','A dog got me. A normal one, I think','Barbed wire, in the dark. Stupid. So stupid'],
+  eThis:['Thank you! This way','Oh, thank you. Follow me','You\'re an angel. Stay close to me'],
+  eLater:['Please. Can you just come and help?','Later. Help me first, ok?','Yes, yes. Just come here','Talk later. Please!','Does it matter? Just come over here'],
+  eSerious:['You\'re serious? Oh, wow. Give me a minute','That\'s the one! Let me put it in','Yes! Ok, watch the road for me','Where did you even find that? Never mind. Give it here','I won\'t forget this. Two minutes, no more'],
+  eSorry:['You didn\'t have to do that. Here','I had you wrong. Take this','That\'s more than we could ask for. Take this, soldier','Good work. Here, you\'ll need it out there'],
+  eWake:['No... no, please. Wake up','Stay with me! Please! Stay with me...'],
+  eThere:['There! Please. Have you got a bandage?','Here! Quick, a bandage, anything!'],
+  eLate:['No... we were too late','Give me a moment. Please'],
+  eMove:['Right. Time to move on','Fire\'s dying. Let\'s get going'],
+  eLook:['I don\'t know. Just come and look at it with me, will you?'],
+  eStay:['Stay as long as you like','Warm your hands. There\'s room'],
+  ePot:['Of course. Here, there\'s some left in the pot','Sit, sit. Eat something, you look half dead'],
+  eTwice:['We heard you the first time'],
+  eWell:['We\'ll live. Lost the bird, lost the radio. Keep your distance'],
+  eEasy:['You actually had one. Oh, this is almost too easy'],
+  eKeep:['We\'re good now. Keep it'],
+  eLeg:['My leg. I think it\'s broken. Or bitten. Just help me up'],
+  eLeft:['They left me. Please, come here'],
+  eWas:['I was. Then this happened'],
+  eRush:['There\'s no time! Just come'],
+  eSay:['What? Why would you even say that?'],
+  eRob:['Look at me. Do I look like I could rob you?'],
+  eMe:['Just me. I know how it looks. I\'d be careful too'],
+  eSee:['Just the ones you see. I know how it looks'],
+  eArt:['My friend cut an artery on a fence. I tied it off, but it\'s coming through','A deep cut, in the leg. I tied it off, but it\'s coming through'],
+  eFar:['Just over there. A minute, no more','Not far. Behind those trees, I\'ll show you'],
+  ePump:['There are gas pumps not far from here. I\'ll show you on your map','Try the gas station. I\'ll mark it for you'],
+  eGarage:['We passed a garage full of tools. I\'ll show you on your map','Try that garage down the road. I\'ll mark it for you'],
+  eAff:['Affirmative. One of us is bleeding, and our kit burned. We need a bandage'],
+  eTip:['Oh, and a tip','One more thing, before you go'],
+  eWhy:['Tail rotor. One bang, and then we were passengers','Old machine, no spare parts, too many hours. Something had to give','Bird strike, I think. A crow. Two years of this, and it was a crow'],
+  ePlan:['Wait for a pickup that isn\'t coming. Then walk','Hold here until we know who\'s out there. After that, north','Count the bullets. Split the water. Move at first light'],
+  eUp:['Quiet. Roads full of cars, and nobody in them','You see the smoke first. Then you see what\'s walking around it','The city is the worst. Stay out of the middle of it'],
+  eArmy:['I\'m wearing the uniform, and I don\'t know. That should tell you something','There are some of us left. Not enough to come and get you','We were told two weeks. That was a long time ago'],
+  eCall:['Hey! Over here! Please, stop!','Hello! Can you help me?','Wait! Don\'t go! We need a hand here','Hey! You there! Please!','Please! Don\'t drive past! We\'re stuck!','Over here! We mean no harm!'],
+  eThanks:['You saved us. Really','I didn\'t think anyone would stop. Thank you','There are still good people. I\'ll remember this','Thank you. I mean it','If we ever meet again, the food is on us'],eThanks1:['You saved me. Really','I didn\'t think anyone would stop. Thank you','There are still good people. I\'ll remember this','Thank you. I mean it','If we ever meet again, the food is on me'],
+  eSpring:['Now!','Ok, now! Come out!','Sorry about this. Now!','You really stopped. Unbelievable. Now!','That\'s close enough. Now!','You have a kind heart. Shame. Now!'],eNo:['Oh. Ok. I understand','Please... ok. Somebody else will come. Maybe','Right. Nobody ever does','I get it. I wouldn\'t trust me either'],
+  eSteal:['Hey! That\'s our car! Stop!','No, no, no! Get out of there!','Get away from the car! Thief!','That\'s all we have! Please!'],eRoll:['Hop in. Let\'s go','Get in, quick','Ok, let\'s move','Everybody in. Seat belts, I\'m serious'],eCome:['This way! Come on','Keep up! It\'s not far','Please, hurry','Over here!','Just a bit further!','Are you still there? Good. This way'],
+  eFake:['Help... over here...','Please. Come closer. I can\'t shout','I can\'t feel my leg. Come here, please','Somebody... please. I\'m so cold','You\'re a good person. I can tell. Come closer'],eRun:['HELP! They\'re right behind me!','Help! Somebody! Please!','Oh no. Shoot them! Please!','They won\'t stop! They won\'t stop!','Don\'t just stand there! Shoot!'],
+  eFire:['Hey there. Come, sit down. It\'s warm here','Oh! You scared me. Sit, sit','Smoke brings people. Glad it\'s you','Friend or foe? ...You look hungry. Friend, then','Evening. Pull up a log'],eFire2:['Listen to that. Nothing. Lovely','Is it done yet? I\'m starving','We used to do this every summer','Put another log on','Look at all those stars','I had a house with a fireplace once. Didn\'t use it enough','Who\'s got the first watch?','Smell that? That\'s almost coffee','If anything comes, we leave the pot and run. I mean it. Leave the pot'],
+  eHalt:['Halt! Military! Stay where you are!','Stop! Not one more step!','Contact! Hands where I can see them!','That\'s far enough! Who are you?','Freeze! Identify yourself!','Weapons down! Do it now!'],eHot:['Contact! Open fire!','They\'re on us! Shoot!','Movement! Fire, fire!','Enemy on the left! Engage!','Light them up!'],
+  eRadio:['Mayday, mayday. We are down. Does anybody read?','Any station, this is Hawk two. We are on the ground','Nothing. Just static','Watch the tree line','How long until dark?','They heard that for miles. Stay sharp','Base, this is Hawk two. Please. Anybody','How much water do we have left?','Keep your helmet on. I don\'t care how hot it is','I\'ve got movement. No. Just a deer','Check your corners. Check them again','My mother told me to become a baker'],
+  eWalk:['Nobody is coming for us. We walk. Move out','That\'s it. Grab what you can carry. We\'re leaving','Time\'s up. Nobody heard us. On your feet, we\'re moving']});
 // what can be wrong with a car. k and n: what it takes, do: the work (caranim.js), at: what they say, look: what you find
 const PART={fuel:{k:'fuel',n:1,do:'fuel',s:'a can of fuel',at:['We\'re out of fuel|I\'m out of fuel','The tank is bone dry']},tyre:{k:'tyre',n:1,do:'tyre',s:'a tyre',at:['The tyre blew, and there\'s no spare','We hit something and lost a tyre|I hit something and lost a tyre']},
   bat:{k:'battery',n:1,do:'bat',s:'a battery',at:['It just died. I think it\'s the battery','The battery is gone. Not even a click']},hp:{k:'scrap',n:2,do:'hp',s:'2 pieces of scrap metal',at:['The engine is coughing. I can patch it with some scrap metal','Something broke in the engine. Two bits of metal and I can fix it']}};
@@ -122,8 +166,8 @@ function spring(w,E,p,foe){if(E.sprung)return;E.sprung=1;E.st='sprung';const L=l
   if(foe||Math.random()<.22)return anger(w,p.id,'',1.4);w.style='rob';w.go='rob';w.who=p.id;w.robT=36;w.paid=0;w.bluff=w.begged=0;w.talk=g.t;soonW(w,1.8,L.find(q=>q!==z)||z,one(WS.hold))}
 // thanks, a gift and maybe a hint
 function thank(w,z,id,t=1.2){const c=ctx(w,z,id);if(!c)return;trust(w,id,3);fameAdd(c.n,1.2);w.talk=g.t;const[k,n]=one([['am9',16],['shell',6],['am5',16],['medkit',1],['band',2],['coin',35],['soup',2],['cig',5],['mag1',1]]);soonW(w,t,z,one(c.solo?WS.eThanks1:WS.eThanks),()=>gestW(z,'em_wave'));
-  soonW(w,t+2.6,z,one(['Here. It\'s not much','Take this. Please','This is for you']),()=>{const p=everyone().find(q=>q.id===id);if(p)handOver(z,p,{k,n})});
-  if(Math.random()<.6){const q=ctx(w,z,id),a=TOPIC.loot.a(q);soonW(w,t+5.8,z,'And a tip: '+a,()=>q.fns.forEach(f=>f()))}}
+  soonW(w,t+2.6,z,one(WS.eGive),()=>{const p=everyone().find(q=>q.id===id);if(p)handOver(z,p,{k,n})});
+  if(Math.random()<.6){const q=ctx(w,z,id),a=TOPIC.loot.a(q);soonW(w,t+5.6,z,one(WS.eTip));soonW(w,t+7.4,z,a,()=>q.fns.forEach(f=>f()))}}
 
 // ---- getting into the car and away ----
 function toCar(w,E){E.st='board';E.boardT=g.t+70;for(const z of livingW(w))z.e=null}
@@ -147,34 +191,34 @@ const TICK={
       if(!E.workT){if(Math.hypot(z.x-q.x,z.z-q.z)<.3||(E.slow+=st)>14){E.workT=g.t+CAW[T.do]*.97;if(E.part==='hp'||E.part==='bat')setOpen(caLid(c),true);npcDoes(z,T.do,c,E.part==='tyre'?E.w:+(E.part==='bat'&&caDead(c)))}return}
       if(g.t<E.workT)return;if(E.part==='fuel')c.fuel=Math.max(c.fuel,CAN_L*.8);if(E.part==='tyre'){c.tm|=1<<E.w;c.ty=[0,1,2,3,4,5].filter(j=>c.tm>>j&1).length}if(E.part==='bat'){c.bat=1;c.pulled=1}if(E.part==='hp')c.hp=Math.max(c.hp,45);carsT=0;bagDirty=true;E.workT=0;E.st='wait'}
     const A=carPt(c,c.K.W/2+1,1.1);
-    if(!E.trap&&!lacks(c)&&E.st==='wait'){E.st='thank';E.tT=g.t+10.5;const id=E.by??p?.id;c.hz=0;carsT=0;sayW(w,z,one(['It works! Listen to that!','That did it! Ha!','Oh, you beauty. It works!']));if(id!==undefined)thank(w,z,id,1.6)}
+    if(!E.trap&&!lacks(c)&&E.st==='wait'){E.st='thank';E.tT=g.t+10.5;const id=E.by??p?.id;c.hz=0;carsT=0;sayW(w,z,one(WS.eWorks));if(id!==undefined)thank(w,z,id,1.6)}
     if(E.st==='thank'){if(p)evStand(z,...A,{v:1.6,face:look1(z,p)});if(g.t>E.tT){sayW(w,z,one(WS.eRoll));toCar(w,E)}return}
     // the others: one keeps an eye on the road, one sits down for a while
     for(const q of L)if(q!==z&&!w.mem[q.slot].hid){if(!q.e)evStand(q,q.x,q.z,{face:()=>c.yaw+1.57+Math.sin(g.t*.3+q.id)*1.3});if(!q.gk&&g.t>(q.sitT||0)){q.sitT=g.t+rand(40,80);if(pd>20)gestW(q,'em_sit')}}
     if(p&&pd<48&&!(E.callT>g.t)&&sight(z.x,z.y+1.6,z.z,p.x,p.y+eyeH(p),p.z)){E.callT=g.t+(E.told?30:rand(9,14));if(!E.told){gestW(z,'em_wave');if(pd>8)sayW(w,z,one(WS.eCall))}}
-    const close=p&&pd<(p.car>=0?12:8.5);if(close&&!E.told){E.told=1;E.hi=g.t;w.talk=g.t;soonW(w,.5,z,one(['Oh, thank you for stopping!','Thank goodness. A person','Hi! Don\'t shoot. I just need help']));soonW(w,3.2,z,eSay(w,one(T.at))+'. Do you have '+T.s+'?',()=>gestW(z,'em_point'))}
+    const close=p&&pd<(p.car>=0?12:8.5);if(close&&!E.told){E.told=1;E.hi=g.t;w.talk=g.t;soonW(w,.5,z,one(WS.eStop));soonW(w,3.2,z,eSay(w,one(T.at))+'. Do you have '+T.s+'?',()=>gestW(z,'em_point'))}
     if(p&&pd<(E.told?18:48))evStand(z,...(E.told&&pd>4&&pd<9?[z.x,z.z]:A),{v:1.7,r:E.told?2.2:.6,face:look1(z,p)});else evStand(z,...A,{v:1.5,face:()=>c.yaw-1.57+Math.sin(g.t*.25)*1.2});
     if(E.trap&&E.told&&pd<10&&!(p.car>=0)){if((E.trig-=st)<0)spring(w,E,p)}
     else if(E.told&&pd>40&&g.t-E.hi>20&&!E.bye){E.bye=1;if(!E.trap&&E.near2)soonW(w,.1,z,'Come back if you find '+T.s+'!')}},
-  hurt(w,E,L,p,pd,st){const z=actor(w,L);if(!z){for(const q of L)if(!E.trap&&!E.cry){E.cry=1;sayW(w,q,'No... no, please. Wake up')}return E.trap&&p?spring(w,E,p,true):evOver(w)}const o=L.find(q=>q!==z&&!w.mem[q.slot].hid);
+  hurt(w,E,L,p,pd,st){const z=actor(w,L);if(!z){for(const q of L)if(!E.trap&&!E.cry){E.cry=1;sayW(w,q,one(WS.eWake))}return E.trap&&p?spring(w,E,p,true):evOver(w)}const o=L.find(q=>q!==z&&!w.mem[q.slot].hid);
     if(z.hu!==3){if(E.trap&&p)return spring(w,E,p);if(p)thank(w,z,p.id,2.5);E.st='up';const id=p?.id;evOver(w);if(id!==undefined){w.go='meet';w.who=id;w.stop=g.t+26;w.talk=g.t}return}
-    if(pd<52&&!E.seen){E.seen=g.t;if(!E.trap)z.bl=g.t+200;z.helpT=1e9;E.cT=0}if(E.seen&&pd<45&&g.t>E.cT){E.cT=g.t+rand(9,16);if(o&&Math.random()<.6){sayW(w,o,one(['Please! Do you have a bandage? I can\'t stop it','Over here! Help! It won\'t stop bleeding']));gestW(o,'em_wave')}else sayW(w,z,one(E.trap?WS.eFake:WS.help))}
+    if(pd<52&&!E.seen){E.seen=g.t;if(!E.trap)z.bl=g.t+200;z.helpT=1e9;E.cT=0}if(E.seen&&pd<45&&g.t>E.cT){E.cT=g.t+rand(9,16);if(o&&Math.random()<.6){sayW(w,o,one(WS.eBleed));gestW(o,'em_wave')}else sayW(w,z,one(E.trap?WS.eFake:WS.help))}
     if(o)evStand(o,z.x+.95,z.z+.5,{face:pd<16?look1(o,p):Math.atan2(z.x-o.x,z.z-o.z),st:pd<16?0:2});if(E.trap&&p&&pd<3.6&&!(p.car>=0)&&(E.trig=(E.trig||0)+st)>1)spring(w,E,p)},
   lead(w,E,L,p0,pd0,st,pl){const z=actor(w,L),p=everyone().find(q=>q.id===E.to);if(!z)return evOver(w);const f=w.mem[1]?.z&&zeds.get(w.mem[1].z),d=p?Math.hypot(p.x-z.x,p.z-z.z):99,T=w.mem[1];
     if(f&&f.st!==3&&!E.trap&&f.hu===3&&!E.there)f.bl=g.t+150;
     if(!p||p.st||d>75)return void((E.lost=(E.lost||0)+st)>6&&evOver(w));E.lost=0;
-    if(E.st==='come'){evStand(z,p.x,p.z,{v:4.9,r:5.5,face:look1(z,p)});if(d<30&&!E.cried){E.cried=1;sayW(w,z,one(['Hey! Hey, you! Wait!','Please! I need help!']))}if(d<7.5){E.st='ask';E.askT=g.t+45;w.talk=g.t;soonW(w,.6,z,one(['Please, you have to come. My friend is hurt!','My friend is hurt, bad. I can\'t carry them alone. Please!','Someone is bleeding back there. Please, come with me!']),()=>gestW(z,'em_point'))}return}
+    if(E.st==='come'){evStand(z,p.x,p.z,{v:4.9,r:5.5,face:look1(z,p)});if(d<30&&!E.cried){E.cried=1;sayW(w,z,one(WS.eCry))}if(d<7.5){E.st='ask';E.askT=g.t+45;w.talk=g.t;soonW(w,.6,z,one(WS.eAsk),()=>gestW(z,'em_point'))}return}
     if(E.st==='ask'){evStand(z,z.x,z.z,{r:3,face:look1(z,p)});if(g.t>E.askT){sayW(w,z,one(WS.eNo));evOver(w)}return}
     const D=Math.hypot(E.D[0]-z.x,E.D[1]-z.z);
-    if(E.st==='lead'){if(D<(E.trap?3:2)){E.st='there';E.there=g.t;if(!E.trap&&f){sayW(w,z,'There! Please. Have you got a bandage?');gestW(z,'em_point');f.bl=g.t+170}return}if(d>13){evStand(z,z.x,z.z,{r:1,face:look1(z,p)});if(!(E.hT>g.t)){E.hT=g.t+rand(8,12);sayW(w,z,one(WS.eCome));gestW(z,'em_come')}}else if(d<9||z.mv)evStand(z,...E.D,{v:d<5?4:3.1,r:.8});return}
-    if(E.trap){evStand(z,z.x,z.z,{r:3,face:look1(z,p)});if(!E.odd){E.odd=1;sayW(w,z,one(['They were right here...','Just behind here','Look, over there']))}if(d<11&&g.t-E.there>2.6||g.t-E.there>25)spring(w,E,p);return}
-    if(T.dead){if(!E.cry){E.cry=1;sayW(w,z,'No... we were too late')}return evOver(w)}evStand(z,E.D[0]+.95,E.D[1]+.5,{st:d>6?2:0,face:f?Math.atan2(f.x-z.x,f.z-z.z):0});if(f&&f.hu!==3){thank(w,z,p.id,2.8);evOver(w);w.go='meet';w.who=p.id;w.stop=g.t+28;w.talk=g.t}},
+    if(E.st==='lead'){if(D<(E.trap?3:2)){E.st='there';E.there=g.t;if(!E.trap&&f){sayW(w,z,one(WS.eThere));gestW(z,'em_point');f.bl=g.t+170}return}if(d>13){evStand(z,z.x,z.z,{r:1,face:look1(z,p)});if(!(E.hT>g.t)){E.hT=g.t+rand(8,12);sayW(w,z,one(WS.eCome));gestW(z,'em_come')}}else if(d<9||z.mv)evStand(z,...E.D,{v:d<5?4:3.1,r:.8});return}
+    if(E.trap){evStand(z,z.x,z.z,{r:3,face:look1(z,p)});if(!E.odd){E.odd=1;sayW(w,z,one(WS.eOdd))}if(d<11&&g.t-E.there>2.6||g.t-E.there>25)spring(w,E,p);return}
+    if(T.dead){if(!E.cry){E.cry=1;sayW(w,z,one(WS.eLate))}return evOver(w)}evStand(z,E.D[0]+.95,E.D[1]+.5,{st:d>6?2:0,face:f?Math.atan2(f.x-z.x,f.z-z.z):0});if(f&&f.hu!==3){thank(w,z,p.id,2.8);evOver(w);w.go='meet';w.who=p.id;w.stop=g.t+28;w.talk=g.t}},
   hunted(w,E,L,p0,pd0,st,pl){const z=actor(w,L),p=everyone().find(q=>q.id===E.to);if(!z||!p)return evOver(w);const d=Math.hypot(p.x-z.x,p.z-z.z);
     if(!E.zs){let n=0;const a0=Math.atan2(z.x-p.x,z.z-p.z);for(let k=0;k<40&&n<3+(Math.random()<.5);k++){const a=a0+rand(-.8,.8),r=rand(13,20),x=z.x+Math.sin(a)*r,y=z.z+Math.cos(a)*r;if(!inFree(x,y)||deepWater(x,y))continue;addZed(x,y,pickType(x,y));const q=zeds.get(zid-1);q.bt=z.id;q.sw=1;q.hc=areaOf(x,y);n++}E.zs=1}
-    const left=[...zeds.values()].filter(o=>o.st!==3&&!TYPES[o.t].gun&&Math.hypot(o.x-z.x,o.z-z.z)<32).length;if(!left){E.calm=(E.calm||0)+st;if(E.calm>2){const k=d<50;if(k){soonW(w,.3,z,one(['Is that all of them? ...I thought that was it','I can\'t... breathe... Thank you']));thank(w,z,p.id,3.4)}evOver(w);if(k){w.go='meet';w.who=p.id;w.stop=g.t+30;w.talk=g.t}return}}else E.calm=0;
+    const left=[...zeds.values()].filter(o=>o.st!==3&&!TYPES[o.t].gun&&Math.hypot(o.x-z.x,o.z-z.z)<32).length;if(!left){E.calm=(E.calm||0)+st;if(E.calm>2){const k=d<50;if(k){soonW(w,.3,z,one(WS.ePhew));thank(w,z,p.id,3.4)}evOver(w);if(k){w.go='meet';w.who=p.id;w.stop=g.t+30;w.talk=g.t}return}}else E.calm=0;
     if(d<60&&!(E.cT>g.t)&&left){E.cT=g.t+rand(6,10);sayW(w,z,one(WS.eRun))}if(d<11||left&&z.hp<40)E.st='fight';evStand(z,p.x,p.z,{v:5.2,r:6,face:look1(z,p),run:1});if(d>120||g.t-E.at>150)evOver(w)},
   camp(w,E,L,p,pd,st,pl,danger){const f=[...fires.values()].find(f=>Math.hypot(f.x-E.x,f.z-E.z)<1);if(f&&f.t<90)f.t=150;
-    if(g.t>E.until&&!(pd<25)||!f){sayW(w,one(L),'Right. Time to move on');return evOver(w)}
+    if(g.t>E.until&&!(pd<25)||!f){sayW(w,one(L),one(WS.eMove));return evOver(w)}
     for(const z of L){const m=w.mem[z.slot];z.sx??=m.px;z.sz_??=m.pz;evStand(z,z.sx,z.sz_,{face:Math.atan2(E.x-z.x,E.z-z.z)});if(!z.gk&&!(z.ju>performance.now())&&!danger&&Math.hypot(z.x-z.sx,z.z-z.sz_)<.8)gestW(z,'em_sit')}
     if(p&&pd<13&&!E.told&&sight(L[0].x,L[0].y+1,L[0].z,p.x,p.y+1.4,p.z)){E.told=1;w.talk=g.t;sayW(w,L[0],one(WS.eFire))}else if(pd<30&&g.t>(E.cT||0)&&g.t-w.talk>8){E.cT=g.t+rand(14,26);const z=one(L);if(Math.random()<.5&&L.length>1)one(WS.idle).forEach((s,i)=>soonW(w,i*2.4,L[(L.indexOf(z)+i)%L.length],s));else sayW(w,z,one(WS.eFire2))}},
   pass(w){evOver(w)},
@@ -199,31 +243,34 @@ const wanderDiedE=wanderDied;wanderDied=function(z){if(z.ride)getOut(z);wanderDi
 const clearHomeE=clearHome;clearHome=function(){clearHomeE();evReset()};
 
 // ---- talking about it ----
-const evWord=s=>/\b(what happened|what'?s wrong|problem|hva (skjer|har)|galt)\b/i.test(s)?'what':/\b(where|hvor)\b/i.test(s)?'where':/\b(alone|just you|how many|trap|trust|lying|felle|alene|lyver)\b/i.test(s)?'alone':/\b(sit|sitte)\b/i.test(s)?'sit':/^\W*(no|nope|nei|sorry|can'?t)\b/i.test(s)?'no':/\b(yes|yeah|yep|ok|okay|sure|lead|coming|help you|ja|greit|kommer)\b/i.test(s)?'yes':/\b(hurt|wounded|crash|skadet)\b/i.test(s)?'saw':'';
+const evWord=s=>/\b(crash(ed)?|go down|shot down|styrtet)\b.*\b(why|how|what|hvorfor)\b|\b(why|how|what|hvorfor)\b.*\b(crash(ed)?|go down|shot down|styrtet?)\b/i.test(s)?'why':/\b(what now|your plan|will you do|what are you going to do|planen)\b/i.test(s)?'plan':/\b(from (up )?(there|the air)|valley look|ovenfra)\b/i.test(s)?'up':/\b(army|military|rescue|backup|h[æe]ren|milit[æe]ret)\b/i.test(s)?'army':/\b(what happened|what'?s wrong|problem|hva (skjer|har)|galt)\b/i.test(s)?'what':/\b(where|hvor)\b/i.test(s)?'where':/\b(alone|just you|how many|trap|trust|lying|felle|alene|lyver)\b/i.test(s)?'alone':/\b(sit|sitte)\b/i.test(s)?'sit':/^\W*(no|nope|nei|sorry|can'?t)\b/i.test(s)?'no':/\b(yes|yeah|yep|ok|okay|sure|lead|coming|help you|ja|greit|kommer)\b/i.test(s)?'yes':/\b(hurt|wounded|crash|skadet)\b/i.test(s)?'saw':'';
+// what you can ask the soldiers
+const HEQ={why:['What made you crash?','eWhy'],plan:['What will you do now?','ePlan'],up:['What does the valley look like from up there?','eUp'],army:['Is the army coming back?','eArmy']};
 function evAnswer(c,k){const{w,z,id}=c,E=w.ev,T=PART[E.part],one1=w.mem.filter(m=>!m.dead&&!(m.hid&&!E.sprung)).length<2;w.talk=g.t;
   if(E.k==='strand'){if(k==='what'||k==='yes')return answer(w,z,eSay({mem:one1?[1].map(()=>({dead:0})):w.mem},one(T.at))+'. '+cap1(T.s)+' would do it'),1;
-    if(k==='where'){if(E.trap&&Math.random()<.5)return answer(w,z,'I don\'t know. Just come and look at it with me, will you?'),1;const L=E.part==='fuel'?GAS.map(p=>({x:p[0],z:p[1],n:'Gas pumps'})):boxes.filter(b=>b.k==='toolchest').map(b=>({x:b.x,z:b.z,n:'Garage with tools'})),b=L.sort((a,b)=>Math.hypot(a.x-z.x,a.z-z.z)-Math.hypot(b.x-z.x,b.z-z.z))[0];if(!b)return 0;E.near2=1;return answer(w,z,(E.part==='fuel'?'There are pumps ':'We passed a garage ')+wayOf(z,b)+' of here. Try there',()=>markFor(id,b.x,b.z,b.n)),1}
-    if(k==='alone'){if(E.trap)E.trig=Math.min(E.trig,3.5);return answer(w,z,E.trap?one(['Just me. Why do you ask?','Yes. All alone. Come closer, I don\'t bite']):one1?'Just me. I know how it looks. I\'d be careful too':'Just the ones you see. I know how it looks'),1}
+    if(k==='where'){if(E.trap&&Math.random()<.5)return answer(w,z,one(WS.eLook)),1;const L=E.part==='fuel'?GAS.map(p=>({x:p[0],z:p[1],n:'Gas pumps'})):boxes.filter(b=>b.k==='toolchest').map(b=>({x:b.x,z:b.z,n:'Garage with tools'})),b=L.sort((a,b)=>Math.hypot(a.x-z.x,a.z-z.z)-Math.hypot(b.x-z.x,b.z-z.z))[0];if(!b)return 0;E.near2=1;return answer(w,z,one(E.part==='fuel'?WS.ePump:WS.eGarage),()=>markFor(id,b.x,b.z,b.n)),1}
+    if(k==='alone'){if(E.trap)E.trig=Math.min(E.trig,3.5);return answer(w,z,E.trap?one(WS.eBite1):one1?one(WS.eMe):one(WS.eSee)),1}
     if(k==='no'){trust(w,id,-.3);answer(w,z,one(WS.eNo));if(E.trap&&Math.random()<.5)E.trig=1.5;return 1}}
-  if(E.k==='hurt'){if(k==='what'||k==='saw')return answer(w,z,E.trap?'My leg. I think it\'s broken. Or bitten. Just help me up':one(['I fell on some glass. It won\'t stop','They got my side. Not a bite. I swear'])),1;if(k==='alone')return answer(w,z,E.trap?'They left me. Please, come here':'I was. Then this happened'),1;if(k==='no')return answer(w,z,one(WS.eNo)),1}
-  if(E.k==='lead'&&E.st!=='come'){if(k==='yes'&&E.st==='ask'){E.st='lead';trust(w,id,.5);return answer(w,z,one(['Thank you! This way','Oh, thank you. Follow me']),()=>gestW(z,'em_come')),1}if(k==='no'){answer(w,z,one(WS.eNo),()=>{if(E.st==='ask')evOver(w)});return 1}
-    if(k==='what'||k==='saw')return answer(w,z,E.trap?'There\'s no time! Just come':whoIs(w.mem[1].k).n+' cut an artery on a fence. I tied it off, but it\'s coming through'),1;if(k==='where')return answer(w,z,(E.trap?'Just over there. ':'')+cap1(wayOf(z,{x:E.D[0],z:E.D[1]}))+' of here. A minute, no more'),1;if(k==='alone')return answer(w,z,E.trap?'What? Why would you even say that?':'Look at me. Do I look like I could rob you?'),1}
-  if(E.k==='camp'&&k==='sit'){if(E.fed)answer(w,z,'Stay as long as you like');else{E.fed=1;trust(w,id,1.5);answer(w,z,'Of course. Here, there\'s some left in the pot',()=>handOver(z,c.p,{k:'soup',n:1}))}return 1}
-  if(E.k==='heli'&&k==='saw'){if(E.saw)return answer(w,z,'We heard you the first time'),1;E.saw=1;trust(w,id,1.4);const h=c.L.find(q=>q.hu===3);return answer(w,z,h?'Affirmative. '+whoIs(h.k).n+' is bleeding, and our kit burned. We need a bandage':'We\'ll live. Lost the bird, lost the radio. Keep your distance'),1}return 0}
+  if(E.k==='hurt'){if(k==='what'||k==='saw')return answer(w,z,E.trap?one(WS.eLeg):one(WS.eHurt)),1;if(k==='alone')return answer(w,z,E.trap?one(WS.eLeft):one(WS.eWas)),1;if(k==='no')return answer(w,z,one(WS.eNo)),1}
+  if(E.k==='lead'&&E.st!=='come'){if(k==='yes'&&E.st==='ask'){E.st='lead';trust(w,id,.5);return answer(w,z,one(WS.eThis),()=>gestW(z,'em_come')),1}if(k==='no'){answer(w,z,one(WS.eNo),()=>{if(E.st==='ask')evOver(w)});return 1}
+    if(k==='what'||k==='saw')return answer(w,z,E.trap?one(WS.eRush):one(WS.eArt)),1;if(k==='where')return answer(w,z,one(WS.eFar)),1;if(k==='alone')return answer(w,z,E.trap?one(WS.eSay):one(WS.eRob)),1}
+  if(E.k==='camp'&&k==='sit'){if(E.fed)answer(w,z,one(WS.eStay));else{E.fed=1;trust(w,id,1.5);answer(w,z,one(WS.ePot),()=>handOver(z,c.p,{k:'soup',n:1}))}return 1}
+  if(E.k==='heli'&&HEQ[k]){trust(w,id,(w.hq??=new Set()).has(k)?0:.4);w.hq.add(k);return answer(w,z,one(WS[HEQ[k][1]])),1}
+  if(E.k==='heli'&&k==='saw'){if(E.saw)return answer(w,z,one(WS.eTwice)),1;E.saw=1;trust(w,id,1.4);const h=c.L.find(q=>q.hu===3);return answer(w,z,h?one(WS.eAff):one(WS.eWell)),1}return 0}
 const talkToE=talkTo;talkTo=function(w,z,id,s,key){const E=w.ev;if(!E||E.over||w.mood==='foe'||w.go==='rob'||w.go==='held'||key?.startsWith('th:')||!key&&threatOf(s))return talkToE(w,z,id,s,key);const c=ctx(w,z,id);if(!c)return;
   const k=key?.startsWith('ev:')?key.slice(3):key?'':evWord(s);if(k&&evAnswer(c,k))return;
-  if(E.trap&&!E.sprung){w.talk=g.t;return answer(w,z,key==='name'||/\bname|hvem\b/i.test(s)?'I\'m '+whoIs(z.k).n+'. Can we talk after?':one(['Please. Can you just come and help?','Later. Help me first, ok?','Yes, yes. Just come here']))}
+  if(E.trap&&!E.sprung){w.talk=g.t;return answer(w,z,key==='name'||/\bname|hvem\b/i.test(s)?whoIs(z.k).n+'. '+one(WS.eAfter):one(WS.eLater))}
   const go=w.go;talkToE(w,z,id,s,key);if(go==='ev'&&(w.go==='meet'||w.go==='guard'))w.go='ev'};
 const sayingsE=sayings_;sayings_=function(w,z,id){const E=w.ev;if(!E||E.over||w.mood==='foe'||w.go==='rob'||w.go==='held')return sayingsE(w,z,id);const T=PART[E.part],c=ctx(w,z,id);if(!c)return[];const q=(k,s)=>['ev:'+k,s],th=c.p.w?['hands','arms','loot'].map(k=>['th:'+k,DEMAND[k][0]]):[];
   if(E.k==='strand')return E.st==='wait'?[q('what','What happened?'),['need:'+T.k+':'+T.n,'I have '+T.s+' for you'],q('where','Where can I find '+T.s+'?'),q('alone','Are you alone out here?'),q('no','Sorry, I can\'t help you'),['name','Who are you?'],...th]:[['name','Who are you?'],...th];
   if(E.k==='hurt')return[['give:band','Hold still. I have a bandage'],q('what','What happened to you?'),q('alone','Are you alone?'),q('no','I can\'t help you'),...th];
   if(E.k==='lead')return E.st==='ask'?[q('yes','Ok. Lead the way'),q('what','What happened?'),q('where','Where is it?'),q('alone','How do I know this isn\'t a trap?'),q('no','No. I\'m sorry'),...th]:[['give:band','Hold still. I have a bandage'],q('where','How far is it?'),q('no','I changed my mind'),...th];
-  if(E.k==='camp')return[q('sit','Mind if I sit with you?'),...sayingsE(w,z,id)];if(E.k==='heli'&&!E.saw)return[q('saw','I saw you go down. Is anyone hurt?'),...sayingsE(w,z,id)];return sayingsE(w,z,id)};
+  if(E.k==='camp')return[q('sit','Mind if I sit with you?'),...sayingsE(w,z,id)];if(E.k==='heli')return[...E.saw?[]:[q('saw','I saw you go down. Is anyone hurt?')],...Object.keys(HEQ).filter(k=>!w.hq?.has(k)).map(k=>q(k,HEQ[k][0])),...sayingsE(w,z,id)];return sayingsE(w,z,id)};
 const gotGiftE=gotGift;gotGift=function(id,kind,i){const z=zeds.get(i),w=z&&z.cp>=100&&wanderOf(z),E=w?.ev;if(E&&!E.over&&kind==='need'&&E.k==='strand'&&z.st!==3){const T=PART[E.part],a=actor(w,livingW(w))||z,c=cars[E.c];if(w.mood==='foe'||w.go==='rob')return gotGiftE(id,'ammo',i);w.talk=g.t;
-    if(E.trap){const p=everyone().find(q=>q.id===id);answer(w,a,'You actually had one. Oh, this is almost too easy',()=>p&&spring(w,E,p));return}
-    if(E.st!=='wait'||!lacks(c)){hostDrop({k:T.k,n:T.n},z.x+.6,z.z+.6,z.y);return answer(w,a,'We\'re good now. Keep it')}
-    E.by=id;E.st='fix';E.slow=0;E.workT=0;E.w=[0,1,2,3].find(j=>!(c.tm>>j&1))??0;gestW(a,'pick');return answer(w,a,one(['You\'re serious? Oh, wow. Give me a minute','That\'s the one! Let me put it in','Yes! Ok, watch the road for me']))}
-  if(E&&!E.over&&kind==='band'&&(E.k==='heli')&&aidDown(ctx(w,z,id))){E.hot=0;const p=ctx(w,z,id);trust(w,id,2.5);soonW(w,4.2,livingW(w).find(q=>q.hu!==3)||z,one(['You didn\'t have to do that. Here','I had you wrong. Take this']),()=>{const q=livingW(w).find(q=>q.hu!==3);if(q)handOver(q,p.p,{k:'am5',n:30})});return}
+    if(E.trap){const p=everyone().find(q=>q.id===id);answer(w,a,one(WS.eEasy),()=>p&&spring(w,E,p));return}
+    if(E.st!=='wait'||!lacks(c)){hostDrop({k:T.k,n:T.n},z.x+.6,z.z+.6,z.y);return answer(w,a,one(WS.eKeep))}
+    E.by=id;E.st='fix';E.slow=0;E.workT=0;E.w=[0,1,2,3].find(j=>!(c.tm>>j&1))??0;gestW(a,'pick');return answer(w,a,one(WS.eSerious))}
+  if(E&&!E.over&&kind==='band'&&(E.k==='heli')&&aidDown(ctx(w,z,id))){E.hot=0;const p=ctx(w,z,id);trust(w,id,2.5);soonW(w,4.2,livingW(w).find(q=>q.hu!==3)||z,one(WS.eSorry),()=>{const q=livingW(w).find(q=>q.hu!==3);if(q)handOver(q,p.p,{k:'am5',n:30})});return}
   gotGiftE(id,kind,i)};
 
 // ---------- the helicopter that comes down. Everyone gets where and when (heliC) from the host and draws it from the clock ----------
