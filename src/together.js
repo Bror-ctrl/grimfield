@@ -82,18 +82,18 @@ const stopEmote=()=>{if(emoting())gesture('')};
 const pid=id=>id==='host'?PFX+net.code:id,mateOf=peer=>peer===PFX+net.code?'host':peer;
 const silentTrack=()=>{TG.silent??=ac.createMediaStreamDestination().stream;return TG.silent.getAudioTracks()[0]};
 const myTrack=()=>TG.mic?.getAudioTracks()[0]||silentTrack();
-const sending=()=>!!TG.mic&&(TG.mode==='ptt'?TG.held:TG.on);
+const sending=()=>!!TG.mic&&(TG.radio||(TG.mode==='ptt'?TG.held:TG.on));
 function feedMic(l){const s=l.call?.peerConnection?.getSenders().find(q=>q.track?.kind==='audio'||q===l.sender);if(!s)return;l.sender=s;const t=myTrack();if(s.track!==t)s.replaceTrack(t).catch(()=>{})}
 function meter(a){if(!a)return 0;a.getByteTimeDomainData(a.buf);let s=0;for(const v of a.buf)s+=(v-128)*(v-128);return Math.sqrt(s/a.buf.length)/128}
 const analyser=src=>{const a=ac.createAnalyser();a.fftSize=512;a.buf=new Uint8Array(512);src.connect(a);return a};
-async function micStart(){
+async function micStart(radio){       // radio: turned on by the walkie-talkie (walkie.js), so it is only live while that is held
   if(TG.mic||TG.asking)return;if(!together()){log('Voice chat is for games with friends');return}
   if(!navigator.mediaDevices?.getUserMedia){micSay('This browser cannot use a microphone.');return}
   wake();TG.asking=true;micSay('');
   try{const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
     if(!together()){for(const t of s.getTracks())t.stop();return}
-    TG.mic=s;TG.on=true;TG.own=analyser(ac.createMediaStreamSource(s));s.getAudioTracks()[0].onended=micStop;
-    log(TG.mode==='ptt'?'Microphone ready: hold N to talk':'Microphone on: N mutes it')}
+    TG.mic=s;TG.on=!radio;TG.own=analyser(ac.createMediaStreamSource(s));s.getAudioTracks()[0].onended=micStop;
+    log(radio?'Microphone ready: hold U to talk on the walkie-talkie':TG.mode==='ptt'?'Microphone ready: hold N to talk':'Microphone on: N mutes it')}
   catch(e){micSay(e?.name==='NotFoundError'?'No microphone found. You can still hear your friends.':'The microphone is not allowed. You can still hear your friends.')}
   finally{TG.asking=false;apply()}}
 function micStop(){for(const t of TG.mic?.getTracks()||[])t.stop();TG.mic=null;TG.own=null;TG.on=TG.held=false;apply()}
@@ -128,8 +128,8 @@ function placePing(now){
   if(!ac)return;
   for(const[id,l]of TG.links){const m=mates.get(id);if(!l.g||!m)continue;
     const dx=m.x-me.x,dz=m.z-me.z,d=Math.hypot(dx,dz),s=Math.sin(me.yaw),c=Math.cos(me.yaw),h=d||1;
-    let v=TG.everywhere?1:Math.pow(clamp(1-(d-5)/40,0,1),1.6),lp=18000,pan=clamp((-dx*c+dz*s)/h*.7*Math.min(1,d/3),-1,1);
-    if(!TG.everywhere&&d>3&&v>0){const dy=m.y-me.y,D=Math.hypot(d,dy);if(ray(me.x,me.y+1.5,me.z,dx/D,dy/D,dz/D,D-.6,false)<D-.9){v*=.55;lp=900}}
+    const all=TG.everywhere&&!onAir(m);let v=all?1:Math.pow(clamp(1-(d-5)/40,0,1),1.6),lp=18000,pan=clamp((-dx*c+dz*s)/h*.7*Math.min(1,d/3),-1,1);
+    if(!all&&d>3&&v>0){const dy=m.y-me.y,D=Math.hypot(d,dy);if(ray(me.x,me.y+1.5,me.z,dx/D,dy/D,dz/D,D-.6,false)<D-.9){v*=.55;lp=900}}
     if(TG.muted.has(m.n))v=0;l.level=v;
     const t=ac.currentTime;l.g.gain.setTargetAtTime(v,t,.08);l.lp.frequency.setTargetAtTime(lp,t,.08);l.pan.pan.setTargetAtTime(pan,t,.08)}}
 function talkers(){
@@ -151,7 +151,7 @@ vmode.onchange=()=>{TG.mode=vmode.value;TG.held=false;save('voicemode',TG.mode);
 vvol.type='range';vvol.min=0;vvol.max=2;vvol.step=.05;vvol.value=TG.vol;vvol.oninput=()=>{TG.vol=+vvol.value;save('voicevol',TG.vol);if(TG.bus)TG.bus.gain.value=TG.vol};
 vall.type='checkbox';vall.checked=TG.everywhere;vall.onchange=()=>{TG.everywhere=vall.checked;save('voiceall',TG.everywhere?'1':'0')};
 {const row=el('div','row'),a=el('label','','Voice volume'),b=el('label');a.append(vvol);b.append(vall,document.createTextNode(' Hear friends at any distance'));row.append(vmic,vmode);
-  vbox.append(el('h3','','Voice chat'),el('p','','Your microphone is off until you turn it on. Friends get quieter the further away they are. Headphones stop echo.'),row,vmsg,vlist,a,b);
+  vbox.append(el('h3','','Voice chat'),el('p','','Your microphone is off until you turn it on. Friends get quieter the further away they are. With a walkie-talkie each, hold U to talk at any distance. Headphones stop echo.'),row,vmsg,vlist,a,b);
   $('psets').append(vbox)}
 let vkey='';
 function voiceUI(){
