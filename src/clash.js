@@ -42,7 +42,7 @@ function crossW(a,b,A,B){const qa=badW(a),qb=badW(b);onceW(a,b);
   soonW(a,.5,A[0],one(WS.meet),()=>gestW(A[0],'em_wave'));soonW(b,2.6,B[0],one(WS.meet2),()=>gestW(B[0],'em_wave'));if(B[1])soonW(b,3.2,B[1],null,()=>gestW(B[1],'em_wave'))}
 
 // ---- the dead come for them ----
-function swarm(w,L,pl){const A=L[0],n=Math.min(6,1+L.length+(Math.random()*2|0)+(nightK>.5?1:0));let k=0;const a0=rand(0,6.28);
+function swarm(w,L,pl){const A=L[0],n=Math.min(10,1+L.length+gunsW(L)*2+(Math.random()*2|0)+(nightK>.5?1:0));let k=0;const a0=rand(0,6.28);
   for(let j=0;j<70&&k<n;j++){const a=a0+rand(-.9,.9)*(1+j/25),d=rand(24,46),x=A.x+Math.sin(a)*d,z=A.z+Math.cos(a)*d,c=areaOf(x,z);if(Math.abs(x)>LIM-12||Math.abs(z)>LIM-12||!inFree(x,z)||inHome(x,z,1)||inPost(x,z,16)||deepWater(x,z)||areaLeft(c,pl.length)<1||pl.some(p=>{const e=Math.hypot(p.x-x,p.z-z);return e<24||e<60&&inView(p,x,z)})||[...zeds.values()].some(o=>Math.hypot(o.x-x,o.z-z)<1))continue;
     addZed(x,z,pickType(x,z));const q=zeds.get(zid-1);q.hc=c;q.bt=L[k%L.length].id;q.sw=1;k++}
   // those who were there already join in

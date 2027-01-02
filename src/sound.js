@@ -193,7 +193,7 @@ function mateSounds(dt){for(const m of mates.values()){if(m.st===2)continue;let 
     if(m.car<0&&!m.st&&!m.bed)stride(m.id,m.x,m.y,m.z,m.v,dt,m.cr,false);
     if(m.re&&!s.re&&!m.reN)reloadSound(m.w,WEP[m.w].re||1,m.x,m.y+1.2,m.z);
     if(m.reN&&s.rn>m.reN||!m.reN&&s.rn===1)sfx('shellin',m.x,m.y+1.2,m.z);if(m.fill&&s.fn>m.fill.n)sfx('roundin',m.x,m.y+1,m.z);s.rn=m.reN;s.fn=m.fill?.n;
-    if(m.ml!==s.ml&&WEP[m.w].melee)sfx('swing',m.x,m.y+1.2,m.z);
+    if(m.ml!==s.ml&&WEP[m.w].melee)swingSnd(m.w,m.x,m.y+1.2,m.z);
     if(m.st===1&&s.st===0)sfx('downed',m.x,m.y+.5,m.z,{ref:5,max:50});
     Object.assign(s,{re:m.re,ml:m.ml,st:m.st})}}
 function carSounds(){cars.forEach((c,i)=>{const n=c.seats.filter(Boolean).length,s=sm.car[i]||(sm.car[i]={n,on:c.on});
