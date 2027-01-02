@@ -50,7 +50,8 @@ function startle(a,x,z,t){a.fx=x;a.fz=z;a.flee=Math.max(a.flee,t);if(a.st!==3){a
 function hitAnimal(id,d,kx,kz){const a=animals.get(id);if(!a||a.st===4)return;a.hp-=d;startle(a,a.x-kx*4,a.z-kz*4,14);
   if(a.hp<=0){a.st=4;a.v=0;a.dt=0;calmT=a.k===2?calmT:rand(60,110);if(a.k===2&&a.burrow){a.burrow.gone=a.slot}}}
 // how close someone can come before this one takes notice
-function notice(a,p){const v=p.v||0;let r=p.car>=0?(v>1?50:18):v>5?34:v>1.2?(p.cr?9:23):p.cr?6:14;
+function notice(a,p){return p.car>=0?noticeR(a,p):noticeR(a,p)*quietK(p)}
+function noticeR(a,p){const v=p.v||0;let r=p.car>=0?(v>1?50:18):v>5?34:v>1.2?(p.cr?9:23):p.cr?6:14;
   if(a.k===2)return p.car>=0?20:v>5?15:p.cr?6:11;
   const dx=p.x-a.x,dz=p.z-a.z,d=Math.hypot(dx,dz)||1;if((dx*Math.sin(a.yaw)+dz*Math.cos(a.yaw))/d<-.25)r*=.65;return r}          // it sees less behind it
 function sense(a,pl){
@@ -108,7 +109,8 @@ function animalSwing(W,s,c){let best=null,bd=W.range+.4;for(const a of animals.v
   if(!best)return false;hurtAnimal(best,W.d*(1+level(1)*.05),s,c);blood(best.x,best.y+(best.k===2?.25:.9),best.z,7);return true}
 
 // ---- skinning: there is one lot of meat on it, for everyone ----
-function carcassLoot(a,kn){if(!a.loot&&a.k>2){a.loot=[{k:'fowl',n:a.k===5?2:1}];if(a.arrow&&Math.random()<.65)a.loot.push({k:'arrow',n:1})}if(!a.loot){const knife=kn?1:0;a.loot=a.k===2?[{k:'rabbitm',n:1}]:[{k:'venison',n:(a.k===1?3:2)+knife}];if(a.k<2&&Math.random()<.5)a.loot.push({k:'cloth',n:1})}return a.loot}
+function carcassLoot(a,kn,more){const was=a.loot;cutUp(a,kn);if(!was&&more)a.loot[0].n++;return a.loot}
+function cutUp(a,kn){if(!a.loot&&a.k>2){a.loot=[{k:'fowl',n:a.k===5?2:1}];if(a.arrow&&Math.random()<.65)a.loot.push({k:'arrow',n:1})}if(!a.loot){const knife=kn?1:0;a.loot=a.k===2?[{k:'rabbitm',n:1}]:[{k:'venison',n:(a.k===1?3:2)+knife}];if(a.k<2&&Math.random()<.5)a.loot.push({k:'cloth',n:1})}return a.loot}
 const carcassDist=a=>{if(a.k>=2)return Math.hypot(a.x-me.x,a.z-me.z);let d=1e9;const s=a.side||1,c=Math.cos(a.yaw),n=Math.sin(a.yaw);for(const o of[0,.75])for(const f of[-.4,.2,.7])d=Math.min(d,Math.hypot(a.x-c*s*o+n*f-me.x,a.z+n*s*o+c*f-me.z));return d};
 
 // ---- drawing ----

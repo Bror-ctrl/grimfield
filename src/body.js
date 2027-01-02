@@ -57,7 +57,7 @@ function cure(w){if(w==='band'){me.cut=0;if(me.gsw>15)me.gsw=15;me.hp=Math.min(1
 function bodyUse(k){const d=ITEMS[k];if(viceUse(k))return true;if(k==='pills'||k==='splint'){lose(k,1);cure(k);return true}
   if(k==='pain'){me.numb=120;if(me.leg)log('The painkillers take the limp away for a while')}
   if(d.heal){lose(k,1);me.hp=Math.min(100,me.hp+d.heal);if(d.stop){me.cut=0;learn(3,12)}log('Used '+(d.max>1?'a ':'the ')+d.n);return true}
-  if(d.hot)me.warm=Math.min(100,me.warm+d.hot);if(d.ill&&Math.random()<.35)catchSick(0,'Your stomach hurts. You are getting sick');return false}
+  if(d.hot)me.warm=Math.min(100,me.warm+d.hot);if(d.ill&&!perk(SKI.wild,10)&&Math.random()<.35)catchSick(0,'Your stomach hurts. You are getting sick');return false}
 // clothes have pockets, which add spaces to the backpack. Taking them off needs room for what was in them
 const pockets=w=>wearSum(w,'pk');
 function pocketRoom(w,n){const o=n-(room()-pockets(me.wear)+pockets(w));if(o<=0)return true;log((w.p===me.wear.p?'Its pockets are full':'Your backpack is full')+'. Put down '+o+(o>1?' things':' thing')+' first');return false}
@@ -102,8 +102,8 @@ function patNear(){const s=Math.sin(me.face),c=Math.cos(me.face);near.pat=null;
 function patHold(dt,on){const old=patOld;patOld=near.pat?.id;
   if(near.pat&&near.pat.id===(old??near.pat.id)&&on('KeyF')){if((patT+=dt)>1.8){const w=needs(near.pat),e={k:'cure',to:near.pat.id,w};lose(w,1);net.event(e,net.host?e.to:undefined);log('You treated '+near.pat.n);learn(3,15);near.pat.cd&=w==='band'?~1:w==='splint'?~2:~4;patT=0;keys.delete('KeyF')}}else patT=0}
 function bodyEvent(e,from){if(e.k!=='cure'||!['band','splint','pills'].includes(e.w))return;if(e.to===net.id){if(me.st===0){cure(e.w);log((mates.get(from)?.n||'A friend')+' treated you')}}else if(net.host)net.event(e,e.to)}
-const bodyPack=()=>({cd:(me.warm<30?1024:0)|(me.cut?1:0)|(me.leg&&!me.spl?2:0)|(me.sick?4:0)|(lame()?8|(me.limp<0?512:0):0)|viceBits(),wr:WSLOT.map(s=>me.wear[s]),wl:me.wlk|0});
-function mateBody(m,s){m.cd=F(s.cd)|0;m.limp=m.cd&8?m.cd&512?-1:1:0;const w=okWears((_,i)=>s.wr?.[i]),k=WSLOT.map(s=>w[s]).join();m.wear=w;if(k===(m.m.wk||WSLOT.map(()=>'').join()))return;scene.remove(m.m.g);m.m.skin.skeleton.dispose();m.m=outfit(m.c,w,m.lk);m.m.wk=k}
+const bodyPack=()=>({sk:skPack(),cd:(me.warm<30?1024:0)|(me.cut?1:0)|(me.leg&&!me.spl?2:0)|(me.sick?4:0)|(lame()?8|(me.limp<0?512:0):0)|viceBits(),wr:WSLOT.map(s=>me.wear[s]),wl:me.wlk|0});
+function mateBody(m,s){m.sk=okSk(s.sk);m.cd=F(s.cd)|0;m.limp=m.cd&8?m.cd&512?-1:1:0;const w=okWears((_,i)=>s.wr?.[i]),k=WSLOT.map(s=>w[s]).join();m.wear=w;if(k===(m.m.wk||WSLOT.map(()=>'').join()))return;scene.remove(m.m.g);m.m.skin.skeleton.dispose();m.m=outfit(m.c,w,m.lk);m.m.wk=k}
 const genHours=()=>{const h=hm.gen.f/20;return h<1?'almost no fuel':Math.round(h)+' h of fuel'};
 const bodyTip=()=>{const w=needs(near.pat);return patT?'Treating '+near.pat.n+' '+Math.round(patT/1.8*100)+'%':'Hold F to '+{band:'bandage ',splint:'put a splint on ',pills:'give antibiotics to '}[w]+near.pat.n};
 const selfTip=()=>me.cut&&me.band?'H: bandage the wound':me.leg&&!me.spl&&count('splint')?'Your leg is broken. Use a splint':'';

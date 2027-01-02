@@ -19,7 +19,7 @@ function viceUse(k){const d=ITEMS[k];
   return false}
 function viceActs(A,k){const d=ITEMS[k];if(d.act)A.append(btn(d.act,()=>startUse(k),me.use||k==='cig'&&me.cig>5))}
 // stamina: only amphetamine helps. The crash afterwards works the other way
-const stamCost=()=>(me.amp>0?.3:me.come>0?1.25:1)*(1-Math.min(.3,wearSum(me.wear,'run'))),stamGain=()=>me.amp>0?2:me.come>0?.5:1;
+const stamCost=()=>(me.amp>0?.3:me.come>0?1.25:1)*(1-Math.min(.3,wearSum(me.wear,'run')))*(1-.035*level(SKI.fit)),stamGain=()=>(me.amp>0?2:me.come>0?.5:1)*(perk(SKI.fit,5)?1.33:1);
 const aimWobble=()=>(me.calm>0?.7:1)*(1+drk*1.3)*(me.come>0?1.25:1),swayK=()=>(me.calm>0?.45:1)*(1+drk*5)*(me.come>0?1.5:1);
 // walking and driving where I did not quite mean to
 const weave=()=>{const t=performance.now()/1000;return drk*drk*(Math.sin(t*1.1)*.5+Math.sin(t*.47+1)*.4)},wheelWeave=()=>{const t=performance.now()/1000;return drk<.2?0:drk*drk*(Math.sin(t*1.5)*.15+Math.sin(t*2.7+2)*.08)},drunkPace=()=>1-.2*drk*drk;

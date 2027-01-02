@@ -4,7 +4,7 @@ const CAW={openhood:1.2,opentrunk:.65,shuthood:.9,shuttrunk:.6,bat:2.8,xbat:2.4,
 const CAD={in:1.25,out:1.1,shift:.6,roll:.7,horn:.35,lights:.45,stalk:.4,start:.8};
 const acts=new Map(),caSeat=new Map();let caSeq=0,caUI=null;
 const carBusy=()=>{const a=acts.get(net.id);return!!a&&a.k in CAW&&a.k!=='lean'&&a.k!=='rummage'},carGetting=id=>{const a=acts.get(id);return!!a&&(a.k==='in'||a.k==='shift')};
-function act(id,k,c,o){const old=acts.get(id);if(old)actEnd(id,old);const a={k,c,t:0,dur:CAD[k]??CAW[k],...o};if(k==='bat'&&a.j)a.dur=4.2;acts.set(id,a);if(id===net.id&&k in CAW)a.seq=++caSeq;return a}
+function act(id,k,c,o){const old=acts.get(id);if(old)actEnd(id,old);const a={k,c,t:0,dur:CAD[k]??CAW[k],...o};if(k==='bat'&&a.j)a.dur=4.2;if(WORKS.test(k))a.dur*=workK(id);acts.set(id,a);if(id===net.id&&k in CAW)a.seq=++caSeq;return a}
 const caModel=id=>id===net.id?mine.m:isRider(id)?models.get(+id.slice(1)):mates.get(id)?.m,caWho=id=>id===net.id?me:mates.get(id)||riderOf(id);
 function actEnd(id,a){acts.delete(id);const m=caModel(id);for(const n of['prop','prop2','tool','jack'])if(a[n]){a[n].parent?.remove(a[n]);a[n]=null}if(gasAct(a))gasEnd(a);if(m?.a){m.a.key=undefined;m.a.dur=0}}
 const caPack=()=>{const a=acts.get(net.id);return a&&a.k in CAW?{ca:[CAK.indexOf(a.k),a.c,a.seq,a.j|0,...(gasAct(a)?[a.pi,a.sd,a.rn|0]:[])]}:{}};
@@ -29,7 +29,7 @@ const carOpen=(c,part)=>{if(carBusy())return;const boot=part!=='hood'&&caKeeps()
   if(boot&&isOpen(id)){caChest(c);caUI={i:c.i,part};act(net.id,'rummage',c.i);return}if(boot)setOpen(id,true);carWork(part==='hood'?'openhood':'opentrunk',c,{done:()=>{if(part==='hood'&&caKeeps())setOpen(caLid(c),true);(part==='hood'?caBench:caChest)(c);caUI={i:c.i,part};act(net.id,part==='hood'?'lean':'rummage',c.i)}})};
 // a repair from the bonnet panel: close the panel, do it with your hands, then go back under the bonnet
 function carDo(c,p,pay,w){if(carBusy())return;if(p==='pump'){caUI=null;closeBag();gasBegin(c);return}const K=c.K,j=p==='bat'?+caDead(c):p==='tyre'||p==='xtyre'?w:0;caUI=null;closeBag();
-  carWork(p,c,{j,done:()=>{if(c.seats[0])return log('The driver has to get out first');if(pay&&!pay())return;askCar({k:'carfix',c:c.i,p,w});bagDirty=true;if(p==='bat'||p==='xbat')c.pulled=1;if(!/tyre|fuel/.test(p))caUnder(c)}})}
+  carWork(p,c,{j,done:()=>{if(c.seats[0])return log('The driver has to get out first');if(pay&&!pay())return;askCar({k:'carfix',c:c.i,p,w});carLearn(p);if(p==='hp')saved(['scrap']);bagDirty=true;if(p==='bat'||p==='xbat')c.pulled=1;if(!/tyre|fuel/.test(p))caUnder(c)}})}
 
 // a car that was found without a battery still holds its dead one, until somebody has had it out
 const caDead=c=>!c.bat&&!c.pulled&&!carStart(c.i)[0];

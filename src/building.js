@@ -36,7 +36,7 @@ function placeBuild(kit){const k=ITEMS[kit]?.build;if(!k||me.st||me.car>=0||!cou
 const askBuild=e=>net.host?hostBuild(e,net.id):net.event(e);
 function hostBuild(e,by){const back=(k,n)=>{const it=okItem({k,n});if(it)by===net.id?receive(it,true):net.event({k:'got',it},by)};
   if(e.k==='bput'){const B=BUILD[e.t],x=F(e.x),z=F(e.z);if(!B)return;if(!roomFor(e.t,x,z,e.r&1)){back(B.kit,1);tell('No room for it here',by);return}addBuild(bid++,e.t,x,z,e.r&1,B.hp)}
-  else{const b=builds.get(e.id),B=b&&BUILD[b.k];if(e.k==='bfix'){if(!b||b.hp>=B.hp){if(B)back(B.mat,1);return}b.hp=Math.min(B.hp,b.hp+B.hp*.35);chips({x:b.x,z:b.z,ax:b.r?0:1,az:b.r?1:0,nx:0,nz:0},3);sfx('hammer',b.x,b.y+1,b.z)}
+  else{const b=builds.get(e.id),B=b&&BUILD[b.k];if(e.k==='bfix'){if(!b||b.hp>=B.hp){if(B)back(B.mat,1);return}b.hp=Math.min(B.hp,b.hp+B.hp*(skLv(by,SKI.fix)>=5?.53:.35));chips({x:b.x,z:b.z,ax:b.r?0:1,az:b.r?1:0,nx:0,nz:0},3);sfx('hammer',b.x,b.y+1,b.z)}
     else if(e.k==='btake'){if(!b)return;back(b.hp>B.hp*.85?B.kit:B.mat,1);gone1(b.id)}}
   objT=0;homeT=0}
 function buildEvent(e,from){if(net.host&&(e.k==='bput'||e.k==='bfix'||e.k==='btake'))hostBuild(e,from)}
@@ -54,7 +54,7 @@ function simBuilds(dt){for(const b of builds.values()){if(b.k!=='a')continue;b.r
     if(b.ring>0)continue;b.ring=1.6;sfx('alarm',b.x,b.y+1,b.z);marks.set('alarm'+b.id,{x:b.x,z:b.z,n:'Alarm',c:'#ffd24a'});if(me.bed){me.bed=false;log('The alarm woke you')}else if(g.t-alarmSaid>20||g.t<alarmSaid){alarmSaid=g.t;log('An alarm is ringing')}}
   nearB=null;if(me.st||me.car>=0||me.bed||ui){bHold=0;return}nearB=near.bld&&builds.has(near.bld.id)?near.bld:null;
   const B=nearB&&BUILD[nearB.k],key=!nearB?'':keys.has('KeyF')?'F':keys.has('KeyB')&&nearB.hp<B.hp&&count(B.mat)?'B':'';if(!key||key!==bKey){bKey=key;bHold=0;return}
-  if((bHold+=dt)<(key==='F'?1.5:.8))return;bHold=0;if(key==='F'){keys.delete('KeyF');gesture('unbuild');askBuild({k:'btake',id:nearB.id})}else{lose(B.mat,1);gesture('build');askBuild({k:'bfix',id:nearB.id})}}
+  if((bHold+=dt)<(key==='F'?1.5:.8))return;bHold=0;if(key==='F'){keys.delete('KeyF');gesture('unbuild');askBuild({k:'btake',id:nearB.id})}else{lose(B.mat,1);learn(SKI.fix,4);saved([B.mat]);gesture('build');askBuild({k:'bfix',id:nearB.id})}}
 // F and B are for this one when nothing else is near, or when it was chosen
 function buildNear(){near.bld=null;let bd=1.1,b0=null;for(const b of builds.values()){const s=b.sol||foot(b.k,b.x,b.z,b.r),d=Math.hypot(Math.max(s.x0-me.x,0,me.x-s.x1),Math.max(s.z0-me.z,0,me.z-s.z1));if(d<1.1)act1('bld',b.id,d,{bld:b},b.x,b.y+.9,b.z);if(d<bd){bd=d;b0=b}}
   if(!ACTK.some(k=>near[k]))near.bld=b0}

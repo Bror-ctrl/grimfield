@@ -16,7 +16,7 @@ function hostLook(id,by){const b=boxAt(id),n=numOf(id);if(!b&&by===net.id&&lootL
   if(b){if(b.items&&b.rack&&stale(b)&&someNear(b,18))b.at=Date.now()-REFILL+6e4;                                 // shelves don't fill up in front of anybody
     if(stale(b)){b.items=dressBox(b,rollBox(b.k,groupCap()));b.at=Date.now()}else if(by===net.id)return}
   else if(id[0]==='z'){if(!bodyL.has(n)&&zeds.get(n)?.st===3)fell(zeds.get(n));if(!bodyL.has(n))bodyL.set(n,[])}
-  else if(id[0]==='a'){const a=animals.get(n);if(a)carcassLoot(a,by===net.id?me.have[4]:mates.get(by)?.hv>>4&1)}
+  else if(id[0]==='a'){const a=animals.get(n);if(a)carcassLoot(a,by===net.id?me.have[4]:mates.get(by)?.hv>>4&1,skLv(by,SKI.wild)>=5&&Math.random()<.5)}
   dirtyL.add(id)}
 const lootIs=(id,L)=>{const b=boxAt(id),n=numOf(id);if(b)b.items=L;else if(id[0]==='z')bodyL.set(n,L);else if(id[0]==='a'){const a=animals.get(n);if(a){a.loot=L;a.done=!L.length}}else if(id[0]==='s'&&spots[n])stock(spots[n],L[0]||null)};
 function keepBody(z){if(net.host&&!bodyL.has(z.id))bodyL.set(z.id,bodyLoot(z));if(bodyL.size>120)bodyL.delete(bodyL.keys().next().value)}
