@@ -3,6 +3,7 @@
 const SKINS=['#efc6a4','#dfae86','#c98f68','#b47a52','#8f5c3c','#6d442c','#4e3022'],HAIRC=['#16130f','#33241a','#5a3a22','#8a5a30','#b98b4e','#ddc07a','#9c3f22','#8d8b86','#d8d5cc','#3d3f8c'],
   EYEC=['#2b2119','#4a2f1a','#2f5d8a','#3f6b45','#6d7478'],CLOTHC=['#33322f','#8d8a80','#d6d0bf','#7a2f28','#b4562a','#a8893a','#4f6038','#2f5a55','#35537a','#4a3a5c','#86673a','#1d1f24'],
   PANTC=['#2c3036','#3d4a63','#6a7894','#565b56','#4d5236','#7a6a4a','#51402f','#8b8478'],BOOTC=['#1f1b17','#4a3625','#6b4a2c','#8a7a5c','#4a4d52','#5a2f24'],PACKC=['#56642f','#756539','#64442f','#4d5755','#7a2f28','#2f3947','#1f2224','#a8926a'];
+// 'pack' is no longer a choice, but keeps its place because the order counts.
 // [key, name, tab, choices] — the order is the order of the numbers in a look: add new ones last
 const LOOKF=[['body','Build','Face',['Broad','Slim']],['skin','Skin','Face',SKINS],['face','Face','Face',['Oval','Square','Narrow','Round']],['eyes','Eyes','Face',EYEC],
   ['extra','Detail','Face',['None','Glasses','Sunglasses','Scar','Freckles','Bandana','Balaclava']],
@@ -13,13 +14,15 @@ const LI=Object.fromEntries(LOOKF.map((f,i)=>[f[0],i]));
 const okLook=a=>Array.isArray(a)?LOOKF.map((f,i)=>clamp(Number(a[i])|0,0,f[3].length-1)):null;
 function randomLook(){const r=n=>Math.random()*n|0,a=LOOKF.map(f=>r(f[3].length));a[LI.extra]=Math.random()<.6?0:a[LI.extra];if(a[LI.body]){a[LI.beard]=0;a[LI.hair]=[2,3,4,5,6,7][r(6)]}if(a[LI.hairc]===9&&Math.random()<.8)a[LI.hairc]=r(9);return a}
 // a look, and what is worn on top of it, as the options the body is built from
-function lookBody(a,w){const v=k=>a[LI[k]],c=(k,L)=>L[v(k)],top=v('top'),ex=v('extra'),tc=c('topc',CLOTHC),hc=c('hairc',HAIRC);
+// bare: a player, whose own clothes are things they wear. Otherwise the clothes of the look are simply on
+function lookBody(a,w,bare){const v=k=>a[LI[k]],c=(k,L)=>L[v(k)],top=v('top'),ex=v('extra'),tc=c('topc',CLOTHC),hc=c('hairc',HAIRC);
   const o={skin:c('skin',SKINS),fem:v('body'),face:v('face'),eye:c('eyes',EYEC),hs:v('hair'),hairc:hc,brow:'#'+new THREE.Color(hc).multiplyScalar(v('hairc')===8?.55:.75).getHexString(),bs:v('beard'),ex,
-    shirt:top===4?'#8f8a7a':tc,pants:c('pantc',PANTC),boot:c('boots',BOOTC),pack:c('pack',PACKC),strap:'#3a3527',gear:'#5a5138',seed:11};
+    shirt:top===4?'#8f8a7a':tc,pants:c('pantc',PANTC),boot:c('boots',BOOTC),gear:'#5a5138',seed:11};
   if(top===0){o.bare=1;o.plain=1}else o.longs=1;if(top===2)o.plaid=v('topc')===0?'#6f6a60':'#2b2420';if(top===3){o.hood=1;o.plain=1}if(top===4)o.jacket=tc;
   if(v('pants')===1)o.cargo=1;if(v('pants')===2)o.knee='#2e3030';if(v('gloves'))o.glove=v('gloves')===1?'#7a5a38':'#26262a';
   if(v('head')===1)o.cap=c('headc',CLOTHC);if(v('head')===2)o.beanie=c('headc',CLOTHC);
   if(ex===1)o.glasses=1;if(ex===6)o.mask='#26262a';
+  if(bare){for(const f of['cap','beanie','plaid','hood','jacket','cargo','knee','glove','glasses','mask'])delete o[f];if([1,2,5,6].includes(ex))o.ex=0;undress(o,w)}
   if(w?.h){delete o.cap;delete o.beanie}
   if(w?.e&&(ex===1||ex===2)){delete o.glasses;o.ex=0}
   if(w?.f){delete o.mask;if(ex>4)o.ex=0}

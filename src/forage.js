@@ -101,7 +101,7 @@ function wildHold(dt,on){const a=near.wild?.t==='carcass'?near.wild.a:null;
 function wildKey(){
   if(me.fi){strike();return true}const w=near.wild;if(!w)return false;
   if(w.t==='fish'){startFishing(w.q);return true}
-  if(w.t==='berry'||w.t==='mush'){if(pickedNow(w.i))return true;const k=w.t==='berry'?'berries':'mush',fits=me.items.length<room()||me.items.some(q=>q.k===k&&q.n<ITEMS[k].max);if(!fits){log('Backpack is full');return true}
+  if(w.t==='berry'||w.t==='mush'){if(pickedNow(w.i))return true;const k=w.t==='berry'?'berries':'mush',fits=me.items.length<room()||me.items.some(q=>q.k===k&&q.n<ITEMS[k].max);if(!fits){noRoom();return true}
     if(net.host)hostPick(w.i,net.id);else{picked.set(w.i,Date.now());plantT=0;net.event({k:'lp',i:w.i})}const p=plantsWild[w.i];me.face=Math.atan2(p.x-me.x,p.z-me.z);gesture(w.t==='berry'?'berry':'pick');sfx('pluck');near.wild=null;return true}
   return w.t==='carcass'}          // held, not pressed
 function wildTip(){const f=me.fi;if(f)return f.ph===1?'Casting…':f.ph===2?'Waiting for a bite. F: pull the line in':f.ph===3?'A bite! Press F now':'Reeling it in…';

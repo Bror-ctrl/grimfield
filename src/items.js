@@ -18,7 +18,6 @@ const ITEMS={
   scrap:{n:'piece of scrap metal',p:'pieces of scrap metal',max:10,t:'Used at the workbench in your home.'},
   cloth:{n:'piece of cloth',p:'pieces of cloth',max:10,t:'Used at the workbench in your home.'},
   spikes:{n:'spike barrier',max:2,t:'Zombies that walk into it are slowed and hurt. It wears out.'},
-  bag2:{n:'hiking backpack',cap:18},bag3:{n:'army backpack',cap:24},
   pistol:{n:'pistol',w:1},shotgun:{n:'shotgun',w:2},rifle:{n:'rifle',w:3},
   knife:{n:'knife',w:4,t:'From behind, it kills without a sound.'},bat:{n:'baseball bat',w:5},bow:{n:'bow',w:6},smg:{n:'submachine gun',w:7},hunt:{n:'hunting rifle',w:8},
   silencer:{n:'silencer',mod:1,t:'Shots from a gun with a silencer are only heard nearby.'},scope:{n:'scope',mod:2,t:'Click the right mouse button to look through it.'},light:{n:'gun light',mod:4,t:'A stronger flashlight while you hold the gun.'},
@@ -27,7 +26,7 @@ const ITEMS={
   axe:{n:'axe',w:14,val:25,t:'Hits hard, and chops wood from trees.'},
   spear:{n:'spear',w:12,val:30,t:'Reaches further than anything else you swing. Aim it straight.'},
   case:{n:'marked case',p:'marked cases',t:'Bring it to the radio at home.'}};
-const AMK=['','am9','shell','am5','','','arrow','am9','am7','am7','','','','',''],WPK=['','pistol','shotgun','rifle','knife','bat','bow','smg','hunt','lrr','machete','sledge','spear','screwdriver','axe'],BAG0=12,NW=15,AXE=14;
+const AMK=['','am9','shell','am5','','','arrow','am9','am7','am7','','','','',''],WPK=['','pistol','shotgun','rifle','knife','bat','bow','smg','hunt','lrr','machete','sledge','spear','screwdriver','axe'],BAG0=4,NW=15,AXE=14;
 const MODN=['silencer','scope','light','','reddot','grip','laser','comp'],none=()=>Array(NW).fill(0),fits=(w,m)=>!!((WEP[w].fit||0)&m);          // what can be fitted to a gun, as bits. Bit 8 is a bigger magazine
 // how many rounds gun w holds with m fitted to it, and the items that m stands for
 // A pistol, submachine gun or rifle is found without its magazine, which is a thing to find too. NOMAG is the bit that says so.
@@ -58,7 +57,7 @@ const FIND={
   crate:[['am5',30,3],['shell',8,1.4],['band',2,1.2],['beans',2,1.5],['water',1,1.4],['bag3',1,.6],['scrap',4,1.2],['am7',10,1],['light',1,.3]],
   supply:[['am5',45,2],['am7',15,2],['shell',12,1.5],['band',3,2],['smg',1,1.2],['hunt',1,1.2],['silencer',1,1.2],['scope',1,1.2],['light',1,.8],['bag3',1,1],['beansh',2,1],['water',2,1.2]]};
 // made at the workbench. need: what it costs, n: how many you get
-const RECIPES=[{k:'spikes',n:1,need:{wood:3,scrap:1}},{k:'band',n:1,need:{cloth:2}},{k:'am9',n:12,need:{scrap:2}},{k:'shell',n:4,need:{scrap:2}},{k:'am5',n:12,need:{scrap:3}},{k:'am7',n:6,need:{scrap:3}},{k:'arrow',n:4,need:{wood:1,scrap:1}},{k:'screwdriver',n:1,need:{scrap:2,wood:1}},{k:'bow',n:1,need:{wood:4,cloth:2}},{k:'bag2',n:1,need:{cloth:5,scrap:1}},{k:'spear',n:1,need:{wood:3,scrap:1}},{k:'machete',n:1,need:{scrap:4,wood:1}},{big:1,t:'Bigger storage, 48 spaces',need:{wood:6,scrap:3}}];
+const RECIPES=[{k:'spikes',n:1,need:{wood:3,scrap:1}},{k:'band',n:1,need:{cloth:2}},{k:'am9',n:12,need:{scrap:2}},{k:'shell',n:4,need:{scrap:2}},{k:'am5',n:12,need:{scrap:3}},{k:'am7',n:6,need:{scrap:3}},{k:'arrow',n:4,need:{wood:1,scrap:1}},{k:'screwdriver',n:1,need:{scrap:2,wood:1}},{k:'bow',n:1,need:{wood:4,cloth:2}},{k:'bagw',n:1,need:{cloth:5,wood:2}},{k:'spear',n:1,need:{wood:3,scrap:1}},{k:'machete',n:1,need:{scrap:4,wood:1}},{big:1,t:'Bigger storage, 48 spaces',need:{wood:6,scrap:3}}];
 const BOXN={fridge:'fridge',cupboard:'kitchen cupboard',wardrobe:'cabinet',trunk:'car trunk',shelf:'shop shelf',medbox:'medicine cabinet',locker:'locker',crate:'supply crate',supply:'supply drop',storage:'storage'};
 // cars have trunks. The same kind of things in a building lie on a shelf or in a cabinet
 Object.assign(FIND,{undersink:[['cloth',1,2],['empty',1,2],['scrap',1,1.5],['dirty',1,.8],['knife',1,.15]],oven:[['soup',1,1],['beans',1,1],['meat',1,.5]],
@@ -67,5 +66,6 @@ Object.assign(BOXN,{undersink:'cupboard under the sink',oven:'oven',dumpster:'du
 const BARE={undersink:.65,oven:.75,dumpster:.45,shelf:.1};      // how often there is nothing in it
 const boxName=b=>b.k==='trunk'&&b.rack?b.fr?'storage cabinet':'storage shelf':BOXN[b.k];
 function rollItem(kind,cap=0){const t=FIND[kind].filter(e=>!(ITEMS[e[0]]?.cap<=cap));let q=Math.random()*t.reduce((s,e)=>s+e[2],0),r=t[0];for(const e of t)if((q-=e[2])<0){r=e;break}if(r[0][0]==='@')return{k:wearPick(r[0].slice(1)),n:1};
+  if(ITEMS[r[0]].cap){const V=PVAR[r[0]];return{k:V[Math.random()*V.length|0],n:1}}
   const d=ITEMS[r[0]],o={k:r[0],n:Math.min(d.max||1,d.am?Math.max(2,Math.round(r[1]*(.6+Math.random()*.7))):r[1])};if(d.w)Object.assign(o,foundGun(r[0]));if(d.mg)o.r=Math.round(d.mcap*Math.random()*.7);return o}
-function rollBox(kind,cap){const rich=kind==='safe'||kind==='strong'||kind==='hidden';if(kind!=='supply'&&!rich&&Math.random()<(BARE[kind]??.18))return[];const n=kind==='supply'?5:rich?3:kind==='shelf'?3+(Math.random()*4|0):kind==='clothes'?2+(Math.random()*4|0):1+(Math.random()*(kind==='crate'?3:2.4)|0),L=[];for(let i=0;i<n;i++){const it=rollItem(kind,cap),s=L.find(o=>o.k===it.k&&(ITEMS[o.k].max||1)>=o.n+it.n);if(s)s.n+=it.n;else if(!L.some(o=>o.k===it.k&&ITEMS[o.k].cap))L.push(it)}return L}
+function rollBox(kind,cap){const rich=kind==='safe'||kind==='strong'||kind==='hidden';if(kind!=='supply'&&!rich&&Math.random()<(BARE[kind]??.18))return[];const n=kind==='supply'?5:rich?3:kind==='shelf'?3+(Math.random()*4|0):kind==='clothes'?2+(Math.random()*4|0):1+(Math.random()*(kind==='crate'?3:2.4)|0),L=[];for(let i=0;i<n;i++){const it=rollItem(kind,cap),s=L.find(o=>o.k===it.k&&(ITEMS[o.k].max||1)>=o.n+it.n);if(s)s.n+=it.n;else if(!(ITEMS[it.k].cap&&L.some(o=>ITEMS[o.k].cap)))L.push(it)}return L}

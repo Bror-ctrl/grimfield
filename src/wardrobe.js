@@ -2,7 +2,7 @@
 // The same code builds a piece of clothing on the survivor, in the picture in the backpack and where it lies on the ground,
 // so what you find always looks like what you put on. models.js marks each triangle with the slot it belongs to (b.t).
 // Slots. Saves and the network use this order: add new ones last.
-const WSLOT=['b','h','v','f','e','g','l','s'],WNAME={h:'Head',e:'Eyes',f:'Face',b:'Body',v:'Vest',g:'Hands',l:'Legs',s:'Feet'};
+const WSLOT=['b','h','v','f','e','g','l','s','p'],WNAME={p:'Back',h:'Head',e:'Eyes',f:'Face',b:'Body',v:'Vest',g:'Hands',l:'Legs',s:'Feet'};
 const noWear=()=>Object.fromEntries(WSLOT.map(s=>[s,'']));
 const wearSum=(w,f)=>{let n=0;if(w)for(const s of WSLOT)if(w[s])n+=ITEMS[w[s]]?.[f]||0;return n};
 const CAMO={wood:['#4c5a35','#39452a','#6b5c3a','#2b2f22'],sand:['#b39f76','#9b8459','#c9b88f','#7d6a49'],city:['#8a8d8c','#5f6465','#a9acaa','#3b3f41'],leaf:['#6d5f3c','#4d5a33','#8a7a4e','#3f3a26']};
@@ -112,7 +112,7 @@ function partOf(b,t){const p=[],n=[],c=[],H=BPOS[5][0],g=new THREE.BufferGeometr
 // lie: as it lies on the ground. Otherwise upright, for the picture
 function wearPart(k,lie){const id=k+(lie?1:0);let g=wearGeo.get(id);if(!g){const t=ITEMS[k].wear;
     g=buildBody({skin:'#b98461',shirt:'#3a3a36',pants:'#33312c',plain:1,tuck:1,seed:11,...wearLook({[t]:k}),...(t==='b'?{tuck:undefined}:{}),only:t});
-    if(lie){if('blvg'.includes(t)){g.rotateX(-Math.PI/2);g.scale(1,t==='g'?.8:.42,1);if(t==='l')g.scale(1,1,.82)}g.computeBoundingBox();g.translate(0,-g.boundingBox.min.y-.1,0);g.computeVertexNormals()}wearGeo.set(id,g)}
+    if(t==='p')g.rotateY(Math.PI);if(lie){if('blvg'.includes(t)){g.rotateX(-Math.PI/2);g.scale(1,t==='g'?.8:.42,1);if(t==='l')g.scale(1,1,.82)}g.computeBoundingBox();g.translate(0,-g.boundingBox.min.y-.1,0);g.computeVertexNormals()}wearGeo.set(id,g)}
   const m=new THREE.Mesh(g,CMAT);m.castShadow=m.receiveShadow=true;return m}
 // on a shelf shirts and trousers lie folded
 function foldModel(k){const d=ITEMS[k],L=wearLook({[d.wear]:k}),top=d.wear==='b',c=top?L.jacket||L.shirt||'#55554e':L.pants,b=new Build(),q=(i,s)=>shade(Array.isArray(c)?c[i%c.length]:c,s);
@@ -248,8 +248,8 @@ for(const k in ITEMS)if(ITEMS[k].wear){ITEMS[k].t=wearWords(k)+'.';delete MORE_M
 const WFIND={wardrobe:['home',11],town:['home',3.6],trunk:['out',5],shelf:['home',.8],locker:['work',5],mil:['mil',4],crate:['mil',2.2],supply:['elite',3],woodbox:['work',1],
   footlocker:['mil',4],armory:['mil',2],strong:['elite',2],stash:['bandit',2.5],toolchest:['work',1.5],hidden:['elite',1],medbox:['med',1.2]};
 // called at the end of arms.js, when every other file has added its loot: single clothes make way for the groups
-function placeClothes(){for(const k in FIND)if(k!=='clothes')FIND[k]=FIND[k].filter(e=>!ITEMS[e[0]]?.wear);for(const[k,[g,w]]of Object.entries(WFIND))FIND[k].push(['@'+g,1,w])}
-FIND.clothes=[['@shop',1,12],['@home',1,3],['cloth',3,1],['bag2',1,.5]];BOXN.clothes='clothes cabinet';
+function placeClothes(){for(const k in FIND)if(k!=='clothes')FIND[k]=FIND[k].filter(e=>!ITEMS[e[0]]?.wear);for(const[k,[g,w]]of Object.entries(WFIND))FIND[k].push(['@'+g,1,w]);placePacks()}
+FIND.clothes=[['@shop',1,12],['@home',1,3],['cloth',3,1]];BOXN.clothes='clothes cabinet';
 const wearPick=g=>{const L=WGROUP[g];let q=Math.random()*L.reduce((s,e)=>s+e[1],0);for(const e of L)if((q-=e[1])<0)return e[0];return L[0][0]};
 // lockers and cabinets hold the clothes that belong to the place: [x0, x1, z0, z1, group]
 const WPLACE=[[-706,-674,592,614,'fire'],[-706,-674,620,642,'pol'],[12,28,-24,-11,'pol'],[32,48,326,341,'pol'],[74,136,310,372,'med'],[238,412,-407,-235,'mil'],[515,545,-135,-70,'mil'],[590,655,-700,-600,'pol'],[-215,-180,-270,-230,'out']];

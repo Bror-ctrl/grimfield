@@ -8,7 +8,7 @@ const boxAt=id=>typeof id==='number'?boxes[id]:id[0]==='c'?crates.get(numOf(id))
 const lootList=id=>{const b=boxAt(id),n=numOf(id);return(b?b.items:id[0]==='z'?bodyL.get(n):id[0]==='a'?animals.get(n)?.loot:id[0]==='s'&&spots[n]?.it?[spots[n].it]:null)||null};
 const stale=b=>!b.items||!b.at||Date.now()-b.at>REFILL,someNear=(b,r)=>everyone().some(p=>Math.hypot(p.x-b.x,p.z-b.z)<r);
 // the smallest backpack in the group: nobody finds one that is no use to anyone
-const groupCap=()=>Math.min(me.cap,...[...mates.values()].map(m=>m.cap||me.cap));
+const groupCap=()=>Math.min(packRoom(me.wear),...[...mates.values()].map(m=>packRoom(m.wear)));
 // is it known what is in there? If not, ask for it
 function lootReady(id){const b=boxAt(id);if(net.host){hostLook(id,net.id);return true}if(b?!stale(b):lootList(id))return true;const n=performance.now();if(!(n-askedL.get(id)<1500)){askedL.set(id,n);wantL.add(id)}return false}
 // the host makes sure that there is something to look at
