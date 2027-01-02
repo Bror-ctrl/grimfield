@@ -37,7 +37,7 @@ QS.join={ok:c=>natW(c.w)==='careful'&&c.K.v>=4.5&&!c.w.fake&&!c.w.team&&!c.w.feu
 function foesTick(){
   for(const w of wander)w.foes=new Set(warW(w)?livingW(otherW(w)).map(z=>z.id):[]);
   for(const w of wander){if(!w.team||w.fake)continue;const L=livingW(w);if(!L.length)continue;
-    for(const q of zeds.values()){if(!TYPES[q.t].gun||q.st===3||wanderOf(q)===w&&q.cp>=100||q.cp===undefined)continue;const near=Math.min(...L.map(z=>Math.hypot(z.x-q.x,z.z-q.z)));if(near>70)continue;
+    for(const q of zeds.values()){if(!TYPES[q.t].gun||q.st===3||q.hu&&q.cp<100||wanderOf(q)===w&&q.cp>=100||q.cp===undefined)continue;const near=Math.min(...L.map(z=>Math.hypot(z.x-q.x,z.z-q.z)));if(near>70)continue;
       const o=q.cp>=100?wanderOf(q):null;if(o?o.mood==='foe'&&q.al>0&&q.tg===w.team.id&&!(o.hold>g.t):q.al>0&&q.tg===w.team.id||raidOn(w)&&q.cp===w.job.c){w.foes.add(q.id);if(o)for(const z of L)(o.foes??=new Set()).add(z.id)}}}}
 const foesW=w=>[...(w.foes||[])].map(i=>zeds.get(i)).filter(z=>z&&z.st!==3).map(asFoe);
 // bandits in a camp shoot back at those who come with a player
@@ -57,7 +57,7 @@ function teamSim(st,pl){foesTick();if((teamT-=st)<0){teamT=3;if(wander.some(w=>w
     const ci=campNear(A.x,A.z),cd=ci<0?1e9:Math.hypot(CAMPS[ci].x-A.x,CAMPS[ci].z-A.z);
     if(w.shy!==undefined&&w.shy!==null){const c=CAMPS[w.shy];if(Math.hypot(c.x-p.x,c.z-p.z)>100||!campLeft(w.shy)){w.shy=null;w.go='follow';sayW(w,one(L),'Good. Let\'s go')}}
     else if(natW(w)!=='bold'&&cd<82&&w.go==='follow'&&!fight&&!L.some(rides)){w.shy=ci;w.go='hold';sayW(w,one(L),plur(one(['That\'s a bandit camp. [We\'re|I\'m] not going any closer. [We\'ll|I\'ll] wait here','Stop. Bandits live there. Go if you must, [we|I] stay here']),L.length<2));gestW(A,'em_point')}
-    if(J?.k==='camp'){const c=CAMPS[J.c],d=Math.hypot(c.x-A.x,c.z-A.z),B=[...zeds.values()].filter(z=>z.cp===J.c&&z.st!==3);
+    if(J?.k==='camp'){const c=CAMPS[J.c],d=Math.hypot(c.x-A.x,c.z-A.z),B=[...zeds.values()].filter(z=>z.cp===J.c&&z.st!==3&&!z.hu);
       if(!J.on&&d<72&&!J.said){J.said=1;sayW(w,one(L),one(['There it is. Say when','I see them. On your word','Quiet now. Tell us when']));gestW(A,'em_point')}
       if(!J.on&&B.some(z=>z.al>0)&&d<80){J.on=1;J.t=g.t;sayW(w,one(L),one(['They\'ve seen us! Go!','No more hiding! Go!']))}
       // nobody in sight for a while: move up instead of waiting behind cover

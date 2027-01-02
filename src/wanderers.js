@@ -189,7 +189,7 @@ function meleeW(z,T,w,dt,up){
   if(!t.gone&&d<1.75){z.st=4;z.yaw=turn(z.yaw,Math.atan2(t.x-z.x,t.z-z.z),dt*10);if(z.cdw<0&&!z.stg&&!(p&&!zi&&p.car>=0)){z.cdw=zi?.8:1.15+Math.random()*.5;weEvent(zi?{k:'wml',i:z.id,zi}:{k:'wml',i:z.id,to:p.id})}return true}
   z.st=1;walkTo(z,t.x,t.z,z.cdw>.5?T.v*.5:zi&&!p?3.4:T.v*(z.hp<35?.8:1),dt);return true}
 // who shoots at whom: the dead always, and bandits and these groups at each other. Friendly groups leave other survivors alone
-const foeW=(z,o)=>{if(!TYPES[o.t].gun)return true;if(z.cp===o.cp)return false;const a=z.cp>=100,b=o.cp>=100;if(!a&&!b)return false;if(a&&b)return!!wanderOf(z)?.foes?.has(o.id);return true};
+const foeW=(z,o)=>{if(!TYPES[o.t].gun)return true;if(o.hu&&o.cp<100)return false;if(z.cp===o.cp)return false;const a=z.cp>=100,b=o.cp>=100;if(!a&&!b)return false;if(a&&b)return!!wanderOf(z)?.foes?.has(o.id);return true};
 function simPerson(z,T,dt,up){const w=wanderOf(z);if(!w){zeds.delete(z.id);return}
   if(riding(z,w,T,dt))return;if(z.hu)return helpless(z,w,dt,up);if(z.shot&&w.mood==='foe'&&!w.feud&&up.some(p=>p.id===z.tg)&&givesUp(z,w))return;
   if(z.shot)helpedW(w,z.tg);
