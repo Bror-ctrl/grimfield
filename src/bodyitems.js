@@ -13,7 +13,7 @@ Object.assign(ITEMS,{
 ITEMS.beansh.hot=30;ITEMS.souph.hot=30;
 for(const[k,L]of Object.entries({town:[['hat',1,.4],['jacket',1,.3],['fuel',1,.3]],mil:[['parka',1,.5],['fuel',1,.4]],med:[['pills',1,2],['splint',1,1.2]],wardrobe:[['jacket',1,1.2],['rainc',1,1],['hat',1,1.2]],trunk:[['fuel',1,1.8],['rainc',1,.6],['splint',1,.3]],
   shelf:[['hat',1,.4],['rainc',1,.4]],medbox:[['pills',1,2.2],['splint',1,1.4]],locker:[['parka',1,.6],['pills',1,.4],['hat',1,.4]],supply:[['pills',1,1],['parka',1,.6]],crate:[['fuel',1,1.2],['parka',1,.4],['pills',1,.5]]}))FIND[k].push(...L);
-FIND.gas=[['fuel',1,1]];BOXN.gas='gas pump';      // no longer searched: E pumps gas there. The boxes stay, because saved worlds count them
+FIND.gas=[['fuel',1,1]];BOXN.gas='gas pump';      // no longer searched: F pumps gas there. The boxes stay, because saved worlds count them
 for(const[k,w]of[['trunk',.9],['crate',.5],['town',.3]])FIND[k].push(['ecan',1,w]);
 RECIPES.push({k:'splint',n:1,need:{wood:2,cloth:1}},{k:'hat',n:1,need:{cloth:3}},{k:'jacket',n:1,need:{cloth:8}},{k:'gen',n:1,need:{scrap:10,wood:2}});
 // how worn clothes change the survivor

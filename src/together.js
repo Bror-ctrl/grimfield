@@ -169,7 +169,7 @@ addEventListener('keydown',e=>{
   if(TG.wheel){const i=/^Digit([1-9])$/.exec(e.code)?.[1]-1;if(i>=0&&EMOTES[i]){e.stopImmediatePropagation();if(canEmote())gesture('em_'+EMOTES[i][0]);wheel(false);return}}
   if(e.code==='KeyY'){if(canEmote())wheel(!TG.wheel)}
   else if(e.code==='KeyP'&&me.st<2){if(mapOn)mapPing(TG.cur.x,TG.cur.y);else sendPing(aimPing())}
-  else if(/^(Key[WASDCE]|Space|Digit\d)$/.test(e.code))stopEmote()},true);
+  else if(/^(Key[WASDCEF]|Space|Digit\d)$/.test(e.code))stopEmote()},true);
 addEventListener('keyup',e=>{if(e.code==='KeyN'&&TG.held){TG.held=false;apply()}});
 addEventListener('blur',()=>{if(TG.held){TG.held=false;apply()}});
 addEventListener('mousedown',e=>{

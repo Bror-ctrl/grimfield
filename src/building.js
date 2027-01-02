@@ -53,10 +53,10 @@ function loadBuilds(a){for(const q of a||[])addBuild(bid++,...q)}
 function simBuilds(dt){for(const b of builds.values()){if(b.k!=='a')continue;b.ring-=dt;if(![...zeds.values()].some(z=>z.st!==3&&!kind(z)&&Math.abs(z.x-b.x)<5&&Math.abs(z.z-b.z)<5)){if(b.ring<-3)marks.delete('alarm'+b.id);continue}
     if(b.ring>0)continue;b.ring=1.6;sfx('alarm',b.x,b.y+1,b.z);marks.set('alarm'+b.id,{x:b.x,z:b.z,n:'Alarm',c:'#ffd24a'});if(me.bed){me.bed=false;log('The alarm woke you')}else if(g.t-alarmSaid>20||g.t<alarmSaid){alarmSaid=g.t;log('An alarm is ringing')}}
   nearB=null;if(me.st||me.car>=0||me.bed||ui){bHold=0;return}nearB=near.bld&&builds.has(near.bld.id)?near.bld:null;
-  const B=nearB&&BUILD[nearB.k],key=!nearB?'':keys.has('KeyE')?'E':keys.has('KeyB')&&nearB.hp<B.hp&&count(B.mat)?'B':'';if(!key||key!==bKey){bKey=key;bHold=0;return}
-  if((bHold+=dt)<(key==='E'?1.5:.8))return;bHold=0;if(key==='E'){keys.delete('KeyE');gesture('unbuild');askBuild({k:'btake',id:nearB.id})}else{lose(B.mat,1);gesture('build');askBuild({k:'bfix',id:nearB.id})}}
-// E and B are for this one when nothing else is near, or when it was chosen
+  const B=nearB&&BUILD[nearB.k],key=!nearB?'':keys.has('KeyF')?'F':keys.has('KeyB')&&nearB.hp<B.hp&&count(B.mat)?'B':'';if(!key||key!==bKey){bKey=key;bHold=0;return}
+  if((bHold+=dt)<(key==='F'?1.5:.8))return;bHold=0;if(key==='F'){keys.delete('KeyF');gesture('unbuild');askBuild({k:'btake',id:nearB.id})}else{lose(B.mat,1);gesture('build');askBuild({k:'bfix',id:nearB.id})}}
+// F and B are for this one when nothing else is near, or when it was chosen
 function buildNear(){near.bld=null;let bd=1.1,b0=null;for(const b of builds.values()){const s=b.sol||foot(b.k,b.x,b.z,b.r),d=Math.hypot(Math.max(s.x0-me.x,0,me.x-s.x1),Math.max(s.z0-me.z,0,me.z-s.z1));if(d<1.1)act1('bld',b.id,d,{bld:b},b.x,b.y+.9,b.z);if(d<bd){bd=d;b0=b}}
   if(!ACTK.some(k=>near[k]))near.bld=b0}
-function buildTip(){const b=nearB,B=BUILD[b.k];if(bHold)return(bKey==='E'?'Taking it down ':'Repairing ')+Math.round(bHold/(bKey==='E'?1.5:.8)*100)+'%';
-  return'Hold E to take the '+B.n+' down'+(b.hp<B.hp*.99?'. '+(count(B.mat)?'Hold B to repair it':'It is damaged')+' ('+Math.round(b.hp/B.hp*100)+'%)':'')}
+function buildTip(){const b=nearB,B=BUILD[b.k];if(bHold)return(bKey==='F'?'Taking it down ':'Repairing ')+Math.round(bHold/(bKey==='F'?1.5:.8)*100)+'%';
+  return'Hold F to take the '+B.n+' down'+(b.hp<B.hp*.99?'. '+(count(B.mat)?'Hold B to repair it':'It is damaged')+' ('+Math.round(b.hp/B.hp*100)+'%)':'')}

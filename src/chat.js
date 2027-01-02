@@ -39,6 +39,6 @@ net.on.event=(from,e)=>{if(e?.k==='chat'){if(mode==='menu'||!mates.has(from))ret
   if(!net.host&&['wsay','wem','wml'].includes(e?.k)){if(mode!=='menu')wanderEvent(e);return}if(!net.host&&e?.k==='wtm'){teamTake(e);return}if(!net.host&&e?.k==='wfar'){farShots({x:F(e.x),z:F(e.z),n:F(e.n),w:F(e.w)|0});return}event1(from,e)};
 function chatTick(now){if(mode==='menu'){if(chatL.length){chatL.length=0;chatOut.replaceChildren();sayings.clear()}chatShow(false);return}if(!playing||ui)chatShow(false);
   const open=!chatIn.hidden;if(open&&now>optT){optT=now+1000;askOpts()}toldTick(now);for(const l of chatL){const a=now-l.at;l.p.style.opacity=open?1:clamp((14000-a)/1500,0,1)}chatOut.hidden=!open&&!chatL.some(l=>now-l.at<14000);chatBox.hidden=!playing;
-  for(const[k,q]of sayings){const z=k[0]==='w'?zeds.get(+k.slice(1)):null,m=z||mates.get(k);if(now>q.until||!m||m.st===3||z&&!TYPES[z.t].own){sayings.delete(k);continue}if(z?z.vis===false:Math.hypot(m.x-me.x,m.z-me.z)>45)continue;
+  for(const[k,q]of sayings){const z=k[0]==='w'?zeds.get(+k.slice(1)):null,m=z||mates.get(k);if(now>q.until||!m||m.st===3||z&&!TYPES[z.t].gun){sayings.delete(k);continue}if(z?z.vis===false:Math.hypot(m.x-me.x,m.z-me.z)>45)continue;
     tag('say'+k,m.x,m.y+(z&&z.gk==='em_sit'&&z.v<.1?1.4:2.15)+.12+Math.hypot(m.x-cam.position.x,m.z-cam.position.z)*.035,m.z,q.s,'#fff');tags.get('say'+k).classList.add('say')}}
 Object.assign(GF,{chatSend,chatShow,sayings});

@@ -141,7 +141,11 @@ function carDials(K,T,body){const b=new Build(),y=T?1.55:.955,z=T?2.104:.8,X=T?[
   if(!T){b.box(.38,.945,.84,.44,.13,.06,'#181b1d');for(let i=0;i<3;i++)b.cyl(X[i],y,z+.008,i?.04:R,i?.04:R,.012,'#48535a',14,1,Math.PI/2);for(let i=0;i<3;i++){const r=(i?.04:R)*.82;for(let k=0;k<7;k++){const a=-2.3+k*.767;b.box(X[i]-Math.sin(a)*r,y+Math.cos(a)*r,z,.004,.011,.003,'#d8d2c2',0,0,a)}}body.add(mesh(b,false))}
   const mat=c=>new THREE.MeshBasicMaterial({color:c}),needle=(x,l)=>{const g=new THREE.Group(),m=new THREE.Mesh(new THREE.BoxGeometry(.005,l,.003),carMats.n??=mat('#ff7a4a'));m.position.y=l/2-.006;g.add(m);g.position.set(x,y,z-.004);body.add(g);return g},
     tell=(x,ty,c)=>{const m=new THREE.Mesh(carGeo.tell??=new THREE.BoxGeometry(.018,.012,.004),carMats['t'+c]??=mat(c));m.position.set(x,ty,z-.004);m.visible=false;body.add(m);return m},ty=y+(T?.062:-.052);
-  const[x0]=X;return{spd:needle(X[0],T?.038:.044),fuel:needle(X[1],T?.036:.032),temp:needle(X[2],T?.036:.032),left:tell(x0+.045,ty,'#38e060'),right:tell(x0-.045,ty,'#38e060'),high:tell(x0+.015,ty,'#3a8cff'),warn:tell(x0-.015,ty,'#ff3a22')}}
+  const[x0]=X;
+  // the radio in the middle of the dashboard: a display and two knobs, and what lights up when it is on (radio.js)
+  const rz=T?2.105:.586,ry=T?1.46:.88,radio=new THREE.Group();radio.position.set(0,ry,rz);if(T){const r=new Build();r.box(-.03,ry+.012,rz+.005,.1,.03,.006,'#3f5c4a');for(const x of[.05,.1])r.cyl(x,ry,rz,.016,.016,.02,'#8d9092',8,1,Math.PI/2);body.add(mesh(r,false))}
+  {const d=new THREE.Mesh(carGeo.rad??=new THREE.BoxGeometry(.092,.03,.003),carMats.rad??=mat('#7fe0a0'));d.position.set(T?-.03:-.05,T?.012:0,0);radio.add(d);const n=radio.need=new THREE.Mesh(carGeo.radn??=new THREE.BoxGeometry(.004,.026,.003),carMats.radn??=mat('#7a1c10'));n.position.set(0,0,-.003);d.add(n);radio.visible=false;body.add(radio)}
+  return{radio,spd:needle(X[0],T?.038:.044),fuel:needle(X[1],T?.036:.032),temp:needle(X[2],T?.036:.032),left:tell(x0+.045,ty,'#38e060'),right:tell(x0-.045,ty,'#38e060'),high:tell(x0+.015,ty,'#3a8cff'),warn:tell(x0-.015,ty,'#ff3a22')}}
 function quadGeo(Q){const g=tri(Q.flatMap(([a,b,c,d])=>[...a,...b,...c,...a,...c,...d]));g.computeVertexNormals();return g}
 // things in the backpack
 const CARITEM={

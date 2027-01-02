@@ -39,7 +39,7 @@ function clearThrows(){for(const o of thrown)endThrow(o);thrown.length=0;thrWait
 function open3(o,x,y,z){const dx=x-o.x,dy=y-(o.y+.35),dz=z-o.z,d=Math.hypot(dx,dy,dz);return d<.6||ray(o.x,o.y+.35,o.z,dx/d,dy/d,dz/d,d,false)>=d-.35}
 function explode(o){sfx('boom',o.x,o.y+.3,o.z);blastFeel(o.x,o.z);flash(v3(o.x,o.y+.6,o.z));fl.intensity=0;
   for(let i=0;i<40;i++)bit(o.x,o.y+.2,o.z,rand(-6,6),rand(1,8),rand(-6,6),rand(.05,.16),rand(.3,.7),i%3?cf:cs);puff(o.x,o.y+.2,o.z,25);
-  if(net.host){for(const[i,z]of zeds){const dx=z.x-o.x,dz=z.z-o.z,d=Math.hypot(dx,dz);if(z.st!==3&&d<7&&Math.abs(z.y-o.y)<3&&open3(o,z.x,z.y+1,z.z))hitZed(i,220*(1-d/8),dx/(d||1)*9*(1-d/8),dz/(d||1)*9*(1-d/8),o.by,0,8)}noise(o.x,o.z,70,o.by)}
+  if(net.host){for(const[i,z]of zeds){const dx=z.x-o.x,dz=z.z-o.z,d=Math.hypot(dx,dz);if(z.st!==3&&d<7&&Math.abs(z.y-o.y)<3&&open3(o,z.x,z.y+1,z.z))hitZed(i,220*(1-d/8),dx/(d||1)*9*(1-d/8),dz/(d||1)*9*(1-d/8),o.by,0,8)}dogBurnt(o,7,d=>220*(1-d/8));noise(o.x,o.z,70,o.by)}
   const d=Math.hypot(me.x-o.x,me.z-o.z);if(o.by===net.id&&d<6&&me.car<0&&Math.abs(me.y-o.y)<3&&open3(o,me.x,me.y+1,me.z))hurtBy(75*(1-d/7),o,8)}
 function ignite(o){o.burn=9;o.m.visible=false;const low=floorAt(o.x,o.z,o.y),high=o.y-low>1.5;if(!high)o.y=low;sfx('glass',o.x,o.y+.3,o.z);const g=new THREE.Group();
   for(let i=0;i<26;i++){const a=rand(0,6.28),r=Math.sqrt(Math.random())*2.6,x=Math.sin(a)*r,z=Math.cos(a)*r,f=new THREE.Mesh(flameG,flameM[i%3]);if(!open3(o,o.x+x,o.y+.35,o.z+z))continue;f.position.set(x,(high?0:floorAt(o.x+x,o.z+z,o.y)-o.y)+.25,z);f.userData.s=rand(.6,1.4);g.add(f)}
@@ -60,6 +60,7 @@ function simThrows(dt){if(thrWait&&(thrWait.t-=dt)<=0)release();let lx=null,li=0
       o.burn-=dt;for(const f of o.m.children){const s=f.userData.s*(.75+Math.random()*.5)*Math.min(1,o.burn/2);f.scale.set(s,s,s)}if(Math.random()<dt*14)bit(o.x+rand(-2,2),o.y+.6,o.z+rand(-2,2),rand(-.2,.2),rand(8,9.5),rand(-.2,.2),rand(.03,.07),.8,cf);
       if((o.next-=dt)<=0){o.next=.5;sfx('burn',o.x,o.y+.3,o.z);
         if(net.host)for(const[i,z]of zeds)if(z.st!==3&&Math.hypot(z.x-o.x,z.z-o.z)<2.9&&Math.abs(z.y-o.y)<1.6&&open3(o,z.x,z.y+.5,z.z)){z.hp-=14;z.tg=o.by;z.al=8;if(z.hp<=0)hitZed(i,0,0,0,o.by,0)}
+        if(net.host)dogBurnt(o,2.9,()=>14);
         if(o.by===net.id&&me.car<0&&Math.hypot(me.x-o.x,me.z-o.z)<2.7&&Math.abs(me.y-o.y)<1.6&&open3(o,me.x,me.y+.5,me.z))hurt(4)}
       lx=o;li=2.2*Math.min(1,o.burn/2);if(o.burn<=0){endThrow(o);thrown.splice(n,1)}continue}
     if(o.k==='lure'){if((o.next-=dt)<=0){o.next=.8;sfx('beep',o.x,o.y+.1,o.z)}

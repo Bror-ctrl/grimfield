@@ -4,6 +4,7 @@
 // anything else shares: everything comes from hash(), so it is the same on every PC.
 // Indoors each house is one mesh of its own, only drawn when someone is near (updatePlants). Outdoors goes into the world's own chunks.
 // Anything taller than a rug that stands on the floor is solid, so nobody walks through it.
+const radioSpots=[];                 // radios that work (radio.js): x, y, z of the loudspeaker, ry, t: 1 a small one on a table, dx, dy, dz: the dial, fx, fz: just in front
 const dwellings=[],lived=[];          // dwellings: every house, filled by house() in world.js. lived: what was put where, for the tests
 
 function buildLived({scene,mat,at,tint,splat}){
@@ -155,6 +156,11 @@ function buildLived({scene,mat,at,tint,splat}){
     const blocked=(X,Z)=>things().some(o=>ptD(X,Z,rectOf(o))<.1);
     for(let i=0;i<15;i++){const X=lerp(IN[0]+.1,IN[1]-.1,R()),Z=lerp(IN[2]+.1,IN[3]-.1,R()),p=R(),a=R()*3;if(blocked(X,Z))continue;if(p<.4)flat(X,Z,.163,.2,.27,pick(['#a9a391','#8f8a78']),a);else if(p<.7)flat(X,Z,.163,.04+R()*.06,.03+R()*.05,'#9fb6bc',a);else flat(X,Z,.163,.09,.06,pick(['#7c6431','#8a5a2c','#5e5a30']),a)}
     if(kind==='camp'){const W=rooms[0].walls[0];for(let i=0;i<5;i++){const[X,Z]=P(W,(W.a0+W.a1)/2-1+hash(i,n)*2,.15+hash(n,i)*.2);if(blocked(X,Z))continue;b.cyl(X,.17,Z,.03,.032,.04+hash(i,i)*.07,'#d9d2bc',7);b.cyl(X,.138,Z,.06,.065,.008,'#cfc6a8',8)}}
+    // ---- a radio that works, in many living rooms. Placed last, so nothing else moved when it was added. Off until somebody turns it on ----
+    {const q=rooms.find(q=>['living','diner','waiting','shop'].includes(q.k));if(q&&hash(n,771)<(q.k==='shop'?.35:.85)){room=q;const small=q.k!=='living'||hash(n,772)<.5,c=['#8f2f22','#3e7a8c','#c9b98a','#4d5a3c'][n%4],w1='#6a4226',H=small?.74:.66;
+      const table=()=>place(.5,.36,.9,()=>{b.box(0,F+.6,0,.48,.035,.34,'#7a5a3c');b.box(0,F+.22,0,.42,.025,.28,'#6b4f33');for(const s of[-1,1])for(const t of[-1,1])b.box(s*.2,F+.3,t*.13,.035,.6,.035,'#5f422b');b.box(.05,F+.25,0,.22,.04,.17,'#7a3b32',.2);b.box(.03,F+.285,0,.2,.03,.16,'#44574f',-.15);
+          b.bev(0,F+.725,0,.34,.2,.12,c);b.box(-.08,F+.72,.0605,.13,.14,.006,'#2a2522');for(let i=0;i<5;i++)b.box(-.08,F+.672+i*.024,.065,.12,.007,.004,'#b9b2a0');b.box(.075,F+.755,.0605,.14,.06,.006,'#4a3a22');for(const s of[.04,.11])b.cyl(s,F+.685,.066,.018,.018,.016,'#d9d2c0',10,1,Q);b.box(0,F+.85,0,.22,.014,.02,'#8d9490');for(const s of[-1,1])b.box(s*.11,F+.835,0,.014,.04,.02,'#8d9490');b.cyl(.14,F+.93,-.03,.004,.005,.3,'#aab0b0',6,1,0,-.25)}),p=small?table():place(.68,.38,.95,()=>{b.box(0,F+.03,0,.6,.06,.28,tint(w1,.6));b.bev(0,F+.46,0,.64,.82,.32,w1);b.box(0,F+.885,0,.68,.03,.36,tint(w1,1.2));b.box(0,F+.3,.162,.5,.42,.008,'#8d7a52');for(let i=-2;i<=2;i++)b.box(i*.095,F+.3,.17,.025,.42,.014,tint(w1,.8));b.box(0,F+.52,.168,.54,.025,.014,tint(w1,1.25));b.box(0,F+.72,.163,.4,.12,.01,'#2b2118');b.box(0,F+.72,.169,.34,.075,.004,'#4a3a22');for(const s of[-.18,0,.18])b.cyl(s,F+.595,.175,.024,.024,.03,'#d2c29a',10,1,Q)});
+      if(p){const ry=turn(p.W),s=Math.sin(ry),k=Math.cos(ry),at=(u,v)=>[p.X+k*u+s*v,p.Z-s*u+k*v],[dx,dz]=small?at(.075,.066):at(0,.174),[fx,fz]=at(0,.34);radioSpots.push({x:p.X,z:p.Z,y:F+H,ry,t:small?1:0,dx,dy:F+(small?.755:.72),dz,fx,fz})}}}
     if(!b.p.length)return;const m=packMesh(b,false);m.cx=x;m.cz=z;plants.rooms.push(m);scene.add(m)}
   dwellings.forEach((h,n)=>{if(!h.empty)inside(h,n)});
 

@@ -102,6 +102,6 @@ function recAmbience(dt){loadRecs();const H=hourOf(g.t),night=nightK,inside=indo
   if(fire)recLoop('r-fire','fire',.6*clamp(fire.t/40,.4,1),fire.x,fire.z,3,30);
   const at=(name,lo,hi,h,o)=>{const a=rand(0,6.283),d=rand(lo,hi),x=me.x+Math.cos(a)*d,z=me.z+Math.sin(a)*d;sfx(name,x,height(x,z)+h,z,o)};
   if((recT.gust-=dt)<0){recT.gust=rand(12,30);if(!inside)at('gust',6,14,3,{ref:12,max:60})}
-  if((recT.far-=dt)<0){recT.far=rand(45,110);if(rain<.3)night>.5?at('wolf',120,220,2,quiet4(inside)):Math.random()<.5&&at('dog',60,120,1,quiet4(inside))}
+  if((recT.far-=dt)<0){recT.far=rand(45,110);if(rain<.3)night>.5&&at('wolf',120,220,2,quiet4(inside))}
   if((recT.town-=dt)<0){recT.town=rand(6,18);if(town){at(Math.random()<(town.danger>1?.5:.25)?'clank':'creak',9,28,rand(1,5),quiet4(inside))}}}
 const quiet4=inside=>inside?{v:.35}:{};
