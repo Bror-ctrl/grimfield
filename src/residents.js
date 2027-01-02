@@ -194,7 +194,7 @@ function resGun(e,id){const z=zeds.get(F(e.i)),i=RWEP.indexOf(F(e.w)),p=everyone
 let aidT=0;const aidBand=()=>me.band>0||count('band')>0;
 {const was=buildNear;buildNear=function(){was();near.aid=null;if(me.st||me.car>=0||me.rd)return;let bd=1.9;for(const z of zeds.values())if(z.hu===3&&TYPES[z.t].own&&z.st!==3&&Math.abs(z.y-me.y)<1.5){const d=Math.hypot(z.x-me.x,z.z-me.z);if(d<1.9)act1('aid',z.id,d,{aid:z},z.x,z.y+.5,z.z);if(d<bd){bd=d;near.aid=z}}if(near.aid)for(const k of ACTK)if(k!=='aid'&&k!=='mate')near[k]=null}}
 const aidTip=()=>{const n=whoIs(near.aid.k).n;return aidT?'Helping '+n+' '+Math.round(aidT/2*100)+'%':aidBand()?'Hold F to bandage '+n:n+' needs a bandage. You have none'};
-function aidHold(dt){const z=near.aid;if(z&&!near.mate&&playing&&keys.has('KeyF')&&aidBand()&&!ui){if(!aidT)gesture('dogband');me.face=Math.atan2(z.x-me.x,z.z-me.z);if((aidT+=dt)>2){aidT=0;keys.delete('KeyF');if(count('band'))lose('band',1);else me.band--;gesture('');net.host?gotGift(net.id,'band',z.id):net.event({k:'wgive',c:'band',i:z.id})}}else{if(aidT&&me.gk==='dogband')gesture('');aidT=0}}
+function aidHold(dt){const z=near.aid;if(z&&!near.mate&&playing&&keys.has('KeyF')&&aidBand()&&!ui){if(!aidT)tend('care',z.x,z.z);me.face=Math.atan2(z.x-me.x,z.z-me.z);if((aidT+=dt)>2){aidT=0;keys.delete('KeyF');if(count('band'))lose('band',1);else me.band--;gesture('');net.host?gotGift(net.id,'band',z.id):net.event({k:'wgive',c:'band',i:z.id})}}else{if(aidT)tendOff('care');aidT=0}}
 
 // ---- at home the backpack is off ----
 const livesHere=z=>TYPES[z.t].own&&(net.host?liveR().some(m=>m.k===z.k&&!m.tr):!!resNet?.q?.some(m=>m[0]===z.k&&!m[8])),noPack=z=>{if(!hm.h||z.hu===3||z.st===3||!livesHere(z))return z.npk=false;const r=z.npk?14:-.2;return z.npk=inHome(z.x,z.z,r)};

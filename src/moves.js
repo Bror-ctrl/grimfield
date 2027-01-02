@@ -80,12 +80,13 @@ function tailPose(m,s,a,t,v,dt){
   // wading: the arms come up out of the water
   if(s.x<-210&&s.z<10&&s.y<LAKE.y-.35&&!gun&&free&&lakeD(s.x,s.z)<.8){const k=clamp((LAKE.y-s.y-.35)*1.6,0,1),w=Math.sin(m.ph)*.15*Math.min(1,v);m.up.rotation.z+=w*.3*k;withArm(m,'L',k,()=>reach(m,'L',V(.42,.24-w*.3,.16),1,-.5,-.3));withArm(m,'R',s.w?0:k,()=>reach(m,'R',V(-.42,.24+w*.3,.16),-1,-.5,-.3))}
   // little habits when nothing happens: each person at their own times
-  const T=t+c*5.3+(m.hab??=Math.random()*40),q=T%12;if(a.idle>q+5&&q<2.8&&free&&!a.g&&!s.cr&&a.pf<.3&&!coldOf(s)){const k=ease(0,.45,q)*(1-ease(2.2,2.8,q)),n=hash(Math.floor(T/12),c)*6|0,i=Math.sin(q*9);
+  const T=t+c*5.3+(m.hab??=Math.random()*40),q=T%12;if(a.idle>q+5&&q<2.8&&free&&!a.g&&!s.cr&&a.pf<.3&&!coldOf(s)){const k=ease(0,.45,q)*(1-ease(2.2,2.8,q)),n=hash(Math.floor(T/12),c)*HABN|0,i=Math.sin(q*9);
     if(n===0){m.head.rotation.x+=.1*k;withArm(m,'L',Math.min(1,k*3),()=>{upTo(m,k,lerp(.27,.13,ease(.5,1.7,q)),.63,.2,1,.1,.1);m.Lh.rotation.set(-.3*k,-1.4*k,.4*k)})}                // wipes the forehead
     else if(n===1){m.head.rotation.set(.34*k,.16*k,0);withArm(m,'L',k,()=>{reach(m,'L',V(.02,.27,.31),1,-.4,-.1);m.Lh.rotation.set(0,-.2,0)})}                          // looks at the wrist
     else if(n===2){m.head.rotation.z-=.16*k;m.head.rotation.x+=.1*k;withArm(m,'L',Math.min(1,k*3),()=>upTo(m,k,.13+i*.012,.5+i*.016,-.04,1,-.2,.5))}                                // scratches the neck
     else if(n===3){m.up.rotation.z+=Math.sin(q*2.3)*.07*k;m.up.rotation.x-=.07*k;m.head.rotation.z+=Math.cos(q*2.3)*.2*k;m.head.rotation.x+=Math.sin(q*2.3)*.14*k}         // loosens neck and shoulders
     else if(n===4){m.hips.rotation.y+=.2*k;m.up.rotation.y+=.5*k;m.head.rotation.y+=.7*k}                                                                                // looks back over the shoulder
+    else if(n>5)habit2(m,n,q,k,i,gun,s.w);
     else{const f=pulse(.7,.95,1,1.5,q);m.head.rotation.x+=.3*k;m.LR.rotation.x+=-.5*f+.2*pulse(.3,.6,.7,.95,q);m.LRk.rotation.x+=.5*pulse(.3,.6,.75,1,q);m.hips.position.x+=.03*k}}   // kicks at a stone
   if(a.g&&OVER[a.g])overPose(m,s,a.g,a.gt/GEST[a.g],t,gun)}
 function overPose(m,s,k,p,t,gun){const e=pulse(0,.22,.75,1,p);

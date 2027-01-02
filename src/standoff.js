@@ -52,7 +52,7 @@ function yieldTo(w,id){const was=w.mood==='foe';if(w.feud)endFeud(w.feud,null,''
   for(const z of ableW(livingW(w))){if(z.gk||z.ju)doW(z,'');z.hu||=1}}
 function layDown(w,z,far=.9){const T=TYPES[z.t];if(z.t===UN)return;const p=everyone().find(q=>q.id===w.who)||{x:z.x+Math.sin(z.yaw),z:z.z+Math.cos(z.yaw)},d=Math.hypot(p.x-z.x,p.z-z.z)||1,k=WPK[T.w];
   hostDrop({k,n:1,mag:T.hand?0:Math.random()*WEP[T.w].mag*.6|0},z.x+(p.x-z.x)/d*far,z.z+(p.z-z.z)/d*far,z.y);(w.arms??=[]).push({d:oid-1,i:z.slot,t:z.t});z.t=UN;const m=memOf(z);if(m){m.t=UN;m.un=g.t}}
-function emptyBag(w,z){if(z.gv)return 0;z.gv=1;const m=memOf(z);if(m)m.gv=g.t+900;let L=wanderLoot(z,1);if(!L.length)L=[{k:'beans',n:1}];const p=everyone().find(q=>q.id===w.who),a=p?Math.atan2(p.x-z.x,p.z-z.z):z.yaw;L.slice(0,4).forEach((it,i)=>hostDrop(it,z.x+Math.sin(a+(i-1)*.5)*1.1,z.z+Math.cos(a+(i-1)*.5)*1.1,z.y));gestW(z,'give');return 1}
+function emptyBag(w,z){if(z.gv)return 0;z.gv=1;const m=memOf(z);if(m)m.gv=g.t+900;let L=wanderLoot(z,1);if(!L.length)L=[{k:'beans',n:1}];const p=everyone().find(q=>q.id===w.who),a=p?Math.atan2(p.x-z.x,p.z-z.z):z.yaw;L.slice(0,4).forEach((it,i)=>{const f=()=>{if(zeds.has(z.id))hostDrop(it,z.x+Math.sin(a+(i-1)*.5)*1.1,z.z+Math.cos(a+(i-1)*.5)*1.1,z.y)};z.hu===3?f():laterB(.62+i*.36,f)});if(z.hu!==3)gestW(z,'pockets');return 1}
 // how: 'free' let go, 'soft' it was a mistake, 'slip' nobody is watching them any more, 'dead' zombies
 function letGo(w,how){const L=livingW(w),A=ableW(L),C=w.cap||{},p=everyone().find(q=>q.id===C.id),pd=p&&A[0]?Math.hypot(p.x-A[0].x,p.z-A[0].z):99;w.cap=null;w.go='walk';
   if(how==='slip'&&p&&!p.st&&pd<26&&natW(w)==='bold'&&A.some(z=>!TYPES[z.t].hand)&&Math.random()<.4)return anger(w,C.id,one(WS.turn),.3);

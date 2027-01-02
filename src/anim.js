@@ -553,7 +553,7 @@ function myJob(){
   if(searching){lootTall=(TALL.includes(searching.k)||!!searching.boot)&&!(searching.fr?.h<1.1);if(near.box===searching)me.face=Math.atan2(searching.x-me.x,searching.z-me.z)}
   if(me.heal)return 1;
   if(me.use){const k=me.use.k;return me.use.cook?4:k==='splint'?11:k==='medkit'?1:k==='pills'||k==='pain'?3:ITEMS[k].food>(ITEMS[k].water||0)?2:3}
-  if(fixT||claimT)return 5;if(patT)return 7;if(searching)return lootTall?6:0;
+  if(fixT)return 5;if(patT)return 7;if(searching)return lootTall?6:0;
   const B=!me.st&&ui&&!ui.book&&ivThing();if(B){const q=ivXZ(B);lootTall=!B.rag&&(TALL.includes(B.k)||!!B.boot)&&!(B.fr?.h<1.1);me.face=Math.atan2(q.x-me.x,q.z-me.z);return lootTall?6:4}
   const L=ui?.loot;if(L?.trade){me.face=Math.atan2(POST.stand.x-me.x,POST.stand.z-me.z);return 14}if(L?.box)lootTall=(TALL.includes(L.box.k)||!!L.box.boot)&&!(L.box.fr?.h<1.1);if(ui)return!L?8:L.bench?(L.cid===undefined?9:0):L.chest?(L.cid===undefined||L.cid===-9?12:0):L.radio?13:lootTall?6:4;
   return 0}
@@ -579,7 +579,7 @@ function zedMove(m,z,dt,now){
   if(z.t===2){m.hips.rotation.z=Math.cos(ph)*.11*mv;m.hips.position.y-=Math.abs(Math.sin(ph))*.07*mv;m.up.rotation.z=-Math.cos(ph)*.14*mv+s*.04;m.LR.rotation.z=-.12;m.LL.rotation.z=.12;m.head.rotation.z*=.4;m.head.rotation.x+=.12}
   if(z.t===3){const j=Math.pow(Math.sin(now/130+id*3),9);m.head.rotation.z+=j*.45;m.head.rotation.y+=Math.pow(Math.sin(now/190+id),11)*.6;m.up.rotation.y+=j*.15}
   if(z.st===5){const j=Math.sin(now/40)*.05;m.up.rotation.x=-.3;m.head.rotation.set(-.55+j,0,0);m.R.rotation.set(.35+j,0,-.75);m.L.rotation.set(.35-j,0,.75);m.Re.rotation.x=m.Le.rotation.x=-.9;m.LR.rotation.z=-.15;m.LL.rotation.z=.15;woundPose(m,z);hitPose(m,z);return}
-  if(z.st===0){m.R.rotation.x-=.15;m.Re.rotation.x=-.5;if(z.v<.1){m.up.rotation.x+=.08+s*.05;m.up.rotation.y+=c2*.18;m.head.rotation.x+=.22+s*.12;m.hips.rotation.z+=s*.03}
+  if(z.st===0){m.R.rotation.x-=.15;m.Re.rotation.x=-.5;if(z.v<.1){m.up.rotation.x+=.08+s*.05;m.up.rotation.y+=c2*.18;m.head.rotation.x+=.22+s*.12;m.hips.rotation.z+=s*.03;zedIdle(m,z,now/1000)}
     else if(id%4===1){m.R.rotation.set(.1,0,-.1);m.Re.rotation.x=-.1;m.up.rotation.z+=.12}else if(id%4===2){m.L.rotation.set(-1.2+s*.15,0,.05);m.Le.rotation.x=-.3}}
   if(z.st===1){
     if(z.t===1){const w=Math.sin(ph),sp=Math.min(1,z.v/4);m.up.rotation.x+=.2*sp;m.head.rotation.x-=.35*sp;m.R.rotation.set(-.5+w*1.5*sp,0,-.35);m.L.rotation.set(-.5-w*1.5*sp,0,.35);m.Re.rotation.x=-.7-w*.4;m.Le.rotation.x=-.7+w*.4}

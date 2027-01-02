@@ -33,7 +33,7 @@ const NEEDS=[['band',2,'bandages'],['water',2,'bottles of water'],['beans',1,'a 
 function newNeed(){const n=one(NEEDS);let p=one(PAYS);while(p[0]===n[0])p=one(PAYS);return{k:n[0],n:n[1],s:n[2],g:p}}
 const okNeed=o=>{const n=o&&NEEDS.find(n=>n[0]===o[0]),p=o&&PAYS.find(p=>p[0]===o[1]);return n&&p?{k:n[0],n:n[1],s:n[2],g:p}:null};
 const payText=w=>{const[k,n]=w.need.g;return n>1?n+' '+(ITEMS[k].p||ITEMS[k].n+'s'):'a '+ITEMS[k].n};
-function handOver(z,p,it){gestW(z,'give');const d=Math.hypot(p.x-z.x,p.z-z.z)||1;hostDrop(ITEMS[it.k].w?{...foundGun(it.k),...it}:it,z.x+(p.x-z.x)/d*.9,z.z+(p.z-z.z)/d*.9,z.y)}
+function handOver(z,p,it){gestW(z,'hand');const d=Math.hypot(p.x-z.x,p.z-z.z)||1;hostDrop(ITEMS[it.k].w?{...foundGun(it.k),...it}:it,z.x+(p.x-z.x)/d*.9,z.z+(p.z-z.z)/d*.9,z.y)}
 const GIVES={food:['beans','bar','cereal','crack'],water:['water'],band:['band'],med:['pills','pain'],parts:['cloth','scrap','wood'],smoke:['cig']};
 
 // ---- where things are ----

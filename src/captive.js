@@ -61,7 +61,7 @@ function orderB(p,z,k){const c=camps[z.cp];if(c.demT>g.t)return;c.demT=g.t+2.5;i
   // one who gives in takes others along, when they are losing
   if(!calm)for(const q of fightersB(z.cp))if(Math.hypot(q.x-z.x,q.z-z.z)<14&&Math.random()<oddsB(p,q)+.1)laterB(rand(.5,1.6),()=>{if(q.st!==3&&!q.hu){giveIn(q,2,p.id);sayB(q,one(BS.yes))}});
   if(k==='loot')laterB(1.6,()=>pocketsB(z))}
-function pocketsB(z){if(z.st===3||!z.hu||z.hu===4)return;if(z.gv)return sayB(z,one(BS.noloot));const L=banditLoot(z);z.gv=1;L.slice(0,5).forEach((it,i)=>hostDrop(it,z.x+Math.sin(z.yaw+(i-2)*.5)*1.2,z.z+Math.cos(z.yaw+(i-2)*.5)*1.2,z.y));sayB(z,one(BS.loot))}
+function pocketsB(z){if(z.st===3||!z.hu||z.hu===4)return;if(z.gv)return sayB(z,one(BS.noloot));const L=banditLoot(z);z.gv=1;if(z.hu!==3)gestW(z,'pockets');L.slice(0,5).forEach((it,i)=>{const f=()=>{if(zeds.has(z.id))hostDrop(it,z.x+Math.sin(z.yaw+(i-2)*.5)*1.2,z.z+Math.cos(z.yaw+(i-2)*.5)*1.2,z.y)};z.hu===3?f():laterB(.62+i*.36,f)});sayB(z,one(BS.loot))}
 const banditLoot0=banditLoot;banditLoot=function(z){if(!campB2(z)||!z.hu&&!z.gv)return banditLoot0(z);return z.gv?[]:banditLoot0(z).filter(it=>!ITEMS[it.k].w)};      // the weapon is on the ground already
 // what they know: something they hid, which really lies there, or how many hold another camp
 function tellsB(z,p){const c=camps[z.cp];if(z.told)return sayB(z,one(BS.info0));z.told=1;

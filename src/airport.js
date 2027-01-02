@@ -39,6 +39,9 @@ function buildAirport(K,k,piece){
   const board=(x,z,text,ry=0)=>piece(x,z,3,()=>{const b=at(x,z);for(const s of[-1,1])b.box(x+s*.6,.25,z,.07,.5,.07,'#8d9490');b.box(x,.72,z,1.7,.62,.12,'#26282a');solidBox(x,z,1.7,.2,0,1.05);if(still){sign(x,z+.07,.72,0,text,1.56,.5,'#d9b13c','#1c1d1e');sign(x,z-.07,.72,Math.PI,text,1.56,.5,'#d9b13c','#1c1d1e')}});
   for(const z of[-236,0,236]){board(673.5,z-11,'A  18-36');board(673.5,z+11,'A  18-36')}
   for(const[z,t]of[[-150,'7'],[-60,'5'],[60,'3'],[150,'1']])board(713,z,t);
+  // the windsock, in the grass between the taxiway and the runway
+  piece(667,-118,4,()=>{const b=at(667,-118);b.cyl(667,2.9,-118,.045,.07,5.8,'#d8d6cc',8);b.cyl(667,.1,-118,.3,.34,.2,'#9a9a90',10);b.cyl(667.1,5.72,-118,.34,.34,.03,'#8d9490',12,1,0,Q);solidBox(667,-118,.2,.2,0,5.8);
+    inWind(0,x=>(x-667.1)*.3,()=>{for(let i=0;i<8;i++)b.cyl(667.27+i*.31,5.7-i*i*.012,-118,.33-i*.027,.305-i*.027,.315,i>>1&1?'#e8e2d4':'#c2502c',10,1,0,Q-i*.05)})});
   // the taxiway and the three ways across to the runway
   for(let z=-236;z<236;z+=47.2)piece(648,z+23.6,26,()=>{for(let i=0;i<3;i++)tile(640,656,z+i*15.733,z+(i+1)*15.733,.05,tint(tar,.95+hash(z,i)*.07));flat(648,z+23.6,.25,47.2,Y);
     for(const x of[640.5,640.95,655.05,655.5])if(!(x<641&&z>-75&&z<40))flat(x,z+23.6,.16,47.2,Y);for(const x of[639.4,656.6])for(const t of[12,36])if(!(x<641&&Math.abs(z+t)<64))lamp3(x,z+t,'#3a62b0')});

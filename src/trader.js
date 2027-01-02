@@ -41,6 +41,7 @@ function traderPose(m,dt,now){const t=now/1000,S=POST.stand;walk(m,0,dt);m.g.pos
   m.R.rotation.set(-.55,0,-.12);m.L.rotation.set(-.55,0,.12);m.Re.rotation.set(-.95,0,.3);m.Le.rotation.set(-.95,0,-.3);          // hands on the counter
   const here=!!p&&bd<5.5;if(here&&!wasNear){waveT=1.5}wasNear=!!p&&bd<7;
   if(!p){const k=Math.max(0,Math.sin(t*.4));m.R.rotation.x-=k*.15;m.Re.rotation.x-=k*.5*Math.abs(Math.sin(t*3));m.head.rotation.x+=k*.15}          // counting coins
+  traderIdle(m,t,!!p&&bd<3.2||waveT>0||dealT>0);
   if(waveT>0){waveT-=dt;const k=pulse(0,.2,.8,1,1-waveT/1.5);m.R.rotation.set(lerp(-.55,-.35,k),0,lerp(-.12,-2.35,k));m.Re.rotation.set(lerp(-.95,-.5,k),0,lerp(.3,Math.sin(t*11)*.5,k))}
   if(dealT>0){dealT-=dt;const k=Math.sin(clamp(1-dealT/1.1,0,1)*Math.PI);m.R.rotation.x=lerp(-.55,-1.35,k);m.Re.rotation.x=lerp(-.95,-.25,k);m.up.rotation.x+=.18*k;m.head.rotation.x+=.22*k*Math.sin(t*9)*.5+.12*k}}
 function guardShot(i){if(!guard)return;const z=zeds.get(i);if(!z)return;const T=POST.tower;guard.s.sh++;guard.aim=z;guard.hold=2;
