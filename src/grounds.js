@@ -171,7 +171,7 @@ function buildGrounds({scene,mat,at,tint}){
   // single cages by the cell block, for the men who could not be let out together
   for(let i=0;i<3;i++){const x=564+i*7;ring(x,x+6,-668,-659,'razor',[[x+3,-659,1]])}
   // floodlight masts
-  for(const[x,z]of[[562,-652],[640,-654],[684,-634],[604,-602],[660,-602]])put(x,z,.35,0,11,b=>{b.cyl(0,5.5,0,.12,.22,11,'#5a6064',8);b.box(0,11,0,2.2,.12,.14,'#5a6064');for(let i=0;i<4;i++){b.box(-.9+i*.6,10.75,0,.4,.34,.3,'#33393b',0,.5);b.box(-.9+i*.6,10.68,.17,.32,.26,.02,'#e8e6d4',0,.5)}b.box(0,.15,0,.7,.3,.7,'#8f8d83')});
+  for(const[x,z]of[[562,-652],[640,-654],[684,-634],[604,-602],[660,-602]])put(x,z,.35,0,11,b=>{b.cyl(0,5.5,0,.12,.22,11,'#5a6064',8);b.box(0,11,0,2.2,.12,.14,'#5a6064');for(let i=0;i<4;i++){b.box(-.9+i*.6,10.75,0,.4,.34,.3,'#33393b',0,.5);b.box(-.9+i*.6,10.68,.16,.32,.26,.02,'#0c0d0e',0,.5);fixtures.push({x:x-.9+i*.6,y:height(x,z)+10.68,z:z+.18,w:.32,h:.26,d:.02,rx:.5,c:'#e8e6d4'})}b.box(0,.15,0,.7,.3,.7,'#8f8d83')});
   // the bus that brought them in
   {const x=572,z=-616;if(free(x,z,2.2,{verge:.3})){draw(x,z,Q,b=>{b.bev(0,1.55,0,2.5,2,8.4,'#c9c6ba');b.box(0,1.2,0,2.53,.3,8.43,'#2f4a6a');for(let i=0;i<7;i++){b.box(0,2.05,-2.9+i*.95,2.53,.6,.72,'#22303a');for(const e of[-1,1])for(const h of[1.9,2.15])b.box(e*1.28,h,-2.9+i*.95,.02,.035,.74,'#8d928c')}b.box(0,1.95,4.22,2.2,.9,.03,'#22303a');for(const e of[-1,1])for(const t of[-2.8,2.8]){b.cyl(e*1.15,.5,t,.5,.5,.34,'#1f2122',12,1,0,Q);b.cyl(e*1.33,.5,t,.22,.22,.02,'#8d9490',10,1,0,Q)}b.box(0,.72,4.25,2.4,.24,.1,'#33393b');for(const e of[-.8,.8])b.box(e,1.05,4.23,.3,.2,.04,'#e8e6d4')});boxSolid(x,z,8.5,2.6,2.6)}}
   // benches to sit and watch from, and the warnings on the wire

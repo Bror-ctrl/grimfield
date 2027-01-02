@@ -91,12 +91,18 @@ function mat4(x,y,z,w=1,h=1,d=1,ry=0,rx=0,rz=0){return new THREE.Matrix4().compo
 //#include plans.js
 
 // ---- colliders ----
-const CELL=4,GN=HALF*2/CELL,grid=Array.from({length:GN*GN},()=>[]),cols=[],loot=[],boxes=[],pumps=[],homes=[],lamps=[],carSpots=[],decks=[],panes=[];   // panes: every window that has glass: x,z,along x,width,from,to   // homes: houses the group can take over, with every door and window in h.ops
+const CELL=4,GN=HALF*2/CELL,grid=Array.from({length:GN*GN},()=>[]),cols=[],loot=[],boxes=[],pumps=[],homes=[],lamps=[],carSpots=[],decks=[],panes=[],fixtures=[],lateBoxes=[];   // lateBoxes: sinks, ovens, bins and containers that can be searched. They are noted while the world is built and become boxes last of all
+   // fixtures: the bright part of a light that can be shot out (reactions.js draws it): {x,y,z,w,h,d,ry,rx,c, o: round}   // panes: every window that has glass: x,z,along x,width,from,to, 1 if it was broken long ago, and upstairs which way is in   // homes: houses the group can take over, with every door and window in h.ops
 const box=(x,z,w,d,k)=>boxes.push({x,z,hw:w/2,hd:d/2,k});            // furniture and cars that can be searched
 function hollow(b,x,y,z,ry,w,d,h,col,vents){
   b.M=mat4(x,y,z,1,1,1,ry);const T=.045,c=lin(col),dk=c.clone().multiplyScalar(.5);b.box(0,h/2,-d/2+T/2,w,h,T,c);b.box(0,h/2,-d/2+T+.004,w-2*T,h-2*T,.008,dk);for(const s of[-1,1])b.box(s*(w/2-T/2),h/2,0,T,h,d,c);b.box(0,h-T/2,0,w,T,d,c);b.box(0,T/2,0,w,T,d,c);
   const n=h>1.5?3:2,at=Array.from({length:n},(_,i)=>i?i*h/n:T);for(let i=1;i<n;i++)b.box(0,at[i]-.012,-.02,w-2*T,.024,d-.08,dk);b.M=null}
 const fitDoors=(x,y,z,ry,w,d,h,col,vents)=>{const T=.045,n=h>1.5?3:2,ax=Math.abs(Math.sin(ry))>.5?'z':'x';Object.assign(boxes[boxes.length-1],{fr:{ry,w,d,h,y,col,vents},rack:Array.from({length:n},(_,i)=>({x,y:y+(i?i*h/n:T),z,len:w-2*T-.06,ax}))})};
+// the same, for what becomes a box last of all: k is what it is, how says how it opens (opening.js)
+const lateBox=(x,y,z,ry,w,d,h,col,k,how,more)=>{const e=Math.abs(Math.sin(ry))>.7,ax=e?'z':'x';lateBoxes.push({x,z,hw:(e?d:w)/2,hd:(e?w:d)/2,k,fr:{ry,w,d,h,y,col,how},...more,...(how?{}:{rack:[.045,h/2].map(t=>({x,y:y+t,z,len:w-.15,ax}))})})};
+const OVEN='#3a3f40';
+// an oven you can look into: y is where its opening starts, h how high it is. The door is hung in opening.js
+function ovenIn(b,y,w,h,d,c){const i='#1b1d1e',bot=y,top=y+h;b.box(0,bot/2+.03,0,w,bot-.06,d,c);b.box(0,top+.11,0,w,.22,d,c);for(const s of[-1,1])b.box(s*(w/2-.05),y+h/2,0,.1,h,d,c);b.box(0,y+h/2,-d/2+.04,w-.2,h,.08,i);for(const s of[-1,1])b.box(s*(w/2-.104),y+h/2,.02,.008,h,d-.1,i);b.box(0,bot+.004,.02,w-.2,.008,d-.1,i);b.box(0,top-.004,.02,w-.2,.008,d-.1,i);b.box(0,y+h*.42,.02,w-.21,.012,d-.14,'#8d9490')}
 const gi=v=>clamp(Math.floor((v+HALF)/CELL),0,GN-1);
 let part=null,still=false;                  // outland.js: part = where shapes go now (instead of the world's own squares), still = drawing only, nothing solid is added
 function solid(o){if(still)return;o.q=0;cols.push(o);const r=o.r||0,a=o.r?o.x-r:o.x0,b=o.r?o.x+r:o.x1,c=o.r?o.z-r:o.z0,d=o.r?o.z+r:o.z1;for(let i=gi(a);i<=gi(b);i++)for(let j=gi(c);j<=gi(d);j++)grid[j*GN+i].push(o)}
@@ -296,7 +302,7 @@ function buildWorld(scene,mat){
         const hi=q.k==='d'?(q.h||2.3):2.15;piece(a,e,hi,H);hit(a,e,hi,H);
         if(q.k==='w'){piece(a,e,0,1);hit(a,e,0,1);bar(a-.12,e+.12,.92,1.03,trim,T+.2);bar(a-.1,e+.1,2.12,2.26,trim,T+.12);const mode=hash(q.c+x,z+L);
           if(home)q.op={k:'w',hor,c:c+q.c,f,sg,w:q.w,b:mode<.45};if(home||mode>=.45)panes.push(hor?[c+q.c,f,1,q.w,1.03,2.12]:[f,c+q.c,0,q.w,1.03,2.12]);if(mode<.45){if(!home)for(let k=0;k<3;k++){const y=1.2+k*.36,m=c+(a+e)/2,l=e-a+.35,rz=(hash(k+x,z+q.c)-.5)*.24;hor?b.box(m,y,f+sg*.17,l,.17,.04,tint('#77583a',.8+k*.15),0,0,rz):b.box(f+sg*.17,y,m,.04,.17,l,tint('#77583a',.8+k*.15),0,rz,0)}}
-          else{bar((a+e)/2-.025,(a+e)/2+.025,1,2.15,trim,.07);bar(a,e,1.55,1.6,trim,.07);if(mode<.8){bar(a+.05,lerp(a,e,.42),1.05,1.5,'#33444c',.02);bar(lerp(a,e,.56),e-.05,1.65,2.1,'#3b4d55',.02)}}}
+          else{bar((a+e)/2-.025,(a+e)/2+.025,1,2.15,trim,.07);bar(a,e,1.55,1.6,trim,.07)}if(home&&mode<.45){bar((a+e)/2-.025,(a+e)/2+.025,1,2.15,trim,.07);bar(a,e,1.55,1.6,trim,.07)}}
         for(const v of[a,e])bar(v-.07,v+.07,q.k==='d'?0:1,hi,trim,T+.12);
         if(q.k==='o')bar(a-.1,e+.1,hi,hi+.14,trim,T+.12);else if(q.k==='d'){bar(a-.1,e+.1,hi,hi+.14,trim,T+.12);if(home)q.op={k:'d',hor,c:c+q.c,f,sg,w:q.w,ang:1.15+hash(x,q.c)*.4};else if(q.w<=2&&!o.nowin){const ang=1.15+hash(x,q.c)*.4,hx=c+a+.1,ln=q.w*.48,cc=tint(flat?'#54646b':'#6b3f2c',1);const dx=Math.cos(ang)*ln/2,dz=-sg*Math.sin(ang)*ln/2;hor?b.box(hx+dx,1.17,f+dz-sg*.1,ln,2.2,.07,cc,Math.atan2(-dz,dx)):b.box(f+dz-sg*.1,1.17,hx+dx,ln,2.2,.07,cc,Math.atan2(-dx,dz))}}
         p=e}
@@ -364,11 +370,11 @@ function buildWorld(scene,mat){
       // the table: the group's workbench stands on it
       b.box(tx,.8,tz,1.2,.08,1.2,'#9a7049');for(const a of[-1,1])for(const c of[-1,1])b.box(tx+a*.5,.43,tz+c*.5,.07,.7,.07,'#6d4c30');solidBox(tx,tz,1.2,1.2,0,.74);
     }
-    {if(P.stove){const q=spot(P.stove,.33);set(q,()=>{b.box(0,.55,0,.62,.84,.62,'#cfcbbd');b.box(0,.985,0,.66,.03,.66,'#2c2f30');for(const u of[-.16,.16])for(const v of[-.15,.16])b.cyl(u,1.008,v,.1,.1,.016,'#151718',12);b.box(0,.47,.316,.46,.4,.012,'#3a3f40');b.box(0,.72,.33,.46,.035,.03,'#8d9490');for(let i=0;i<4;i++)b.box(-.21+i*.14,.89,.322,.06,.06,.022,'#4b5052');b.box(0,1.14,-.29,.66,.28,.05,'#c3bfb2')});block(q,.66,.66,1.02)}
+    {if(P.stove){const q=spot(P.stove,.33);set(q,()=>{ovenIn(b,.27,.62,.42,.62,'#cfcbbd');b.box(0,.94,0,.62,.06,.62,'#cfcbbd');lateBox(q.x,.27,q.z,q.ry,.46,.62,.42,OVEN,'oven','oven',{rack:[{x:q.x,y:.27+.19,z:q.z,len:.38,ax:q.e?'z':'x'}]});b.box(0,.985,0,.66,.03,.66,'#2c2f30');for(const u of[-.16,.16])for(const v of[-.15,.16])b.cyl(u,1.008,v,.1,.1,.016,'#151718',12);for(let i=0;i<4;i++)b.box(-.21+i*.14,.89,.322,.06,.06,.022,'#4b5052');b.box(0,1.14,-.29,.66,.28,.05,'#c3bfb2')});block(q,.66,.66,1.02)}
       if(P.basin){const q=spot(P.basin,.33);set(q,()=>{for(const u of[-.29,.29])for(const v of[-.27,.27])b.box(u,.53,v,.05,.8,.05,'#6d6a63');b.box(0,.93,0,.68,.1,.64,'#b9bcb4');b.box(0,.984,.04,.46,.01,.4,'#6f7c7e');b.box(0,1.05,-.24,.04,.16,.04,'#8d9490');b.box(0,1.12,-.16,.035,.035,.18,'#8d9490');b.box(.2,1.0,.1,.14,.012,.14,'#d9d2bc');b.cyl(.2,1.04,.1,.05,.04,.07,'#7a4a34',9)});block(q,.68,.64,1)}}
     // the police station's holding cell: bars across the room, the door left open, a steel bench inside
     if(P.cell){const[a0,a1,t,d0,d1]=P.cell,bar=(u0,u1)=>{if(u1-u0<.05)return;const[X,Z]=W((u0+u1)/2,t),len=u1-u0,box2=(y,h)=>b.box(X,y,Z,ns?len:.05,h,ns?.05:len,'#4b5052');box2(.2,.05);box2(2.28,.08);for(let u=u0+.06;u<u1;u+=.14){const[px,pz]=W(u,t);b.box(px,1.22,pz,.03,2.14,.03,'#6a7072')}solidBox(X,Z,ns?len:.08,ns?.08:len,0,2.3)};
-      bar(a0,d0);bar(d1,a1);const q=spot([(a0+d0)/2,3.76+(D/2-5),0,-1],.24);set(q,()=>{b.box(0,.45,0,1.2,.07,.44,'#8b918c');for(const u of[-.5,.5])b.box(u,.28,-.04,.08,.3,.32,'#565d5c')});block(q,1.2,.46,.5)}
+      bar(a0,d0);bar(d1,a1);const q=spot([d0-a0>a1-d1?(a0+d0)/2:(a1+d1)/2,3.76+(D/2-5),0,-1],.24);set(q,()=>{b.box(0,.45,0,1.2,.07,.44,'#8b918c');for(const u of[-.5,.5])b.box(u,.28,-.04,.08,.3,.32,'#565d5c')});block(q,1.2,.46,.5)}
     for(let i=0;i<6;i++)b.box(x+(R()-.5)*(w-2),.15,z+(R()-.5)*(d-2),.2+R()*.3,.02,.15+R()*.3,['#cfc8b4','#8d6b48','#6e685c'][R()*3|0],R()*3);
     for(const[a,t]of P.loot.slice(0,o.n||2)){const[X,Z]=W(a,t);loot.push({x:X,z:Z,k:o.loot||'town'})}
   }
@@ -511,6 +517,7 @@ function buildWorld(scene,mat){
   buildStory(K);                                  // the sealed bunker, the hut by the mast and the hidden boxes. Their boxes come after every other box
   buildTowers(K);                                 // what is upstairs in the towers: newest boxes, so after all others
   buildUppers(K);                                 // the floors above in the flats, the hotel, the school and the police station: newer still
+  boxes.push(...lateBoxes);                       // sinks, ovens, bins and containers: newest of all
   for(const q of loot)push(q,.3,q.y??height(q.x,q.z));      // floor finds never lie inside furniture
   buildEdge({scene});                             // the mountains round the edge. After everything that could be in their way
   closePockets();
