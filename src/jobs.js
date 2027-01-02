@@ -9,7 +9,7 @@ const own2=(o,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k)
 function takeJob(e){const was=hm.job;hm.job=okJob(e.j);hm.offers=(Array.isArray(e.of)?e.of:[]).slice(0,3).map(okJob).filter(Boolean);const d=clamp(F(e.jd)|0,0,9999);if(was&&!hm.job&&d>hm.done)jobDoneSnd();hm.done=d;showBeacon()}
 const jobDoneSnd=()=>sfx('jobdone');
 const beaconM=beaconModel();beaconM.visible=false;scene.add(beaconM);
-function showBeacon(){const j=hm.fin||hm.job;beaconM.visible=j?.k==='hold'||(j?.k==='final'&&j.got>0);if(beaconM.visible)beaconM.position.set(j.x,height(j.x,j.z),j.z)}
+function showBeacon(){const j=hm.job;beaconM.visible=j?.k==='hold'||(j?.k==='final'&&j.got>0);if(beaconM.visible)beaconM.position.set(j.x,height(j.x,j.z),j.z)}
 function openSpot(p,far0=0){for(let i=0;i<200;i++){const a=rand(0,6.28),d=rand(far0,p.r+4+i*.05),x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d;if(inFree(x,z)&&FREE(x,z))return[r1(x),r1(z)]}return[p.x,p.z]}
 const DROP_JOB=.15,DROP_P=.2;      // how often the radio offers a supply drop, and how often a plane that could come does
 // three different jobs to choose from, new ones after each job
@@ -36,7 +36,6 @@ function zedAt(x,z,r0,r1_,pl,tag){for(let i=0;i<24;i++){const a=rand(0,6.28),d=r
 function simJobs(dt,pl,up){
   // supply drops also come by themselves, but rarely: about one in two weeks of game time, or two hours of play
   if(!hm.drop)hm.drop=g.t+rand(420,600);if(g.t>hm.drop&&up.length){hm.drop=g.t+rand(620,900);const h=hourOf(g.t);if(h>7&&h<20&&!crates.size&&!hordeOn.on&&Math.random()<DROP_P)callDrop()}
-  hostStoryTick(dt,pl,up);
   const j=hm.job;if(!j||(jobT-=dt)>0)return;const st=.5;jobT=st;if(j.k==='final')return simFinal(j,st,pl,up);const near=up.filter(p=>Math.hypot(p.x-j.x,p.z-j.z)<55);
   if(j.k==='clear'&&near.length){let a=0;for(const z of zeds.values())if(z.j&&z.st!==3)a++;const P=JOBP[j.p];for(let i=0;i<3&&a<Math.min(j.left,9);i++)if(zedAt(P.x,P.z,0,P.r+3,pl,1))a++}
   if(j.k==='find'){const d=drops.get(j.c),got=d?0:1;if(d)d.t=0;if(got!==j.got){j.got=got;homeT=0;if(got)tell('The case was picked up. Bring it home')}if(d&&near.length&&!j.gd){j.gd=1;for(let i=0;i<3;i++)zedAt(j.x,j.z,4,13,pl)}}
@@ -59,7 +58,7 @@ function simCrates(dt,now){planeM.visible=false;beaconM.lamp.visible=now%900<450
     const cd=Math.hypot(c.x-cam.position.x,c.z-cam.position.z);if(c.down&&cd>7&&cd<130&&(smokeT-=dt)<0){smokeT=.09;bit(c.x+rand(-.2,.2),c.y+1,c.z+rand(-.2,.2),rand(-.2,.5),rand(3.5,5.5),rand(-.2,.3),rand(.1,.22),rand(1.2,2),cFlare)}}}
 
 // ---------- what the players see ----------
-function jobTags(){if(hm.fin){const d=Math.round(Math.hypot(hm.fin.x-me.x,hm.fin.z-me.z));if(d>5)tag('fin',hm.fin.x,height(hm.fin.x,hm.fin.z)+2.8,hm.fin.z,'The mast '+d+' m','#9fd0e6')}const j=hm.job,L=[];if(j){const[a,b]=jobText(j),box=$('jobl'),key=a+b;if(box.k!==key){box.k=key;box.replaceChildren(el('b','',a),el('span','',b))}const d=Math.round(Math.hypot(j.x-me.x,j.z-me.z));if(j.k!=='reach'&&!(j.k==='find'&&j.got)&&d>5)tag('job',j.k==='clear'?JOBP[j.p].x:j.x,j.k==='hold'?2.8:4,j.k==='clear'?JOBP[j.p].z:j.z,'Job '+d+' m','#ffe08a')}else if($('jobl').k){$('jobl').k='';$('jobl').replaceChildren()}
+function jobTags(){const j=hm.job,L=[];if(j){const[a,b]=jobText(j),box=$('jobl'),key=a+b;if(box.k!==key){box.k=key;box.replaceChildren(el('b','',a),el('span','',b))}const d=Math.round(Math.hypot(j.x-me.x,j.z-me.z));if(j.k!=='reach'&&!(j.k==='find'&&j.got)&&d>5)tag('job',j.k==='clear'?JOBP[j.p].x:j.x,j.k==='hold'?2.8:4,j.k==='clear'?JOBP[j.p].z:j.z,'Job '+d+' m','#ffe08a')}else if($('jobl').k){$('jobl').k='';$('jobl').replaceChildren()}
   for(const c of crates.values()){const d=Math.round(Math.hypot(c.x-me.x,c.z-me.z));if(c.age>6&&d>4&&!boxDone(c))tag('drop'+c.id,c.x,c.m.position.y+1.6,c.z,'Supply drop '+d+' m','#ffb37a')}}
 function drawRadio(box){const j=hm.job;if(j){const[a,b]=jobText(j),d=el('div','rec'),t=el('div');t.append(el('b','',a),el('span','',b));d.append(t);if(j.k==='find'&&count('case'))d.append(btn('Hand over',()=>{if(!count('case'))return;lose('case',1);gesture('radio');ask({k:'hand'});closeBag()}));d.append(btn('Give up',()=>ask({k:'nojob'})));box.replaceChildren(d,el('p','','One job at a time. Everyone works on the same one.'));return}
   box.replaceChildren(...hm.offers.map((o,i)=>{const[a,b]=offerText(o),d=el('div','rec'),t=el('div');t.append(el('b','',a),el('span','',b));d.append(t,btn('Take',()=>{gesture('radio');ask({k:'job',i});closeBag()}));return d}),el('p','',hm.offers.length?'Jobs done: '+hm.done+'. Rewards land in the storage chest.':'Listening…'))}

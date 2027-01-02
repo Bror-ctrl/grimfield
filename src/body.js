@@ -15,7 +15,7 @@ const fireRate=f=>1+(roofAt(f.x,f.z)?0:rainAt(g.t)*1.5);
 // ---------- the power cut ----------
 const cutAt=()=>((3+wseed()%2)*24+13)*20;                     // day 4 or 5, at 21:00
 const gridOn=()=>g.t<cutAt(),genOn=()=>!!(hm.h&&hm.gen&&hm.gen.on&&hm.gen.f>0),homePower=()=>!!hm.h&&(gridOn()||genOn());
-const stove=()=>homePower()&&inHome(me.x,me.z);
+const stove=()=>inBunk(me.x,me.z)?knows('gpower'):homePower()&&inHome(me.x,me.z);
 const okGen=a=>Array.isArray(a)?{on:a[0]?1:0,f:clamp(F(a[1]),0,TANK)}:null,genPack=()=>hm.gen&&[hm.gen.on,Math.round(hm.gen.f)];
 function genSpot(h){                          // outside against a wall, away from doors, windows and the front
   if(h.gen!==undefined)return h.gen;let best=null,bs=1e9;const out={n:[0,-1],s:[0,1],e:[1,0],w:[-1,0]},q={};

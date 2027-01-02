@@ -1,64 +1,14 @@
-// ---------- what the mystery story says. Spoilers from here on ----------
-// Every clue: [id, chapter, kind, x, z, height over the ground (null: on the floor), turn, title, where it was found, lines]
-// kinds: note, photo, log (a book), tape (a recorder that plays), card (the group takes it), case
-// side stories have chapter 0. New clues can be added anywhere: worlds save the ids, never the order
-const CHAPN=['','The first night','The ones who left','The ones who knew','The last broadcast'];
+// ---------- the quest "Shelter Nine": its steps in words, and the notes of other people. Spoilers from here on ----------
+// What is said out loud stands in tools/questlines.json. tools/questvoices.py makes questdata.js (QREC) and quest/say.bin from it.
+// Every clue: [id, mission, kind, x, z, height over the ground (null: on the floor), turn, title, where it was found, lines]
+// kinds: note, log (a book), tape (a recorder that plays), finder (the group takes it). Lines of a tape that is spoken come from QREC.
+// Side stories have mission 0. New clues can be added anywhere: worlds save the ids, never the order
+const MISN=['','Calling all shelters','Three towers','The medic','Tess’s case','Light in the valley','The dish','Tom Hask','Shelter Nine'];
 const CLUES=[
- ['clinic',1,'log',19.2,16.95,.913,.15,'Clinic book, the last page','The clinic in Grimfield',
-  ['21:15. Dale Mercer, guard at Blackgate Prison. Bite on the left arm, from a prisoner. Deep, but clean. Drove the whole way home with it.',
-   'Dale says the man who bit had been dead for an hour. I wrote down "shock".',
-   '22:40. 41 degrees. The arm is black up to the elbow. Nothing I have helps.',
-   '23:05. Tried to call St. Brigid Hospital. The phone is dead. So is the one next door. Drove Dale there myself.',
-   'If anyone reads this: Dale bit me on the way. Dr. Okafor']],
- ['police',1,'note',21.1,-16.85,.9,-.2,'Phone log of the police station','The police station in Grimfield',
-  ['19:40. Every phone line in the valley goes dead at the same second.','19:55. Kestrel Grid says nothing is broken at their end. Somebody has switched the lines off, they say, and it takes a key to do that.',
-   '23:50. Message by car from St. Brigid: a patient died, and then got up.',
-   'Look at the times. The lines were cut four hours BEFORE the first one died. Somebody knew this was coming.']],
- ['camp',1,'tape',80.95,-87.3,.887,.2,'Tape from the army camp','The old army camp, in the mess tent',
-  ['Day two. Corporal Lind, for whoever takes over this camp.','Our orders came the evening BEFORE the first call for help. Close the roads. Let nobody out. Tell nobody why.',
-   'They brought the wounded here from St. Brigid. They told us the sick were harmless.','We are pulling back to Fort Garrick tonight. Three buses already left the hospital. One to the church in Millbrook. One to the airport.',
-   'Somebody should find out who was on them.']],
- ['hosp',2,'log',114.5,339.0,1,-.1,'Ward book of St. Brigid','St. Brigid Hospital, intensive care',
-  ['D. Mercer, prison guard. Died 23:50. Stood up at 23:58.','By 04:00 we had eleven like that. All of them bitten. All of them had died first.',
-   'At 05:10 two people came from a company called Meridian. No names. They did not ask what had happened. They asked how LONG it took.','They took blood from every one of them and left in an army truck.',
-   'They called the sick ones "responders". You only use that word for a medicine that works.']],
- ['church',2,'log',309.6,334.5,1.12,.1,'Diary of Father Bell','The church in Millbrook',
-  ['Sixty-two people on the bus. I let them all in and locked the doors.','A man among them will not take off his gloves. He used to be a cook at Blackgate Prison. He cries at night.',
-   'Tonight he told me. For a year the prisoners were given injections, every Tuesday, by doctors from Meridian House in Harrow. Shorter sentences for those who said yes.',
-   'One prisoner died of it in the spring. They kept the body in a locked room. He brought food to that room, he says. Every day. And the plates came back empty.']],
- ['flight',2,'tape',343.4,-651.5,null,.5,'Voice recorder of Flight 207','The wreck of Flight 207',
-  ['Cockpit, 06:31. Tower, this is 207. We have one passenger the army put on board. Ashgrove, head of some company in Harrow. He will not let go of his case.',
-   '06:44. Cabin to cockpit: there is a sick man in row 9. He has a bandage on his hand. Ashgrove saw it and started to scream that we must land.',
-   '06:47. "He knows what it is. He knows what it is! Ask him what is in the case!"','06:49. Terrain. Pull up. Terrain.']],
- ['meri',3,'note',-610.2,595.95,.892,.2,'Trial report, page 1 of 212','Meridian House in Harrow',
-  ['EVERGREEN. Trial in people, second year. Place: Blackgate. Paid for by the army.','Aim: to keep a badly wounded soldier alive until help comes.',
-   'Result: it does. Heart and muscles keep working. In 9 of 40 they kept working after the patient had died.','Side effects after death: hunger. Anger. Spreads by bite (see page 88).',
-   'In pencil, signed V. Ashgrove: "Do not write DEATH in the report. Write LATE PHASE."']],
- ['prison',3,'tape',603.7,-683.1,.885,-.3,'Tape from the guards’ room','Blackgate Prison',
-  ['My name is Ruth Amsel. I am a guard here. It is Tuesday.','The man in the locked room got out at four. He bit Dale Mercer and two prisoners before we could shut a door.',
-   'I called Meridian. They said: stay calm, we are switching off the phones, we have a plan for this.','They had a PLAN for this.',
-   'There is a second laboratory. The trucks always went to the quarry afterwards, to a pump house that never pumped anything.']],
- ['order',3,'note',357.1,-300.7,.921,.15,'Order, and what somebody wrote on it','Headquarters, Fort Garrick',
-  ['TO: Sergeant M. Kane. The radio mast is to be shut down. Nobody in the valley must be able to call out. Destroy the transmitter.',
-   'Under it, in ballpoint:','"I took the part that makes it work. I did not destroy it. One day it may be worth something, and I am not dying for these people.',
-   'Nine of us are leaving tonight. Do not look for us. K."']],
- ['card',3,'card',360.62,-290.72,.855,.3,'Key card "PUMP HOUSE 3"','Headquarters, Fort Garrick',
-  ['A white plastic card with a green tree on it, the sign of Meridian. On the back: PUMP HOUSE 3, HARROW GRAVEL.','It opens something at the quarry. The group keeps it.']],
- ['lab',4,'tape',-592.95,-706.1,1.05,1.6,'Tape from the laboratory','The bunker at the quarry',
-  ['Doctor Ilse Brandt, day four. We are still locked in. They cut our power from the outside.','We were told to make a cure. There is none. Evergreen does exactly what it was made to do. It just does not stop.',
-   'But it can not spread over an empty road. It needs people. If nobody leaves the valley, and nobody comes in, it burns out. A year. Two at the most.',
-   'Peter was bitten yesterday and did not tell us. I can hear him in the next room. I am putting the papers on the desk.']],
- ['proof',4,'log',-572.15,-702.6,.9,0,'The Meridian papers','The bunker at the quarry, in the office',
-  ['All of it. The contract with the army. The names of the forty prisoners. Ashgrove’s signature on every page.',
-   'And a letter, the day before the first night: "If it gets out we cut the lines, close the roads and call it an accident at the prison. In ten days nobody will be left to say otherwise."',
-   'Nora Vale’s name is on the last page. "Mast technician. Refused to switch off. To be dealt with."']],
- ['batch',4,'case',-581.9,-709.95,1.05,0,'The last of it','The bunker at the quarry, in the store',
-  ['Six glasses of green liquid in a padded case. The seventh place is empty.','On the lid: EVERGREEN, FIELD USE. Somebody has scratched one word under it with a knife: DON’T.']],
- ['nora',4,'log',74.96,209.04,.837,.1,'Nora’s book','The hut by the radio mast',
-  ['Day 3. They rang and told me to switch off. I said no and broke the phone.','Day 5. Kane took the part. Now the mast only reaches the radios in the houses here. So I talk to the houses.',
-   'Day 8. I recorded everything I know and put it on a timer. If I get sick, somebody still has to answer when people call.',
-   'Day 9. It is in my arm now. I made two tapes. One says: help us. One says what they did. I could not choose. I have been alone up here too long to choose for everyone.',
-   'You choose. Put the part in, press one of them, and keep the dead away until it has gone out.']],
+ ['tape1',1,'tape',21.1,-16.85,.9,-.2,'Tess’s first tape','The police station in Grimfield',null],
+ ['finder',1,'finder',21.72,-16.85,.9,.5,'The signal finder','The police station in Grimfield',null],
+ ['tape2',2,'tape',TRUCK.x+Math.sin(TRUCK.a+.62)*3.1,TRUCK.z+Math.cos(TRUCK.a+.62)*3.1,null,TRUCK.a+1.2,'Tess’s second tape','The wrecked truck in the forest',null],
+ ['tape3',7,'tape',CAB9T[0],CAB9T[1],.9,CAB9T[2],'Tom’s tape','The cabin by the quarry',null],
  // ---- other people: every one of them hid something ----
  ['s_ranger',0,'note',-84.3,89.75,null,.3,'Note on the porch','The ranger cabin',
   ['Ben, I have gone down to the road to meet you. If we miss each other: I put the good things where your mother would never look.','Behind the house, close to the wall, right by the vegetables she hates.']],
@@ -85,22 +35,20 @@ const CLUES=[
  ['s_cinema',0,'tape',-571.4,538.3,1.24,.2,'The last showing','The cinema in Harrow',
   ['Ladies and gentlemen, the film tonight is the same as last night.','I run it for the noise. They stand in front of the screen and they are quiet. It is the best audience I ever had.','If you came for the cash box: it is in the alley on the east side, by the bins. I have no use for it. Enjoy the film.']]
 ];
-// messages on the radio. [id, who, lines, when]: when says which ids must be there
-const VALE='Nora Vale, radio';
-const RMSG=[
- ['m1',VALE,['Hello? If you can hear this, you are in range of the old mast. My name is Nora Vale.','Take the small radio out of its holder and keep it on you. I will talk again.','They told us it was an accident at the prison. It was not. I want somebody to know how it began.','Start in Grimfield, with the first night. The clinic. The police station. And the old army camp to the east.'],['hi']],
- ['m2',VALE,['Nora again. By now you may know how it began. They knew before anyone was sick.','So follow the ones who got away. The first patient went to St. Brigid Hospital, in the south.','A bus went to the church in Millbrook. And one plane left the airport. It came down in the woods in the north-east. Flight 207.'],['clinic','police','camp']],
- ['m3',VALE,['This is Nora. I am a little tired today. Listen.','There is a name that keeps coming back: Meridian. They have a tall glass house in Harrow, in the south-west.','They did their work at Blackgate Prison. The army at Fort Garrick kept the door for them.','Those three are bad places. Go together, if there is more than one of you.'],['hosp','church','flight']],
- ['m4',VALE,['If you came this far, you are braver than I am.','There is a bunker at the gravel quarry. The sign says pump house. It gets its power from the power station south-east of here. Somebody there has to pull the lever.','And the mast needs its missing part, or nobody outside will ever hear us. Kane has it, up at the raider stronghold.','Then come up to me. I will leave the light on.'],['meri','prison','order','card']],
- ['r1','A voice from outside',['…valley, valley, this is the coast guard. We hear you. We hear you!','We thought nobody was left in there. Stay where you are. Helicopters need some days to get ready.','How did it start? No. Tell us later. You did well. You did so well.'],['end1','rep']],
- ['r2','Voices from outside',['…it is on every channel. They play it in the streets here. All forty names.','Meridian is surrounded by people. Ashgrove’s letter is on every front page.','They are closing the valley properly now. Nobody in, nobody out, until it has burned out. They will drop food. I am sorry it can’t be more.','You could have asked to be saved. You told us the truth instead. We will not forget that.'],['end2','rep']]];
-// steps of the last chapter that are not clues, as they stand in the notebook
+// where the signal finder gets a line on the truck. Any order, two lines are enough
+const TOWERS3=[{id:'b1',n:'the tower in Grimfield',x:-46,z:48,y:11.76},{id:'b2',n:'the lookout at Hollow Lake',x:-422.58,z:-64.97,y:8.96},{id:'b3',n:'the tower in Southgate',x:-51.15,z:261.44,y:21.16}];
+// what we did, as it stands in the notebook: [mission, title, lines]
 const STEPS={
- power:['Power for pump house 3','We pulled the lever for the quarry at the power station. Something in the far west is humming now.'],
- door:['The door at the quarry','The key card worked. It was locked from the outside.'],
- kane:['What Kane carried','The leader of the raiders was Sergeant Kane. On the body: the missing part of the transmitter, the key to the hut by the mast, and a photo of nine soldiers. Eight faces are crossed out.'],
- hut:['The light in the hut','Nora Vale is dead. She has been dead since day nine. Everything we heard was her tape machine, on a timer, talking to empty houses until somebody listened.'],
- end1:['The ending: the call for help','We sent the first tape. They heard us, and they are coming. Nobody outside asked about Meridian, and Nora’s second tape still lies in the hut. Maybe that was the price.'],
- end2:['The ending: the truth','We sent the second tape. Everybody knows now. The valley stays closed until it is over, so nobody is coming soon. But it ends here, and it will never be done again.']};
-const ENDT={end1:['The valley called for help','Somebody answered. Grimfield is yours: play on as long as you like.'],end2:['The valley told the truth','Everybody heard it. Grimfield is yours: play on as long as you like.']};
-const SPOTN={clinic:'the clinic in Grimfield',police:'the police station in Grimfield',camp:'the old army camp',hosp:'St. Brigid Hospital',church:'the church in Millbrook',flight:'the wreck of Flight 207',meri:'Meridian House in Harrow',prison:'Blackgate Prison',order:'headquarters at Fort Garrick',card:'headquarters at Fort Garrick'};
+ finder:[1,'The signal finder',['An antenna on a handle. It beeps when it hears the beacon in the crew’s truck. From the ground it hears nothing: it has to go up high.']],
+ b1:[2,'A line from Grimfield',['We heard the beacon from the tower in Grimfield and drew the line on the map.']],
+ b2:[2,'A line from Hollow Lake',['We heard the beacon from the lookout at Hollow Lake and drew the line on the map.']],
+ b3:[2,'A line from Southgate',['We heard the beacon from the tower in Southgate and drew the line on the map.']],
+ jfound:[3,'Jonas Reed',['We found the medic in the flats in Harrow, on the third floor. He is alive, but the wound in his leg is infected.']],
+ jsafe:[3,'Jonas is safe',['We brought him to the trading post. He has a radio there, and he looks after anybody who comes in hurt.']],
+ ckey:[4,'The key to the strongbox',['The raiders keep what they steal in a strongbox in their camp. This is the key to it.']],
+ case:[4,'Tess’s case',['A grey case with the Halden tree on the lid. On the card inside: the code for the door, 4 1 7 9. Under it, in Tess’s writing, a password.']],
+ gpower:[5,'Light in the valley',['The big generator at the power station runs. The power goes to Shelter Nine and to the crane in the quarry.']],
+ dsig:[6,'The dish',['We turned the dish on the radio mast until the needle stood still. The Institute can hear us now.']],
+ okill:[7,'Tom Hask',['The big one in the quarry was Tom. He can rest now.']],
+ tkey:[7,'The key to Shelter Nine',['It hung round his neck on a chain, all this time.']],
+ nopen:[8,'Shelter Nine is open',['A heavy door, an air lock and clean air. The dead can not get in. There are beds, a kitchen, a workshop, a store and a radio room.']]};

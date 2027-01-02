@@ -55,7 +55,7 @@ function oxRay(z,o,d,max){
 let oxSaid=0;
 function hitOx(z,d,kx,kz,by,hd,kind,part){
   const B=beast;if(!B||z.oa.k==='die'||z.st===3)return;const own=by!=='zed'&&by!=='bandit'&&by!=='heli',n=part>=2&&part<=4?part-2:-1,sore=n>=0&&!(B.burst>>n&1);d=Math.min(d,220);
-  const all=B.burst===7,k=!own?.15:kind===8?1.2:kind===9?1:sore?1.5:part===1?.5:(kind>3?.5:.34)*(all?1.6:1),dmg=d*k*(z.oa.k==='daze'?1.3:1);
+  const all=B.burst===7,tom=isTom(B),k=!own?.15:kind===8?1.2:kind===9?1:sore?tom?z.oa.k==='daze'?1.9:.9:1.5:part===1?.5:(kind>3?.5:.34)*(all?1.6:1),dmg=d*k*(z.oa.k==='daze'?1.3:1);
   z.hp-=dmg;z.hit=1;z.calm=0;if(own){z.al=12;z.by=by;z.byT=g.t;if(up_(by)){const p=everyone().find(p=>p.id===by);z.lx=p.x;z.lz=p.z;z.seenT=g.t}}
   z.poise=(z.poise||0)+(kind===8?d*.55:kind===9?130:kind===6?45:kind===2?d*.28:d*.05);
   if(sore&&own){B.sore[n]-=dmg;if(B.sore[n]<=0){B.burst|=1<<n;z.hp-=B.max*.08;z.poise+=200;oxBurst(z,n);net.event({k:'oxb',n})}}
@@ -89,7 +89,7 @@ function simOx(z,T,dt,pl,up){
   if((z.lk=(z.lk||0)-dt)<0){z.lk=.25;let b=null,bs=1e9;for(const q of up){const d=gap(q);if(d>(z.al?75:45)*(q.cr?.6:1)*seenK(q))continue;if(d>4&&Math.cos(Math.atan2(q.x-z.x,q.z-z.z)-z.yaw)<(z.al||z.seenT>g.t-10?-2:.2))continue;
       const dx=q.x-z.x,dy=q.y+1.2-z.y-2.5,dz=q.z-z.z,L=Math.hypot(dx,dy,dz)||1;if(d>3&&ray(z.x,z.y+2.5,z.z,dx/L,dy/L,dz/L,L,false)<L-(q.car>=0?3.2:.3))continue;const s=d-(q.id===z.tg?4:0)-(q.id===z.by&&g.t-z.byT<6?7:0);if(s<bs){bs=s;b=q}}
     z.sees=!!b;if(b){if(!z.met){z.met=1;if(a.k==='walk'&&bs>6){z.tg=b.id;oxAct(z,'roar')}}z.tg=b.id;p=b;z.seenT=g.t;z.al=12;z.lx=b.x;z.lz=b.z}}
-  if(p&&z.seenT<g.t-3)p=null;if(Math.hypot(z.x-B.lx,z.z-B.lz)>170){p=null;z.homeT=10}if(z.homeT>0){z.homeT-=dt;p=null}
+  if(p&&z.seenT<g.t-3)p=null;if(Math.hypot(z.x-B.lx,z.z-B.lz)>(isTom(B)?46:170)){p=null;z.homeT=isTom(B)?4:10}if(z.homeT>0){z.homeT-=dt;p=null}
   const q=p&&inCar(p),d=p?gap(p):1e9,high=p&&Math.abs(p.y-z.y)>2.2,down=p&&(p.id===net.id?me.kd:p.kd),sp=(1+ph*.14)*(z.slow>g.t?.6:1);
   // where they are going, so that running straight on is not enough
   if(p){const o=z.tp;if(o&&o.id===p.id&&dt>0){const k=1-Math.exp(-dt*5);o.vx=lerp(o.vx,clamp((p.x-o.x)/dt,-9,9),k);o.vz=lerp(o.vz,clamp((p.z-o.z)/dt,-9,9),k);o.x=p.x;o.z=p.z}else z.tp={id:p.id,x:p.x,z:p.z,vx:0,vz:0}}else z.tp=null;
@@ -98,14 +98,14 @@ function simOx(z,T,dt,pl,up){
   const step=()=>{if(fall>B.ph){B.ph=fall;oxAct(z,'roar');return}oxAct(z,'walk')};
   switch(a.k){
   case'wake':if(done){z.met=1;step()}else if(a.t>1.6&&p)face(p,1.5);return;
-  case'roar':if(p)face(p,1.5);if(at(.7)){for(const o of zeds.values())if(o!==z&&o.st===0&&!TYPES[o.t].gun&&Math.hypot(o.x-z.x,o.z-z.z)<75)o.inv={x:z.x+rand(-6,6),z:z.z+rand(-6,6),t:40};if(B.ph)spawnZeds(1+B.ph+pl.length,26,58,pl)}if(done)step();return;
+  case'roar':if(p)face(p,1.5);if(at(.7)){for(const o of zeds.values())if(o!==z&&o.st===0&&!TYPES[o.t].gun&&Math.hypot(o.x-z.x,o.z-z.z)<75)o.inv={x:z.x+rand(-6,6),z:z.z+rand(-6,6),t:40};if(B.ph)isTom(B)?raid9(B.lx,B.lz,1+B.ph+pl.length,8+pl.length*2,pl,28,46):spawnZeds(1+B.ph+pl.length,26,58,pl)}if(done)step();return;
   case'swipe':if(a.t<.5&&p)face(p,1.5);if(a.t>.42&&a.t<.75)oxStep(z,z.yaw,2.2,dt);if(at(OXHIT.swipe))oxOthers(z,z.x+Math.sin(z.yaw)*1.5,z.z+Math.cos(z.yaw)*1.5,2,140,9);if(done){z.cd=.75-ph*.25;step()}return;
   case'slam':if(a.t<.8&&p)face(p,1.3);if(at(OXHIT.slam)){const x=z.x+Math.sin(z.yaw)*1.7,y=z.z+Math.cos(z.yaw)*1.7;oxOthers(z,x,y,2.6,160,9);noise(x,y,45,'');for(const S of knocksNear(x,y,3))if(!S.down&&S.K.e<=34&&Math.hypot(S.x-x,S.z-y)<3)knockDown([S],Math.atan2(S.x-z.x,S.z-z.z),12)}if(done){z.cd=1-ph*.25;step()}return;
   case'wind':if(a.t<1.05&&p)p.car>=0?face(p,3):to(ahead(Math.min(1.1,d/12)*.75),3.2);if(done){z.run=0;z.runL=Math.min(34,(p?d:12)+11);z.jam=0;oxAct(z,'charge')}return;
   case'charge':{if(p&&z.run<d)face(p,.75);const V=(11.5+ph)*Math.min(1,.45+a.t*1.6);oxSmash(z,V);const made=oxStep(z,z.yaw,V,dt);z.run+=Math.max(0,made)*dt;oxOthers(z,z.x+Math.sin(z.yaw)*.6,z.z+Math.cos(z.yaw)*.6,1.5,200,12);
-    if(made<V*.45){if((z.jam+=dt)>.06){z.hp-=B.max*.02;oxAct(z,z.hp>0?'daze':'die')}}else z.jam=0;if(z.oa===a&&(z.run>z.runL||done))oxAct(z,'stop');return}
+    if(made<V*.45){if((z.jam+=dt)>.06){z.hp-=B.max*(isTom(B)?.035:.02);oxAct(z,z.hp>0?'daze':'die')}}else z.jam=0;if(z.oa===a&&(z.run>z.runL||done))oxAct(z,'stop');return}
   case'stop':oxStep(z,z.yaw,Math.max(0,7*(1-a.t/.7)),dt);if(done)step();return;
-  case'daze':if(a.t<.55)oxStep(z,z.yaw,-5.4*(1-a.t/.55),dt);z.v=0;if(done)step();return;       // thrown back from what he ran into
+  case'daze':if(a.t<.55)oxStep(z,z.yaw,-5.4*(1-a.t/.55),dt);z.v=0;if(z.pin>0&&a.t>2.5){z.pin-=dt;a.t=2.5}if(done)step();return;       // thrown back from what he ran into
   case'reel':if(done)step();return;
   case'lift':if(p&&a.t<1.1)face(p,2.6);if(at(OXHIT.lift)){const s=Math.sin(z.yaw),c=Math.cos(z.yaw),o=[z.x+s*.7,z.y+3.3,z.z+c*.7],P=p?p.car>=0?q:ahead(clamp(d/19,.45,2)*.8):{x:z.lx,z:z.lz,y:z.y},dx=P.x-o[0],dz=P.z-o[2],dy=(P.y??p?.y??z.y)+1-o[1],tt=clamp(Math.hypot(dx,dz)/19,.45,2),e={k:'oxr',p:o.map(r1),v:[dx/tt,dy/tt+6.5*tt,dz/tt].map(r1)};net.event(e);oxThrow(e)}if(done){z.cdR=(high?2:5.4)-ph*.8;z.cd=.3;step()}return;
   case'die':if(done){z.st=3;z.dt=0;z.dx=Math.sin(z.yaw)*3;z.dz=Math.cos(z.yaw)*3;z.hd=0;B.dead=g.t;oxNext=g.t+rand(5,8)*480;B.hp=0}return}
@@ -118,9 +118,9 @@ function simOx(z,T,dt,pl,up){
       if(z.sees&&!high&&d>7&&d<27&&off<.45&&z.cdC<=0&&Math.abs(p.y-z.y)<1.6&&sight(z.x,z.y+1.5,z.z,q.x,p.y+1.3,q.z)|(p.car>=0&&d>7&&d<27&&off<.45&&z.cdC<=0)){z.cdC=6.8-ph*1.2;return oxAct(z,'wind')}
       if(z.sees&&(high?d<40:d>9&&d<45)&&off<.5&&z.cdR<=0)return oxAct(z,'lift')}
     if(high&&d<6){face(p,2);return}oxGo(z,q.x,q.z,(d>7?5.3:T.v)*sp,dt);return}
-  z.calm=(z.calm||0)+dt;if(z.calm>25){z.hp=Math.min(B.max,z.hp+B.max*.004*dt);z.met=0}
+  z.calm=(z.calm||0)+dt;if(z.calm>25){z.hp=Math.min(B.max,z.hp+B.max*(isTom(B)?.0006:.004)*dt);z.met=0}
   if(z.al>0&&z.lx!==undefined&&!(z.homeT>0)){if(Math.hypot(z.lx-z.x,z.lz-z.z)>2.5)oxGo(z,z.lx,z.lz,3.4*sp,dt);else z.yaw+=Math.sin(g.t*1.1)*dt*1.1;return}
-  const hd=Math.hypot(B.lx-z.x,B.lz-z.z);if(nightK>.5){if(!z.beat||Math.hypot(z.beat[0]-z.x,z.beat[1]-z.z)<2||(z.beatT-=dt)<0){z.beatT=40;for(let i=0;i<12;i++){const w=rand(0,6.28),r=rand(8,55),x=B.lx+Math.sin(w)*r,y=B.lz+Math.cos(w)*r;if(inFree(x,y)&&!inPost(x,y,20)&&!deepWater(x,y)){z.beat=[x,y];break}}}if(z.beat)oxGo(z,...z.beat,T.idle,dt)}
+  const hd=Math.hypot(B.lx-z.x,B.lz-z.z);if(nightK>.5){if(!z.beat||Math.hypot(z.beat[0]-z.x,z.beat[1]-z.z)<2||(z.beatT-=dt)<0){z.beatT=40;for(let i=0;i<12;i++){const w=rand(0,6.28),r=isTom(B)?rand(5,24):rand(8,55),x=B.lx+Math.sin(w)*r,y=B.lz+Math.cos(w)*r;if(inFree(x,y)&&!inPost(x,y,20)&&!deepWater(x,y)){z.beat=[x,y];break}}}if(z.beat)oxGo(z,...z.beat,T.idle,dt)}
   else if(hd>1.5)oxGo(z,B.lx,B.lz,hd>20?3:T.idle,dt);else if(Math.abs(wrap(B.la-z.yaw))>.1)z.yaw=turn(z.yaw,B.la,dt*1.2);else if(z.calm>4)oxAct(z,'sleep')}
 
 // ---- where he lives, and when he comes ----
@@ -130,11 +130,11 @@ function oxCome(pl,at){const q=oxLair(pl,at);if(!q)return false;const max=oxMax(
 const oxNear=(pl,r)=>beast&&pl.some(p=>Math.hypot(p.x-beast.x,p.z-beast.z)<r);
 function oxLife(dt,pl){
   if((oxT-=dt)>0)return;oxT=.5;const B=beast;
-  if(!B){if(dayOf(g.t)>=OXDAY&&!hordeOn.on&&pl.some(p=>!p.safe)){oxNext||=g.t+rand(20,300);if(g.t>oxNext&&!oxCome(pl))oxNext=g.t+20}return}
+  if(!B){if(!knows('okill'))return;if(dayOf(g.t)>=OXDAY&&!hordeOn.on&&pl.some(p=>!p.safe)){oxNext||=g.t+rand(20,300);if(g.t>oxNext&&!oxCome(pl))oxNext=g.t+20}return}
   if(B.dead){if(g.t>oxNext||g.t-B.dead>900&&!oxNear(pl,160)){beast=null}return}
   const z=zeds.get(B.id);if(z)B.fresh=g.t;
   else if(oxNear(pl,92)){addZed(B.x,B.z,OX);const q=zeds.get(zid-1),n=oxMax(pl.length);if(n>B.max&&B.hp>=B.max){B.max=n;B.hp=n;B.sore=B.sore.map(()=>n*OXHOLD)}q.hp=B.hp;q.yaw=B.la;q.oa={k:nightK>.5||Math.hypot(B.x-B.lx,B.z-B.lz)>3?'walk':'sleep',n:1,t:0,done:0};B.id=q.id}
-  else{B.hp=Math.min(B.max,B.hp+B.max*.002);if(Math.hypot(B.x-B.lx,B.z-B.lz)>1){B.x=B.lx;B.z=B.lz}if(g.t-Math.max(B.at,B.fresh||0)>OXSTAY&&!oxNear(pl,200)){beast=null;oxNext=g.t+rand(60,400)}}}
+  else{B.hp=Math.min(B.max,B.hp+B.max*(isTom(B)?.0003:.002));if(Math.hypot(B.x-B.lx,B.z-B.lz)>1){B.x=B.lx;B.z=B.lz}if(g.t-Math.max(B.at,B.fresh||0)>OXSTAY&&!isTom(B)&&!oxNear(pl,200)){beast=null;oxNext=g.t+rand(60,400)}}}
 const simJobsX=simJobs;simJobs=function(dt,pl,up){simJobsX(dt,pl,up);oxLife(dt,pl)};
 // a roar from far off: you hear which way, and the first time also where
 function oxHeard(e){if(mode==='menu')return;const x=clamp(F(e.x),-HALF,HALF),z=clamp(F(e.z),-HALF,HALF),d=Math.hypot(x-me.x,z-me.z)||1,k=Math.min(1,70/d);if(e.n)log('Something huge is roaring, '+wayOf(me,{x,z})+' of here, near '+chatText(String(e.n)).slice(0,40));sfx('oxroar',me.x+(x-me.x)*k,me.y+4,me.z+(z-me.z)*k,{v:.8})}
@@ -256,9 +256,9 @@ function lairOff(){if(lairM){scene.remove(lairM);lairM.traverse(o=>o.geometry?.d
 // ---- on the screen: his strength while he is after us, and where he lives once I have seen him ----
 const oxE=el('div');oxE.id='oxbar';oxE.hidden=true;oxE.innerHTML='<b>The Ox</b><u><i></i></u><span><em></em><em></em><em></em></span>';$('hud').append(oxE);
 document.head.append(el('style','','#oxbar{position:absolute;left:50%;top:104px;transform:translateX(-50%);width:min(300px,34vw);text-align:center;text-shadow:0 1px 3px #000;pointer-events:none}#oxbar b{display:block;font-size:17px;letter-spacing:.06em;margin-bottom:3px}#oxbar u{display:block;height:9px;background:#14100ecc;border:1px solid #0008;border-radius:2px;overflow:hidden}#oxbar i{display:block;height:100%;background:#b23a24;transition:width .25s}#oxbar span{display:flex;gap:6px;justify-content:center;margin-top:5px}#oxbar em{width:11px;height:11px;border-radius:50%;background:#d98432;box-shadow:0 0 0 1px #0009}#oxbar em.x{background:#2b1512}#oxbar[hidden]{display:none}'));
-function oxHud(){const B=beast,z=oxZ(),a=z?.oa,d=z?Math.hypot(z.x-me.x,z.z-me.z):1e9,on=!!z&&a&&a.k!=='sleep'&&z.st!==3&&d<65&&(B.hp<B.max||d<45);if(oxE.hidden===on)oxE.hidden=!on;if(on){oxE.querySelector('i').style.width=B.hp/B.max*100+'%';oxE.querySelectorAll('em').forEach((e,i)=>{e.className=B.burst>>i&1?'x':''})}
+function oxHud(){const B=beast,z=oxZ(),a=z?.oa,d=z?Math.hypot(z.x-me.x,z.z-me.z):1e9,on=!!z&&a&&a.k!=='sleep'&&z.st!==3&&d<65&&(B.hp<B.max||d<45);if(oxE.hidden===on)oxE.hidden=!on;if(on){txt(oxE.firstChild,isTom(B)&&(knows('dsig')||knows('tape3'))?'Tom Hask':'The Ox');oxE.querySelector('i').style.width=B.hp/B.max*100+'%';oxE.querySelectorAll('em').forEach((e,i)=>{e.className=B.burst>>i&1?'x':''})}
   if(z&&!B.known&&d<60&&models.get(z.id)?.g.visible&&inView(me,z.x,z.z)){B.known=1;log(a?.k==='sleep'?'Something huge is asleep here. Do not wake it unprepared':'That is the Ox. Get some distance')}
-  if(B?.known&&!B.dead)marks.set('ox',{x:B.lx,z:B.lz,n:'The Ox',c:'#e2603c'});else marks.delete('ox')
+  if(B?.known&&!B.dead)marks.set('ox',{x:B.lx,z:B.lz,n:isTom(B)&&knows('dsig')?'Tom Hask':'The Ox',c:'#e2603c'});else marks.delete('ox')
   if(z&&B.hp<B.max*.93&&!B.burst&&!oxSaid&&a?.k!=='die'){oxSaid=1;log('Bullets hardly get through its hide. The sores on its back look softer')}if(!B)oxSaid=0}
 // his body stays for a long time, and the bell on it only until somebody takes it
 function oxBody(){for(const c of corpses.values())if(c.m.sores){if(c.t<2)c.ox0??=g.t;if(c.t>100&&g.t-(c.ox0??0)<1200)c.t=100;const L=bodyL.get(c.id);c.m.bell.visible=!L||L.some(i=>i.k==='oxbell');c.m.rock.visible=false}}

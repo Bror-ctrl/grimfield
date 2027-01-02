@@ -7,7 +7,7 @@ function buildScatter({inYard,free,block,blocked,roadGap,taken,tint}){
   // Everything here is only written down when the game starts: what it is and where. The shapes are made when somebody comes near (pieces in
   // outland.js) and thrown away again, so the whole countryside costs very little memory.
   const Q=Math.PI/2,TILE=56,tiles=new Map();
-  const note=(k,x,z,ry,fn)=>{const i=Math.floor(x/TILE),j=Math.floor(z/TILE),n=i+','+j;let t=tiles.get(n);if(!t)tiles.set(n,t={x:(i+.5)*TILE,z:(j+.5)*TILE,big:[],small:[]});t[k].push([x,height(x,z),z,ry,fn,knocking])};
+  const note=(k,x,z,ry,fn)=>{if(rectD(x,z,...DUG)<1.5&&z<-700.4)return;const i=Math.floor(x/TILE),j=Math.floor(z/TILE),n=i+','+j;let t=tiles.get(n);if(!t)tiles.set(n,t={x:(i+.5)*TILE,z:(j+.5)*TILE,big:[],small:[]});t[k].push([x,height(x,z),z,ry,fn,knocking])};
   const play=(b,L)=>{const was=knocking;for(const[x,y,z,ry,fn,S]of L){knocking=S;b.M=mat4(x,y,z,1,1,1,ry);fn(b);b.M=null}knocking=was};
   const tiny=(x,z,ry,fn)=>{note('small',x,z,ry,fn);scatter.small++};
   const big=(x,z,ry,fn)=>{note('big',x,z,ry,fn);scatter.big++};

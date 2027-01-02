@@ -7,7 +7,7 @@ const shotH=s=>lerp(1.47,1.05,s===me?clamp((1.62-(me.eyeC??1.62))/.4,0,1):s.cr?1
 const lookYaw=s=>s===me?me.yaw:s.tf??s.face??0;
 // how far my head and gun are moved to the side, in the world
 const leanX=s=>-Math.cos(lookYaw(s))*(s.ln||0)*LEAN,leanZ=s=>Math.sin(lookYaw(s))*(s.ln||0)*LEAN;
-const canLean=()=>!me.st&&me.car<0&&!me.lad&&!me.fi&&!me.bed&&!me.bino&&!(me.rd&&CLUE[me.rd]?.kind!=='tape')&&!doing()&&!ui;
+const canLean=()=>!me.st&&me.car<0&&!me.lad&&!me.fi&&!me.bed&&!me.bino&&!rdBusy()&&me.rd!=='jon'&&!doing()&&!ui;
 
 // ---- keys. Q and E lean for as long as they are held, aiming or not. F uses things (Bror: the same keys as DayZ).
 // A quick tap of Q still closes what is open, or takes and leaves cover. A tap of E says once where its old job went
