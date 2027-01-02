@@ -102,7 +102,7 @@ document.head.append(el('style','','#rcap{position:fixed;left:50%;top:104px;tran
 function radioWords(s){let t='';const A=s&&RA.air[s];if(A){const at=radioNow()-A.t0;if(s!==RA.capS){RA.capS=s;RA.capT=radioNow()}let i=A.st.findLastIndex(x=>x<=at);if(i>=0&&isPlace(A.L[i]))i--;const id=A.L[i];if(id&&id[0]!=='_'){const C=RCLIP[id],nx=A.L[i+1],pl=nx&&isPlace(nx);
       if(isSong(id))t=at-A.st[i]<5||radioNow()-RA.capT<5?'\u266A '+C[1]:'';else if(at<A.st[i]+C[0]+(pl?.1+RCLIP[nx][0]:0)+.3)t=C[1]+(pl?' '+RCLIP[nx][1]:'')}}
   else RA.capS=0;
-  if(!subC.hidden||mapOn||ui||me.st)t='';if(rCap.hidden!==!t)rCap.hidden=!t;if(t){txt(rCap.firstChild,RSTN[s].f+' '+RSTN[s].n);txt(rCap.lastChild,t)}}
+  if(!subC.hidden||mapOn||ui||me.st)t='';if(rCap.hidden!==!t)rCap.hidden=!t;if(t){rCap.style.top=oxE.hidden?'104px':'172px';txt(rCap.firstChild,RSTN[s].f+' '+RSTN[s].n);txt(rCap.lastChild,t)}}
 
 // ---- what you see: the dial lights up and the needle stands at the station ----
 const rGlowM=new THREE.MeshBasicMaterial({color:lin('#f0b45a')}),rNeedM=new THREE.MeshBasicMaterial({color:lin('#7a1c10')}),rGreenM=new THREE.MeshBasicMaterial({color:lin('#7fe0a0')}),rBoxG=new THREE.BoxGeometry(1,1,1);
