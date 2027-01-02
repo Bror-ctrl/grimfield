@@ -4558,7 +4558,7 @@ function planeModel(){const b=new Build();b.loft([[-7,.25,.3,.5],[-4,.7,.8,.2],[
 </script>
 <script>
 // Network: the host's browser runs the world; friends connect straight to it with a room code (WebRTC through PeerJS).
-const PROTO=57,PFX='grimfield-'+PROTO+'-';
+const PROTO=58,PFX='grimfield-'+PROTO+'-';
 // What is said about somebody sixteen times a second is mostly the same as before (name, clothes, face), so only what changed is sent. A message can get
 // lost: what changed is repeated for KEEP ms, and all of it is sent now and then. '~' marks a message that only holds changes
 const KEEP=600,WHOLE=1400;
@@ -12519,10 +12519,14 @@ function placeFlock(F){const at=v=>(v+HALF)/F.cell,far=(v,i)=>i===undefined||Mat
 let skyT=0,skyWas=0,scared=0;
 // a number for every bird, the same for everyone: which flock, over which stretch, which of them. Ground birds come after
 const GROUND=9e7,flockId=(F,i)=>F.num*1e7+F.i*1e5+F.j*1e3+i;
-const downed=()=>new Set([...animals.values()].filter(a=>a.bid!==undefined).map(a=>a.bid));
+// It is kept as B.bid: three.js has an id of its own on every object, which can't be changed
+const hitNow=new Map();   // the ones you just shot, until the host's answer is here
+const downed=()=>{const S=new Set([...animals.values()].filter(a=>a.bid!==undefined).map(a=>a.bid)),t=performance.now();for(const[b,at]of hitNow)if(t-at>2500)hitNow.delete(b);else S.add(b);return S};
+// not every place has its birds every day. It changes at midnight, when none are out, and is the same for everyone
+const birdsOut=(a,b,share)=>hash(a*17+dayOf(g.t)*5.3,b*11+dayOf(g.t)*3.1)<share;
 
 // ---- on the ground: crows out of town and along the roads, pigeons in the streets ----
-const CROWS=[[-30,2.5],[32,-2],[60,7],[-66,-8],[0,30],[2,-45],[95,-40],[-150,1],[-250,12],[0,200],[150,308],[318,300],[322,8],[-318,-60],[-306,262],[200,2],[-6,-300],[-96,-322],[412,-50],[-410,30]],
+const CROWS=[[-30,2.5],[32,-2],[60,7],[-66,-8],[0,30],[2,-45],[95,-40],[-150,1],[-250,12],[0,200],[150,308],[318,300],[322,8],[-312,-30],[-306,262],[200,2],[-6,-300],[-96,-322],[412,-50],[-410,30]],
   PIGEONS=new Set([0,1,4,5,10,11]),
   crows=CROWS.flatMap(([x,z],g)=>Array.from({length:3},(_,i)=>{const pigeon=PIGEONS.has(g),B=birdModel(pigeon?'pigeon':'crow',(pigeon?.92:1.08)*(.92+hash(i,g)*.16));
     return{B,id:GROUND+g*3+i,x:x+(hash(g,i)-.5)*3.5,z:z+(hash(i,g)-.5)*3.5,y:null,t:0,a:0,up:false,down:-9}}));
@@ -12539,7 +12543,7 @@ function drawBirds(){for(const M of Object.values(birdDraw))for(const k of PARTS
   for(const M of Object.values(birdDraw))for(const k of PARTS){const m=M[k];m.visible=m.count>0;m.instanceMatrix.needsUpdate=true}}
 
 function fly(t){const day=nightK<.6,gone=downed(),dt=clamp(t-skyWas,0,.25);skyWas=t;skyT+=dt;if(Math.abs(g.t-skyT)>1.5)skyT=g.t;else skyT+=(g.t-skyT)*.02;
-  for(const F of flocks){placeFlock(F);const s=Math.sign(F.v),w=F.v/F.R,T=skyT;F.birds.forEach((B,i)=>{B.id=flockId(F,i);B.visible=day&&!gone.has(B.id);if(!B.visible)return;
+  for(const F of flocks){placeFlock(F);const here=birdsOut(F.i+F.num*40,F.j,.65),s=Math.sign(F.v),w=F.v/F.R,T=skyT;F.birds.forEach((B,i)=>{B.bid=flockId(F,i);B.visible=day&&here&&!gone.has(B.bid);if(!B.visible)return;
     // geese fly in a V behind their leader, the others in a loose bunch that keeps changing places
     const rank=(i+1)>>1,side=i%2?1:-1,trail=F.vee?rank*2.1:i*(F.kind==='crow'?2.3:.75)+Math.sin(T*.5+i*2)*.8,out=F.vee?side*rank*1.5:(i%3-1)*1.7+Math.sin(T*.4+i*5)*.9;
     const a=T*w-trail*s/F.R+F.i*2+F.j,R=F.R+(F.n>1?out:0);
@@ -12550,7 +12554,10 @@ function fly(t){const day=nightK<.6,gone=downed(),dt=clamp(t-skyWas,0,.25);skyWa
     const glide=F.kind==='hawk'?Math.sin(t*.35)<.85:F.vee?false:Math.sin(t*(F.kind==='pigeon'?1.1:.6)+i*(F.kind==='pigeon'?.3:1.9))<-.25;
     const fright=t<scared;B.amp=lerp(B.amp??1,glide&&!fright?0:1,.06);wingBeat(B,t*F.beat*(fright?1.35:1)+i*(F.vee?.55:1.7),B.amp*(F.vee&&!fright?.7:1))})}
   const people=[me,...mates.values()];
-  for(const[i,c]of crows.entries()){const B=c.B,d=Math.hypot(c.x-me.x,c.z-me.z);B.id=c.id;if(gone.has(c.id)){B.visible=false;c.up=false;continue}if(d>90){B.visible=false;if(c.up&&t>c.t+20)c.up=false;continue}
+  for(const[i,c]of crows.entries()){const B=c.B,d=Math.hypot(c.x-me.x,c.z-me.z);B.bid=c.id;
+    if(!birdsOut(i/3|0,77,.7)||i%3===2&&!birdsOut(i,78,.6)){B.visible=c.up=false;continue}
+    // shot: its place stays empty until nobody is around, as if it had flown off
+    if(gone.has(c.id)){B.visible=false;c.up=true;c.t=t-9;continue}if(d>90){B.visible=false;if(c.up&&t>c.t+20)c.up=false;continue}
     c.y??=Math.max(floorAt(c.x,c.z),height(c.x,c.z)+(onRoad(c.x,c.z)||roadD(c.x,c.z)<6?.07:0));
     if(!c.up){const p=people.find(p=>Math.hypot(p.x-c.x,p.z-c.z)<9);if(p&&day){c.up=true;c.t=t+hash(i,2)*.25;c.a=Math.atan2(c.x-p.x,c.z-p.z)+(hash(i,1)-.5);if(d<30&&i%3===0&&B.kind==='crow')sfx('crow',c.x,1,c.z)}}
     if(c.up){const u=Math.max(0,t-c.t);B.visible=day&&u<9;if(u>45&&!people.some(p=>Math.hypot(p.x-c.x,p.z-c.z)<35)){c.up=false;c.down=t}
@@ -12577,10 +12584,10 @@ function fly(t){const day=nightK<.6,gone=downed(),dt=clamp(t-skyWas,0,.25);skyWa
 // ---- shooting them ----
 const BKIND=['crow','pigeon','goose','hawk'],FLYR={crow:.36,pigeon:.34,goose:.42,hawk:.42};
 // the nearest living bird along a shot. In the air they get a little more room than their bodies take
-function birdRay(o,d,max){let best=null,bt=max;for(const B of allBirds){if(!B.visible||B.id===undefined)continue;const s=B.scale.x,r=FLYR[B.kind]*s*(B.flying?1:.65),
+function birdRay(o,d,max){let best=null,bt=max;for(const B of allBirds){if(!B.visible||B.bid===undefined)continue;const s=B.scale.x,r=FLYR[B.kind]*s*(B.flying?1:.65),
     x=B.position.x-o.x,y=B.position.y+HIP*s-o.y,z=B.position.z-o.z,tc=x*d.x+y*d.y+z*d.z,q=x*x+y*y+z*z-tc*tc;if(tc>0&&q<r*r&&tc-r<bt){bt=Math.max(0,tc-r);best={B,t:bt}}}return best}
-function shootBird(B,d,arrow){const p=B.position,e={k:'bshot',b:B.id,s:BKIND.indexOf(B.kind),x:r1(p.x),y:r1(p.y),z:r1(p.z),dx:r1(d.x),dz:r1(d.z),ar:arrow?1:0};
-  net.host?birdDown(e):net.event(e);B.visible=false;learn(0,1);markT=.15;markH=false;sfx('mark');sfx('flesh',p.x,p.y,p.z);blood(p.x,p.y,p.z,8)}
+function shootBird(B,d,arrow){const p=B.position,e={k:'bshot',b:B.bid,s:BKIND.indexOf(B.kind),x:r1(p.x),y:r1(p.y),z:r1(p.z),dx:r1(d.x),dz:r1(d.z),ar:arrow?1:0};
+  if(net.host)birdDown(e);else{hitNow.set(B.bid,performance.now());net.event(e)}B.visible=false;learn(0,1);markT=.15;markH=false;sfx('mark');sfx('flesh',p.x,p.y,p.z);blood(p.x,p.y,p.z,8)}
 // somewhere it can be picked up again: out of doors, dry, and not inside anything
 const birdSpot=(x,z)=>Math.abs(x)<LIM-3&&Math.abs(z)<LIM-3&&inFree(x,z)&&lakeD(x,z)>.6&&!roofAt(x,z,height(x,z))&&(()=>{const p={x,z};push(p,.35,height(x,z));return Math.hypot(p.x-x,p.z-z)<.02})();
 // the host: it drops, carried on a little the way the shot went
@@ -12591,7 +12598,8 @@ function birdDown(e){const bid=Math.floor(e.b),k=e.s|0;if(!(bid>=0)||k<0||k>3||d
   const old=[...animals.values()].filter(a=>a.bid!==undefined);if(old.length>=MAXDOWN)dropAnimal(old[0].id);
   const a=newAnimal(anid++,3+k,x,z,hash(bid%997,3)*6.283);a.st=4;a.hp=0;a.bid=bid;a.sx=sx;a.sz=sz;a.alt=alt;a.arrow=e.ar?1:0}
 // the one on its way down, and then lying there with its wings out
-function deadBird(a,dt){const B=a.m,T=Math.max(.1,Math.sqrt(2*a.alt/7));a.dt2=(a.dt2??a.dt)+dt;const u=Math.min(1,a.dt2/T),h=a.alt*(1-u*u),gy=height(a.x,a.z);
+function deadBird(a,dt){const B=a.m;if(!a.sized){a.sized=1;const o=allBirds.find(o=>o.bid===a.bid);if(o)B.scale.copy(o.scale)}   // as big as it was alive
+  const T=Math.max(.1,Math.sqrt(2*a.alt/7));a.dt2=(a.dt2??a.dt)+dt;const u=Math.min(1,a.dt2/T),h=a.alt*(1-u*u),gy=height(a.x,a.z);
   B.visible=Math.hypot(a.x-cam.position.x,a.z-cam.position.z)<Math.min(110,scene.fog.far);
   B.position.set(lerp(a.sx,a.x,u),gy+h+.01,lerp(a.sz,a.z,u));B.flying=true;
   if(u<1){B.rotation.set(a.dt2*5,a.yaw+a.dt2*3,a.dt2*4);flap(B,.5+Math.sin(a.dt2*17)*.5,Math.sin(a.dt2*13)*.7,.4)}
