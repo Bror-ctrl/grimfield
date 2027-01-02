@@ -496,6 +496,7 @@ function fistPose(m,s){
   m.LL.rotation.x-=.3*k;m.LLk.rotation.x+=.3*k;m.LR.rotation.x+=.2*k}
 
 function dress(m,s,dt){                       // pose for all survivors
+  grimeOn(m,s.gr);
   const a=m.a??={x:s.x,z:s.z,rel:0,air:0,land:0,shot:9,sh:s.sh,ml:s.ml,n:0,rt:0,flinch:0,hp:s.hp,draw:0,w:s.w,idle:0,cr:s.cr?1:0,y:s.y,vy:0},v=s.st?0:s.v,t=performance.now()/1000,job=s===me?me.job:s.job|0;
   if(s.sh!==a.sh){if(s.sh>a.sh){a.shot=0;a.case=1;a.draw=0}a.sh=s.sh}if(s.ml!==a.ml){a.ml=s.ml;a.n++;const fx=Math.sin(s.face),fz=Math.cos(s.face);a.chop=s.w===AXE&&plants.trees.find(t=>{const dx=t.x-s.x,dz=t.z-s.z,d=Math.hypot(dx,dz);return d<2.3&&(dx*fx+dz*fz)/d>.6});if(a.chop&&m!==SV.vm)chopped(a.chop,s)}if(s.w!==a.w){a.wo=a.draw>STOW?a.wo:a.w;a.w=s.w;a.draw=m===SV.vm||s.st||s.car>=0?STOW:1;a.rt=0}if(s.hp<a.hp-3)a.flinch=1;a.hp=s.hp;if(s.hj&&m!==SV.vm){const n=m.pn;punchSeen(m,s.hj,1);if(m.pn!==n)a.flinch=0}
   a.shot+=dt;a.draw=Math.max(0,a.draw-dt*3);a.flinch=Math.max(0,a.flinch-dt*4);a.land=Math.max(0,a.land-dt*4.5);

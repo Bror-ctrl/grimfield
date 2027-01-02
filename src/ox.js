@@ -155,7 +155,7 @@ const loadWorldX=loadWorld;loadWorld=function(id){loadWorldX(id);const w=worlds(
 // ---- what it does to me, and to the cars this PC keeps ----
 const oxRocks=[],oxWaves=[];let oxStepN=0,oxHitN=0;
 // thrown off my feet: two seconds on the ground, and nobody is hit again before they are up
-function knockMe(x,z,v,up=3){if(me.st||me.safe||me.car>=0||me.bed||me.lad||me.kd)return;const l=Math.hypot(x,z)||1,f=Math.sin(me.face)*x+Math.cos(me.face)*z;me.kd=f>0?-2:2;me.vx=x/l*v;me.vz=z/l*v;me.vy=Math.max(me.vy,up);me.y+=.06;me.cr=0;me.re=0;me.reN=0;me.heal=0;me.use=null;me.aim=me.ads=false;me.fill=null;me.cv=null;searching=null;if(ui)closeBag();bagDirty=true}
+function knockMe(x,z,v,up=3){if(me.st||me.safe||me.car>=0||me.bed||me.lad||me.kd)return;const l=Math.hypot(x,z)||1,f=Math.sin(me.face)*x+Math.cos(me.face)*z;me.kd=f>0?-2:2;soil('d',12);me.vx=x/l*v;me.vz=z/l*v;me.vy=Math.max(me.vy,up);me.y+=.06;me.cr=0;me.re=0;me.reN=0;me.heal=0;me.use=null;me.aim=me.ads=false;me.fill=null;me.cv=null;searching=null;if(ui)closeBag();bagDirty=true}
 function kdStep(dt){if(!me.kd)return;if(me.st||me.car>=0||me.bed||me.lad){me.kd=0;return}const s=Math.sign(me.kd),v=Math.abs(me.kd)-dt;me.kd=v>0?s*v:0;me.aim=me.ads=false}
 const myGround=()=>me.y<=standAt(me.x,me.z,me.y)+.3,oxOpen=(x,y,z)=>{const dx=me.x-x,dz=me.z-z,d=Math.hypot(dx,dz)||1;return d<1||ray(x,y+1.3,z,dx/d,0,dz/d,d,false)>=d-.4};
 function oxCar(z,x,y,r,v){for(const c of cars){if(Math.abs(c.y-z.y)>2||Math.hypot(c.x-x,c.z-y)>c.K.half+r)continue;const q=carNear(c,x,y);if(Math.hypot(q.x-x,q.z-y)>r)continue;const s=Math.sin(c.yaw),k=Math.cos(c.yaw),a=Math.atan2(c.x-z.x,c.z-z.z),dx=Math.sin(a),dz=Math.cos(a),now=performance.now();if(c.oxT>now)continue;c.oxT=now+500;
