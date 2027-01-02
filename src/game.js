@@ -135,7 +135,7 @@ function simZeds(dt){
     const T=TYPES[z.t];if(z.st===3){if(!z.cnt){z.cnt=1;areaKill(z)}if(T.gun&&!z.bd){z.bd=1;banditDied(z)}if(z.j&&!z.jd){z.jd=1;jobKill(z)}z.dt+=dt;if(z.dt>2.5){if(!corpses.has(z.id))fell(z);zeds.delete(z.id)}continue}
     let near=null,nd=1e9;for(const p of up){const d=Math.hypot(p.x-z.x,p.z-z.z);if(d<nd){nd=d;near=p}}
     if(!pl.some(p=>Math.hypot(p.x-z.x,p.z-z.z)<(T.own?WFAR:95))){zeds.delete(z.id);continue}
-    if(T.own){simPerson(z,T,dt,up);continue}if(T.gun){simBandit(z,T,dt,up);continue}
+    if(T.own){simPerson(z,T,dt,up);continue}if(T.gun){simBandit(z,T,dt,banditUp(z,up));continue}
     let p=null;if(z.lure>0&&!(nd<3)){z.lure-=dt;z.tg=z.lx=undefined;z.al=z.pal=z.grace=z.bt=0;z.sees=false}else p=zedThink(z,T,dt,up,near,nd,gunmen);   // a noise lure has its ear
     if(!p||!(z.sees||z.grace||Math.hypot(p.x-z.x,p.z-z.z)<2.5))p=null;             // out of sight: it only has the last place
     if(z.t===3){z.scr=(z.scr??rand(0,2))-dt;if(z.sc){z.sc-=dt;z.v=0;if(z.sc<=0){z.sc=0;z.st=1}else continue}else if(p&&nd<20&&z.scr<0){z.scr=14;z.sc=1.7;z.st=5;z.v=0;z.cl=null;for(const o of zeds.values())if(o.st===0&&!TYPES[o.t].gun&&Math.hypot(o.x-z.x,o.z-z.z)<45){o.tg=p.id;o.al=14;o.pal=0}if(zeds.size<44)spawnZeds(2,32,60,pl);continue}}
@@ -325,6 +325,9 @@ addEventListener('pagehide',store);document.addEventListener('visibilitychange',
 //#include story.js
 //#include brains.js
 //#include wanderers.js
+//#include talk.js
+//#include clash.js
+//#include party.js
 //#include farjobs.js
 //#include hunt.js
 //#include forage.js
@@ -523,7 +526,7 @@ function hud(dt,now){
   if(hm.h){const d=Math.round(Math.hypot(hm.h.x-me.x,hm.h.z-me.z));if(d>14)tag('home',hm.h.x,3.2,hm.h.z,'Home '+d+' m','#b9d6a4')}
   const helper=[...mates.values()].find(m=>m.rv===net.id);
   actMark();for(const[k,e]of tags)if(!e.live){e.remove();tags.delete(k)}
-  const nt=nearTip(),hint=(me.st||ui||!$('pause').hidden?'':me.bed?(mates.size&&[...mates.values()].some(m=>!m.safe&&!m.bed)?'Waiting for your friends to go to bed. Move to get up':'Sleeping…'):me.rv?'Reviving '+(mates.get(me.rv)?.n||'')+' '+Math.min(100,Math.max(0,Math.round(me.rvT/reviveT()*100)))+'%':me.heal?'Bandaging…':me.use?(me.use.cook?'Cooking…':ITEMS[me.use.k].v?ITEMS[me.use.k].v:ITEMS[me.use.k].food>(ITEMS[me.use.k].water||0)?'Eating…':'Drinking…'):me.re?'Reloading…':gasTip()?gasTip():nt?nt:nearOpen()?'Q: close the '+nearOpen().name:selfTip()?selfTip():me.hp<50&&me.band?'H: use a bandage':me.food<20&&me.items.some(i=>ITEMS[i.k].food>10)?'Z: eat something':me.water<20&&me.items.some(i=>ITEMS[i.k].water>10&&!ITEMS[i.k].ill)?'X: drink something':me.mods[me.w]&NOMAG?spareMag(me.w)?'R: put the magazine in':'This gun has no magazine. Find a '+ITEMS['mag'+me.w].n:W.mag&&!me.mag[me.w]&&!me.ammo[me.w]?'Out of ammo. Press 1 for a hand weapon':!armed()&&now-bornAt<9e4?'You have no weapon. Search houses for one':'');setTip(hint,nt&&hint===nt?actRows():null);
+  const nt=nearTip(),hint=(me.st||ui||!$('pause').hidden?'':me.bed?(mates.size&&[...mates.values()].some(m=>!m.safe&&!m.bed)?'Waiting for your friends to go to bed. Move to get up':'Sleeping…'):me.rv?'Reviving '+(mates.get(me.rv)?.n||'')+' '+Math.min(100,Math.max(0,Math.round(me.rvT/reviveT()*100)))+'%':me.heal?'Bandaging…':me.use?(me.use.cook?'Cooking…':ITEMS[me.use.k].v?ITEMS[me.use.k].v:ITEMS[me.use.k].food>(ITEMS[me.use.k].water||0)?'Eating…':'Drinking…'):me.re?'Reloading…':gasTip()?gasTip():nt?nt:nearOpen()?'Q: close the '+nearOpen().name:selfTip()?selfTip():me.hp<50&&me.band?'H: use a bandage':me.food<20&&me.items.some(i=>ITEMS[i.k].food>10)?'Z: eat something':me.water<20&&me.items.some(i=>ITEMS[i.k].water>10&&!ITEMS[i.k].ill)?'X: drink something':me.mods[me.w]&NOMAG?spareMag(me.w)?'R: put the magazine in':'This gun has no magazine. Find a '+ITEMS['mag'+me.w].n:W.mag&&!me.mag[me.w]&&!me.ammo[me.w]?'Out of ammo. Press 1 for a hand weapon':talkHint()?talkHint():!armed()&&now-bornAt<9e4?'You have no weapon. Search houses for one':'');setTip(hint,nt&&hint===nt?actRows():null);
   const big=!me.st&&now<endT?endWords():me.st===1?['You are down',helper?helper.n+' is helping you':mates.size?'A friend can revive you. '+Math.ceil(me.bleed)+' s left':'']:me.st===2?['You died','Back in '+Math.ceil(me.bleed)+' s. Your backpack stays where you fell.']:['',''];
   const bk=big.join('|');if($('big').k!==bk){$('big').k=bk;$('big').textContent=big[0];if(big[1]){const s=document.createElement('small');s.textContent=big[1];$('big').append(s)}}
   while(logs[0]&&now-logs[0][1]>5000)logs.shift();const lt=logs.map(l=>l[0]).join('\n');if($('log').k!==lt){$('log').k=lt;$('log').replaceChildren(...logs.map(l=>{const d=document.createElement('div');d.textContent=l[0];return d}))}

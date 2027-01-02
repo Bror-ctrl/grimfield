@@ -58,7 +58,7 @@ function zedThink(z,T,dt,up,near,nd,gunmen){
         const first=!p||!z.grace;if(!p||near===p||nd<Math.hypot(p.x-z.x,p.z-z.z)-3)z.tg=near.id;p=up.find(q=>q.id===z.tg);
         if(p===near){z.sees=true;z.al=Math.max(z.al,9);z.grace=2.5;z.lx=p.x;z.lz=p.z;z.srch=0;z.lost=0;z.bt=0;
           if(first)for(const o of zeds.values())if(o!==z&&o.st===0&&!o.al&&!TYPES[o.t].gun&&Math.hypot(o.x-z.x,o.z-z.z)<10){o.tg=p.id;o.al=o.pal=7;o.lx=p.x;o.lz=p.z;o.srch=0}}}}        // the ones beside it notice too
-    if(!z.sees&&!z.al&&gunmen.length){let b=null,bd=12;for(const q of gunmen){const d=Math.hypot(q.x-z.x,q.z-z.z);if(d<bd&&ray(z.x,z.y+1.5,z.z,(q.x-z.x)/(d||1),0,(q.z-z.z)/(d||1),d,false)>=d-.1){bd=d;b=q}}if(b)z.bt=b.id}}
+    if(!z.sees&&!z.al&&gunmen.length){let b=null,bd=nightK>.5?22:18;for(const q of gunmen){const d=Math.hypot(q.x-z.x,q.z-z.z);if(d<bd&&ray(z.x,z.y+1.5,z.z,(q.x-z.x)/(d||1),0,(q.z-z.z)/(d||1),d,false)>=d-.1){bd=d;b=q}}if(b)z.bt=b.id}}
   if(z.h&&near){z.tg=near.id;p=near;z.grace=1}                           // the horde always knows
   if(z.al>20&&p)z.grace=1;                                              // and so do those sent after someone
   if((z.sees||z.grace)&&p){z.lx=p.x;z.lz=p.z;z.ly=p.y}
@@ -75,7 +75,7 @@ function zedSeek(z,T,dt){
   if(Math.hypot(z.sx-z.x,z.sz-z.z)<.9||(z.legT-=dt)<0){z.sx=undefined;z.wait=rand(.5,1.8);return{v:0}}
   return{x:z.sx,z:z.sz,y:z.y,v:Math.max(T.idle,T.v*.4)}}
 // the dead fall on bandits too
-function zedBite(z,T,dt){const b=zeds.get(z.bt);if(!b||b.st===3||!TYPES[b.t].gun){z.bt=0;return null}const d=Math.hypot(b.x-z.x,b.z-z.z);if(d>20){z.bt=0;return null}
+function zedBite(z,T,dt){const b=zeds.get(z.bt);if(!b||b.st===3||!TYPES[b.t].gun){z.bt=0;return null}const d=Math.hypot(b.x-z.x,b.z-z.z);if(d>(z.sw?60:42)){z.bt=z.sw=0;return null}
   if(d<1.4*T.s){z.yaw=turn(z.yaw,Math.atan2(b.x-z.x,b.z-z.z),dt*8);if(z.st!==2&&!z.at){z.st=2;z.at=1.15;z.done=1;z.op=null;hitZed(b.id,12,(b.x-z.x)*.4,(b.z-z.z)*.4,'zed')}return{v:0}}
   return{x:b.x,z:b.z,v:T.v*.9}}
 // chasers that are close spread out a little, so that a group comes from several sides
@@ -109,7 +109,7 @@ function calmBandit(z,T,c,dt){
 function shootDead(z,T,dt,range){let q=null,bd=range;for(const o of zeds.values())if(o.st!==3&&foeW(z,o)){const d=Math.hypot(o.x-z.x,o.z-z.z);if(d<bd&&sight(z.x,z.y+1.45,z.z,o.x,o.y+1.2,o.z)){bd=d;q=o}}
   if(!q)return false;z.yaw=turn(z.yaw,Math.atan2(q.x-z.x,q.z-z.z),dt*9);
   if(z.m==='load'){z.st=5;if(z.tm<0){z.mag=T.mag;z.m='post';z.tm=1}return true}
-  z.st=4;if((z.zt=(z.zt||.5)-dt)<0){if(z.mag<=0){set(z,'load',WEP[T.w].re+.4);return true}z.zt=T.gap*3;z.mag--;const h=Math.random()<clamp(.8-bd*.04,.25,.75)?1:0,e={k:'bshot',i:z.id,zi:q.id,h};net.event(e);banditShot(e);
+  z.st=4;if((z.zt=(z.zt||.5)-dt)<0){if(z.mag<=0){set(z,'load',WEP[T.w].re+.4);return true}z.zt=T.gap*3;z.mag--;if(z.cp>=100)drawDead(z);const h=Math.random()<clamp(.8-bd*.04,.25,.75)?1:0,e={k:'bshot',i:z.id,zi:q.id,h};net.event(e);banditShot(e);
     if(h)hitZed(q.id,TYPES[q.t].gun?T.dmg*2:T.dmg*5,(q.x-z.x)/bd,(q.z-z.z)/bd,'bandit',Math.random()<.2,1,[0,0,2,3,4,5][Math.random()*6|0])}
   return true}
 function simBandit(z,T,dt,up){
@@ -134,7 +134,7 @@ function simBandit(z,T,dt,up){
   const t=z.sees?p:{x:z.lx,z:z.lz,y:height(z.lx,z.lz),cr:0},tEye={x:t.x,y:t.y+eyeH(t),z:t.z},toT=()=>Math.atan2(t.x-z.x,t.z-z.z),face=()=>z.yaw=turn(z.yaw,toT(),dt*8);
   if(z.react>0){z.react-=dt;face();z.st=4;return}
   if(z.stg>.15){z.st=2;z.y=height(z.x,z.z);return}
-  if(!z.sees&&shootDead(z,T,dt,6))return void(z.y=height(z.x,z.z));
+  if(z.cp>=100?shootDead(z,T,dt,z.sees?4:6):!z.sees&&shootDead(z,T,dt,6))return void(z.y=height(z.x,z.z));
   if(z.m==='post'||z.m==='stroll'){z.n=0;z.role=z.t!==B0+3&&z.slot%3===1?1:0;z.side=0;moveTo(z,coverSpot(z,tEye),'hide',3.5)}
   // badly hurt: get out of the line of fire and patch up, once
   if(!z.healed&&z.hp<T.hp*.4&&z.m!=='back'&&z.m!=='heal'){z.healed=1;moveTo(z,coverSpot(z,tEye,(x,y,r)=>-r*.9),'heal',4)}
