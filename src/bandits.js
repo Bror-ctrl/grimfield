@@ -8,10 +8,10 @@ const BLOOK=[{skin:'#c08e6b',shirt:'#6b3a32',pants:'#3a3f44',mask:'#5a2420',cap:
   {skin:'#b98461',shirt:'#57493a',vest:'#3d3a2e',pants:'#33352d',helmet:'#4a4436',mask:'#5a2420',pad:'#332c24',knee:'#2e3030',longs:1,seed:71,pack:'#4a3f2c'},{skin:'#c98f68',shirt:'#2b2826',jacket:'#5a2a22',vest:'#221f1c',pad:'#171514',pants:'#26262a',beard:'#3a2418',hair:'#3a2418',goggles:.2,scarf:'#8f2f24',seed:73,boot:'#181513',big:1.15}];
 function banditModel(t,id){const T=TYPES[t],m=human({...BLOOK[t-B0],seed:BLOOK[t-B0].seed+id%3,gear:'#3a342a',size:T.s});m.wm=[];m.back=[];const w=weaponModel(T.w);m.up.add(w);m.wm[T.w]=w;return m}
 const enemyModel=z=>TYPES[z.t].own?wanderModel(z):TYPES[z.t].gun?banditModel(z.t,z.id):zombieModel(z.t,z.id);
-function banditPose(m,z,dt){const T=TYPES[z.t],s=m.s??={x:z.x,y:z.y,z:z.z,face:z.yaw,v:0,w:T.w,st:0,sh:z.sh||0,ml:0,pitch:0,re:0,act:false,cr:0,hp:100,c:0,hv:0,md:0,job:0,car:-1};
+function banditPose(m,z,dt){const T=TYPES[z.t],s=m.s??={x:z.x,y:z.y,z:z.z,face:z.yaw,v:0,w:T.w,st:0,hu:0,sh:z.sh||0,ml:0,pitch:0,re:0,act:false,cr:0,hp:100,c:0,hv:0,md:0,job:0,car:-1};
   let p=null,bd=60;for(const q of[me,...mates.values()]){const d=Math.hypot(q.x-z.x,q.z-z.z);if(d<bd&&!q.st){bd=d;p=q}}
   Object.assign(s,{x:z.x,y:z.y,z:z.z,face:z.yaw,v:z.v,sh:z.sh||0,re:z.st===5?1:0,act:z.st===4||z.st===2,cr:z.st===2||z.st===5||noLegs(z)?1:0,pitch:p&&z.st===4?clamp(Math.atan2(p.y-z.y-.2,bd),-.6,.6):0});
-  onTop(m,()=>{woundPose(m,z,true);hitPose(m,z,true)});if(!isDown(z))punchSeen(m,z,1);dress(m,s,dt);onTop(m);z.hit=0}
+  m.wm[0]??=noGun;s.w=z.hu?0:T.w;m.wm[T.w].visible=!z.hu;if(z.hu)s.act=false;onTop(m,()=>{if(z.hu!==3)woundPose(m,z,true);hitPose(m,z,true);handsPose(m,z,dt)});if(!isDown(z))punchSeen(m,z,1);dress(m,s,dt);onTop(m);z.hit=0}
 
 // ---- camps ----
 const camps=CAMPS.map(c=>({...c,out:false,dead:[],at:0}));let campT=0;
@@ -19,10 +19,10 @@ function resetCamps(){for(const c of camps)Object.assign(c,{out:false,dead:[],at
 const campSpot=c=>{for(let i=0;i<40;i++){const a=rand(0,6.28),d=rand(2,9),x=c.x+Math.cos(a)*d,z=c.z+Math.sin(a)*d;if(inFree(x,z)&&FREE(x,z))return[x,z]}return[c.x,c.z+2]};
 function addBandit(ci,slot,t){const c=camps[ci],[x,z]=campSpot(c),id=zid;addZed(x,z,t);const q=zeds.get(id);Object.assign(q,{cp:ci,slot,hx:x,hz:z,mag:TYPES[t].mag,m:'idle',tm:rand(0,3),yaw:Math.atan2(x-c.x,z-c.z)});return q}
 function simCamps(dt,pl,up){if((campT-=dt)>0)return;campT=1;
-  camps.forEach((c,ci)=>{const d=up.reduce((b,p)=>Math.min(b,Math.hypot(p.x-c.x,p.z-c.z)),1e9),here=[...zeds.values()].filter(z=>z.cp===ci&&z.st!==3);
-    if(c.out){if(!here.length){if(c.dead.length>=c.who.length){c.at=g.t+900;c.dead=[];tell('The '+c.n.toLowerCase()+' is cleared')}c.out=false}return}
+  camps.forEach((c,ci)=>{const d=up.reduce((b,p)=>Math.min(b,Math.hypot(p.x-c.x,p.z-c.z)),1e9),here=[...zeds.values()].filter(z=>z.cp===ci&&z.st!==3&&!z.hu);      // those who gave up do not hold the camp any more
+    if(c.out){if(!here.length){if(c.dead.length>=c.who.length){for(const z of zeds.values())if(z.cp===ci&&z.hu)z.fr=1;c.no=c.cruel=0;c.at=g.t+900;c.dead=[];tell('The '+c.n.toLowerCase()+' is cleared')}c.out=false}return}
     if(g.t<c.at||d>92||d<34)return;c.out=true;c.who.forEach((t,s)=>{if(!c.dead.includes(s))addBandit(ci,s,t)})})}
-function banditDied(z){if(z.cp>=100)return wanderDied(z);const c=camps[z.cp];if(c&&!c.dead.includes(z.slot))c.dead.push(z.slot);storyKill(z);const j=hm.job;
+function banditDied(z){if(z.cp>=100)return wanderDied(z);const c=camps[z.cp];if(c&&!z.fr&&!c.dead.includes(z.slot))c.dead.push(z.slot);storyKill(z);const j=hm.job;
   if(j?.k==='final'&&!j.got&&z.t===B0+3){hostDrop({k:'radiopart',n:1},z.x,z.z);Object.assign(j,{got:1,c:oid-1,x:MAST.x,z:MAST.z,p:MASTP,left:FINAL_HOLD});showBeacon();tell('The leader is down. Take the radio part to the mast');homeT=0}}
 
 // gentle: they miss a lot, more when you are far, crouched or running, and at night
