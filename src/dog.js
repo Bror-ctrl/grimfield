@@ -61,6 +61,17 @@ function dogSense(d,L,pl){let w=null,wd=34,f=null,fd=1e9;
   if(w&&!d.foe&&!d.sic){const seen=d.smelt??=new Map();if(!(seen.get(w.id)>g.t)){const first=!(d.warnT>g.t);for(const z of zeds.values())if(foeOf(z)&&Math.hypot(z.x-w.x,z.z-w.z)<14)seen.set(z.id,g.t+70);d.al=g.t+3.2;d.at=w.id;voiceD(d,2);
       if(first){d.warnT=g.t+14;const s=dogName(d)+(TYPES[w.t].gun?' growls. Somebody is to the ':' growls at something to the ')+wayOf(d,w);for(const p of pl)if(Math.hypot(p.x-d.x,p.z-d.z)<22)dogSay(s,p.id)}}if(seen.size>60)seen.clear()}}
 function hurtDog(d,n){if(d.hp<=0)return;d.hp-=n;d.fl=d.fl%99+1;d.calm=g.t+9;if(d.hp<=0){d.hp=0;d.st=ST.down;d.dn=DOWN_T;d.foe=d.sic=0;voiceD(d,4);dogSay(d.n+' is badly hurt! Use a bandage')}else if(Math.random()<.6)voiceD(d,4)}
+// ---- my own dog gets hurt by what I do: shots, blows, blasts, flames and my car. Other people's dogs do not, just as people do not ----
+const _dr=new THREE.Vector3(),mineHit=d=>isMyDog(d)&&!d.aw&&d.hp>0&&!(d.car>=0)&&!!d.g;
+function dogRay(o,f,max){let best=null,bt=max;for(const d of DOGS.values()){if(!mineHit(d)||Math.hypot(d.x-o.x,d.z-o.z)>max+2)continue;d.g.updateMatrixWorld(true);
+    for(const[part,y,z,r,head]of[[d.g.body,-.01,.18,.185],[d.g.loin,0,-.15,.15],[d.g.neck,.1,0,.11],[d.g.head,.03,.06,.12,1]]){part.localToWorld(_dr.set(0,y,z));const x=_dr.x-o.x,h=_dr.y-o.y,w=_dr.z-o.z,tc=x*f.x+h*f.y+w*f.z;if(tc>0&&x*x+h*h+w*w-tc*tc<r*r&&tc-r<bt){bt=Math.max(0,tc-r);best={d,t:bt,head:!!head}}}}return best}
+function dogHit(d,n,x,z){sfx('flesh',d.x,d.y+.5,d.z);askDog({a:'hit',i:d.id,d:Math.round(n),dx:r1(x),dz:r1(z)})}
+function dogSwing(W,s,c){let b=null,bd=W.range+.2;for(const d of DOGS.values()){if(!mineHit(d)||Math.abs(d.y-me.y)>1.4)continue;for(const f of[-.25,.15,.5]){const x=d.x+Math.sin(d.yaw)*f-me.x,z=d.z+Math.cos(d.yaw)*f-me.z,l=Math.hypot(x,z)||.1;if(l<bd&&(x*s+z*c)/l>.72){bd=l;b=d}}}if(!b)return false;dogHit(b,W.d*(1+level(1)*.05),s,c);blood(b.x,b.y+.55,b.z,6);return true}
+function dogRam(c,s,k,v,now){for(const d of DOGS.values()){if(!mineHit(d)||(d.ramT||0)>now||Math.abs(d.y-c.y)>1.5)continue;const x=d.x-c.x,z=d.z-c.z,lz=x*s+z*k,lx=x*k-z*s;if(Math.abs(lz)>c.K.half+.3+v*.03||Math.abs(lx)>c.K.W/2+.2||(lz>0)!==(c.vx*s+c.vz*k>0))continue;d.ramT=now+900;dogHit(d,v*7,k*Math.sign(lx),-s*Math.sign(lx));sfx('bump',d.x,d.y+.4,d.z)}}
+function dogBurnt(o,R,f){const who=nameOf(o.by);for(const d of DOGS.values()){const r=Math.hypot(d.x-o.x,d.z-o.z);if(d.own!==who||d.aw||d.car>=0||d.hp<=0||r>R||Math.abs(d.y-o.y)>2.5||!open3(o,d.x,d.y+.5,d.z))continue;ownHurt(d,f(r),(d.x-o.x)/(r||1),(d.z-o.z)/(r||1),o.by)}}
+// it yelps, lets go of whatever it had, runs off a little and keeps its tail down until it is petted or a while has passed
+function ownHurt(d,n,x,z,by){if(d.hp<=0)return;hurtDog(d,n);d.bt=d.lp=0;d.foe=d.sic=0;d.petT=0;d.meal=d.meal&&null;d.happy=0;d.sorry=g.t+25;d.idle=0;if(!d.sg){const q={x:d.x+x*.22,z:d.z+z*.22};push(q,.24,d.y);d.x=q.x;d.z=q.z}
+  if(d.hp>0){voiceD(d,4);d.away=g.t+1.5;d.awA=Math.atan2(x,z);if(!(d.sayT>g.t)){d.sayT=g.t+6;dogSay('You hurt '+d.n,by)}}}
 // called for the dead and for people with guns, before they do anything else. True while a dog has hold of them
 function dogHold(z,T,dt){if(!(z.dgT>0))return false;z.dgT-=dt;const d=DOGS.get(z.dg);if(!d||d.hp<=0||isDown(z)||z.cl||z.hu||z.dgT<=0){z.dgT=0;return false}
   z.stg=Math.max(0,(z.stg||0)-dt);z.at=Math.max(0,(z.at||0)-dt);z.op=null;z.sc=0;z.x+=(z.kx||0)*dt*.5;z.z+=(z.kz||0)*dt*.5;const k=Math.exp(-7*dt);z.kx*=k;z.kz*=k;push(z,.32,z.y);z.y=standAt(z.x,z.z,z.y);z.v=0;z.yaw=turn(z.yaw,Math.atan2(d.x-z.x,d.z-z.z),dt*4);
@@ -117,7 +128,8 @@ function ownDog(d,dt,pl){const L=leaderOf(d,pl),all=everyone();
   if(d.aw){if(g.t<d.aw)return;const at=hm.h&&!inHome(L.x,L.z,40)?hm.h:L;if(!dogNear(d,at.x,at.z,at===L?24:5,at===L?40:16,pl))return;Object.assign(d,{aw:0,hp:45,fd:Math.max(d.fd,20),m:at===L?'follow':'stay',st:ST.sit,dn:0});dogSay(d.n+(at===L?' found the way back to you':' is back. It waits for you at home'));return}
   if(d.hp<=0){d.st=ST.down;d.v=d.sp=0;d.car=-1;d.y=standAt(d.x,d.z,d.y);if((d.dn-=dt)<0){d.aw=g.t+480;d.meal=null;dogSay(d.n+' limped away to rest. It will find you again')}else if(!(d.whT>g.t)){d.whT=g.t+rand(5,9);voiceD(d,3)}return}
   d.fd=Math.max(0,d.fd-dt/26);if(d.fd<22&&!(d.hgT>g.t)){d.hgT=g.t+70;voiceD(d,3);if(!(d.hgS>g.t)){d.hgS=g.t+300;dogSay(d.n+' is hungry',L.id)}}
-  if(!(d.calm>g.t)&&d.hp<100&&d.fd>5)d.hp=Math.min(100,d.hp+dt*.3);d.mood=0;
+  if(!(d.calm>g.t)&&d.hp<100&&d.fd>5)d.hp=Math.min(100,d.hp+dt*.3);d.mood=d.sorry>g.t?-1:0;
+  if(d.away>g.t&&!(d.car>=0)){const w=pickWay(d,d.awA,4);d.st=ST.go;d.look=0;if(w!==null)dogTo(d,d.x+Math.sin(w)*4,d.z+Math.cos(w)*4,d.y,5.5,dt);dogMove(d,dt);return}
   // ---- cars: it takes a seat nobody else is using, and moves over when somebody wants it
   const C=L.car>=0&&!L.st?cars[L.car]:null;
   if(d.car>=0){const c=cars[d.car],seatOk=n=>n>0&&!c.seats[n]&&![...DOGS.values()].some(q=>q!==d&&q.car===d.car&&q.seat===n);if(!seatOk(d.seat)){const n=[3,2,1].find(seatOk);if(n)d.seat=n;else return dogOut(d,c)}
@@ -156,9 +168,10 @@ function hostDog(e,from){const p=everyone().find(q=>q.id===from);if(!p||p.st)ret
     const here=mine.filter(d=>d.m==='follow'&&(Math.hypot(d.x-p.x,d.z-p.z)<9||d.car>=0)),stay=e.w==='stay'||e.w!=='come'&&here.length===mine.length;
     for(const d of mine){d.m=stay?'stay':'follow';d.sic=0;d.foe=0;d.idle=stay?1.1:0;d.stT=0;d.happy=g.t+2;d.oid=from;if(stay){d.st=ST.sit;d.stT=g.t+8}}dogSay((mine.length>1?'Your dogs ':mine[0].n+' ')+(stay?(mine.length>1?'wait here':'waits here'):(mine.length>1?'come with you':'comes with you')),from);return}
   const d=DOGS.get(e.i);if(!d||d.aw||d.car>=0)return;const r=Math.hypot(d.x-p.x,d.z-p.z);
+  if(e.a==='hit'){if(d.own===who)ownHurt(d,clamp(F(e.d),0,200),clamp(F(e.dx),-1,1),clamp(F(e.dz),-1,1),from);return}
   if(e.a==='food'){const it=okItem({k:e.f,n:1});if(!it||!dogFood(it))return;if(r>12||d.meal||d.hp<=0){from===net.id?receive(it,true):net.event({k:'got',it},from);return}
     const a=Math.atan2(d.x-p.x,d.z-p.z),l=d.own?Math.max(.75,Math.min(r-.7,1.3)):clamp(r*.5,1,3),q={x:p.x+Math.sin(a)*l,z:p.z+Math.cos(a)*l};push(q,.2,p.y);d.mn=d.mn%999+1;d.meal={k:it.k,x:q.x,z:q.z,t:0,f:ITEMS[it.k].food,by:from}}
-  else if(e.a==='pet'&&r<2.6&&d.hp>0&&!(d.petT>0)&&(d.own||d.tr>=45)){d.petT=2.6;d.pb=from;d.pf=undefined}
+  else if(e.a==='pet'&&r<2.6&&d.hp>0&&!(d.petT>0)&&(d.own||d.tr>=45)){d.petT=2.6;d.sorry=0;d.pb=from;d.pf=undefined}
   else if(e.a==='band'&&r<2.6&&d.hp<100){const was=d.hp<=0;d.hp=Math.min(100,d.hp+50);d.happy=g.t+6;if(was){d.st=ST.shake;d.stT=g.t+1;d.idle=0;d.m='follow';voiceD(d,1)}}
   else if(e.a==='name'&&d.own===who){const n=clean(e.n);if(n&&String(e.n||'').trim())d.n=n}}
 // said or typed near it: "sit", "stay", "come", or a new name
@@ -166,10 +179,10 @@ function dogHears(id,s){const p=everyone().find(q=>q.id===id);if(!p)return false
   const m=/(?:your name is|i(?:'| wi)ll call you|you(?:'| a)re called|du heter|jeg kaller deg)\s+([\p{L}\d' -]{1,14})/iu.exec(s),named=D.some(d=>s.includes(d.n.toLowerCase())),bare=s.split(/\s+/).length<4;
   if(m&&D.length===1&&!hearsW(p)){D[0].n=clean(m[1].trim().replace(/^./,c=>c.toUpperCase()));dogSay('The dog is called '+D[0].n+' now',id);return true}
   const w=/\b(stay|sit|wait|bli|sitt|vent)\b/.test(s)?'stay':/\b(come|follow|here|kom|hit)\b/.test(s)?'come':'';if(!w||!named&&!(bare&&!hearsW(p)&&!banditBy(p)?.hu))return false;hostDog({a:'call',w},id);return true}
-const heardChatD=heardChat;heardChat=function(id,s,key){if(key===undefined&&dogHears(id,s))return;return heardChatD(id,s,key)};
-const heardVoiceD=heardVoice;heardVoice=function(id,s){return dogHears(id,s)||heardVoiceD(id,s)};
+const dogChat0=heardChat;heardChat=function(id,s,key){if(key===undefined&&dogHears(id,s))return;return dogChat0(id,s,key)};
+const dogVoice0=heardVoice;heardVoice=function(id,s){return dogHears(id,s)||dogVoice0(id,s)};
 const event4=net.on.event;
-net.on.event=(from,e)=>{if(e?.k==='dog'){if(net.host&&mode!=='menu'&&mates.has(from))hostDog({a:String(e.a),i:F(e.i),f:String(e.f||''),n:String(e.n||''),w:String(e.w||''),z:e.z},from);return}if(!net.host&&e?.k==='dogn'){askName(F(e.i));return}event4(from,e)};
+net.on.event=(from,e)=>{if(e?.k==='dog'){if(net.host&&mode!=='menu'&&mates.has(from))hostDog({a:String(e.a),i:F(e.i),f:String(e.f||''),n:String(e.n||''),w:String(e.w||''),z:e.z,d:F(e.d),dx:F(e.dx),dz:F(e.dz)},from);return}if(!net.host&&e?.k==='dogn'){askName(F(e.i));return}event4(from,e)};
 // other survivors have not seen one for a long time
 Object.assign(WS,{dog:['Is that a dog? A real dog?','You have a dog! Can I say hello to it?','Good dog. Oh, I have missed that','That dog eats better than we do, I bet','Keep that dog close. They hear the dead before we do']});
 let dogTalkT=0;
