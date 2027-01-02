@@ -70,7 +70,7 @@ function wanderEvent(e){const z=zeds.get(e.i);if(!z||!TYPES[z.t].own)return;
   else if(e.k==='wem'){if(Object.hasOwn(GEST,e.g)){z.gk=e.g;z.gn=(z.gn||0)+1}else if(['eat','drink','map','smoke','band','cook','nail'].includes(e.b)){z.jb=e.b;z.juk=own(e.u)?e.u:'beans';z.jst=!!e.s;z.ju=performance.now()+({eat:5,drink:3,map:6,smoke:20,band:4,cook:9,nail:30}[e.b])*1e3}else if(e.b==='')z.ju=0,z.gk='',z.gn=(z.gn||0)+1}
   else if(e.k==='wml'){z.ml=(z.ml||0)+1;z.sw=1;z.ju=0;sfx('swing',z.x,z.y+1.2,z.z);const T=TYPES[z.t];
     setTimeout(()=>{if(z.st===3||!zeds.has(z.id)||isDown(z))return;if(e.zi!==undefined){const q=zeds.get(e.zi);if(q&&q.st!==3&&Math.hypot(q.x-z.x,q.z-z.z)<2.7){blood(q.x,q.y+1.2,q.z,7);sfx('flesh',q.x,q.y+1.2,q.z);if(net.host)hitZed(q.id,TYPES[q.t].gun?T.dmg*1.6:WEP[T.w].d,(q.x-z.x)*2,(q.z-z.z)*2,'bandit',false,hitKind(T.w),0)}return}
-      if(e.to===net.id&&!me.st&&!me.safe&&!(me.car>=0)&&Math.hypot(me.x-z.x,me.z-z.z)<2.3&&Math.abs(me.y-z.y)<1.5){blood(me.x,me.y+1.2,me.z,6);sfx('flesh',me.x,me.y+1.2,me.z);hurtBy(T.dmg,z,hitKind(T.w));if(!me.st&&!me.cut&&T.w!==5&&Math.random()<.2){me.cut=80;log('You are bleeding. Press H to use a bandage')}}},380)}}
+      if(e.to===net.id&&!me.st&&!me.safe&&!(me.car>=0)&&Math.hypot(me.x-z.x,me.z-z.z)<2.3&&Math.abs(me.y-z.y)<1.5&&!blocked(T.dmg,z,hitKind(T.w))){blood(me.x,me.y+1.2,me.z,6);sfx('flesh',me.x,me.y+1.2,me.z);hurtBy(T.dmg,z,hitKind(T.w));if(!me.st&&!me.cut&&T.w!==5&&Math.random()<.2){me.cut=80;log('You are bleeding. Press H to use a bandage')}}},380)}}
 let sayW=(w,z,s)=>{if(z){weEvent({k:'wsay',i:z.id,s});w.said=g.t}},one=L=>L[Math.random()*L.length|0];
 // something to say or do in a moment, the way people type: t seconds from now
 const soonW=(w,t,z,s,f)=>{if(z)w.q.push({at:g.t+t,i:z.id,s,f})};

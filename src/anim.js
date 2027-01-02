@@ -227,9 +227,9 @@ const mix3=(a,b,k)=>V(lerp(a[0],b[0],k),lerp(a[1],b[1],k),lerp(a[2],b[2],k));
 const poseMix=(A,B,k)=>[0,1,2].map(i=>mix3(A[i],B[i],k).toArray()).concat([lerp(A[3]||0,B[3]||0,k),lerp(A[4]||0,B[4]||0,k)]);
 function meleePose(m,s){
   const a=m.a,C=CARRY[s.w],w=m.wm[s.w],gt=m.gait,ready=Math.max(m.hold,a.cr*.8);
-  const idle=poseMix(C.rest,C.guard,ready),loose=1-ready,swung=m.R.rotation.x*loose;
+  let idle=poseMix(C.rest,C.guard,ready),loose=1-ready,swung=m.R.rotation.x*loose;
   idle[0][2]-=swung*.22;idle[0][1]+=Math.abs(swung)*.05+gt.run*.1*loose*(s.w===5?.3:1);
-  let P=idle,k=0,wind=0;
+  let P=idle=guardMix(m,s,idle),k=0,wind=0;
   if(s.swing){const q=1-s.swing,S=a.chop?CHOP:SWING[s.w][(s.w===11?s.ml:a.n)%SWING[s.w].length];   // the host hits by the same odd and even for the sledgehammer
     const K=[[0,idle],[.26,S[0]],[.44,S[1]],[.6,S[2]],[1,idle]];let i=0;while(i<3&&q>K[i+1][0])i++;
     P=poseMix(K[i][1],K[i+1][1],ease(K[i][0],K[i+1][0],q));
@@ -237,7 +237,7 @@ function meleePose(m,s){
   const[g,dd,bb,lean,tw]=P,G=V(...g),d=V(...dd).normalize(),e=V(...bb);e.addScaledVector(d,-e.dot(d)).normalize();
   w.quaternion.setFromRotationMatrix(_rm.makeBasis(_x.crossVectors(d,e),d,e));w.position.copy(G).addScaledVector(d,-C.gy[0]);
   gripHand(m,'R',G,d,PR);
-  const both=C.two?Math.max(ready,ease(0,.12,1-s.swing)*(s.swing?1:0)):0;
+  const both=C.two?(1-smooth(a.gri||0))*Math.max(ready,ease(0,.12,1-s.swing)*(s.swing?1:0)):0;
   if(both>.01){const q0=[m.L.quaternion.clone(),m.Le.quaternion.clone(),m.Lh.quaternion.clone()];gripHand(m,'L',G.clone().addScaledVector(d,s.w===12?clamp(.39-(G.z-.07)*.75,.1,.39):C.gy[1]-C.gy[0]),d,PL);   // the spear slides through the front hand
     ['L','Le','Lh'].forEach((n,i)=>m[n].quaternion.copy(_q1.copy(q0[i]).slerp(m[n].quaternion,both)))}
   else if(s.w===4&&(ready>.01||s.swing)){const q0=[m.L.quaternion.clone(),m.Le.quaternion.clone(),m.Lh.quaternion.clone()];reach(m,'L',V(.12,.17,.27),...PL);const o=Math.max(ready,s.swing?1:0);
@@ -540,10 +540,10 @@ function dress(m,s,dt){                       // pose for all survivors
   if(!car&&(s.rv||job===4||(s.se&&!job))){kneel(m,s,t);if(s.se&&a.jt<.45){const f=ease(.2,.45,a.jt);hand(m,'R',V(lerp(-.08,-.28,f),lerp(.1,.22,f),lerp(.5,.3,f)))}return blend(m,'kneel',dt)}
   if(job&&job!==4){handJob(m,job,t,a.jt);return blend(m,car+'job'+job,dt)}
   m.hold+=((s.act||s.re?1:0)-m.hold)*(1-Math.exp(-dt*13));
-  const S=W===s.w?s:Object.assign(Object.create(s),{w:W,md:a.md,re:0,reN:0,swing:0}),dr=a.draw;a.draw=car?0:drawK(a);
+  guardTick(m,s,dt);const S=W===s.w?s:Object.assign(Object.create(s),{w:W,md:a.md,re:0,reN:0,swing:0}),dr=a.draw;a.draw=car?0:drawK(a);
   if(!WEP[W].melee){gunPose(m,S,dt,v);if(car)sitTurn(m,S)}else if(W)meleePose(m,S);else fistPose(m,S);
   a.draw=dr;coverHand(m,s,a);shellOut(m,s,a);
-  if(!car){stowReach(m,s,a,W);tailPose(m,s,a,t,v,dt);dragPose(m,s,a);if(a.rise>0){risePose(m,s,a,v,dt);return blend(m,'rise',dt)}}
+  if(!car){stowReach(m,s,a,W);tailPose(m,s,a,t,v,dt);blkPose(m,s);if(s.gr)heldPose(m,s,t);dragPose(m,s,a);if(a.rise>0){risePose(m,s,a,v,dt);return blend(m,'rise',dt)}}
   blend(m,car+'w'+s.w,dt,s.swing>0||a.shot<.3||!!SHV[a.g])}
 // what my hands are busy with, so friends can see it too: 1 bandage, 2 eat, 3 drink, 4 crouch at a fire, 5 hammer, 6 search a cupboard,
 // 7 treat a friend, 8 backpack, 9 workbench, 11 splint, 12 storage chest, 13 radio
@@ -567,6 +567,7 @@ function zedMove(m,z,dt,now){
   const id=z.id,low=z.t===4;z.hit=Math.max(0,(z.hit||0)-dt*3.2);const crawl=low||noLegs(z);
   const sb=stumbleGo(z);walk(m,sb?sb.v:z.v,dt,z.t===0?[.45,.1,.75][id%3]:0,sb?sb.rel:0);if(!crawl)turnStep(m,z.yaw,z.v,dt);const s=Math.sin(now/420+id),c2=Math.cos(now/560+id*2),ph=m.ph,mv=Math.min(1,z.v);
   m.up.rotation.z=s*.09;m.up.rotation.x+=z.t===1?.28:.2;m.head.rotation.set(-.12+c2*.06,m.head.rotation.y+c2*.15,.16*s+(id%3-1)*.14);
+  if(z.st===8&&!crawl){gripPose(m,z,now);woundPose(m,z);hitPose(m,z);return}
   if(z.st===4){const k=clamp((m.cl=(m.cl||0)+dt)/.9,0,1),l=pulse(0,.35,.55,.85,k),r=pulse(.35,.65,.8,1,k);m.LL.rotation.set(-1.7*l-.2,0,.3*l);m.LLk.rotation.x=1.6*l+.3;m.LR.rotation.set(-1.7*r-.2,0,-.3*r);m.LRk.rotation.x=1.7*r+.3;
     m.up.rotation.x=.35+l*.35;m.up.rotation.z=-.2*l+.2*r;m.R.rotation.set(-1.5+r*.5,0,-.3);m.L.rotation.set(-1.3+l*.4,0,.3);m.Re.rotation.x=m.Le.rotation.x=-.35;m.head.rotation.x=-.4;return}
   m.cl=0;
