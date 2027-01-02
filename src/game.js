@@ -135,7 +135,7 @@ function simZeds(dt){
   for(const z of zeds.values()){
     const T=TYPES[z.t];if(z.st===3){if(!z.cnt){z.cnt=1;areaKill(z)}if(T.gun&&!z.bd){z.bd=1;banditDied(z)}if(z.j&&!z.jd){z.jd=1;jobKill(z)}z.dt+=dt;if(z.dt>2.5){if(!corpses.has(z.id))fell(z);zeds.delete(z.id)}continue}
     let near=null,nd=1e9;for(const p of up){const d=Math.hypot(p.x-z.x,p.z-z.z);if(d<nd){nd=d;near=p}}
-    if(!pl.some(p=>Math.hypot(p.x-z.x,p.z-z.z)<(T.own?WFAR:95))){zeds.delete(z.id);continue}
+    if(!pl.some(p=>Math.hypot(p.x-z.x,p.z-z.z)<(z.ride?330:T.own?WFAR:95))){zeds.delete(z.id);continue}
     if(T.own){simPerson(z,T,dt,up);continue}if(T.gun){simBandit(z,T,dt,banditUp(z,up));continue}
     let p=null;if(z.lure>0&&!(nd<3)){z.lure-=dt;z.tg=z.lx=undefined;z.al=z.pal=z.grace=z.bt=0;z.sees=false}else p=zedThink(z,T,dt,up,near,nd,gunmen);   // a noise lure has its ear
     if(!p||!(z.sees||z.grace||Math.hypot(p.x-z.x,p.z-z.z)<2.5))p=null;             // out of sight: it only has the last place
@@ -586,6 +586,7 @@ window.GF={feel:{hab:k=>hash(k,0)*6|0,CF,flies,moves1,shells,treeMove,builds,gon
 //#include together.js
 //#include walkie.js
 //#include chat.js
+//#include events.js
 //#include speak.js
 //#include ears.js
 //#include app.js
@@ -594,7 +595,7 @@ makeIcons();drawSlots();
 {const tmp=new THREE.Group(),show=[bits,fm,...lines,...bodyShow],on=show.map(o=>o.visible);show.forEach(o=>o.visible=true);scene.add(tmp);view(0,0);eye.value.copy(cam.position);updatePlants(scene,cam.position.x,cam.position.z,0);cullTrees(cam,240);light(18.6,0,0);shadowTurn();
  const f=new THREE.Vector3();cam.getWorldDirection(f);const put=(o,i)=>{o.position.set(cam.position.x+f.x*9+(i%6-3)*.8,cam.position.y-1,cam.position.z+f.z*9+(i/6|0)*.8);tmp.add(o)};let i=0;
  for(let c=0;c<4;c++)put(playerModel(c).g,i++);for(let k=0;k<8;k++)put(zombieModel(0,k).g,i++);for(let k=0;k<4;k++){put(zombieModel(1,k).g,i++);put(zombieModel(2,k).g,i++)}
- for(const k in ITEMS)if(!ITEMS[k].wear||k==='hat')put(itemModel(k),i++);put(deerModel(true),i++);put(rabbitModel(),i++);put(rodMesh(),i++);put(fireModel(),i++);put(spikeModel(),i++);put(chestModel(),i++);put(toolModel(),i++);put(lampModel(),i++);for(const q of[carSpots[0]].filter(Boolean)){const m=carModel(q,0);m.lamps.visible=true;put(m.g,i++)}put(radioModel(),i++);put(gasHose(),i++);put(new THREE.Mesh(tri([0,0,0,.1,0,0,0,.1,0]),jagM),i++);put(beaconModel(),i++);put(supplyModel(),i++);put(planeModel(),i++);for(let k=0;k<3;k++)put(partModel(k),i++);for(let t=3;t<6;t++)for(let k=0;k<4;k++)put(zombieModel(t,k).g,i++);put(weaponModel(AXE),i++);for(let t=6;t<TYPES.length;t++)put(enemyModel({t,id:1,k:1}).g,i++);put(traderModel().g,i++);{const p=new THREE.Mesh(poolGeo,poolMat);p.receiveShadow=true;put(p,i++)}
+ for(const k in ITEMS)if(!ITEMS[k].wear||k==='hat')put(itemModel(k),i++);put(deerModel(true),i++);put(rabbitModel(),i++);put(rodMesh(),i++);put(fireModel(),i++);put(spikeModel(),i++);put(chestModel(),i++);put(toolModel(),i++);put(lampModel(),i++);for(const q of[carSpots[0]].filter(Boolean)){const m=carModel(q,0);m.lamps.visible=true;put(m.g,i++)}put(radioModel(),i++);put(gasHose(),i++);put(new THREE.Mesh(tri([0,0,0,.1,0,0,0,.1,0]),jagM),i++);put(beaconModel(),i++);put(supplyModel(),i++);put(planeModel(),i++);for(let k=0;k<3;k++)put(partModel(k),i++);for(let t=3;t<6;t++)for(let k=0;k<4;k++)put(zombieModel(t,k).g,i++);put(weaponModel(AXE),i++);for(let t=6;t<TYPES.length;t++)put(enemyModel({t,id:1,k:1}).g,i++);put(traderModel().g,i++);put(wanderModel({t:W0+3,k:SOL+1}).g,i++);put(wreckModel(),i++);{const p=new THREE.Mesh(poolGeo,poolMat);p.receiveShadow=true;put(p,i++)}
  put(new THREE.Mesh(new THREE.ConeGeometry(1,1,8,1,true),new THREE.MeshBasicMaterial({color:'#fff0c0',transparent:true,opacity:.1,depthWrite:false,side:THREE.DoubleSide,fog:false})),i++);
  for(const p of tmp.children)p.traverse(o=>o.frustumCulled=false);ren.render(scene,cam);scene.remove(tmp);show.forEach((o,k)=>o.visible=on[k])}
 if($('msg').textContent==='Loading the world…')$('msg').textContent='';busy(false);last=performance.now();requestAnimationFrame(frame);

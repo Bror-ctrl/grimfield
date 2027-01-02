@@ -65,7 +65,7 @@ function clashSim(st,pl){
   const on=wander.map(w=>livingW(w));
   for(const w of wander)if(w.feud&&w.feud.a===w)feudTick(w.feud,st);
   wander.forEach((w,i)=>{if(on[i].length)swarmTick(w,on[i],pl);else{w.sw=null;if(w.feud)endFeud(w.feud,null,'');for(const m of w.mem)if(!m.dead)m.hp=Math.min(100,m.hp+st*.25)}});
-  for(let i=0;i<wander.length;i++)for(let j=0;j<i;j++){const a=wander[i],b=wander[j];if(a.feud||b.feud||a.team&&a.team.id===b.team?.id||a.cd?.get(b.id_)>g.t)continue;const A=on[i],B=on[j];
+  for(let i=0;i<wander.length;i++)for(let j=0;j<i;j++){const a=wander[i],b=wander[j];if(a.ev&&!a.ev.over||b.ev&&!b.ev.over||a.feud||b.feud||a.team&&a.team.id===b.team?.id||a.cd?.get(b.id_)>g.t)continue;const A=on[i],B=on[j];
     if(A.length&&B.length){if(a.sw||b.sw||A.some(rides)||B.some(rides)||a.flee>g.t||b.flee>g.t||[a,b].some(w=>w.go==='rob'||w.go==='guard'||w.mood==='foe'&&livingW(w).some(z=>z.al)))continue;const d=gapW(A,B);if(d<34&&(d<8||A.some(p=>B.some(q=>sight(p.x,p.y+1.6,p.z,q.x,q.y+1.4,q.z)))))crossW(a,b,A,B)}
     else if(!A.length&&!B.length&&a.mem.some(m=>!m.dead)&&b.mem.some(m=>!m.dead)&&Math.hypot(a.x-b.x,a.z-b.z)<45){onceW(a,b);if(badW(a)||badW(b)?Math.random()<.75:Math.random()<.15)farFight(a,b)}}
   if((farT-=st)<0){farT=rand(110,240);const L=wander.filter((w,i)=>!on[i].length&&w.mem.some(m=>!m.dead));if(L.length&&!hordeOn.on)farFight(one(L))}}
