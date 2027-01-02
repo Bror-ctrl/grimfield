@@ -2,16 +2,17 @@
 // What is broken is a set of short keys. The host keeps it, says when something breaks, and it is saved with the world.
 // Marks, prints and bent grass are each PC's own and are never sent.
 const broken=new Set(),BROKEN_MAX=900;
-const okKey=k=>typeof k==='string'&&/^(w-?\d{1,5}_-?\d{1,5}|l-?\d{1,5}_-?\d{1,5}|c\d{1,3}\.\d{1,2}|g-?\d{1,5}_-?\d{1,5}\.\d|f\d{1,3}\.[01]|h)$/.test(k);
+const okKey=k=>typeof k==='string'&&/^(w-?\d{1,5}_-?\d{1,5}|u-?\d{1,5}_-?\d{1,5}\.\d{1,3}|l-?\d{1,5}_-?\d{1,5}|t-?\d{1,5}_-?\d{1,5}\.-?\d{1,3}|c\d{1,3}\.\d{1,2}|g-?\d{1,5}_-?\d{1,5}\.\d|f\d{1,3}\.[01]|h)$/.test(k);
 function okBroken(a){return Array.isArray(a)?a.filter(okKey).slice(0,BROKEN_MAX):[]}
 let reactVer=1,drawnVer=0,lampBack=0;
 function reactLoad(a){broken.clear();for(const k of okBroken(a))broken.add(k);lampBack=0;reactVer++}
 
 // ---- glass in every window ----
 const atKey=(c,x,z)=>c+Math.round(x*2)+'_'+Math.round(z*2);
-const glassList=panes.map(([x,z,hor,w,y0,y1])=>({x,z,hor,w:w-.06,y0,y1,k:atKey('w',x,z)})),paneBy=new Map(glassList.map(p=>[p.k,p]));
+// old: it was broken before anybody came. up: a window upstairs, [dx,dz] to the inside and how high the floor is
+const glassList=panes.map(([x,z,hor,w,y0,y1,old,up])=>({x,z,hor,w:w-.06,y0,y1,old:!!old,up,k:y0>3?atKey('u',x,z)+'.'+Math.round(y0):atKey('w',x,z)})),paneBy=new Map(glassList.map(p=>[p.k,p]));
 const streetLamps=lamps.map(([x,z])=>({x,z,y:height(x,z)+5.06,k:atKey('l',x,z)}));
-const paneAt=o=>paneBy.get(atKey('w',o.x,o.z)),paneIn=o=>o.k==='w'&&!!paneAt(o)&&!broken.has(paneAt(o).k),lampOut=()=>broken.has('h');
+const paneAt=o=>paneBy.get(atKey('w',o.x,o.z)),paneGone=p=>p.old||broken.has(p.k),paneIn=o=>o.k==='w'&&!!paneAt(o)&&!paneGone(paneAt(o)),lampOut=()=>broken.has('h');
 const flatTris=(a,flat)=>{const g=new THREE.BufferGeometry(),p=[];for(const[x,y]of a)flat?p.push(x,0,y):p.push(x,y,0);g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.computeVertexNormals();return g};
 const glassTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const q=c.getContext('2d');q.fillStyle='rgba(255,255,255,.55)';q.fillRect(0,0,64,64);q.strokeStyle='#fff';for(const[a,w]of[[14,7],[28,2],[62,4]]){q.lineWidth=w;q.beginPath();q.moveTo(a,0);q.lineTo(a-30,64);q.stroke()}return new THREE.CanvasTexture(c)})();
 const inst=(geo,mat,n)=>{const m=new THREE.InstancedMesh(geo,mat,Math.max(1,n)),o=new THREE.Object3D();m.frustumCulled=false;o.scale.setScalar(0);o.updateMatrix();for(let i=0;i<m.count;i++)m.setMatrixAt(i,o.matrix);scene.add(m);return m};
@@ -23,18 +24,33 @@ const jagM=new THREE.MeshLambertMaterial({color:lin('#cfe4e6'),transparent:true,
 const jag=[],spill=[];
 for(let s=0;s<4;s++){let t=-.5;for(let i=0;t<.46;i++){const len=.07+hash(s,i)*.2,e=Math.min(.5,t+len),tip=t+(e-t)*hash(i,s+7),deep=.05+hash(i+3,s)*.22,P=(u,v)=>s===0?[u,-.5+v]:s===1?[u,.5-v]:s===2?[-.5+v,u]:[.5-v,u];if(hash(s+11,i)<.75)jag.push(P(t,0),P(e,0),P(tip,deep));t=e}}
 for(let i=0;i<22;i++){const x=(hash(i,21)-.5)*1.15,z=(hash(i,22)-.5)*.75,r=.025+hash(i,23)*.06,a=hash(i,24)*6.3;for(let k=0;k<3;k++)spill.push([x+Math.sin(a+k*2.1)*r*(k?1:1.7),z+Math.cos(a+k*2.1)*r*(k?1:1.7)])}
-const paneI=inst(new THREE.PlaneGeometry(1,1),paneM,glassList.length),jagI=inst(flatTris(jag),jagM,glassList.length),spillI=inst(flatTris(spill,true),jagM,glassList.length*2);
+// only the windows near by are drawn: NEARGLASS of them at the most, the broken ones once more with what is left in the frame
+const NEARGLASS=700,paneI=inst(new THREE.PlaneGeometry(1,1),paneM,NEARGLASS),jagI=inst(flatTris(jag),jagM,NEARGLASS),spillI=inst(flatTris(spill,true),jagM,NEARGLASS*2),glassAt={x:1e9,z:0};let glassNear=[];
 paneI.renderOrder=2;jagI.renderOrder=2;
-function drawPane(p,i){const ry=p.hor?0:Math.PI/2,y=(p.y0+p.y1)/2,h=p.y1-p.y0,gone=broken.has(p.k);
-  setI(paneI,i,p.x,y,p.z,gone?0:p.w,gone?0:h,1,ry);setI(jagI,i,p.x,y,p.z,gone?p.w:0,gone?h:0,1,ry);
-  for(const s of[0,1]){const x=p.x+(p.hor?0:(s?.5:-.5)),z=p.z+(p.hor?(s?.5:-.5):0);setI(spillI,i*2+s,x,gone?floorAt(x,z)+.018:-90,z,gone?p.w:0,1,gone?1:0,ry)}}
+function drawPanes(){glassAt.x=cam.position.x;glassAt.z=cam.position.z;glassNear=glassList.filter(p=>Math.abs(p.x-glassAt.x)<130&&Math.abs(p.z-glassAt.z)<130);
+  if(glassNear.length>NEARGLASS){const d=p=>(p.x-glassAt.x)**2+(p.z-glassAt.z)**2;glassNear.sort((a,b)=>d(a)-d(b)).length=NEARGLASS}
+  let a=0,b=0,c=0;for(const p of glassNear){const ry=p.hor?0:Math.PI/2,y=(p.y0+p.y1)/2,h=p.y1-p.y0;if(!paneGone(p)){setI(paneI,a++,p.x,y,p.z,p.w,h,1,ry);continue}
+    setI(jagI,b++,p.x,y,p.z,p.w,h,1,ry);if(p.up)setI(spillI,c++,p.x+p.up[0]*.5,p.up[2]+.018,p.z+p.up[1]*.5,p.w,1,1,ry);
+    else for(const s of[-.5,.5]){const x=p.x+(p.hor?0:s),z=p.z+(p.hor?s:0);setI(spillI,c++,x,floorAt(x,z)+.018,z,p.w,1,1,ry)}}
+  paneI.count=a;jagI.count=b;spillI.count=c}
+// whoever jumps in through a shop window takes the glass along
+function throughGlass(){if(me.car>=0||me.st)return;for(const p of glassNear)if(!p.up&&!paneGone(p)&&Math.abs(p.x-me.x)<2&&Math.abs(p.z-me.z)<2&&Math.abs(p.hor?p.z-me.z:p.x-me.x)<.3&&Math.abs(p.hor?p.x-me.x:p.z-me.z)<p.w/2&&me.y+.45>p.y0&&me.y<p.y1)smash(p.k)}
+
+// ---- lights under ceilings, traffic lights, floodlights ----
+const tubeKey=(x,y,z)=>atKey('t',x,z)+'.'+Math.round(y*5),tubes=fixtures.map(f=>({...f,k:tubeKey(f.x,f.y,f.z)})),tubeBy=new Map(tubes.map(t=>[t.k,t]));
+const TUBES=420,tubeM=new THREE.MeshLambertMaterial(),tubeI=[new THREE.BoxGeometry(1,1,1),new THREE.CylinderGeometry(.5,.5,1,12).rotateX(Math.PI/2)].map(g=>{const m=inst(g,tubeM,TUBES);m.setColorAt(0,new THREE.Color());return m}),tubeC=new Map(),tubeCol=c=>{let q=tubeC.get(c);if(!q)tubeC.set(c,q=lin(c));return q};
+function drawTubes(){const n=[0,0],X=cam.position.x,Z=cam.position.z;for(const t of tubes){if(t.m){t.m.visible=!broken.has(t.k);continue}const r=t.ry===undefined&&t.rx===undefined?62:125;if(Math.abs(t.x-X)>r||Math.abs(t.z-Z)>r||broken.has(t.k))continue;const o=t.o?1:0,i=n[o];if(i>=TUBES)continue;n[o]++;setI(tubeI[o],i,t.x,t.y,t.z,t.w,t.h,t.d,t.ry||0,t.rx||0);tubeI[o].setColorAt(i,tubeCol(t.c));tubeI[o].instanceColor.needsUpdate=true}tubeI.forEach((m,o)=>m.count=n[o])}
+function breakTubes(o,d,max,by){const rd=[1/(d.x||1e-9),1/(d.y||1e-9),1/(d.z||1e-9)];
+  for(const t of tubes){if(Math.abs(t.x-o.x)>max+2||Math.abs(t.z-o.z)>max+2||broken.has(t.k))continue;const e=t.ry===undefined&&t.rx===undefined?.05:.07,w=(t.ry?Math.max(t.w,t.d):t.w)/2+e,h=t.h/2+e,p=(t.ry?Math.max(t.w,t.d):t.d)/2+e;
+    let a=-1e9,b=1e9;for(const[c,s,k]of[[t.x-o.x,w,0],[t.y-o.y,h,1],[t.z-o.z,p,2]]){const u=(c-s)*rd[k],v=(c+s)*rd[k];a=Math.max(a,Math.min(u,v));b=Math.min(b,Math.max(u,v))}
+    if(a<=b&&b>0&&a<max+.3)smash(t.k,by)}}
 
 // ---- car windows and headlights ----
 const wreckGlass=[];   // filled by wrecks.js: every pane still whole in a wreck
 function carGlassOf(c){if(!c.gm){c.gm=[];c.m.g.traverse(o=>{if(o.isMesh&&o.material===carGlass())c.gm.push(o)})}return c.gm}
 function drawCars(){cars.forEach((c,i)=>{glassLook(c);const L=c.m.lamps.children;for(const s of[0,1])L[0].children[s*2].visible=L[1+s].visible=!broken.has('f'+i+'.'+s)})}
 
-function drawBroken(){if(drawnVer===reactVer)return;drawnVer=reactVer;glassList.forEach(drawPane);drawCars();for(const w of wreckGlass)w.m.visible=!broken.has(w.k)}
+function drawBroken(){if(drawnVer===reactVer){if(Math.hypot(cam.position.x-glassAt.x,cam.position.z-glassAt.z)>8){drawPanes();drawTubes()}return}drawnVer=reactVer;drawPanes();drawTubes();drawCars();for(const w of wreckGlass)w.m.visible=!broken.has(w.k)}
 
 // ---- something breaks ----
 SFX.glass=[{ref:7,max:95,echo:.3,len:.9},(q,t)=>{nz(q,t,.6,.09,5200,{type:'highpass'});for(let i=0;i<14;i++){const a=t+.02+Math.random()*.38;os(q,a,.05+Math.random()*.07,.05+Math.random()*.08,rand(2600,6800),{type:'triangle'})}nz(q,t+.06,.25,.3,3400,{to:1800,q:1.4})}];
@@ -43,11 +59,12 @@ SFX.splash=[{ref:4,max:45,len:.5},(q,t,v=1)=>{nz(q,t,.3*v,.22,1500,{to:500,q:.8,
 const cGlassBit=lin('#d5ecee'),cSparkBit=C('#ffcf6a'),cDirtBit=lin('#6f5337'),cWallBit=lin('#b9b2a0'),cWater=lin('#b4cbd4');
 const spray=(x,y,z,n,c,v,up,s,l)=>{for(let i=0;i<n;i++)bit(x,y,z,rand(-v,v),rand(0,up),rand(-v,v),rand(s*.5,s),rand(l*.6,l),c)};
 function spotOf(k){const p=paneBy.get(k);if(p)return{x:p.x,y:(p.y0+p.y1)/2,z:p.z,r:30};
+  if(k[0]==='t'){const t=tubeBy.get(k);return t&&{x:t.x,y:t.y,z:t.z,r:20}}
   if(k[0]==='l'){const L=streetLamps.find(q=>q.k===k);return L&&{x:L.x,y:L.y,z:L.z,r:24}}
   if(k==='h')return hm.h&&{x:hm.h.x,y:2.45,z:hm.h.z,r:18};
   if(k[0]==='g'){const w=wreckGlass.find(q=>q.k===k);return w&&{x:w.x,y:height(w.x,w.z)+1.2,z:w.z,r:26}}
   const c=cars[+k.slice(1).split('.')[0]];return c&&{x:c.x,y:height(c.x,c.z)+1.2,z:c.z,r:26}}
-function showBreak(k){const s=spotOf(k);if(!s||Math.hypot(s.x-me.x,s.z-me.z)>90)return;const lamp=k[0]==='l'||k==='h';
+function showBreak(k){const s=spotOf(k);if(!s||Math.hypot(s.x-me.x,s.z-me.z)>90)return;const lamp=k[0]==='l'||k[0]==='t'||k==='h';
   sfx('glass',s.x,s.y,s.z);spray(s.x,s.y,s.z,lamp?8:16,cGlassBit,1.8,1.6,.07,.9);if(lamp)spray(s.x,s.y,s.z,14,cSparkBit,2.6,2.4,.035,.6)}
 // mine: this PC broke it. The host makes the noise that the dead hear, and tells the others
 function smash(k,by){if(broken.has(k)||!okKey(k)||broken.size>=BROKEN_MAX||!spotOf(k))return;broken.add(k);reactVer++;showBreak(k);
@@ -60,8 +77,8 @@ function smash(k,by){if(broken.has(k)||!okKey(k)||broken.size>=BROKEN_MAX||!spot
 // ---- a shot or a swing ----
 // break the glass and lamps along a line from o in direction d, as far as max
 function breakAlong(o,d,max,by){
-  breakWrecks(o,d,max,by);
-  for(const p of glassList){if(broken.has(p.k))continue;const a=p.hor?d.z:d.x;if(Math.abs(a)<1e-4)continue;const t=((p.hor?p.z-o.z:p.x-o.x))/a;if(t<=0||t>max)continue;const y=o.y+d.y*t,u=p.hor?o.x+d.x*t-p.x:o.z+d.z*t-p.z;if(Math.abs(u)<p.w/2&&y>p.y0&&y<p.y1)smash(p.k,by)}
+  breakWrecks(o,d,max,by);breakTubes(o,d,max,by);
+  for(const p of glassList){if(paneGone(p))continue;const a=p.hor?d.z:d.x;if(Math.abs(a)<1e-4)continue;const t=((p.hor?p.z-o.z:p.x-o.x))/a;if(t<=0||t>max)continue;const y=o.y+d.y*t,u=p.hor?o.x+d.x*t-p.x:o.z+d.z*t-p.z;if(Math.abs(u)<p.w/2&&y>p.y0&&y<p.y1)smash(p.k,by)}
   const ball=(x,y,z,r,extra)=>{const t=(x-o.x)*d.x+(y-o.y)*d.y+(z-o.z)*d.z;return t>0&&t<max+extra&&Math.hypot(o.x+d.x*t-x,o.y+d.y*t-y,o.z+d.z*t-z)<r};
   for(const L of streetLamps)if(!broken.has(L.k)&&ball(L.x,L.y,L.z,.3,.6))smash(L.k,by);
   if(hm.h&&!lampOut()&&ball(hm.h.x,2.45,hm.h.z,.24,.3))smash('h',by);
@@ -111,7 +128,7 @@ function bendGrass(){const P=grassPush;let n=0;const put=(x,z,r,k=1)=>{if(n<P.le
     for(const c of corpses.values())put(c.rag.p[0].x,c.rag.p[0].z,1)}
   for(;n<P.length;n++)P[n].z=0}
 
-function reactTick(dt){drawBroken();bendGrass();if(mode==='menu')return;
+function reactTick(dt){drawBroken();bendGrass();if(mode==='menu')return;throughGlass();
   const wet=rainV>.25;if(me.car<0&&!me.st)step1('me',me.x,me.y,me.z,wet);for(const m of mates.values())if(!m.st)step1(m.id,m.x,m.y,m.z,wet);for(const z of zeds.values())if(z.st!==3&&Math.abs(z.x-me.x)<22&&Math.abs(z.z-me.z)<22)step1(z.id,z.x,z.y,z.z,wet);if(walked.size>200)walked.clear();
   // the lamp at home gets a new bulb at seven in the morning
   if(net.host&&lampOut()){lampBack||=g.t+(((7-hourOf(g.t)+24)%24)||24)*20;if(g.t>=lampBack){broken.delete('h');lampBack=0;reactVer++;net.event({k:'brkl',l:[...broken]});tell('A new bulb is in the lamp at home')}}}

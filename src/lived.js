@@ -56,6 +56,8 @@ function buildLived({scene,mat,at,tint,splat}){
     function fits(W,a,len,dep,tall){const r=span(W,a,len,dep),q=room.r;
       if(r[0]<q[0]-.01||r[1]>q[1]+.01||r[2]<q[2]-.01||r[3]>q[3]+.01)return null;
       if(doorZones.some(q=>over(r,q)))return null;if(things().some(o=>over(r,rectOf(o),.06)))return null;
+      if(boxes.some(q=>q.fr&&Math.abs(q.x-r[0])<4&&Math.abs(q.z-r[2])<4&&over(r,[q.x+Math.sin(q.fr.ry)*.5-.3,q.x+Math.sin(q.fr.ry)*.5+.3,q.z+Math.cos(q.fr.ry)*.5-.3,q.z+Math.cos(q.fr.ry)*.5+.3])))return null;      // a cabinet door has to open
+
       if(ring.some(q=>over(r,q,.5))||pts.some(l=>ptD(l.x,l.z,r)<.45))return null;
       if(tall>.9&&W.ops.some(o=>o.k==='w'&&Math.abs(o.c-a)<(o.w+len)/2+.1))return null;if(tall>1.2&&over(r,radio))return null;return open(r)?r:null}
     function place(len,dep,tall,build){const spots=[];for(const W of room.walls)for(let a=W.a0+len/2+.03;a<=W.a1-len/2-.02;a+=.2)spots.push([R(),W,a]);
@@ -66,7 +68,7 @@ function buildLived({scene,mat,at,tint,splat}){
       const k=len>1.4?2:1;for(let i=0;i<k;i++)b.bev((i-(k-1)/2)*(l-.4)/k,F+.42,.08,(l-.44)/k,.14,dp-.24,tint(c,1.12));for(const s of[-1,1])for(const t of[-1,1])b.box(s*(l/2-.08),F+.05,t*(dp/2-.08),.07,.1,.07,wood);
       if(sheet){b.box(0,F+.78,-dp/2+.13,l+.04,.03,.3,'#c9c6ba');b.box(.15*l,F+.45,dp/2+.005,.5,.4,.02,'#c2bfb2',0,0,.12)}else if(R()<.6)b.bev(-l/2+.34,F+.58,-.08,.3,.28,.12,'#a58846',.25,-.2)});
     const armchair=()=>sofa(.85);
-    const tv=()=>place(1.1,.48,1.02,()=>{b.box(0,F+.23,0,1.1,.4,.44,'#4d3a2b');b.box(0,F+.445,0,1.14,.03,.48,'#6b4f33');for(const s of[-1,1]){b.box(s*.27,F+.22,.223,.5,.32,.008,'#3f2f22');b.box(s*.07,F+.22,.23,.02,.07,.01,'#8d9490')}
+    const tv=()=>place(1.1,.48,1.02,()=>{b.box(0,F+.23,0,1.1,.4,.44,'#4d3a2b');b.box(0,F+.445,0,1.14,.03,.48,'#6b4f33');b.box(0,F+.22,.223,1,.3,.008,'#2b1f16');b.box(0,F+.22,.226,1,.02,.012,'#6b4f33');b.box(-.2,F+.29,.23,.34,.07,.012,'#3a3c3c');b.box(.24,F+.11,.23,.3,.1,.012,'#8a8778');
       b.box(0,F+.65,-.02,.62,.38,.34,'#2c2f30');b.box(-.05,F+.65,.155,.46,.3,.008,'#162226');b.box(.25,F+.72,.16,.05,.05,.012,'#8d9490');b.box(.25,F+.63,.16,.05,.05,.012,'#8d9490');b.box(-.14,F+.7,.161,.012,.17,.004,'#8fa6ad',0,0,.8);for(const s of[-1,1])b.box(s*.11,F+.98,-.06,.012,.3,.012,'#9aa0a0',0,0,-s*.55)});
     const lamp=()=>place(.42,.42,1.65,()=>{b.cyl(0,F+.02,0,.16,.18,.04,'#3a3c3c',10);b.cyl(0,F+.72,0,.018,.018,1.4,'#6d6a63',6);b.cyl(0,F+1.42,0,.11,.2,.24,pick(['#cbbd96','#a8845a','#8a9c86']),10)});
     const plant=()=>place(.46,.46,.95,()=>{b.cyl(0,F+.17,0,.18,.13,.34,'#8a4a34',10);b.cyl(0,F+.345,0,.17,.17,.02,'#3b2c20',10);for(let i=0;i<7;i++){const a=i*2.4,l=.25+hash(i,n)*.3;b.box(Math.sin(a)*.07,F+.34+l/2,Math.cos(a)*.07,.018,l,.018,'#6a5a34',0,Math.cos(a)*.45,-Math.sin(a)*.45);b.box(Math.sin(a)*(.07+l*.2),F+.3+l*.9,Math.cos(a)*(.07+l*.2),.1,.01,.06,'#8a7038',a,.5)}});
@@ -213,8 +215,9 @@ function buildLived({scene,mat,at,tint,splat}){
     if(!h.flat&&n%3!==1&&!h.busy?.includes(sides[n%2])){const s=sides[n%2],[X,Z,ry]=on(s,(s==='e'||s==='w'?h.d:h.w)*.31,.06);b.M=mat4(X,y+2.5,Z,1,1,1,ry);b.box(0,0,.12,.05,.05,.3,'#6a6f68');b.add(new THREE.CylinderGeometry(.3,.3,.04,14),mat4(0,.08,.28,1,1,1,0,Q-.35),'#c9ccc4');b.box(0,.1,.46,.02,.02,.34,'#6a6f68');b.box(0,.14,.62,.06,.06,.06,'#3a3c3c');b.M=null}
     // flower pots on the porch, one of them knocked over
     if(!h.flat){const[X,Z,ry]=on(h.face,0,.28);b.M=mat4(X,y+.13,Z,1,1,1,ry);for(const s of[-1,1]){const px=s*1.42;if(s>0&&n%2){b.cyl(px,.09,.05,.08,.11,.24,'#8a4a34',9,1,Q,0,.6);for(let i=0;i<6;i++)b.box(px+(hash(i,n)-.5)*.4,.008,.1+hash(n,i)*.25,.07,.012,.06,'#3b2c20',i)}else{b.cyl(px,.12,0,.13,.09,.24,'#8a4a34',9);for(let i=0;i<5;i++)b.box(px+(hash(i,n)-.5)*.12,.32,(hash(n,i)-.5)*.12,.014,.2,.014,'#7c6431',0,(hash(i,2)-.5),(hash(i,3)-.5))}}b.M=null}
-    // words painted on a side wall
-    if(!h.flat&&(n*5)%4===1&&said<say.length&&!h.busy?.includes(sides[(n>>1)%2])){const s=sides[(n>>1)%2],W=(s==='e'||s==='w'?h.d:h.w),[X,Z,ry]=on(s,(n%2?1:-1)*W*.28,.035),t=say[said++],m=paint(t,2.2,.5*t.length,'#6a1a14');m.position.set(X,y+1.75,Z);m.rotation.y=ry;late(scene,m,X,Z,2)}});
+    // words painted on a side wall, clear of its windows and doors
+    const spotW=(h,s,a,W)=>{const no=h.ops.filter(o=>o.side===s),ok=v=>Math.abs(v)<W/2-1.2&&!no.some(o=>Math.abs(o.c-v)<o.w/2+1.25);for(let d=0;d<W;d+=.1)for(const v of[a+d,a-d])if(ok(v))return v;return a};
+    if(!h.flat&&(n*5)%4===1&&said<say.length&&!h.busy?.includes(sides[(n>>1)%2])){const s=sides[(n>>1)%2],W=(s==='e'||s==='w'?h.d:h.w),[X,Z,ry]=on(s,spotW(h,s,(n%2?1:-1)*W*.28,W),.035),t=say[said++],m=paint(t,2.2,.5*t.length,'#6a1a14');m.position.set(X,y+1.75,Z);m.rotation.y=ry;late(scene,m,X,Z,2)}});
 
   // bushes and ferns were planted before any of this: take out the ones that would poke through it
   {const M=new THREE.Matrix4(),p=new THREE.Vector3(),zero=new THREE.Matrix4().makeScale(0,0,0),taken=lived.filter(l=>l.out).map(l=>l.r);

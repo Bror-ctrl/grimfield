@@ -455,7 +455,7 @@ function dress(m,s,dt){                       // pose for all survivors
   blend(m,car+'w'+s.w,dt)}
 // what my hands are busy with, so friends can see it too: 1 bandage, 2 eat, 3 drink, 4 crouch at a fire, 5 hammer, 6 search a cupboard,
 // 7 treat a friend, 8 backpack, 9 workbench, 11 splint, 12 storage chest, 13 radio
-const TALL=['fridge','cupboard','wardrobe','shelf','medbox','locker','armory','gas','trunk'];
+const TALL=['fridge','cupboard','wardrobe','shelf','medbox','locker','armory','gas','trunk','dumpster','cargo'];
 let lootTall=false;
 function myJob(){
   if(searching){lootTall=(TALL.includes(searching.k)||!!searching.boot)&&!(searching.fr?.h<1.1);if(near.box===searching)me.face=Math.atan2(searching.x-me.x,searching.z-me.z)}
