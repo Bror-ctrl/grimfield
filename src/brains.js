@@ -37,7 +37,7 @@ function noise(x,z,r,by){spook(x,z,r);const who=everyone().find(p=>p.id===by&&Ma
     if(TYPES[q.t].gun){if(!q.al){q.react=rand(.7,1.3);q.tg=by;q.al=16;q.lx=X;q.lz=Z;q.heard=1}continue}
     if(q.al>20)continue;q.tg=by;q.al=Math.max(q.al||0,10);q.pal=q.al;q.lx=X;q.lz=Z;q.ly=Y;q.srch=0;q.lost=0;q.bt=0}}
 // camouflage shortens how far they can see you, bright colours do the opposite. Nobody sees clothes in a car
-const seenK=p=>p.car>=0?1:clamp(1-wearSum(p.wear,'hide'),.45,1.3);
+const seenK=p=>p.car>=0?1:clamp(1-wearSum(p.wear,'hide'),.45,1.3)*(p.pr?.6:1);
 let stepT=0;const heardShots=new Map();
 function hearing(dt,pl){
   pBudget=4;
@@ -87,7 +87,7 @@ function flank(z,p){const d=Math.hypot(p.x-z.x,p.z-z.z);if(d<2.5||d>12)return nu
   const a=Math.atan2(z.x-p.x,z.z-p.z)+s,X=p.x+Math.sin(a)*d*.55,Z=p.z+Math.cos(a)*d*.55;return clearWalk(z.x,z.z,X,Z)&&clearWalk(X,Z,p.x,p.z)?[(X-z.x)/Math.hypot(X-z.x,Z-z.z),(Z-z.z)/Math.hypot(X-z.x,Z-z.z)]:null}
 
 // ---- bandits ----
-const eyeH=p=>p.car>=0?1.1:p.cr?1.0:1.45;
+const eyeH=p=>p.car>=0?1.1:p.pr?.32:p.cr?1.0:1.45;
 const sight=(x,y,z,px,py,pz)=>{const dx=px-x,dy=py-y,dz=pz-z,d=Math.hypot(dx,dy,dz)||1;return ray(x,y,z,dx/d,dy/d,dz/d,d,false)>=d-.15};
 const mates_=(z)=>[...zeds.values()].filter(q=>q!==z&&q.cp===z.cp&&q.st!==3);
 // a spot where something hides me when I duck, and that I can shoot over when I stand up. want says which spots I like

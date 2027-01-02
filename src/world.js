@@ -99,8 +99,8 @@ function mat4(x,y,z,w=1,h=1,d=1,ry=0,rx=0,rz=0){return new THREE.Matrix4().compo
 //#include plans.js
 
 // ---- colliders ----
-const CELL=4,GN=HALF*2/CELL,grid=Array.from({length:GN*GN},()=>[]),cols=[],loot=[],boxes=[],pumps=[],homes=[],lamps=[],carSpots=[],decks=[],panes=[],fixtures=[],lateBoxes=[];   // lateBoxes: sinks, ovens, bins and containers that can be searched. They are noted while the world is built and become boxes last of all
-   // fixtures: the bright part of a light that can be shot out (reactions.js draws it): {x,y,z,w,h,d,ry,rx,c, o: round}   // panes: every window that has glass: x,z,along x,width,from,to, 1 if it was broken long ago, and upstairs which way is in   // homes: houses the group can take over, with every door and window in h.ops
+const CELL=4,GN=HALF*2/CELL,grid=Array.from({length:GN*GN},()=>[]),cols=[],loot=[],boxes=[],pumps=[],homes=[],lamps=[],carSpots=[],decks=[],panes=[],fixtures=[],planked=[],lateBoxes=[];   // lateBoxes: sinks, ovens, bins and containers that can be searched. They are noted while the world is built and become boxes last of all
+   // planked: windows with boards across that stay: [x,z,width]. fixtures: the bright part of a light that can be shot out (reactions.js draws it): {x,y,z,w,h,d,ry,rx,c, o: round}   // panes: every window that has glass: x,z,along x,width,from,to, 1 if it was broken long ago, and upstairs which way is in   // homes: houses the group can take over, with every door and window in h.ops
 const box=(x,z,w,d,k)=>boxes.push({x,z,hw:w/2,hd:d/2,k});            // furniture and cars that can be searched
 function hollow(b,x,y,z,ry,w,d,h,col,vents){
   b.M=mat4(x,y,z,1,1,1,ry);const T=.045,c=lin(col),dk=c.clone().multiplyScalar(.5);b.box(0,h/2,-d/2+T/2,w,h,T,c);b.box(0,h/2,-d/2+T+.004,w-2*T,h-2*T,.008,dk);for(const s of[-1,1])b.box(s*(w/2-T/2),h/2,0,T,h,d,c);b.box(0,h-T/2,0,w,T,d,c);b.box(0,T/2,0,w,T,d,c);
@@ -124,7 +124,7 @@ function push(p,r,foot){                    // slide a circle out of everything 
     if(d>1e-6){p.x=cx+dx/d*r;p.z=cz+dz/d*r}
     else{const a=o.sx0?1e9:p.x-o.x0,b=o.sx1?1e9:o.x1-p.x,c=o.sz0?1e9:p.z-o.z0,e=o.sz1?1e9:o.z1-p.z,m=Math.min(a,b,c,e);if(m===a)p.x=o.x0-r;else if(m===b)p.x=o.x1+r;else if(m===c)p.z=o.z0-r;else p.z=o.z1+r}
   }
-  p.x=clamp(p.x,-LIM,LIM);p.z=clamp(p.z,-LIM,LIM);if(p.x<-220&&p.z<0)shore(p);
+  p.x=clamp(p.x,-LIM,LIM);p.z=clamp(p.z,-LIM,LIM);if(p.x<-220&&p.z<0&&!p.swims)shore(p);
 }
 // furniture standing a little way off a wall left a slot nobody fits in, and walking into it put them half inside both
 function closePockets(){const no=new Map(cols.map((o,i)=>[o,i])),wallsBy=f=>{const L=new Set();for(let i=gi(f.x0-.7);i<=gi(f.x1+.7);i++)for(let j=gi(f.z0-.7);j<=gi(f.z1+.7);j++)for(const o of grid[j*GN+i])if(!o.r&&o.y1-o.y0>=2&&o.y0<1)L.add(o);return[...L].sort((a,b)=>no.get(a)-no.get(b))};      // only the walls next to it
@@ -321,8 +321,8 @@ function buildWorld(scene,mat){
       let p=-L/2;for(const q of[...ops].sort((a,b)=>a.c-b.c)){const a=q.c-q.w/2,e=q.c+q.w/2;piece(p,a,0,H);hit(p,a,0,H);
         const hi=q.k==='d'?(q.h||2.3):2.15;piece(a,e,hi,H);hit(a,e,hi,H);
         if(q.k==='w'){piece(a,e,0,1);hit(a,e,0,1);bar(a-.12,e+.12,.92,1.03,trim,T+.2);bar(a-.1,e+.1,2.12,2.26,trim,T+.12);const mode=hash(q.c+x,z+L);
-          if(home)q.op={k:'w',hor,c:c+q.c,f,sg,w:q.w,b:mode<.45};if(home||mode>=.45)panes.push(hor?[c+q.c,f,1,q.w,1.03,2.12]:[f,c+q.c,0,q.w,1.03,2.12]);if(mode<.45){if(!home)for(let k=0;k<3;k++){const y=1.2+k*.36,m=c+(a+e)/2,l=e-a+.35,rz=(hash(k+x,z+q.c)-.5)*.24;hor?b.box(m,y,f+sg*.17,l,.17,.04,tint('#77583a',.8+k*.15),0,0,rz):b.box(f+sg*.17,y,m,.04,.17,l,tint('#77583a',.8+k*.15),0,rz,0)}}
-          else{bar((a+e)/2-.025,(a+e)/2+.025,1,2.15,trim,.07);bar(a,e,1.55,1.6,trim,.07)}if(home&&mode<.45){bar((a+e)/2-.025,(a+e)/2+.025,1,2.15,trim,.07);bar(a,e,1.55,1.6,trim,.07)}}
+          if(home)q.op={k:'w',hor,c:c+q.c,f,sg,w:q.w,b:mode<.45};if(home||mode>=.45)panes.push(hor?[c+q.c,f,1,q.w,1.03,2.12]:[f,c+q.c,0,q.w,1.03,2.12]);if(mode<.45){if(!home&&!still)planked.push(hor?[c+q.c,f,q.w]:[f,c+q.c,q.w]);if(!home)for(let k=0;k<3;k++){const y=1.2+k*.36,m=c+(a+e)/2,l=e-a+.35,rz=(hash(k+x,z+q.c)-.5)*.24;hor?b.box(m,y,f+sg*.17,l,.17,.04,tint('#77583a',.8+k*.15),0,0,rz):b.box(f+sg*.17,y,m,.04,.17,l,tint('#77583a',.8+k*.15),0,rz,0)}}
+          else{knock('w',hor?c+q.c:f,hor?f:c+q.c,()=>{bar((a+e)/2-.025,(a+e)/2+.025,1,2.15,trim,.07);bar(a,e,1.55,1.6,trim,.07)})}if(home&&mode<.45){knock('w',hor?c+q.c:f,hor?f:c+q.c,()=>{bar((a+e)/2-.025,(a+e)/2+.025,1,2.15,trim,.07);bar(a,e,1.55,1.6,trim,.07)})}}
         for(const v of[a,e])bar(v-.07,v+.07,q.k==='d'?0:1,hi,trim,T+.12);
         if(q.k==='o')bar(a-.1,e+.1,hi,hi+.14,trim,T+.12);else if(q.k==='d'){bar(a-.1,e+.1,hi,hi+.14,trim,T+.12);if(home)q.op={k:'d',hor,c:c+q.c,f,sg,w:q.w,ang:1.15+hash(x,q.c)*.4};else if(q.w<=2&&!o.nowin){const ang=1.15+hash(x,q.c)*.4,hx=c+a+.1,ln=q.w*.48,cc=tint(flat?'#54646b':'#6b3f2c',1);const dx=Math.cos(ang)*ln/2,dz=-sg*Math.sin(ang)*ln/2;hor?b.box(hx+dx,1.17,f+dz-sg*.1,ln,2.2,.07,cc,Math.atan2(-dz,dx)):b.box(f+dz-sg*.1,1.17,hx+dx,ln,2.2,.07,cc,Math.atan2(-dx,dz))}}
         p=e}

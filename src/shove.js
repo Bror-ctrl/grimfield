@@ -11,7 +11,7 @@ const stumbles=z=>!isDown(z)&&z.rk>9&&hitAge(z)<.95;
 // the ones I would reach, nearest first
 function shvReach(r,cone=.45){const s=Math.sin(me.yaw),c=Math.cos(me.yaw),L=[];for(const z of zeds.values()){if(!shvFoe(z)||isDown(z))continue;const[x,y]=nearBody(z,me.x,me.z),dx=x-me.x,dz=y-me.z,d=Math.hypot(dx,dz)||.01;
     if(d<r+TYPES[z.t].r-.4&&(dx*s+dz*c)/d>cone&&!walled(me.x,me.z,z.x,z.z))L.push({z,d})}return L.sort((a,b)=>a.d-b.d)}
-const canShove=()=>!me.st&&!me.safe&&!(me.car>=0)&&!me.lad&&!me.bed&&!me.fi&&!me.kd&&!me.rd&&!me.use&&!me.rv&&!me.bino&&!ui&&!(shvT>0)&&!(me.swing>.3);
+const canShove=()=>!me.st&&!me.pr&&!me.sl&&!me.sw&&!me.vl&&!me.bo&&!me.safe&&!(me.car>=0)&&!me.lad&&!me.bed&&!me.fi&&!me.kd&&!me.rd&&!me.use&&!me.rv&&!me.bino&&!ui&&!(shvT>0)&&!(me.swing>.3);
 function vKey(){if(me.rd==='haul')return;if(!me.bino&&me.car<0&&shvReach(2.5,.2).length){shove();return}lookFar(!me.bino)}
 function shove(){if(!canShove())return false;const L=shvReach(2.3,.2),z=L[0]?.z,k=z&&(crawlsZ(z)||stumbles(z))||me.v>5?'kickz':'shovez',K=SHV[k];
   if(me.stam<K.cost){if(!(shove.t>g.t)){shove.t=g.t+4;log('You are too tired to push')}return false}

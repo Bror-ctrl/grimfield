@@ -124,7 +124,7 @@ function step1(id,x,y,z,wet){let w=walked.get(id);if(!w){walked.set(id,w={x,z,s:
 
 // ---- grass gives way ----
 function bendGrass(){const P=grassPush;let n=0;const put=(x,z,r,k=1)=>{if(n<P.length&&Math.hypot(x-cam.position.x,z-cam.position.z)<26)P[n++].set(x,z,r,k)};
-  if(mode!=='menu'){if(me.car<0&&me.y<height(me.x,me.z)+.5)put(me.x,me.z,me.cr||me.st?1.3:1);for(const m of mates.values())put(m.x,m.z,m.cr||m.st?1.3:1);
+  if(mode!=='menu'){for(const p of[me,...mates.values()]){if(p!==me||me.car<0&&me.y<height(me.x,me.z)+.5){put(p.x,p.z,p.cr||p.st?1.3:1);if(p.pr){const s=Math.sin(p.face),c=Math.cos(p.face);put(p.x+s*.6,p.z+c*.6,1);put(p.x-s*.8,p.z-c*.8,1)}}}
     for(const c of cars){const s=Math.sin(c.yaw),k=Math.cos(c.yaw),l=c.K.half-.8;for(const a of[-l,0,l])put(c.x+s*a,c.z+k*a,1.5)}
     const near=[...zeds.values()].map(z=>[Math.hypot(z.x-me.x,z.z-me.z),z]).filter(a=>a[0]<24).sort((a,b)=>a[0]-b[0]);for(const[,z]of near)put(z.x,z.z,z.st===3?1.3:.95);
     for(const c of corpses.values())put(c.rag.p[0].x,c.rag.p[0].z,1)}

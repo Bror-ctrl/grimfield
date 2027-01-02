@@ -64,7 +64,7 @@ function footing(m,loose=0){
     const ky=m.hips.position.y+_fv.set(m[S].position.x,m[S].position.y,0).applyQuaternion(m.hips.quaternion).y+_fv.set(0,-THI,0).applyQuaternion(_fq).y;
     _fq.multiply(K.quaternion).invert();_fv.set(0,1,0).applyQuaternion(_fq);const sum=Math.atan2(-_fv.z,_fv.y),side=Math.atan2(_fv.x,Math.hypot(_fv.y,_fv.z));
     const kn=(1-ease(.17,.3,ky))*ease(.9,1.35,sum),flat=clamp((o?.f||0)+loose-sum,-.72,.95);
-    B.rotation.set(lerp(lerp(flat,.95,kn),.45,lie),(o?.a||0)*(1-lie)*(1-kn)-0,clamp(-side,-.4,.4)*(1-lie)*(1-kn))}}
+    B.rotation.set(lerp(lerp(flat,.95,kn),m.toe??.45,lie),(o?.a||0)*(1-lie)*(1-kn)-0,clamp(-side,-.4,.4)*(1-lie)*(1-kn))}}
 
 // Nothing snaps. The new pose takes over at once and keeps moving, and what is left of the old one is carried as a small turn on
 // every joint that dies away. It starts when I begin something else, and by itself whenever a joint would jump
@@ -105,9 +105,9 @@ function smoothGun(m,a,fresh,dt,fast,sling){
 // what comes on top of the pose (wounds, blows, hands up) has to be there before it is smoothed
 function onTop(m,f){const o=m.over;m.over=f;if(!f&&o)o()}
 function blend(m,key,dt,fast=false){
-  const a=m.a,fresh=a.key!==undefined&&a.key!==key;onTop(m);footing(m,(a.air||0)*.55);
+  const a=m.a;onTop(m);const lies=a.pr>0&&m.sx&&proneOver(m,dt);if(m.sx){slideOver(m,dt);swimOver(m,dt);booOver(m,dt)}if(lies){key='lie';fast=false}else if(!(a.swk>0))m.toe=undefined;const fresh=a.key!==undefined&&a.key!==key;footing(m,(a.air||0)*.55);
   if(fresh){const big=/^(car|bed)/.test(key)||/^(car|bed)/.test(a.key);if(big&&a.last){const o=a.from??=newPose();o.gp.copy(a.last.gp);o.gq.copy(a.last.gq)}a.big=big;a.dur=big?.5:0;a.bt=0}a.key=key;
-  smoothPose(m,a,fresh,dt,fast,a.big&&fresh?10:0,!a.air&&!/^(car|bed)/.test(key));if(m.wm)smoothGun(m,a,fresh,dt,fast,!/^(car|bed)/.test(key)&&!m.rag&&!(a.rise>0));
+  smoothPose(m,a,fresh,dt,fast,a.big&&fresh?10:0,!a.air&&!/^(car|bed)/.test(key));if(m.wm)smoothGun(m,a,fresh,dt,fast||lies,!/^(car|bed)/.test(key)&&!m.rag&&!(a.rise>0));
   if(a.dur&&(a.bt+=dt)<a.dur){const o=a.from,k=smooth(a.bt/a.dur);
     if(a.big&&o.gp.distanceTo(m.g.position)<6){m.g.position.lerpVectors(o.gp,_bp.copy(m.g.position),k);m.g.position.y+=Math.sin(k*Math.PI)*.2;m.g.quaternion.copy(_bq.copy(o.gq).slerp(m.g.quaternion,k))}}else a.dur=0;
   copyPose(a.last,m);if(m.pj?.on&&m!==SV.vm)punchPose(m,dt,/^w/.test(key)&&!m.wm.some(w=>w?.visible),!a.air&&!/^(car|bed|rise)/.test(key))}
@@ -502,10 +502,10 @@ function dress(m,s,dt){                       // pose for all survivors
   a.shot+=dt;a.draw=Math.max(0,a.draw-dt*3);a.flinch=Math.max(0,a.flinch-dt*4);a.land=Math.max(0,a.land-dt*4.5);
   const dx=s.x-a.x,dz=s.z-a.z,d=Math.hypot(dx,dz);if(d>1e-4&&d<2)a.rel=wrap(a.rel+wrap(Math.atan2(dx,dz)-s.face-a.rel)*Math.min(1,dt*14));a.x=s.x;a.z=s.z;
   a.cr+=((s.cr?1:0)-a.cr)*(1-Math.exp(-dt*11));if(dt>0){const vy=Math.abs(s.y-a.y)<1?(s.y-a.y)/dt:0;a.vy+=(clamp(vy,-7,7)-a.vy)*(1-Math.exp(-dt*12))}a.y=s.y;
-  const stand=!s.st&&!s.bed&&!(s.car>=0),high=stand&&!(s===me?me.lad:s.ld)&&s.y-standAt(s.x,s.z,s.y)>.14;if(!high&&a.air>.5)a.land=1;a.air=high?Math.min(1,a.air+dt*8):Math.max(0,a.air-dt*9);
+  const stand=!s.st&&!s.bed&&!(s.car>=0),high=stand&&!s.vl&&!(s===me?me.lad:s.ld)&&s.y-standAt(s.x,s.z,s.y)>.14;if(!high&&a.air>.5)a.land=1;a.air=high?Math.min(1,a.air+dt*8):Math.max(0,a.air-dt*9);
   if(m.rag&&!s.st)riseFrom(m,s,a);
   if(!m.rag||!s.st){m.g.position.set(s.x,stand?Math.max(s.y,floorAt(s.x,s.z)):s.y,s.z);m.g.rotation.set(0,s.face,0,'YXZ');if(stand&&m!==SV.vm)underfoot(m,s,a,dt);else if(m.gh)m.gh.fill(0);walk(m,v*(1-a.air),dt,0,a.rel,a.cr);if(s.limp&&!s.st&&!(s.car>=0)&&!s.bed)limpPose(m,s.limp,v*(1-a.air),true);if(stand&&!a.air){turnStep(m,s.face,v,dt);leanPose(m,s,a,dt);cornerPose(m,s,a,dt)}else m.ty=s.face}
-  cigTick(m,s,dt);
+  proneTick(m,s,a,dt);glideTick(m,s,a,dt);booTick(m,s,a,dt);cigTick(m,s,dt);
   if(typeof carAct==='function'&&carAct(m,s,dt))return blend(m,'caract',dt);
   const W=stowing(m,s,a);if(W===s.w)a.md=s.md;
   m.wm.forEach((w,i)=>{w.visible=i===W&&!s.st;if(i!==s.w)return;if(w.visible&&w.at)w.at.forEach((q,k)=>{if(q)q.visible=!!((s.md??me.mods[me.w])>>k&1)});if(w.visible&&w.parts.irons)w.parts.irons.visible=!((s.md??me.mods[me.w])&18)});{const used={};for(const w of m.back){w.visible=w.i!==W&&!!(s.hv>>w.i&1)&&!used[w.sp];if(w.visible&&w.sp)used[w.sp]=1}}
@@ -527,6 +527,7 @@ function dress(m,s,dt){                       // pose for all survivors
     m.R.rotation.z-=(.35-.2*up)*k;m.L.rotation.z+=(.35-.2*up)*k;m.R.rotation.x-=.3*up*k;m.L.rotation.x-=.3*up*k;m.up.rotation.x+=(.14-.06*up)*k}
   if(a.land){const k=Math.sin(a.land*Math.PI)*.8;m.hips.position.y-=.16*k;m.LR.rotation.x-=.45*k;m.LL.rotation.x-=.45*k;m.LRk.rotation.x+=.9*k;m.LLk.rotation.x+=.9*k;m.up.rotation.x+=.2*k}
   if(a.flinch){const k=Math.sin(a.flinch*Math.PI);m.up.rotation.x-=.25*k;m.up.rotation.z+=.12*k;m.head.rotation.x-=.2*k}
+  if(vltPose(m,s,a,dt))return blend(m,'vlt',dt,true);
   if(kdPose(m,s,a,dt))return blend(m,'kd',dt);
   if(!car&&!s.rv){const k=wildPose(m,s,t,a);if(k)return blend(m,k,dt)}
   if(!car&&a.g&&!s.rv&&!OVER[a.g]){gesturePose(m,a.g,a.gt/GEST[a.g],t,v);return blend(m,'g'+a.gn,dt)}
