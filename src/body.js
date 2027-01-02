@@ -98,14 +98,14 @@ let patOld;
 function patNear(){const s=Math.sin(me.face),c=Math.cos(me.face);near.pat=null;
   for(const m of mates.values())if(m.st===0&&!m.safe){const dx=m.x-me.x,dz=m.z-me.z,d=Math.hypot(dx,dz);if(d>=1.7||!needs(m))continue;act1('pat',m.id,d,{pat:m},m.x,m.y+1.3,m.z);if(!near.mate&&!near.pat&&(patT>0||(dx*s+dz*c)/(d||1)>.5)){near.pat=m;near.item=near.body=near.box=near.use=near.op=near.pump=near.fire=null}}}
 function patHold(dt,on){const old=patOld;patOld=near.pat?.id;
-  if(near.pat&&near.pat.id===(old??near.pat.id)&&on('KeyE')){if((patT+=dt)>1.8){const w=needs(near.pat),e={k:'cure',to:near.pat.id,w};lose(w,1);net.event(e,net.host?e.to:undefined);log('You treated '+near.pat.n);learn(3,15);near.pat.cd&=w==='band'?~1:w==='splint'?~2:~4;patT=0;keys.delete('KeyE')}}else patT=0}
+  if(near.pat&&near.pat.id===(old??near.pat.id)&&on('KeyF')){if((patT+=dt)>1.8){const w=needs(near.pat),e={k:'cure',to:near.pat.id,w};lose(w,1);net.event(e,net.host?e.to:undefined);log('You treated '+near.pat.n);learn(3,15);near.pat.cd&=w==='band'?~1:w==='splint'?~2:~4;patT=0;keys.delete('KeyF')}}else patT=0}
 function bodyEvent(e,from){if(e.k!=='cure'||!['band','splint','pills'].includes(e.w))return;if(e.to===net.id){if(me.st===0){cure(e.w);log((mates.get(from)?.n||'A friend')+' treated you')}}else if(net.host)net.event(e,e.to)}
 const bodyPack=()=>({cd:(me.warm<30?1024:0)|(me.cut?1:0)|(me.leg&&!me.spl?2:0)|(me.sick?4:0)|(lame()?8|(me.limp<0?512:0):0)|viceBits(),wr:WSLOT.map(s=>me.wear[s]),wl:me.wlk|0});
 function mateBody(m,s){m.cd=F(s.cd)|0;m.limp=m.cd&8?m.cd&512?-1:1:0;const w=okWears((_,i)=>s.wr?.[i]),k=WSLOT.map(s=>w[s]).join();m.wear=w;if(k===(m.m.wk||WSLOT.map(()=>'').join()))return;scene.remove(m.m.g);m.m.skin.skeleton.dispose();m.m=outfit(m.c,w,m.lk);m.m.wk=k}
 const genHours=()=>{const h=hm.gen.f/20;return h<1?'almost no fuel':Math.round(h)+' h of fuel'};
-const bodyTip=()=>{const w=needs(near.pat);return patT?'Treating '+near.pat.n+' '+Math.round(patT/1.8*100)+'%':'Hold E to '+{band:'bandage ',splint:'put a splint on ',pills:'give antibiotics to '}[w]+near.pat.n};
+const bodyTip=()=>{const w=needs(near.pat);return patT?'Treating '+near.pat.n+' '+Math.round(patT/1.8*100)+'%':'Hold F to '+{band:'bandage ',splint:'put a splint on ',pills:'give antibiotics to '}[w]+near.pat.n};
 const selfTip=()=>me.cut&&me.band?'H: bandage the wound':me.leg&&!me.spl&&count('splint')?'Your leg is broken. Use a splint from your backpack':'';
-const genTip=()=>(hm.gen.on?'E: stop the generator, ':'E: start the generator, ')+genHours()+(count('fuel')&&hm.gen.f<=TANK-CAN/4?'. B: pour in a fuel can':'');
+const genTip=()=>(hm.gen.on?'F: stop the generator, ':'F: start the generator, ')+genHours()+(count('fuel')&&hm.gen.f<=TANK-CAN/4?'. B: pour in a fuel can':'');
 const pourFuel=()=>{if(near.use?.k==='gen'&&count('fuel')){lose('fuel',1);gesture('pour');ask({k:'gfu'});sfx('pour')}};
 
 // ---------- HUD and backpack screen ----------

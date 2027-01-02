@@ -103,7 +103,7 @@ const readC=el('div','');readC.id='read';readC.hidden=true;let rdT=0;
   +'#styl{position:absolute;left:18px;top:172px;width:230px;font-size:16px;line-height:1.25}#styl b{display:block;font-size:18px;color:#9fd0e6}#styl i{display:block;font-style:normal;opacity:.75;font-size:14px}'
   +'#nb{left:50%;top:50%;transform:translate(-50%,-50%);width:min(900px,calc(100% - 32px));height:min(620px,calc(100vh - 32px));background:#e9e2cd;color:#2a2822;display:flex;padding:0;overflow:hidden;border:10px solid #4f2c24}#nb nav{width:320px;flex:none;overflow-y:auto;padding:18px 14px;border-right:2px solid #cfc6ab;background:#e2dac2}#nb h2{font-size:25px;margin:0 0 4px}#nb h4{margin:16px 0 4px;font-size:17px;color:#7c2f24}#nb nav p{font-size:16px;margin:0 0 6px;color:#6d6655}#nb nav button{display:block;width:100%;min-height:34px;padding:5px 10px;margin-bottom:3px;text-align:left;font-size:17px;font-weight:600;line-height:1.15;background:#0000;color:#2a2822}#nb nav button:hover{background:#d3c9ac}#nb nav button[aria-pressed=true]{background:#4f2c24;color:#f3f0e6}#nb article{flex:1;overflow-y:auto;padding:26px 32px;font-size:20px;line-height:1.4}#nb article h3{margin:0 110px 2px 0;font-size:29px;line-height:1.1}#nb article small{display:block;color:#6d6655;font-size:16px;margin-bottom:16px}#nb article p{margin:0 0 13px;font-size:20px}#nb .now{background:#d8cfb3;border-radius:4px;padding:9px 12px;font-size:17px;line-height:1.3}#nb .now b{display:block}#nbx{position:absolute;right:12px;top:10px;min-height:34px;font-size:16px;background:#4f2c24;color:#f3f0e6}');
   document.head.append(s);document.body.append(readC,subC)}
-function rdOpen(c){me.rd=c.id;rdT=0;if(c.kind==='tape'){playTape(c);return}readC.replaceChildren(el('h3','',c.n),el('small','',c.at),...c.t.map(s=>el('p','',s)),el('i','','E: put it down. O: notebook'));readC.hidden=false}
+function rdOpen(c){me.rd=c.id;rdT=0;if(c.kind==='tape'){playTape(c);return}readC.replaceChildren(el('h3','',c.n),el('small','',c.at),...c.t.map(s=>el('p','',s)),el('i','','F: put it down. O: notebook'));readC.hidden=false}
 function rdClose(quiet){if(!me.rd)return;const c=CLUE[me.rd];if(!quiet&&c&&c.kind!=='tape')sfx('page');me.rd=0;readC.hidden=true}
 
 // ---- standing at something from the story ----
@@ -118,8 +118,8 @@ function storyNear(){near.sty=null;if(me.car>=0||ui)return false;let b=null,bs=9
   for(const o of styAt()){const dx=o.x-me.x,dz=o.z-me.z,d=Math.hypot(dx,dz);if(d>o.r||walled(me.x,me.z,o.x,o.z))continue;const f=d<.3?1:(dx*s+dz*c)/d,q=d*.5+(1-f)*4;const on1=styT&&o.k==='power';if(f<(o.f||.25)&&d>.45&&!on1)continue;act1('sty',o.c?o.c.id:o.k,d,{sty:o},o.x,o.c?o.c.y+.25:me.y+1.1,o.z);if(o.k==='radio'||o.k==='hi')actL[actL.length-1].same='radio';if(on1){b=o;break}if(q<bs){bs=q;b=o}}
   near.sty=b;return!!b}
 function storyHold(dt,on){const b=near.sty,hold=b&&!b.c&&(b.k==='power'||b.k.startsWith('end'))&&canDo(b.k);
-  if(hold&&on('KeyE')){faceTo(b);if(!styT&&b.k==='power')gesture('lever');styT+=dt;if(b.k==='power'){const e=1-Math.exp(-dt*9),X=LEVER.x-.8;me.x+=(X-me.x)*e;me.z+=(LEVER.z-me.z)*e}      // one step to where the hands reach it
-    if(styT>1.4){styT=0;if(b.k==='power')leverT=2;keys.delete('KeyE');if(b.k!=='power'){gesture('press');sfx('tapego',b.x,HUT.y+.8,b.z)}askStory(b.k)}}else styT=0;
+  if(hold&&on('KeyF')){faceTo(b);if(!styT&&b.k==='power')gesture('lever');styT+=dt;if(b.k==='power'){const e=1-Math.exp(-dt*9),X=LEVER.x-.8;me.x+=(X-me.x)*e;me.z+=(LEVER.z-me.z)*e}      // one step to where the hands reach it
+    if(styT>1.4){styT=0;if(b.k==='power')leverT=2;keys.delete('KeyF');if(b.k!=='power'){gesture('press');sfx('tapego',b.x,HUT.y+.8,b.z)}askStory(b.k)}}else styT=0;
   leverT=Math.max(0,leverT-dt);leverOn=leverT?1:hold&&b.k==='power'?clamp(styT/1.4,0,1):0}
 const askStory=id=>ask({k:'sty',id});
 const faceTo=b=>{if(Math.hypot(b.x-me.x,b.z-me.z)>.15)me.face=Math.atan2(b.x-me.x,b.z-me.z)};      // the body turns to what the hands do
@@ -132,10 +132,10 @@ function useStory(){const b=near.sty;if(!b)return false;faceTo(b);if(b.c){const 
   else if(b.k==='power'&&!canDo('power')){log('The line to the quarry. No reason to touch it yet')}
   else if(b.k.startsWith('end')&&!knows('proof')){log('Not yet. First find out what really happened, in the bunker at the quarry')}return true}
 function storyTip(){if(me.rd&&CLUE[me.rd]&&CLUE[me.rd].kind!=='tape')return'\u00a0';const b=near.sty;if(!b)return'';
-  if(b.c){const c=b.c,w={note:'E: read the paper',log:'E: read the book',tape:me.rd===c.id?'E: stop the tape':'E: play the tape',card:'E: take the key card',case:'E: look in the case'}[c.kind];return w+(knows(c.id)&&c.kind!=='card'&&me.rd!==c.id?' again':'')}
-  if(b.k==='hi')return'E: listen to the voice on the radio';if(b.k==='radio')return count('case')?'E: hand over the case':'E: use the radio';if(b.k==='door')return canDo('door')?'E: hold up the key card':'A steel door with a card reader';if(b.k==='hut')return canDo('hut')?'E: unlock the hut':'E: try the door';
-  if(b.k==='power')return canDo('power')?(styT?'Pulling the lever '+Math.round(styT/1.4*100)+'%':'Hold E to pull the lever'):'A lever: quarry line, pump house 3';
-  const t=TAPES.find(t=>t.id===b.k);return styT?'Starting the tape '+Math.round(styT/1.4*100)+'%':(t.id==='end1'?'Hold E to call for help. They come, but never hear what Meridian did':'Hold E to tell the truth. Everybody hears it, but the valley stays closed')}
+  if(b.c){const c=b.c,w={note:'F: read the paper',log:'F: read the book',tape:me.rd===c.id?'F: stop the tape':'F: play the tape',card:'F: take the key card',case:'F: look in the case'}[c.kind];return w+(knows(c.id)&&c.kind!=='card'&&me.rd!==c.id?' again':'')}
+  if(b.k==='hi')return'F: listen to the voice on the radio';if(b.k==='radio')return count('case')?'F: hand over the case':'F: use the radio';if(b.k==='door')return canDo('door')?'F: hold up the key card':'A steel door with a card reader';if(b.k==='hut')return canDo('hut')?'F: unlock the hut':'F: try the door';
+  if(b.k==='power')return canDo('power')?(styT?'Pulling the lever '+Math.round(styT/1.4*100)+'%':'Hold F to pull the lever'):'A lever: quarry line, pump house 3';
+  const t=TAPES.find(t=>t.id===b.k);return styT?'Starting the tape '+Math.round(styT/1.4*100)+'%':(t.id==='end1'?'Hold F to call for help. They come, but never hear what Meridian did':'Hold F to tell the truth. Everybody hears it, but the valley stays closed')}
 
 // ---- what to do now ----
 const goal=()=>{const ch=chapter();if(storyEnd())return null;if(hm.fin)return['Hold the mast while the tape goes out','Stay close for '+Math.ceil(hm.fin.left)+' more seconds'];
@@ -163,7 +163,7 @@ function drawBook(){const nav=el('nav'),art=el('article'),open=(id,n)=>{const b=
   const sd=CLUES.filter(q=>!q[1]&&knows(q[0]));nav.append(el('h4','','Other people'));if(!sd.length)nav.append(el('p','','People hid things before they left. Look for notes.'));
   for(const q of sd){const got=knows('x_'+q[0].slice(2));pages[q[0]]=[q[7],q[8]+(got?'. We found it.':'. Not found yet. There is a ring on the map.'),q[9]];open(q[0],q[7]+(got?' ✓':''))}
   if(!pages[nbSel])nbSel=[...hm.sy].reverse().find(i=>pages[i])||Object.keys(pages)[0]||'now';for(const b of nav.querySelectorAll('button'))b.setAttribute('aria-pressed',pages[nbSel]&&b.textContent.replace(' ✓','')===(nbSel[0]==='m'?'Nora on the radio':pages[nbSel][0])&&(nbSel[0]!=='m'||b===nav.querySelectorAll('button')[[...nav.querySelectorAll('button')].indexOf(b)]));
-  if(pages[nbSel]){const[n,w,t]=pages[nbSel];art.append(el('h3','',n),el('small','',w),...t.map(s=>el('p','',s)))}else art.append(el('h3','','Nothing yet'),el('p','',hm.h?'The radio at home is making a noise. Go and listen to it.':'Houses still have radios. Hold E at a bed to make a house your home, then listen.'));
+  if(pages[nbSel]){const[n,w,t]=pages[nbSel];art.append(el('h3','',n),el('small','',w),...t.map(s=>el('p','',s)))}else art.append(el('h3','','Nothing yet'),el('p','',hm.h?'The radio at home is making a noise. Go and listen to it.':'Houses still have radios. Hold F at a bed to make a house your home, then listen.'));
   const x=btn('Close (O)',()=>closeBag());x.id='nbx';nbC.replaceChildren(nav,art,x);nav.scrollTop=top}
 function openBook(){if(me.st||mode==='menu'||me.car>=0&&me.seat===0)return;rdClose(true);if(mapOn)showMap(false);nbOn=true;me.rd='nb';nbSel=[...hm.sy].pop()||'now';if(nbSel==='hi')nbSel='m1';ui={loot:null,book:1};keys.clear();fire=me.aim=false;searching=null;nbC.hidden=false;sfx('page');drawBook();if(document.pointerLockElement)document.exitPointerLock()}
 function shutBook(){if(!nbOn)return;nbOn=false;nbC.hidden=true;if(me.rd==='nb')me.rd=0;sfx('page')}

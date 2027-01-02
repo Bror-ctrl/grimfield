@@ -17,13 +17,13 @@ Object.assign(SFX,{pry:[{ref:7,max:70,echo:.3,len:.7},(q,t)=>{os(q,t,.16,.4,rand
 // what a screwdriver gets out from under the bonnet of a wreck
 BOXN.bonnet='engine bay';FIND.bonnet=[['battery',1,.45],['scrap',2,2],['scrap',3,1]];
 Object.assign(SFX,{pick:[{ref:1.5,max:9,len:.5},(q,t)=>{for(let i=0;i<3;i++)click(q,t+i*.13+rand(0,.05),.16,rand(2400,3600))}]});
-// what stands between me and what is in this box: null if nothing. t: how long to hold E, 0 if I can't
+// what stands between me and what is in this box: null if nothing. t: how long to hold F, 0 if I can't
 function lockOf(b){if(b.k!=='safe'&&b.k!=='strong'&&b.k!=='bonnet'||isOpen(boxId(b))||b.un&&Date.now()-b.un<REFILL)return null;const what=boxName(b),sd=me.have[SDRV];
-  if(b.k==='bonnet')return sd?{t:5,pick:true,say:'Hold E to take parts out of the engine'}:{t:0,say:'You need a screwdriver to take parts out of this engine'};
-  if(b.k==='safe'&&count('safekey'))return{t:1.1,use:'safekey',say:'Hold E to unlock the safe'};
+  if(b.k==='bonnet')return sd?{t:5,pick:true,say:'Hold F to take parts out of the engine'}:{t:0,say:'You need a screwdriver to take parts out of this engine'};
+  if(b.k==='safe'&&count('safekey'))return{t:1.1,use:'safekey',say:'Hold F to unlock the safe'};
   // with both tools, crouching picks the lock quietly and standing forces it
-  if(count('crowbar')&&!(sd&&me.cr))return{t:b.k==='safe'?8:3.5,pry:true,say:'Hold E to force the '+what+'. It is loud'+(sd?'. Crouch to pick it quietly':'')};
-  if(sd)return{t:b.k==='safe'?14:8,pick:true,say:'Hold E to pick the lock of the '+what+'. Slow, but quiet'};
+  if(count('crowbar')&&!(sd&&me.cr))return{t:b.k==='safe'?8:3.5,pry:true,say:'Hold F to force the '+what+'. It is loud'+(sd?'. Crouch to pick it quietly':'')};
+  if(sd)return{t:b.k==='safe'?14:8,pick:true,say:'Hold F to pick the lock of the '+what+'. Slow, but quiet'};
   return{t:0,say:'The '+what+' is locked. You need '+(b.k==='safe'?'a safe key, a crowbar or a screwdriver':'a crowbar or a screwdriver')}}
 const SDRV=WPK.indexOf('screwdriver');
 let pryT=0;
