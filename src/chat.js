@@ -10,7 +10,7 @@ const chatBox=el('div'),chatIn=el('input'),chatOut=el('div'),optBox=el('div');op
 const chatText=s=>String(s??'').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g,' ').trim().slice(0,CHATK);
 function chatLine(n,s,c){const p=el('p'),b=el('b','',n+': ');b.style.color=c;p.append(b,document.createTextNode(s));chatOut.append(p);chatL.push({p,at:performance.now()});while(chatL.length>7)chatL.shift().p.remove()}
 // key: who it floats over ('w'+number, a friend's id). Survivors are only heard close by
-function hearSay(key,n,s,z){s=chatText(s);if(!s||z&&Math.hypot(z.x-me.x,z.z-me.z)>60)return;sayings.set(key,{s,until:performance.now()+2800+s.length*55});chatLine(n,s,z?'#e8dcb8':PCOL[mates.get(key)?.c??net.slot])}
+function hearSay(key,n,s,z){s=chatText(s);if(!s||z&&Math.hypot(z.x-me.x,z.z-me.z)>60)return;sayings.set(key,{s,until:performance.now()+2800+s.length*55});chatLine(n,s,z?'#e8dcb8':PCOL[mates.get(key)?.c??net.slot]);if(z)speak(z,s)}
 function chatShow(v){if(v===!chatIn.hidden)return;chatIn.hidden=!v;$('tip').style.visibility=v?'hidden':'';if(v){keys.clear();fire=me.aim=false;chatIn.value='';opts=[];optKey='';optPage=0;optT=0;chatIn.focus()}else chatIn.blur()}
 // what can be said to whoever is near. The host knows; it is asked again now and then while the list is open
 let optKey='',optAt=0,optOwn=0,optSeen=0,optPrev=[],optCur=[];
