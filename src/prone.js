@@ -87,7 +87,7 @@ function proneOver(m,dt){const a=m.a,s=m.sx,q=a.pr;if(!q||!s||m===SV.vm&&!s.pr)r
   // the arms
   if(w<1)N.forEach((n,i)=>{if(n!=='hips'&&n[0]!=='L'||n[1]==='h'||n[1]==='e'||n==='L')m[n].quaternion.copy(_lieQ.copy(base[i]).slerp(m[n].quaternion,w))});
   m.hips.updateMatrix();m.up.updateMatrix();_lieM.multiplyMatrices(m.hips.matrix,m.up.matrix);_lieN.copy(_lieM).invert();      // chest to body, and back
-  const wrist=(S,x,y,z,rx=-1.45,ry=0)=>{const e=S==='R'?-1:1;reach(m,S,_lieV.set(x,y,z).applyMatrix4(_lieN),e*1,.1,-.9);palm(S,_lieW.setFromEuler(_oe.set(rx,e*-ry,0,'YXZ')))};
+  const wrist=(S,x,y,z,rx=-1.45,ry=0)=>{const e=S==='R'?-1:1;reach(m,S,_lieV.set(x,y,z).applyMatrix4(_lieN),e*1,.1,-.9);palm(S,_lieW.setFromEuler(_oe.set(rx,e*-ry,0,'YXZ')).multiply(_lieR.setFromAxisAngle(_lieY,Math.PI)))};
   const palm=(S,Q)=>{m[S+'h'].quaternion.copy(_lieQ.copy(m.hips.quaternion).multiply(m.up.quaternion).multiply(m[S].quaternion).multiply(m[S+'e'].quaternion).invert().multiply(Q))};
   if(hands){
     // the same as standing, but from where the shoulders are. Nothing goes into the ground
@@ -96,9 +96,9 @@ function proneOver(m,dt){const a=m.a,s=m.sx,q=a.pr;if(!q||!s||m===SV.vm&&!s.pr)r
     const F0=new THREE.Matrix4().makeTranslation(V0.x,V0.y,V0.z),X=new THREE.Matrix4().multiplyMatrices(_lieN,F0);
     for(const o of props){o.updateMatrix();_lieM.multiplyMatrices(X,o.matrix).decompose(o.position,o.quaternion,_lieS)}
     for(const[S,M,e]of[['R',WR,-1],['L',WL,1]]){_lieM.multiplyMatrices(F0,M);_lieM.decompose(_lieV,_lieW,_lieS);const y=Math.max(_lieV.y,.045),Q=_lieW.clone();reach(m,S,_lieV.setY(y).applyMatrix4(_lieN),e*.9,.25,-.75);palm(S,Q)}}
-  else if(T<1){const k=ease(.12,.34,T);if(k>0)for(const[S,e]of[['R',-1],['L',1]])withArm(m,S,k,()=>wrist(S,e*lerp(.25,.3,flat),.05,lerp(.4,.56,T)))}
+  else if(T<1){const k=ease(.12,.34,T);if(k>0)for(const[S,e]of[['R',-1],['L',1]])withArm(m,S,k,()=>wrist(S,e*lerp(.25,.3,flat),.088,lerp(.4,.56,T)))}
   else for(const[S,e]of[['R',-1],['L',1]]){      // one hand reaches out while the other pulls
-    const p=(((a.pc||0)/TAU+(e<0?.25:.75))%1+1)%1,st=p<.55,u=st?p/.55:(p-.55)/.45,z=st?lerp(.74,.27,u):lerp(.27,.74,smooth(u)),y=.05+(st?0:Math.sin(u*Math.PI)*.07);
-    wrist(S,e*lerp(.22,lerp(.3,.2,smooth((z-.27)/.47)),go),lerp(.05,y,go),lerp(.5,z,go),-1.5,.25)}
+    const p=(((a.pc||0)/TAU+(e<0?.25:.75))%1+1)%1,st=p<.55,u=st?p/.55:(p-.55)/.45,z=st?lerp(.74,.27,u):lerp(.27,.74,smooth(u)),y=.088+(st?0:Math.sin(u*Math.PI)*.07);
+    wrist(S,e*lerp(.22,lerp(.3,.2,smooth((z-.27)/.47)),go),lerp(.088,y,go),lerp(.5,z,go),-1.5,.25)}
   return true}
 setTimeout(()=>Object.assign(GF,{proneKey,proneMe,proneFit,proneOver,getUp,lieDown1}),0);
