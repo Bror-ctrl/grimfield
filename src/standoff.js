@@ -99,8 +99,8 @@ const anger0=anger;anger=function(w,id,line,t){if(w.mood==='foe')return;const A=
 
 // ---- wounded ----
 // called when a hit would have killed them. Many go down instead, and live if somebody helps in time
-function goesDown(z,by,hd,kind){const w=TYPES[z.t].own&&net.host&&wanderOf(z);if(!w||z.hu===3||z.hp<-45||kind===8||kind===9||hd&&Math.random()<.85||Math.random()<.35)return false;
-  z.hp=14;z.hu=3;z.nd=1;z.st=0;z.v=0;z.al=0;z.sees=false;z.care=0;z.by=by;z.bl=g.t+rand(75,115);z.tough=Math.random()<.3?g.t+rand(35,60):0;z.helpT=g.t+rand(7,12);layDown(w,z,1.2);soonW(w,.7,z,one(WS.hit));return true}
+function goesDown(z,by,hd,kind){const w=TYPES[z.t].own&&net.host&&wanderOf(z);if(!w||z.hu===3||z.hp<-45||kind===8||kind===9||!w.home&&(hd&&Math.random()<.85||Math.random()<.35))return false;
+  z.hp=14;z.hu=3;z.nd=1;z.st=0;z.v=0;z.al=0;z.sees=false;z.care=0;z.by=by;z.bl=g.t+rand(75,115);z.tough=!w.home&&Math.random()<.3?g.t+rand(35,60):0;z.helpT=g.t+rand(7,12);if(!w.home)layDown(w,z,1.2);soonW(w,.7,z,one(w.home?WS.rHelp:WS.hit));return true}
 const upAgain=(w,z,hp)=>{z.hu=w.go==='held'?1:0;z.hp=Math.max(z.hp,hp);z.wd=0;z.ld={};z.rd=0;z.m='post';z.tm=1;z.go=z.path=null;z.al=0};
 function aidDown(c){const z=c.L.filter(q=>q.hu===3).sort((a,b)=>Math.hypot(a.x-c.p.x,a.z-c.p.z)-Math.hypot(b.x-c.p.x,b.z-c.p.z))[0];if(!z)return false;const{w,id}=c;w.talk=g.t;trust(w,id,3);fameAdd(c.n,.6);z.bl=g.t+60;doW(z,'band');soonW(w,3,z,one(WS.saved),()=>{if(z.hu===3)upAgain(w,z,48)});return true}
 // badly hurt, alone or losing: throws it down and gives up

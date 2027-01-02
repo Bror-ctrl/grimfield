@@ -12,14 +12,14 @@ Object.assign(MORE_MODELS,{
   fencekit:b=>{for(const s of[-1,1])b.box(s*.15,0,0,.03,.3,.03,'#6d7468');for(let i=0;i<5;i++)b.box(0,-.1+i*.05,0,.3,.008,.008,'#a9adab');for(let i=0;i<4;i++)b.box(-.09+i*.06,0,0,.008,.24,.008,'#a9adab');return b},
   alarm:b=>{b.box(0,0,0,.035,.3,.035,'#55402c');b.cyl(0,.14,.04,.025,.065,.08,'#b8382a',10);b.cyl(0,.19,.04,.012,.012,.025,'#c3c7c4',8);b.box(0,.02,.03,.09,.07,.03,'#8a8f90');return b}});
 Object.assign(SFX,{alarm:[{ref:10,max:110,echo:.5,len:1.1},(q,t)=>{for(let i=0;i<6;i++)os(q,t+i*.16,.3,.14,i%2?1050:1400,{type:'square',lp:3500})}]});
-function buildMesh(k){const b=new Build(),B=BUILD[k];
+function buildMesh(k){if(k==='m')return bedMesh();const b=new Build(),B=BUILD[k];
   if(k==='w'){for(let i=0;i<8;i++){const x=-.875+i*.25,s=.92+((i*37)%5)*.035;b.box(x,B.h/2,0,.235,B.h,.07,i%3===1?'#9c7a55':'#b08e64');b.box(x,B.h*s-.02,0,.23,.06,.072,'#b08e64')}for(const y of[.45,1.65])b.box(0,y,.06,1.96,.13,.05,'#6d5238');for(const x of[-.95,.95])b.box(x,B.h/2,-.06,.09,B.h,.06,'#4a3626');b.box(0,1.05,.065,2.2,.1,.04,'#6d5238',0,0,.55)}
   else if(k==='f'){for(const x of[-.97,0,.97])b.cyl(x,B.h/2,0,.035,.035,B.h,'#6d7468',6);for(let i=0;i<6;i++)b.box(0,.15+i*.23,0,1.96,.014,.014,'#a9adab');for(let i=0;i<15;i++)b.box(-.875+i*.125,B.h/2,0,.01,B.h-.12,.01,'#8b9092')}
   else{b.cyl(0,.5,0,.03,.04,1,'#55402c',7);b.cyl(0,1.04,0,.05,.13,.14,'#b8382a',12);b.cyl(0,1.13,0,.025,.025,.05,'#c3c7c4',8);b.box(0,.8,.05,.15,.12,.06,'#8a8f90');b.box(0,.8,.083,.03,.03,.01,'#c8402c')}
   const m=mesh(b);m.castShadow=m.receiveShadow=true;return m}
 const foot=(k,x,z,r)=>{const B=BUILD[k],w=r&1?B.T:B.L,d=r&1?B.L:B.T;return{x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2}};
-function addBuild(id,k,x,z,r,hp){const B=BUILD[k];if(!B||builds.size>=BMAX)return;r&=1;const f=foot(k,x,z,r),y=Math.min(height(f.x0,f.z0),height(f.x1,f.z1)),m=buildMesh(k);m.position.set(x,y,z);m.rotation.y=r?Math.PI/2:0;scene.add(m);
-  const b={id,k,x,z,r,y,hp:clamp(hp,1,B.hp),m,bd:1,ring:0,sol:null};if(k!=='a'){b.sol={...f,y0:y,y1:y+B.h,thin:k==='f',built:1};solid(b.sol)}builds.set(id,b);raiseBuild(b);return b}
+function addBuild(id,k,x,z,r,hp){const B=BUILD[k];if(!B||builds.size>=BMAX)return;r&=1;const f=foot(k,x,z,r),y=Math.min(height(f.x0,f.z0),height(f.x1,f.z1)),m=buildMesh(k);m.position.set(x,k==='m'?floorAt(x,z):y,z);m.rotation.y=r?Math.PI/2:0;scene.add(m);
+  const b={id,k,x,z,r,y,hp:clamp(hp,1,B.hp),m,bd:1,ring:0,sol:null};if(k!=='a'&&k!=='m'){b.sol={...f,y0:y,y1:y+B.h,thin:k==='f',built:1};solid(b.sol)}builds.set(id,b);raiseBuild(b);return b}
 function gone1(id){const b=builds.get(id);if(!b)return;lowerBuild(b);if(b.sol){for(const c of grid){const i=c.indexOf(b.sol);if(i>=0)c.splice(i,1)}const i=cols.indexOf(b.sol);if(i>=0)cols.splice(i,1)}marks.delete('alarm'+id);builds.delete(id)}
 function clearBuilds(){for(const id of[...builds.keys()])gone1(id);nearB=null}
 // is there room for one here. Nothing may stand in a doorway
@@ -28,11 +28,11 @@ function roomFor(k,x,z,r){const f=foot(k,x,z,r),B=BUILD[k];if(Math.abs(x)>LIM-2|
   for(let i=gi(f.x0);i<=gi(f.x1);i++)for(let j=gi(f.z0);j<=gi(f.z1);j++)for(const o of grid[j*GN+i])if(!o.off&&!o.built&&o.y0<y+B.h-.1&&o.y1>y+.3&&(o.r?Math.hypot(Math.max(f.x0-o.x,0,o.x-f.x1),Math.max(f.z0-o.z,0,o.z-f.z1))<o.r:over(o,.03)))return false;
   for(const b of builds.values())if(over(foot(b.k,b.x,b.z,b.r),.2)||b.x===x&&b.z===z)return false;
   const near=(p,m)=>Math.hypot(Math.max(f.x0-p.x,0,p.x-f.x1),Math.max(f.z0-p.z,0,p.z-f.z1))<m;
-  if(k==='a')return true;
+  if(k==='a')return true;if(k==='m'&&!inHome(x,z))return false;
   for(const D of dwellings){if(Math.abs(D.x-x)>D.w||Math.abs(D.z-z)>D.d+3)continue;for(const o of D.ops)if(o.k==='d'&&near({x:o.side==='w'?D.x-D.w/2:o.side==='e'?D.x+D.w/2:D.x+o.c,z:o.side==='n'?D.z-D.d/2:o.side==='s'?D.z+D.d/2:D.z+o.c},1.2))return false;for(const o of D.doors||[])if(near(o,.9))return false}
   return!everyone().some(p=>p.st<2&&near(p,.45))&&![...zeds.values()].some(z=>z.st!==3&&near(z,.4))}
 function placeBuild(kit){const k=ITEMS[kit]?.build;if(!k||me.st||me.car>=0||!count(kit)||tooHigh())return;const q=Math.round(me.yaw/(Math.PI/2)),r=q&1,x=Math.round((me.x+Math.sin(q*Math.PI/2)*1.4)*2)/2,z=Math.round((me.z+Math.cos(q*Math.PI/2)*1.4)*2)/2;
-  if(builds.size>=BMAX){log('There is no room for more than '+BMAX+' of these');return}if(!roomFor(k,x,z,r)){log('No room for it here');return}lose(kit,1);gesture('build');sfx('place');askBuild({k:'bput',t:k,x,z,r})}
+  if(builds.size>=BMAX){log('There is no room for more than '+BMAX+' of these');return}if(!roomFor(k,x,z,r)){log(k==='m'&&!inHome(x,z)?'A bedroll has to lie inside your home':'No room for it here');return}lose(kit,1);gesture('build');sfx('place');askBuild({k:'bput',t:k,x,z,r})}
 const askBuild=e=>net.host?hostBuild(e,net.id):net.event(e);
 function hostBuild(e,by){const back=(k,n)=>{const it=okItem({k,n});if(it)by===net.id?receive(it,true):net.event({k:'got',it},by)};
   if(e.k==='bput'){const B=BUILD[e.t],x=F(e.x),z=F(e.z);if(!B)return;if(!roomFor(e.t,x,z,e.r&1)){back(B.kit,1);tell('No room for it here',by);return}addBuild(bid++,e.t,x,z,e.r&1,B.hp)}

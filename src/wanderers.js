@@ -14,13 +14,13 @@ const whoMemo=new Map();
 function whoIs(k){let q=whoMemo.get(k);if(q)return q;const R=rng(k*7919+13),r=n=>R()*n|0,a=LOOKF.map(f=>r(f[3].length));if(R()<.6||a[LI.extra]===6)a[LI.extra]=0;
   if(a[LI.body]){a[LI.beard]=0;a[LI.hair]=2+r(6)}if(a[LI.hairc]===9)a[LI.hairc]=r(9);whoMemo.set(k,q={n:WNAMES[k%WNAMES.length],lk:a});return q}
 const noGun=new THREE.Object3D();noGun.visible=false;noGun.parts={};
-function wanderModel(z){const m=playerModel(0,whoIs(z.k).wear,whoIs(z.k).lk),w=weaponModel(TYPES[z.t].w);m.wm=WEP.map(()=>noGun);m.back=[];m.up.add(w);m.wm[TYPES[z.t].w]=w;m.wt=TYPES[z.t].w;return m}
+function wanderModel(z){const np=noPack(z),o=np&&lookBody(whoIs(z.k).lk,whoIs(z.k).wear);if(o){delete o.pack;delete o.strap;delete o.gear}const m=o?human(o):playerModel(0,whoIs(z.k).wear,whoIs(z.k).lk),w=weaponModel(TYPES[z.t].w);m.wm=WEP.map(()=>noGun);m.back=[];m.up.add(w);m.wm[TYPES[z.t].w]=w;m.wt=TYPES[z.t].w;m.np=np;return m}
 function wanderPose(m,z,dt){const T=TYPES[z.t];if(m.wt!==T.w){m.up.remove(m.wm[m.wt]);m.wm[m.wt]=noGun;m.up.add(m.wm[T.w]=weaponModel(T.w));m.wt=T.w}const now=performance.now(),s=m.s??={id:'@'+z.id,st:0,sh:z.sh||0,ml:z.ml||0,re:0,hp:100,hv:0,md:0,car:-1,gn:z.gn||0,c:z.k%7};
   let pt=0;if(z.st===4&&!T.hand){let bd=60;for(const q of[me,...mates.values()]){const dx=q.x-z.x,dz=q.z-z.z,d=Math.hypot(dx,dz)||1;if(d<bd&&!q.st&&(dx*Math.sin(z.yaw)+dz*Math.cos(z.yaw))/d>.95){bd=d;pt=clamp(Math.atan2(q.y-z.y-.2,d),-.6,.6)}}}
   const busy=z.ju>now?z.jb:'';
   Object.assign(s,{x:z.x,y:z.y,z:z.z,face:z.yaw,v:z.v,w:T.w,sh:z.sh||0,ml:z.ml||0,swing:z.sw=Math.max(0,(z.sw||0)-dt*(WEP[T.w].sw||2.6)),re:z.st===5&&!T.hand?1:0,car:z.car??-1,seat:z.seat||0,tx:z.x,tz:z.z,act:z.st===4||z.st===2,cr:z.st===2||z.st===5||z.st===6||noLegs(z)?1:0,pitch:pt,gn:z.gn||0,gk:z.gk||'',
     job:busy==='eat'?2:busy==='drink'?3:busy==='band'?1:0,uk:busy==='eat'?'beans':busy==='drink'?'water':null,mp:busy==='map',cd:busy==='smoke'?16:0});
-  const sits=rides(z);if(sits&&z.st!==4)s.w=0;onTop(m,()=>{if(sits||m.overCar)return;if(z.hu!==3)woundPose(m,z,true);hitPose(m,z,true);handsPose(m,z,dt)});if(!isDown(z)&&!sits)punchSeen(m,z,1);dress(m,s,dt);onTop(m);if(sits&&z.st!==4)m.wm[T.w].visible=false;z.hit=0}
+  const sits=rides(z);if(sits&&z.st!==4)s.w=0;onTop(m,()=>{if(sits||m.overCar)return;if(z.hu!==3)woundPose(m,z,true);hitPose(m,z,true);handsPose(m,z,dt);sleepPose(m,z,dt)});if(!isDown(z)&&!sits)punchSeen(m,z,1);dress(m,s,dt);onTop(m);if(sits&&z.st!==4||m.zw>.15)m.wm[T.w].visible=false;z.hit=0}
 
 // ---- the way between places: along the roads ----
 const wayN=[],wayE=[];                    // points about 12 m apart, and which ones are joined
@@ -36,7 +36,7 @@ function wayTo(x,z,X,Z){
   return wayIdx(wayNear(x,z),wayNear(X,Z)).map(i=>[wayN[i][0],wayN[i][1]]).map(([x,z],i,A)=>{const p=A[Math.max(0,i-1)],q=A[Math.min(A.length-1,i+1)],l=Math.hypot(q[0]-p[0],q[1]-p[1])||1,X=x-(q[1]-p[1])/l*2.4,Z=z+(q[0]-p[0])/l*2.4;return inFree(X,Z)?[X,Z]:[x,z]})}      // they keep to one side
 
 // ---- groups ----
-let wander=[],wanT=0;
+let wander=[],wanT=0,resW=null;const RCP=100+WN+1;      // resW: those who live at your home (residents.js)
 const goalOk=p=>p.danger<3&&!/camp|stronghold|Trading/i.test(p.n)&&!CAMPS.some(c=>Math.hypot(c.x-p.x,c.z-p.z)<30);
 const nearD=(pl,x,z)=>pl.reduce((b,p)=>Math.min(b,Math.hypot(p.x-x,p.z-z)),1e9);
 function newWander(i,pl){const day=dayOf(g.t),others=wander.filter((w,j)=>w&&j!==i),good=others.filter(w=>w.mood==='friend'&&!w.fake&&w.style!=='rob').length,q=Math.random();
@@ -52,7 +52,7 @@ const resetWander=()=>{wander=[];fame.clear();killSeen.clear()};
 const packWander=()=>wander.slice(0,WN).map(w=>({m:w.mood==='foe'?1:0,f:w.fake?1:0,y:['open','wary','rob'].indexOf(w.style),d:w.need?[w.need.k,w.need.g[0]]:0,u:packKnow(w),x:Math.round(w.x),z:Math.round(w.z),b:Math.round(w.back),q:w.mem.map(m=>[m.k,m.t-W0,Math.round(m.hp),m.dead?1:0])}));
 const okWander=L=>(Array.isArray(L)?L:[]).slice(0,WN).map(w=>({m:w?.m?1:0,f:w?.f?1:0,y:clampN(w?.y,0,2,0)|0,d:(n=>n?[n.k,n.g[0]]:0)(okNeed(w?.d)),u:okKnow(w?.u),x:clampN(w?.x,-LIM,LIM,0),z:clampN(w?.z,-LIM,LIM,0),b:clampN(w?.b,0,1e7,0),q:(Array.isArray(w?.q)?w.q:[]).slice(0,4).filter(Array.isArray).map(m=>[clampN(m[0],1,1e6,1)|0,clampN(m[1],0,8,0)|0,clampN(m[2],1,100,100),m[3]?1:0])})).filter(w=>w.q.length);
 const loadWander=L=>{wander=okWander(L).map(w=>freshW({x:w.x,z:w.z,mood:w.m?'foe':'friend',fake:!!w.f,style:['open','wary','rob'][w.y],need:okNeed(w.d),know:loadKnow(w.u),back:w.b,mem:w.q.map(m=>({k:m[0],t:W0+m[1],hp:m[2],dead:m[3],z:0}))}))};
-const wanderOf=z=>wander[z.cp-100],campOf=z=>z.cp>=100?wanderOf(z):camps[z.cp],memOf=z=>wanderOf(z)?.mem[z.slot],livingW=w=>w.mem.map(m=>zeds.get(m.z)).filter(z=>z&&z.st!==3).sort((a,b)=>(a.hu===3)*2-rides(a)-(b.hu===3)*2+rides(b));
+const wanderOf=z=>z.cp===RCP?resW:wander[z.cp-100],campOf=z=>z.cp>=100?wanderOf(z):camps[z.cp],memOf=z=>wanderOf(z)?.mem[z.slot],livingW=w=>w.mem.map(m=>zeds.get(m.z)).filter(z=>z&&z.st!==3).sort((a,b)=>(a.hu===3)*2-rides(a)-(b.hu===3)*2+rides(b));
 const goal_=(t,L)=>L.reduce((b,p)=>Math.hypot(p.x-t.x,p.z-t.z)<Math.hypot(b.x-t.x,b.z-t.z)?p:b);
 function pickGoal(w,pl){const L=PLACES.filter(p=>goalOk(p)&&Math.hypot(p.x-w.x,p.z-w.z)>70);if(!L.length)return;let c=Array.from({length:5},()=>L[Math.random()*L.length|0]);
   const quiet=g.t<w.coolTo||w.mood==='foe'&&g.t<480;      // hostile ones do not come looking on the first day, and nobody comes straight back
@@ -106,11 +106,11 @@ function sawEmote(p,id,k){const z=nearW(p,24),w=z&&wanderOf(z);if(!w||w.mood==='
 // ---- a group's mind, four times a second ----
 const emoSeen=new Map();
 function simWander(dt,pl,up){
-  for(const w of wander)for(let i=0;i<w.q.length;i++){const q=w.q[i];if(g.t<q.at)continue;if(q.c&&(w.go!==q.c||w.ask||livingW(w).some(z=>z.al>0))){w.q.splice(i--,1);continue}w.q.splice(i--,1);const z=zeds.get(q.i);if(!z||z.st===3)continue;if(q.s)sayW(w,z,q.s);q.f?.()}
+  for(const w of resW?[...wander,resW]:wander)for(let i=0;i<w.q.length;i++){const q=w.q[i];if(g.t<q.at)continue;if(q.c&&(w.go!==q.c||w.ask||livingW(w).some(z=>z.al>0))){w.q.splice(i--,1);continue}w.q.splice(i--,1);const z=zeds.get(q.i);if(!z||z.st===3)continue;if(q.s)sayW(w,z,q.s);q.f?.()}
   if((wanT-=dt)>0)return;const st=.25-wanT;wanT=.25;
   for(let i=wander.length;i<WN;i++)newWander(i,pl);
   const all=[[net.id,me],...mates];for(const[id,p]of all){const n=p.gn||0,o=emoSeen.get(id);if(o!==undefined&&o!==n&&p.gk?.startsWith('em_')&&!p.st)sawEmote(p,id,p.gk);emoSeen.set(id,n)}
-  clashSim(st,pl);teamSim(st,pl);
+  clashSim(st,pl);teamSim(st,pl);resTick(st,pl);
   wander.forEach((w,i)=>{if(w.ev&&evTick(w,st,pl,up,all))return;
     if(w.mem.every(m=>m.dead)){if(!w.back)w.back=g.t+rand(700,1100);else if(g.t>w.back)newWander(i,pl);return}
     for(const m of w.mem){const z=zeds.get(m.z);if(z&&z.st!==3){m.hp=z.hp;if(!z.al&&z.hp<100&&!z.hurtT&&z.hu!==3)z.hp=Math.min(100,z.hp+st*.5)}else m.z=0}
@@ -148,9 +148,9 @@ function simWander(dt,pl,up){
     else{if(g.t>(w.nodT||0)&&!danger){const q=pl.find(p=>!p.st&&L.some(z=>Math.hypot(p.x-z.x,p.z-z.z)<6));if(q){w.nodT=g.t+rand(35,70);const z=L.slice().sort((a,b)=>Math.hypot(a.x-q.x,a.z-q.z)-Math.hypot(b.x-q.x,b.z-q.z))[0];sayW(w,z,one(WS.nod))}}walkW(w,L,pl)}})}
 // they talk among themselves as they go. The next line waits until the last one has been said
 Object.assign(WS,{chat:[['I miss real bread','Warm, with butter','Stop it. I\'m walking here'],['My boots are letting water in','Both of them?','Just the ones I\'m wearing'],['Which way are we going?','Forward','That\'s not a direction','It is today'],['Do you remember phones?','I remember mine ringing at dinner','I\'d answer it now'],['You\'re quiet today','Just tired','We\'ll stop soon'],['How much water have we got?','Enough for today','And tomorrow?','Ask me tomorrow'],['I could sleep for a week','You can have one night','Half a night','Done'],['What\'s the first thing you\'d do if this ended?','A bath','For how long?','Until somebody drags me out'],['Did you see that house back there?','The one with the swing?','Yeah. I didn\'t like how it was moving'],['I used to jog, you know','You?','Twice. I used to jog twice'],['If I get bitten, you can have my boots','I don\'t want your boots','You say that now'],['Tell me something good','We found water','Something better','We found it twice'],['Stop humming','I wasn\'t humming','You were. The same four notes'],['What was your job again?','I\'ve told you','Tell me again. It passes the time','No'],['It\'s getting colder','We need a roof before dark','And a fire','One thing at a time'],['My back is killing me','Swap bags?','Yours is heavier','That\'s why I asked'],['Do you still count the days?','I stopped at a hundred','Why a hundred?','Seemed rude to keep going'],['I saw a fox this morning','Did you try to eat it?','I said good morning','That\'s new'],['We should find a car','With fuel?','Now you\'re just being greedy'],['When we get somewhere safe, I\'m planting tomatoes','You killed a cactus once','That was a different world'],['Is it Sunday?','Could be','It feels like a Sunday','They all do'],['Keep your eyes on the trees','I am','The other trees too'],['I can\'t stop thinking about soup','What kind?','Any kind. I\'m not proud'],['Remember the man with the bicycle?','The one who wouldn\'t stop talking?','I hope he\'s alright','Me too. Quietly, somewhere else'],['You walk too fast','You walk too slow','Let\'s both be annoyed and keep moving'],['What do you think is over those mountains?','More of this','Or people with coffee','I\'m going with the coffee'],['How are the feet?','Don\'t ask','That good?'],['I had the dream again','The exam one?','Worse. Everything was normal','That one hurts'],['If we find chocolate, we share it','Of course','You answered too fast'],['Did you check that ammo?','Twice','Check it a third time','You check it'],['Somebody should write all this down','Who would read it?','Somebody who missed it','Lucky them']]});
-function chatW(w,L,pl){
+function chatW(w,L,pl,all=[...WS.chat,...WS.idle]){
   if(g.t<(w.banT||0))return;if(L.length<2||L.some(z=>z.al>0||z.hu)||w.q.length||!pl.some(p=>Math.hypot(p.x-L[0].x,p.z-L[0].z)<60)){w.banT=g.t+3;return}
-  w.told??=new Set();const all=[...WS.chat,...WS.idle],N=all.filter(c=>!w.told.has(c[0])),c=one(N.length?N:all),k=Math.random()*L.length|0;w.told.add(c[0]);let t=.2;
+  w.told??=new Set();const N=all.filter(c=>!w.told.has(c[0])),c=one(N.length?N:all),k=Math.random()*L.length|0;w.told.add(c[0]);let t=.2;
   c.forEach((s,i)=>{soonW(w,t,L[(k+i)%L.length],s);w.q[w.q.length-1].c=w.go;t+=1.1+s.length*.065});w.banT=g.t+t+rand(12,28)}
 // where the group is heading. At a place they rest: sit, eat, look at the map, talk
 function walkW(w,L,pl){
@@ -199,7 +199,7 @@ function meleeW(z,T,w,dt,up){
   z.st=1;walkTo(z,t.x,t.z,z.cdw>.5?T.v*.5:zi&&!p?3.4:T.v*(z.hp<35?.8:1),dt);return true}
 // who shoots at whom: the dead always, and bandits and these groups at each other. Friendly groups leave other survivors alone
 const foeW=(z,o)=>{if(!TYPES[o.t].gun)return true;if(o.hu&&o.cp<100)return false;if(z.cp===o.cp)return false;const a=z.cp>=100,b=o.cp>=100;if(!a&&!b)return false;if(a&&b)return!!wanderOf(z)?.foes?.has(o.id);return true};
-function simPerson(z,T,dt,up){const w=wanderOf(z);if(!w){zeds.delete(z.id);return}
+function simPerson(z,T,dt,up){const w=wanderOf(z);if(!w){zeds.delete(z.id);return}if(w.home)return simRes(z,T,dt,up);
   if(riding(z,w,T,dt))return;if(z.hu)return helpless(z,w,dt,up);if(z.shot&&w.mood==='foe'&&!w.feud&&up.some(p=>p.id===z.tg)&&givesUp(z,w))return;
   if(z.shot)helpedW(w,z.tg);
   if(z.shot&&w.mood==='friend'){z.shot=0;const id=z.tg;z.tg=null;z.al=0;if(up.some(p=>p.id===id)){if(g.t-w.angAt>.8||z.hp<45){w.ang++;w.angAt=g.t;trust(w,id,-2.5);if(w.go==='guard'||w.go==='rob')w.ang=2;if(w.ang>=2||z.hp<45)anger(w,id);else sayW(w,z,one(WS.warn))}}}
@@ -213,5 +213,5 @@ function wanderDied(z){const w=wanderOf(z),m=w?.mem[z.slot];if(!m||m.dead)return
 function wanderLoot(z,bag){if(z.gv&&!bag)return z.t===UN?[]:[{k:WPK[TYPES[z.t].w],n:1,mag:0}];const L=[],q=Math.random,T=TYPES[z.t],add=(k,n,p=1)=>{if(q()<p)L.push(ITEMS[k].w?{k,n:1,mag:0}:ITEMS[k].mg?{k,n:1,r:q()*ITEMS[k].mcap*.6|0}:{k,n})};
   add(['beans','bar','cereal','soup'][q()*4|0],1,.7);add('water',1,.6);add('band',1,.5);add('coin',3+(q()*12|0),.5);if(!bag&&T.w)add(WPK[T.w],1,T.hand?.6:.15);if(!T.hand){add(AMK[T.w],T.w===1||T.w===3?5+(q()*9|0):2+(q()*4|0),.8);if(ITEMS['mag'+T.w])add('mag'+T.w,1,.25)}return viceLoot(L,1)}
 // their names, like anyone else's
-function wanderTags(now){for(const z of zeds.values()){if(!TYPES[z.t].own||z.st===3)continue;const d=Math.hypot(z.x-me.x,z.z-me.z);if(d>30)continue;if(z.car>=0||z.st===6&&d>7){z.vis=false;continue}if(!(z.visT>now)){z.visT=now+300;const c=cam.position;z.vis=sight(c.x,c.y,c.z,z.x,z.y+1.6,z.z)}if(z.vis)tag('w'+z.id,z.x,z.y+(z.hu===3?.85:z.hu===2||z.gk==='em_sit'&&z.v<.1?1.55:z.hu===1?2.35:2.15),z.z,whoIs(z.k).n,teamIds.get(z.id)>now?'#a9e07a':'#fff')}}
+function wanderTags(now){for(const z of zeds.values()){if(!TYPES[z.t].own||z.st===3)continue;const d=Math.hypot(z.x-me.x,z.z-me.z);if(d>30)continue;if(z.car>=0||z.st===6&&d>7){z.vis=false;continue}if(!(z.visT>now)){z.visT=now+300;const c=cam.position;z.vis=sight(c.x,c.y,c.z,z.x,z.y+1.6,z.z)}if(z.vis)tag('w'+z.id,z.x,z.y+(z.hu===3||z.st===7?.85:z.hu===2||z.gk==='em_sit'&&z.v<.1?1.55:z.hu===1?2.35:2.15),z.z,whoIs(z.k).n+(z.hu===3?' (down)':''),teamIds.get(z.id)>now?'#a9e07a':'#fff')}}
 setTimeout(()=>Object.defineProperty(Object.assign(GF,{newWander,whoIs,wanderModel,wayN,wayE,wayTo,talkTo,heardChat,packWander,okWander,loadWander,livingW,anger,W0,gestAs:gestW,doAs:doW,sayAs:(z,s)=>sayW(wanderOf(z),z,s)}),'wander',{get:()=>wander}),0);
