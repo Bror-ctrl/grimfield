@@ -19,17 +19,31 @@ name=lambda v,l:hashlib.sha1((spoken(l)+l['how']+v).encode()).hexdigest()[:16]
 def trim(a):
     a=a*(.8/max(1e-3,np.abs(a).max()));e=np.convolve(np.abs(a),np.ones(240)/240,'same');i=np.nonzero(e>.012)[0]
     a=a[max(0,i[0]-360):i[-1]+1400].copy();a[:120]*=np.linspace(0,1,120);a[-900:]*=np.linspace(1,0,900);return a
+# A few words on their own often come out garbled, so they are said after a sentence that is then cut off again
+LEAD='Now listen carefully. '
+def cuts(a):
+    e=np.convolve(np.abs(a),np.ones(480)/480,'same');q=e<.03*np.abs(a).max();out=[];i=0
+    while i<len(a):
+        if q[i]:
+            j=i
+            while j<len(a) and q[j]:j+=1
+            if j-i>SR*.12 and i>SR*.3 and j<len(a)-SR*.2:out.append((j-i,j))
+            i=j
+        else:i+=1
+    return [trim(a[j-600:]) for _,j in sorted(out,reverse=True)[:3]]
 if only:
     import os,torch,difflib,sherpa_onnx,chatterbox.tts as C,fastt3
     torch.set_num_threads(1);A=str(model/'asr/sherpa-onnx-whisper-base.en/base.en-')
     C.ChatterboxTTS.DEC_COND_LEN=5*C.S3GEN_SR;m=C.ChatterboxTTS.from_local(str(model/'cbm'),'cpu');fastt3.prepare(m)
     # the model is loaded once; every voice is a copy of this process that shares it
-    kids=[]
-    for v in only[1:]:
+    # name a voice several times ("s2 s2 s2 s2") and those workers share its lines between them
+    kids=[];part=[(only[:i].count(v),only.count(v)) for i,v in enumerate(only)]
+    me=0
+    for i in range(1,len(only)):
         p=os.fork()
-        if not p:only=[v];kids=[];break
+        if not p:me=i;kids=[];break
         kids.append(p)
-    else:only=only[:1]
+    only=[only[me]];K,KN=part[me]
     rec=sherpa_onnx.OfflineRecognizer.from_whisper(encoder=A+'encoder.int8.onnx',decoder=A+'decoder.int8.onnx',tokens=A+'tokens.txt',num_threads=1)
     n=lambda s:re.sub('[^a-z]','',re.sub(r'\d+',lambda m:words(int(m[0])) if int(m[0])<1000 else m[0],s.lower()).replace('okay','ok').replace('metre','meter').replace('mhm','mmhm'))
     def heard(a):
@@ -40,16 +54,21 @@ if only:
         else:g=m.conds.gen;g['prompt_token']=g['prompt_token'][:,:125];g['prompt_token_len']=torch.full_like(g['prompt_token_len'],125);g['prompt_feat']=g['prompt_feat'][:,:250]
         best={};log=open(work/(v+'.txt'),'a')
         todo=sorted({name(v,l):l for l in lines if not (d/(name(v,l)+'.opus')).exists()}.items(),key=lambda q:len(spoken(q[1])))
+        todo=[q for q in todo if int(q[0],16)%KN==K]
         # the first takes come in batches of similar length, then the bad ones again with other dice
-        for k in range(5):
+        for k in range(3):
             bad=[]
             for i in range(0,len(todo),24):
-                B=todo[i:i+24];t0=time.time();tk=fastt3.tokens(m,[(spoken(l),*HOW[l['how']]) for _,l in B],70+k);t1=time.time()
-                for(h,l),t in zip(B,tk):
-                    q,a,w=-1,None,''
+                B=todo[i:i+24];t0=time.time();lead=[LEAD if len(spoken(l))<32 else '' for _,l in B]
+                tk=fastt3.tokens(m,[(p+spoken(l),*HOW[l['how']]) for p,(_,l) in zip(lead,B)],70+k);t1=time.time()
+                for p,(h,l),t in zip(lead,B,tk):
+                    q,a,w=-1,None,'';s=spoken(l)
                     if t is not None and len(t)>3:
-                        a=m.watermarker.apply_watermark(fastt3.sound(m,t,6),sample_rate=SR);a=trim(np.asarray(a,float));s=spoken(l);w=heard(a)
-                        q=difflib.SequenceMatcher(None,n(s),n(w)).ratio()-(.5 if len(a)/SR>1.2+.1*len(s) else 0)
+                        whole=trim(np.asarray(m.watermarker.apply_watermark(fastt3.sound(m,t,6),sample_rate=SR),float))
+                        for x in (cuts(whole) if p else [whole]):
+                            wx=heard(x);qx=difflib.SequenceMatcher(None,n(s),n(wx)).ratio()-(.5 if len(x)/SR>1.2+.1*len(s) else 0)
+                            if qx>q:q,a,w=qx,x,wx
+                            if q>=.9:break
                     if a is not None and q>best.get(h,(-9,))[0]:
                         best[h]=(q,w);r=np.sqrt(np.mean(a[np.abs(a)>.02*np.abs(a).max()]**2));x=np.tanh(a*(.17/r)*1.05)*.95
                         subprocess.run(['ffmpeg','-loglevel','error','-y','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-c:a','libopus','-b:a','28k','-application','voip','-map_metadata','-1','-fflags','+bitexact','-f','ogg',str(d/(h+('.opus' if q>=.9 else '.part')))],input=x.astype('f4').tobytes(),check=True)
@@ -60,7 +79,7 @@ if only:
         for h,l in todo:
             p=d/(h+'.part');print(round(best.get(h,(-9,))[0],2),spoken(l),'|',best.get(h,(0,'never stopped'))[1],file=log,flush=True)
             if p.exists():p.rename(d/(h+'.opus'))
-        for p in d.glob('*.part'):p.unlink()
+        for h,l in todo:(d/(h+'.part')).unlink(missing_ok=True)
     for p in kids:os.waitpid(p,0)
     sys.exit()
 out.mkdir(exist_ok=True);idx={'lines':[[key(l['s']),l['how']] for l in lines],'voices':{}}
