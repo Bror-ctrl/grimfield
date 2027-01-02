@@ -5,7 +5,7 @@
 Object.assign(WS,{
   home:['Home. Finally','Shoes off. ...No, shoes on. Always shoes on','Nobody\'s been here. Good','Same four walls. I love these walls'],home1:['Home. Finally','Still standing. Good house','Nobody\'s been here. Good'],
   dusk:['It\'s getting dark. Let\'s go home','We should get back before dark','Home. Before they wake up out here'],dusk1:['It\'s getting dark. I should go home','Time to get indoors'],
-  wet:['I\'m soaked. Let\'s get under a roof','Home, before we catch something'],wet1:['I\'m soaked. I need a roof'],hurtH:['We\'re going home. You need to lie down','Home. Now. Before it gets worse'],hurtH1:['I need to get home and lie down'],full:['My bag is full. Let\'s take it home','That\'s enough for today. Home'],full1:['My bag is full. Time to go home'],
+  wet:['I\'m soaked. Let\'s get under a roof','Home, before we catch something'],wet1:['I\'m soaked. I need a roof'],hurtH:['We\'re going home. You need to lie down','Home. Now. Before it gets worse'],hurtH1:['I need to get home and lie down'],full:['My bag is full. Let\'s take it home','That\'s enough for today. Home'],full1:['My bag is full. Time to go home'],shots:['Hear that? We\'re going home. Now','Shots. Not our problem. Home'],shots1:['Shots. I\'m going home','Not my fight. Home'],
   wake:['Morning. Anybody die?','I dreamed about bread','Up. Come on, up','Who took my blanket?'],night:['Night. Wake me if it\'s the end of the world','I\'ll take the first watch','Lights out'],
   cook:['It\'s hot. Come and get it','Food! Before it gets cold','Don\'t ask what it is. Eat'],
   ours:['This is our house. Stay out!','Somebody lives here! Find another one!','Not this house. Walk on!'],ours1:['This is my house. Stay out!','Somebody lives here! Find another one!','Not this house. Walk on!'],
@@ -36,7 +36,7 @@ function pickDen(w,pl,near){let b=-1,bs=1e9;for(let i=0;i<dwellings.length;i++){
 const livesN=w=>w.mem.filter(m=>!m.dead).length,toDen=(w,x=w.x,z=w.z)=>{const h=denH(w);return h?Math.hypot(h.x-x,h.z-z):1e9};
 
 // ---- why they go home, and why they stay there ----
-const busyDen=w=>!!(w.home||w.team||w.feud||w.mi||w.ride||w.ride2||w.war||w.W||inEv(w)||w.ev&&w.go==='ev'||!['walk','den'].includes(w.go));
+const busyDen=w=>!!(w.home||w.team||w.feud||w.mi||w.ride||w.drv||w.war||w.W||inEv(w)||w.ev&&w.go==='ev'||!['walk','den'].includes(w.go));
 const riseT=w=>7+(w.mem[0].k%7)*.35;      // every group has its own hours
 function homeWhy(w,h){const hr=hourOf(g.t),d=w.at?0:toDen(w),walk=d/46,L=w.mem.filter(m=>!m.dead);      // 46 m in an hour: the day is only eight minutes long
   if(hr+walk>19.2||hr<riseT(w))return'dusk';if(L.some(m=>m.hp<(w.at?75:45)))return'hurtH';if(rainAt(g.t)>(w.at?.25:.5))return'wet';if((w.bag?.length||0)>8)return'full';return w.at&&g.t<w.at.t+(w.at.min||0)?'rest':null}
@@ -64,7 +64,7 @@ function mealOf(w){const day=dayOf(g.t);if(w.ate===day)return null;w.ate=day;con
   return k}
 
 // ---- twice a second for every group, whether anybody sees them or not ----
-function denLife(w,pl){if(w.home||!w.mem.length||w.mem.every(m=>m.dead)){if(w.at)leaveDen(w);return}const day=dayOf(g.t),L=livingW(w);
+function denLife(w,pl){if(w.home||!w.mem.length||w.mem.every(m=>m.dead)){if(w.at)leaveDen(w);return}if(w.drv)return;const day=dayOf(g.t),L=livingW(w);
   if(w.den===undefined||w.den>=0&&(denH(w)===hm.h||!denH(w))){if(w.at)leaveDen(w);w.gh=null;w.den=pickDen(w,pl);w.denDay=day+2+(Math.random()*3|0);w.denOld=w.den}
   if(w.den<0){if(!(w.denTry>g.t)){w.denTry=g.t+60;w.den=pickDen(w,pl)}return}
   const h=denH(w);
@@ -78,7 +78,7 @@ function denLife(w,pl){if(w.home||!w.mem.length||w.mem.every(m=>m.dead)){if(w.at
   if(busyDen(w)||w.flee>g.t)return;if(inDen(h,w.x,w.z)&&homeWhy(w,h)){w.gh={why:'rest'};return enterDen(w)}
   const why=homeWhy(w,h);if(!why)return;
   // too far to get there: any house nearby will do for the night
-  const d=toDen(w);if(d>260){const n=pickDen(w,pl,170);if(n>=0){w.den=n;w.denDay=day+1}}goHome(w,why)}
+  const d=toDen(w);if(d>260&&!(w.car>=0&&Math.hypot(cars[w.car].x-w.x,cars[w.car].z-w.z)<150)){const n=pickDen(w,pl,170);if(n>=0){w.den=n;w.denDay=day+1}}goHome(w,why)}
 let lifeT=0;
 {const was=simWander;simWander=function(dt,pl,up){was(dt,pl,up);if((lifeT-=dt)>0)return;lifeT=.5;for(const w of wander.slice(0,WN))if(w)denLife(w,pl)}}
 // while at home nobody else picks a goal for them, and by day they stay in their own part of the valley
@@ -129,9 +129,9 @@ function nextCh(z,w,L,h){const hr=hourOf(g.t),A=w.at,n=L.indexOf(z),m=memOf(z),D
 // a side of the fire that nobody has taken
 function seatD(L,z,q,r){let b=null,bs=-1;for(let i=0;i<8;i++){const a=i*.785+.4,x=q[0]+Math.sin(a)*r,y=q[1]+Math.cos(a)*r;if(!inFree(x,y)||!clearAt(x,y,.32))continue;let s=9;for(const o of L)if(o!==z)s=Math.min(s,Math.hypot((o.ch?.x??o.x)-x,(o.ch?.z??o.z)-y));if(s>.95&&s>bs){bs=s;b=a}}return b}
 function yardD(h){const o=frontOf(h);for(let i=0;i<30;i++){const a=rand(0,6.28),r=rand(1,4.5),x=o.x+o.nx*3+Math.sin(a)*r,z=o.z+o.nz*3+Math.cos(a)*r;if(inFree(x,z)&&!inDen(h,x,z,.7)&&!deepWater(x,z)&&!onRoad(x,z)&&clearAt(x,z))return[x,z]}return null}
-function denCalm(z,T,w,dt){const h=denH(w),L=livingW(w),now=performance.now(),hr=hourOf(g.t);if(z.m!=='post'){z.m='post';z.path=null}
-  let C=z.ch;if(!C||g.t>C.t||C.k==='sleep'&&!nightD(hr)||C.k!=='sleep'&&nightD(hr)&&!(z.wkT>g.t)&&!['look','stash','band','cook','fire'].includes(C.k)||C.k==='look'&&nightD(hr)&&!guardD(w,L,z)&&!(z.wkT>g.t)){
-    if(C?.k==='sleep'&&C.in){z.upT=g.t+1.3;if(!(w.wakeDay===dayOf(g.t))){w.wakeDay=dayOf(g.t);soonW(w,2.5,z,L.length>1?one(WS.wake):null)}}if(z.ju>now||z.gk)doW(z,'');C=z.ch=nextCh(z,w,L,h);z.path=null}
+function denCalm(z,T,w,dt){const h=denH(w),L=livingW(w),now=performance.now(),hr=hourOf(g.t);if(z.cl||z.sv?.m)return;if(z.m!=='post'){z.m='post';z.path=null}
+  let C=z.ch;if(!C||g.t>C.t||C.k==='sleep'&&(!nightD(hr)||C.in&&g.t-C.in>20&&guardD(w,L,z))||C.k!=='sleep'&&nightD(hr)&&!(z.wkT>g.t)&&!['look','stash','band','cook','fire','trap','lock'].includes(C.k)||C.k==='look'&&nightD(hr)&&!guardD(w,L,z)&&!(z.wkT>g.t)){
+    if(C?.k==='sleep'&&C.in){z.upT=g.t+1.3;if(!nightD(hr)&&w.wakeDay!==dayOf(g.t)){w.wakeDay=dayOf(g.t);soonW(w,2.5,z,L.length>1?one(WS.wake):null)}}if(z.ju>now||z.gk)doW(z,'');C=z.ch=nextCh(z,w,L,h);z.path=null}
   z.st=0;z.v=0;if(z.upT>g.t)return;
   if(!C.in){const r=C.k==='sleep'?.5:.47,d=Math.hypot(C.x-z.x,C.z-z.z);if(d>r){if(z.gk||z.ju>now)doW(z,'');z.mv=1;z.st=1;walkTo(z,C.x,C.z,d>14?2.6:1.6,dt);if((C.w=(C.w||0)+dt)>28){if(C.k==='sleep'){C.in=g.t;C.x=z.x;C.z=z.z}else z.ch=null}return}C.in=g.t;C.n=0;C.look=z.yaw;z.mv=0}
   const e=g.t-C.in,pull=k=>{z.x+=(C.x-z.x)*Math.min(1,dt*k);z.z+=(C.z-z.z)*Math.min(1,dt*k)};
