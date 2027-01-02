@@ -4,11 +4,11 @@
 // ---- paths on the 1 m grid, for going to a place (chasing someone in sight still uses the flow field) ----
 const PW=72,PN=PW*PW,pCost=new Float32Array(PN),pFrom=new Int32Array(PN),pMark=new Uint32Array(PN),pDone=new Uint32Array(PN),heapI=new Int32Array(PN*8),heapK=new Float32Array(PN*8);
 const NEAR8=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.41],[1,-1,1.41],[-1,1,1.41],[-1,-1,1.41]];
-let pStamp=0,heapN=0,pBudget=0;
+let pStamp=0,heapN=0,pBudget=0,pBig=false;      // pBig: a path for somebody too wide for doors
 function heapPush(i,k){let c=heapN++;while(c){const p=c-1>>1;if(heapK[p]<=k)break;heapI[c]=heapI[p];heapK[c]=heapK[p];c=p}heapI[c]=i;heapK[c]=k}
 function heapPop(){const out=heapI[0],i=heapI[--heapN],k=heapK[heapN];let c=0;for(;;){let d=c*2+1;if(d>=heapN)break;if(d+1<heapN&&heapK[d+1]<heapK[d])d++;if(heapK[d]>=k)break;heapI[c]=heapI[d];heapK[c]=heapK[d];c=d}heapI[c]=i;heapK[c]=k;return out}
 const gateAt=(x,z)=>x<-HALF||z<-HALF||x>=HALF||z>=HALF?0:gate[(Math.floor(z)+HALF)*HALF*2+Math.floor(x)+HALF];
-function cellCost(x,z){const G=gateAt(x,z);if(G){const c=gateC[G-1];if(c)return 1+c}else if(Math.abs(x)>LIM||Math.abs(z)>LIM||!inFree(x,z))return -1;return 1}
+function cellCost(x,z){const G=gateAt(x,z);if(G){const c=gateC[G-1];if(c)return 1+c}else if(Math.abs(x)>LIM||Math.abs(z)>LIM||!inFree(x,z))return -1;return pBig&&(G||!inFree(x+.8,z)||!inFree(x-.8,z)||!inFree(x,z+.8)||!inFree(x,z-.8))?-1:1}
 function clearWalk(x,z,X,Z){const d=Math.hypot(X-x,Z-z),n=Math.ceil(d/.4),sx=-(Z-z)/(d||1)*.28,sz=(X-x)/(d||1)*.28;
   for(let i=1;i<=n;i++){const a=x+(X-x)*i/n,b=z+(Z-z)*i/n;for(const s of[-1,1]){const u=a+sx*s,v=b+sz*s;if(!inFree(u,v)||gateAt(u,v))return false}}return true}
 function findPath(x,z,X,Z){                  // A*. A far goal gives the way to the closest cell inside the window

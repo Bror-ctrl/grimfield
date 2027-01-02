@@ -525,6 +525,7 @@ function dress(m,s,dt){                       // pose for all survivors
     m.R.rotation.z-=(.35-.2*up)*k;m.L.rotation.z+=(.35-.2*up)*k;m.R.rotation.x-=.3*up*k;m.L.rotation.x-=.3*up*k;m.up.rotation.x+=(.14-.06*up)*k}
   if(a.land){const k=Math.sin(a.land*Math.PI)*.8;m.hips.position.y-=.16*k;m.LR.rotation.x-=.45*k;m.LL.rotation.x-=.45*k;m.LRk.rotation.x+=.9*k;m.LLk.rotation.x+=.9*k;m.up.rotation.x+=.2*k}
   if(a.flinch){const k=Math.sin(a.flinch*Math.PI);m.up.rotation.x-=.25*k;m.up.rotation.z+=.12*k;m.head.rotation.x-=.2*k}
+  if(kdPose(m,s,a,dt))return blend(m,'kd',dt);
   if(!car&&!s.rv){const k=wildPose(m,s,t,a);if(k)return blend(m,k,dt)}
   if(!car&&a.g&&!s.rv&&!OVER[a.g]){gesturePose(m,a.g,a.gt/GEST[a.g],t,v);return blend(m,'g'+a.gn,dt)}
   const lk=!car&&!s.rv&&s.lock;if(lk){m.overCar=true;lockPose(m,lk,a,dt,s);return blend(m,'bed'+'lock',dt)}else a.lk=-1;   // 'bed…': glide into place instead of jumping
@@ -557,7 +558,7 @@ function myJob(){
 
 // ---------- zombies ----------
 // the dead are smoothed like the living, only looser
-function zedPose(m,z,dt,now){zedMove(m,z,dt,now);footing(m);const a=m.a??={},k=z.st+(z.t===4||noLegs(z)?'c':'');smoothPose(m,a,a.key!==undefined&&a.key!==k,dt,false,0,z.st!==4);a.key=k;copyPose(a.last,m);
+function zedPose(m,z,dt,now){if(z.t===OX)return oxPose(m,z,dt,now);zedMove(m,z,dt,now);footing(m);const a=m.a??={},k=z.st+(z.t===4||noLegs(z)?'c':'');smoothPose(m,a,a.key!==undefined&&a.key!==k,dt,false,0,z.st!==4);a.key=k;copyPose(a.last,m);
   const down=isDown(z),c=z.t===4||noLegs(z);if(!down)punchSeen(m,z,z.t===2?.45:c?.7:1);punchPose(m,dt,!c,!c&&!down&&z.st!==4)}
 function zedMove(m,z,dt,now){
   const id=z.id,low=z.t===4;z.hit=Math.max(0,(z.hit||0)-dt*3.2);const crawl=low||noLegs(z);
