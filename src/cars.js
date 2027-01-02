@@ -160,21 +160,21 @@ function nearCar(){near.car=null;near.carD=9;near.w=null;let bd=1.15;for(const c
   let w=-1,wd=.95;c.m.wheels.forEach((q,j)=>{const d=at(q.s*K.W/2,q.z);if(d<wd&&lx*q.s>K.W/2-.1){wd=d;w=j}});
   if(w>=0)L.push({part:'wheel',w,d:wd,can:!tyreOn(c,w)&&count('tyre')>0});
   const fd=at(F[0],F[2]);if(fd<.95&&lx<-K.W/2+.1)L.push({part:'cap',w:null,d:fd,can:count('fuel')>0&&c.fuel<K.tank-3});
-  // E does what you are standing at when there is something to do there with what you carry; the rest is a scroll away
+  // F does what you are standing at when there is something to do there with what you carry; the rest is a scroll away
   const best=L.filter(o=>o.can).sort((a,b)=>a.d-b.d)[0],first={part:near.part,w:null};near.alt=[...L,first].filter(o=>o!==(best||first));
   if(best){near.part=best.part;near.w=best.w;near.alt=near.alt.map(o=>o===best?first:o)}}
 function carSpotAt(c,part,w){const K=c.K,s=Math.sin(c.yaw),k=Math.cos(c.yaw),[x,y,z]=part==='wheel'?[c.m.wheels[w].s*K.W/2,K.rr+.35,c.m.wheels[w].z]:part==='cap'?[c.m.filler[0],c.m.filler[1]+.2,c.m.filler[2]]:[0,part==='door'?1.5:1.2,part==='hood'?K.half-.5:part==='trunk'?.5-K.half:0];return[c.x+k*x+s*z,c.y+y,c.z-s*x+k*z]}
-// every car thing within reach, what E does by itself first (choose.js lets you scroll to the others)
+// every car thing within reach, what F does by itself first (choose.js lets you scroll to the others)
 function carActs(){const c=near.car;for(const o of[{part:near.part,w:near.w},...near.alt])act1('car',c.i+o.part+(o.w??''),near.carD,{car:c,part:o.part,w:o.w},...carSpotAt(c,o.part,o.w))}
 function useCar(){const c=near.car;if(!c||carBusy())return;const p=near.part;if(p==='door'){if(Math.hypot(c.vx,c.vz)>4)return;if(npcD(c))return log('Somebody is sitting in it');return askCar({k:'carin',c:c.i})}
   if(c.seats[0]&&p!=='trunk')return log('The driver has to get out first');const take=k=>()=>{if(!count(k))return false;lose(k,1);return true};
   if(p==='wheel'){const w=near.w;if(tyreOn(c,w))carDo(c,'xtyre',null,w);else if(count('tyre'))carDo(c,'tyre',take('tyre'),w);else log('You need a car tyre')}
   else if(p==='cap'){if(c.fuel>=c.K.tank-3)log('The tank is full');else if(count('fuel'))carDo(c,'fuel',take('fuel'));else log('You need a full fuel can')}
   else carOpen(c,p)}
-function carTip(){const c=near.car,L=lacks(c),p=near.part;if(p==='hood')return'E: look under the bonnet'+(L?'. Needs '+L:'');if(p==='trunk')return'E: open the trunk';
-  if(p==='wheel')return tyreOn(c,near.w)?'E: take this wheel off':count('tyre')?'E: put a tyre on this wheel':'Wheel without a tyre. Needs a car tyre';
-  if(p==='cap'){const t=Math.floor(c.fuel)+' of '+c.K.tank+' L';return c.fuel>=c.K.tank-3?'Fuel cap. The tank is full, '+t:count('fuel')?'E: pour in a fuel can, '+t:'Fuel cap, '+t+'. Needs a fuel can'}
-  const n=c.seats.filter(s=>!s).length;return npcD(c)?'Somebody is sitting in it':!n?'The car is full':(c.seats[0]?'E: get in with '+(mates.get(c.seats[0])?.n||'a friend'):'E: get in the '+c.K.n)+(L?'. Needs '+L:'')}
+function carTip(){const c=near.car,L=lacks(c),p=near.part;if(p==='hood')return'F: look under the bonnet'+(L?'. Needs '+L:'');if(p==='trunk')return'F: open the trunk';
+  if(p==='wheel')return tyreOn(c,near.w)?'F: take this wheel off':count('tyre')?'F: put a tyre on this wheel':'Wheel without a tyre. Needs a car tyre';
+  if(p==='cap'){const t=Math.floor(c.fuel)+' of '+c.K.tank+' L';return c.fuel>=c.K.tank-3?'Fuel cap. The tank is full, '+t:count('fuel')?'F: pour in a fuel can, '+t:'Fuel cap, '+t+'. Needs a fuel can'}
+  const n=c.seats.filter(s=>!s).length;return npcD(c)?'Somebody is sitting in it':!n?'The car is full':(c.seats[0]?'F: get in with '+(mates.get(c.seats[0])?.n||'a friend'):'F: get in the '+c.K.n)+(L?'. Needs '+L:'')}
 function exitSpot(c,n){const K=c.K,s=Math.sin(c.yaw),k=Math.cos(c.yaw),[sx,,sz]=K.seats[n],q={};for(const[lx,lz]of[[K.half>2.5&&n>1?sx*.6:Math.sign(sx)*(K.W/2+.5),K.half>2.5&&n>1?-K.half-.6:sz+(K.half>2.5?-.08:n>1?-.48:-.36)],[-Math.sign(sx)*(K.W/2+.5),sz],[0,-K.half-.6],[0,K.half+.6],[K.W/2+.5,-K.half],[-K.W/2-.5,-K.half],[K.W/2+.5,K.half],[-K.W/2-.5,K.half]]){const x=c.x+k*lx+s*lz,z=c.z-s*lx+k*lz;q.x=x;q.z=z;push(q,.34,floorAt(x,z));if(Math.hypot(q.x-x,q.z-z)<.12)return[q.x,q.z]}return null}
 function leaveCar(force){const c=cars[me.car];if(!c)return;const n=me.seat,p=exitSpot(c,n);if(!p&&!force){log('No room to get out here');return}const v=Math.hypot(c.vx,c.vz),e={k:'carout',c:c.i};if(!n)e.s=sample(c);
   if(net.host)hostCar(e,net.id);else{net.event(e);c.seats[n]=null;leaving=true;if(!n){c.rest=[c.x,c.z,c.yaw];c.src='rest';c.buf=[]}}
@@ -184,9 +184,9 @@ function carMe(dt){                           // what you can do in a seat
   me.face=me.aim||fire||me.cd>0?me.yaw:c.yaw;me.v=.6;if(playing&&fire&&!ui&&!carGetting(net.id)&&me.w&&(WEP[me.w].auto||!fired))carFree(me.car,attack)}
 function carKey(e){                           // true when a key was used
   if(me.car<0||me.st)return false;me.bino=false;const c=cars[me.car];
-  if(me.seat===0&&/^(Comma|Period|KeyJ|KeyL)$/.test(e.code)){if(e.repeat)return true;if(!c.bat){log('The car needs a battery');return true}const was=c.bl||c.hz;
-    if(e.code==='KeyJ')c.hz^=1;else if(e.code==='KeyL'){c.hb^=1;if(c.hb)me.fl=c.li=1}else{const s=e.code==='Comma'?1:-1;c.bl=c.bl===s?0:s;c.turned=0}if(!was&&(c.bl||c.hz))c.bt=performance.now();sfx('dry',c.x,c.y+1,c.z,{v:.3});return true}
-  if(e.code==='KeyE'){leaveCar();return true}if(e.code==='KeyC'){askCar({k:'carin',c:c.i,s:me.seat?undefined:sample(c)});return true}return me.seat===0&&(/^Digit|^KeyR$/.test(e.code))}
+  if(me.seat===0&&/^(Comma|Period|KeyJ|KeyK)$/.test(e.code)){if(e.repeat)return true;if(!c.bat){log('The car needs a battery');return true}const was=c.bl||c.hz;
+    if(e.code==='KeyJ')c.hz^=1;else if(e.code==='KeyK'){c.hb^=1;if(c.hb)me.fl=c.li=1}else{const s=e.code==='Comma'?1:-1;c.bl=c.bl===s?0:s;c.turned=0}if(!was&&(c.bl||c.hz))c.bt=performance.now();sfx('dry',c.x,c.y+1,c.z,{v:.3});return true}
+  if(e.code==='KeyF'){leaveCar();return true}if(e.code==='KeyC'){askCar({k:'carin',c:c.i,s:me.seat?undefined:sample(c)});return true}return me.seat===0&&(/^Digit|^KeyR$/.test(e.code))}
 addEventListener('mousemove',e=>{if(playing&&!ui&&Math.abs(e.movementX)+Math.abs(e.movementY)>1)me.looked=performance.now()});
 
 // ---------- what you see ----------
@@ -214,7 +214,7 @@ function carCam(dt){const c=cars[me.car];if(!c)return false;const aim=me.aim&&me
   sky.position.copy(cam.position);torchOut=true;return true}
 let torchOut=false;const torchBack=()=>{if(!torchOut)return;torchOut=false;torch.distance=38;torch.angle=.5;torch.position.set(.25,-.1,0);torch.target.position.set(0,0,-10)};
 const dash=el('div');dash.id='dash';dash.hidden=true;dash.style.cssText='position:absolute;right:18px;bottom:18px;width:300px';const dashC=el('canvas');dashC.width=600;dashC.height=336;dashC.style.cssText='display:block;width:300px;height:168px';const dashT=el('div');dashT.style.cssText='font-size:15px;font-weight:700;text-align:right;margin-top:4px;color:#ff8b6e';dash.append(dashC,dashT);$('hud').append(dash);
-document.querySelector('#pause .keys').insertAdjacentHTML('beforeend','<h4>Driving</h4>'+[['E','Get in or out'],['C','Change seat'],['W A S D','Drive'],['Space','Handbrake'],['','Horn','Left click'],['F','Car lights'],['L','High beam'],[', .','Blinker left and right'],['J','Hazard lights']].map(([k,s,w])=>`<b>${w||k.split(' ').map(q=>`<kbd>${q}</kbd>`).join(' ')}</b><span>${s}</span>`).join(''));
+document.querySelector('#pause .keys').insertAdjacentHTML('beforeend','<h4>Driving</h4>'+[['F','Get in or out'],['C','Change seat'],['W A S D','Drive'],['Space','Handbrake'],['','Horn','Left click'],['L','Car lights'],['K','High beam'],[', .','Blinker left and right'],['J','Hazard lights']].map(([k,s,w])=>`<b>${w||k.split(' ').map(q=>`<kbd>${q}</kbd>`).join(' ')}</b><span>${s}</span>`).join(''));
 function carHud(){const c=cars[me.car],dr=c&&me.seat===0;dash.hidden=!c||me.st>0;$('gun').style.visibility=dr?'hidden':'';if(dr||(c&&WEP[me.w].melee))$('cross').style.opacity=0;if(!c)return;dash.style.bottom=dr?'18px':'118px';carGauges(c);const L=lacks(c);txt(dashT,L?'Needs '+L:'')}
 // one panel: a speedometer with the number in the middle, fuel and engine as bars, and the little lamps along the top
 function carGauges(c){const g=dashC.getContext('2d'),bat=!!c.bat,b=blinkOn(c),v=kmh(c);g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,300,168);g.lineCap='round';g.textBaseline='alphabetic';

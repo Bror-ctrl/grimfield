@@ -20,7 +20,7 @@ function ivScan(){const L=ui?.loot,top=ivPlain(L)?L.id??null:null,R=[];if(top!==
   C.sort((a,b)=>a.d-b.d);R.push(...C.slice(0,7));if(G.length)R.splice(top!==null?1:0,0,{id:'ground',n:'On the ground',st:'ground',L:G.sort((a,b)=>a[0]-b[0]).slice(0,24).map(g=>g[1])});return R}
 const ivSee=s=>s.st==='open'&&lootReady(s.id)?lootList(s.id)||[]:null;
 
-// ---- search from here: the same time as holding E, and the door or lid opens the same way
+// ---- search from here: the same time as holding F, and the door or lid opens the same way
 function ivSearch(s){if(ivJob||me.st)return;ivJob={id:s.id,b:s.b,t:0,T:s.b.rag?.9:1.1};sfx('search');if(!s.b.rag)setOpen(boxId(s.b),true);bagDirty=true}
 function ivTick(dt){if(!ui||ui.book){ivJob=null;return}
   if(ivJob){const J=ivJob;J.t+=dt;const b=$('ivbar');if(b)b.style.width=Math.min(100,J.t/J.T*100)+'%';if(me.hurt>.9||me.st){ivJob=null;bagDirty=true}else if(J.t>=J.T&&lootReady(J.id)){ivSeen.add(J.id);if(ivSeen.size>400)ivSeen.delete(ivSeen.values().next().value);if(J.b.cid!==undefined)ask({k:'opened',id:J.b.cid});ivHand={b:J.b,at:performance.now()};ivJob=null;bagDirty=true}}
@@ -28,7 +28,7 @@ function ivTick(dt){if(!ui||ui.book){ivJob=null;return}
   ivVit()}
 function ivTake(s,i){ivHand=s.b?{b:s.b,at:performance.now()}:null;takeFrom(s.id,i);bagDirty=true}
 function ivAll(s){if(s.st==='ground'){for(const q of s.L)if(q.it)pick(q)}else{ivHand=s.b?{b:s.b,at:performance.now()}:null;takeEvery(s.id)}bagDirty=true;ivT=0}
-// what E does on this screen: empty the nearest open thing, else look into the nearest shut one, else pick up what lies around
+// what F does on this screen: empty the nearest open thing, else look into the nearest shut one, else pick up what lies around
 function ivNext(){if(ivJob)return null;const top=ivPlain(ui?.loot)&&ivNear[0]?.id===ui.loot.id?ivNear[0]:null,full=s=>ivSee(s)?.length,low=s=>s.n[0].toLowerCase()+s.n.slice(1);
   const o=top&&full(top)?top:ivNear.find(full);if(o)return{s:'Take all from the '+low(o),f:()=>{ivAll(o);if(o===top&&!ivSee(o)?.length)closeBag()}};
   const c=ivNear.find(s=>s.st==='shut');if(c)return{s:'Search the '+low(c),f:()=>ivSearch(c)};
@@ -45,12 +45,12 @@ function ivGrab(e,o){e.ivd=o;return e}
 function drawNear(){const box=$('lootg'),y=box.scrollTop;box.className='list';
   const out=ivNear.map((s,k)=>{const d=el('div','ns'),h=el('h3'),L=ivSee(s);h.append(el('span','',s.n));d.append(h);
     if(s.st==='ground')s.L.forEach(q=>d.append(ivGrab(ivRow(q.it,()=>{pick(q);ivT=0},q.it.bag),{take:()=>{pick(q);ivT=0},img:q.it.bag?'bag2':q.it.k})));
-    else if(s.st==='locked')d.append(el('p','',s.say.replace('Hold E','Close this and hold E')));
+    else if(s.st==='locked')d.append(el('p','',s.say.replace('Hold F','Close this and hold F')));
     else if(s.st==='shut'){if(ivJob?.id===s.id){const u=el('div','bar'),i=el('i');i.id='ivbar';i.style.width=ivJob.t/ivJob.T*100+'%';u.append(i);d.append(u)}else h.append(btn('Search',()=>ivSearch(s),ivJob))}
     else{d.dataset.drop='box';d.ivs=s;if(!L)d.append(el('p','','Looking…'));else if(!L.length)d.append(el('p','','Empty'));else L.forEach((it,i)=>d.append(ivGrab(ivRow(it,()=>ivTake(s,i)),{take:()=>ivTake(s,i),img:it.k})))}
     if(k&&(s.st==='ground'?s.L.length>1:L?.length>1))h.append(btn('Take all',()=>ivAll(s)));return d});
   if(!out.length)out.push(el('p','hint',me.car>=0?'You can\'t reach anything from inside the car.':'Nothing within reach. Stand close to cupboards, shelves, bodies or things on the ground and they show up here.'));
-  box.replaceChildren(...out);box.scrollTop=y;const n=ivNext(),b=$('lall');b.hidden=!n;if(n){b.replaceChildren(n.s,el('kbd','','E'));b.onclick=n.f}}
+  box.replaceChildren(...out);box.scrollTop=y;const n=ivNext(),b=$('lall');b.hidden=!n;if(n){b.replaceChildren(n.s,el('kbd','','F'));b.onclick=n.f}}
 
 // ---- you
 const IVV=[['heart','hp','#cf4327'],['food','food','#c8954a'],['drop','water','#64a0bd'],['temp','warm','#c98a4b']];
@@ -145,7 +145,7 @@ $('bag').addEventListener('pointerleave',ivTipOff);
 function setTip(s,R){const t=$('tip'),rk=R?R.L.join('|')+R.i+R.up+R.down:'';if(t.k===s&&t.rk===rk)return;t.k=s;t.rk=rk;t.className=R?'many':'';const m=/ (\d+)%$/.exec(s),p=m?s.slice(0,m.index):s,out=[];let at=0;
   for(const q of p.matchAll(/(^|[.,] )([A-Z0-9])(?=: )|((?:[Hh]old|[Pp]ress) )([A-Z0-9])\b/g)){out.push(p.slice(at,q.index)+(q[1]||q[3]||''),el('kbd','',q[2]||q[4]));at=q.index+q[0].length+(q[2]?2:0)}
   {const r=p.slice(at);out.push(out.length===2&&!out[0]?cap1(r||' '):r)}if(m){const b=el('div','bar'),i=el('i');i.style.width=m[1]+'%';b.append(i);out.push(b)}
-  // more than one thing in reach: a list, with what E does now among the others (choose.js)
+  // more than one thing in reach: a list, with what F does now among the others (choose.js)
   if(!R)return t.replaceChildren(...out);const row=(c,...q)=>{const d=el('div',c);d.append(...q);return d};
   t.replaceChildren(row('more',R.up?'…':'\u00a0'),...R.L.map((n,i)=>i===R.i?row('on',...out):row('',n)),row('more',R.down?'…':'\u00a0'),row('how',el('kbd','','Scroll'),'to choose'))}
 // the weapons you carry, as pictures with their key
