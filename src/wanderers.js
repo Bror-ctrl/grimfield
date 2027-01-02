@@ -11,14 +11,14 @@ const wanderT=z=>!!TYPES[z.t].own,WNAMES=['Mags','Rook','Dani','Kit','Sasha','Ro
 const whoMemo=new Map();
 function whoIs(k){let q=whoMemo.get(k);if(q)return q;const R=rng(k*7919+13),r=n=>R()*n|0,a=LOOKF.map(f=>r(f[3].length));if(R()<.6||a[LI.extra]===6)a[LI.extra]=0;
   if(a[LI.body]){a[LI.beard]=0;a[LI.hair]=2+r(6)}if(a[LI.hairc]===9)a[LI.hairc]=r(9);whoMemo.set(k,q={n:WNAMES[k%WNAMES.length],lk:a});return q}
-const noGun=new THREE.Object3D();noGun.visible=false;
+const noGun=new THREE.Object3D();noGun.visible=false;noGun.parts={};
 function wanderModel(z){const m=playerModel(0,whoIs(z.k).wear,whoIs(z.k).lk),w=weaponModel(TYPES[z.t].w);m.wm=WEP.map(()=>noGun);m.back=[];m.up.add(w);m.wm[TYPES[z.t].w]=w;m.wt=TYPES[z.t].w;return m}
 function wanderPose(m,z,dt){const T=TYPES[z.t];if(m.wt!==T.w){m.up.remove(m.wm[m.wt]);m.wm[m.wt]=noGun;m.up.add(m.wm[T.w]=weaponModel(T.w));m.wt=T.w}const now=performance.now(),s=m.s??={id:'@'+z.id,st:0,sh:z.sh||0,ml:z.ml||0,re:0,hp:100,hv:0,md:0,car:-1,gn:z.gn||0,c:z.k%7};
   let pt=0;if(z.st===4&&!T.hand){let bd=60;for(const q of[me,...mates.values()]){const dx=q.x-z.x,dz=q.z-z.z,d=Math.hypot(dx,dz)||1;if(d<bd&&!q.st&&(dx*Math.sin(z.yaw)+dz*Math.cos(z.yaw))/d>.95){bd=d;pt=clamp(Math.atan2(q.y-z.y-.2,d),-.6,.6)}}}
   const busy=z.ju>now?z.jb:'';
   Object.assign(s,{x:z.x,y:z.y,z:z.z,face:z.yaw,v:z.v,w:T.w,sh:z.sh||0,ml:z.ml||0,swing:z.sw=Math.max(0,(z.sw||0)-dt*(WEP[T.w].sw||2.6)),re:z.st===5&&!T.hand?1:0,car:z.car??-1,seat:z.seat||0,tx:z.x,tz:z.z,act:z.st===4||z.st===2,cr:z.st===2||z.st===5||z.st===6||noLegs(z)?1:0,pitch:pt,gn:z.gn||0,gk:z.gk||'',
     job:busy==='eat'?2:busy==='drink'?3:busy==='band'?1:0,uk:busy==='eat'?'beans':busy==='drink'?'water':null,mp:busy==='map',cd:busy==='smoke'?16:0});
-  onTop(m,()=>{if(z.hu!==3)woundPose(m,z,true);hitPose(m,z,true);handsPose(m,z,dt)});dress(m,s,dt);onTop(m);if(z.hit){m.a.flinch=1;z.hit=0}}
+  const sits=rides(z);if(sits&&z.st!==4)s.w=0;onTop(m,()=>{if(sits||m.overCar)return;if(z.hu!==3)woundPose(m,z,true);hitPose(m,z,true);handsPose(m,z,dt)});dress(m,s,dt);onTop(m);if(sits&&z.st!==4)m.wm[T.w].visible=false;if(z.hit){if(!sits)m.a.flinch=1;z.hit=0}}
 
 // ---- the way between places: along the roads ----
 const wayN=[],wayE=[];                    // points about 12 m apart, and which ones are joined
@@ -50,7 +50,7 @@ const resetWander=()=>{wander=[];fame.clear();killSeen.clear()};
 const packWander=()=>wander.slice(0,WN).map(w=>({m:w.mood==='foe'?1:0,f:w.fake?1:0,y:['open','wary','rob'].indexOf(w.style),d:w.need?[w.need.k,w.need.g[0]]:0,u:packKnow(w),x:Math.round(w.x),z:Math.round(w.z),b:Math.round(w.back),q:w.mem.map(m=>[m.k,m.t-W0,Math.round(m.hp),m.dead?1:0])}));
 const okWander=L=>(Array.isArray(L)?L:[]).slice(0,WN).map(w=>({m:w?.m?1:0,f:w?.f?1:0,y:clampN(w?.y,0,2,0)|0,d:(n=>n?[n.k,n.g[0]]:0)(okNeed(w?.d)),u:okKnow(w?.u),x:clampN(w?.x,-LIM,LIM,0),z:clampN(w?.z,-LIM,LIM,0),b:clampN(w?.b,0,1e7,0),q:(Array.isArray(w?.q)?w.q:[]).slice(0,4).filter(Array.isArray).map(m=>[clampN(m[0],1,1e6,1)|0,clampN(m[1],0,8,0)|0,clampN(m[2],1,100,100),m[3]?1:0])})).filter(w=>w.q.length);
 const loadWander=L=>{wander=okWander(L).map(w=>freshW({x:w.x,z:w.z,mood:w.m?'foe':'friend',fake:!!w.f,style:['open','wary','rob'][w.y],need:okNeed(w.d),know:loadKnow(w.u),back:w.b,mem:w.q.map(m=>({k:m[0],t:W0+m[1],hp:m[2],dead:m[3],z:0}))}))};
-const wanderOf=z=>wander[z.cp-100],campOf=z=>z.cp>=100?wanderOf(z):camps[z.cp],memOf=z=>wanderOf(z)?.mem[z.slot],livingW=w=>w.mem.map(m=>zeds.get(m.z)).filter(z=>z&&z.st!==3).sort((a,b)=>(a.hu===3)-(b.hu===3));
+const wanderOf=z=>wander[z.cp-100],campOf=z=>z.cp>=100?wanderOf(z):camps[z.cp],memOf=z=>wanderOf(z)?.mem[z.slot],livingW=w=>w.mem.map(m=>zeds.get(m.z)).filter(z=>z&&z.st!==3).sort((a,b)=>(a.hu===3)*2-rides(a)-(b.hu===3)*2+rides(b));
 const goal_=(t,L)=>L.reduce((b,p)=>Math.hypot(p.x-t.x,p.z-t.z)<Math.hypot(b.x-t.x,b.z-t.z)?p:b);
 function pickGoal(w,pl){const L=PLACES.filter(p=>goalOk(p)&&Math.hypot(p.x-w.x,p.z-w.z)>70);if(!L.length)return;let c=Array.from({length:5},()=>L[Math.random()*L.length|0]);
   const quiet=g.t<w.coolTo||w.mood==='foe'&&g.t<480;      // hostile ones do not come looking on the first day, and nobody comes straight back
@@ -96,7 +96,7 @@ const hearsW=p=>nearW(p,30)||(z=>z&&wanderOf(z)?.mood==='foe'?z:null)(nearW(p,48
 function heardChat(id,s,key){const p=everyone().find(q=>q.id===id);if(!p||p.st===2||p.safe)return;const z=hearsW(p),w=z&&wanderOf(z);if(w)talkTo(w,z,id,s,key)}
 function sawEmote(p,id,k){const z=nearW(p,24),w=z&&wanderOf(z);if(!w||w.mood==='foe'||w.go==='rob'||w.go==='held')return;
   if(w.go==='guard'){w.talk=g.t;const c=ctx(w,z,id);if(c)gain(c,k,k==='em_wave'||k==='em_sit'?.9:.4);answer(w,z,k==='em_dance'?'...Are you dancing? At gunpoint?':one(['I see you waving. Keep your hands where they are','Ok. Ok. Hi']));return}
-  trust(w,id,.15);if(w.go!=='follow'){w.go='meet';w.who=id;w.stop=g.t+70}w.talk=g.t;
+  trust(w,id,.15);if(w.go!=='follow'&&w.go!=='ride'){w.go='meet';w.who=id;w.stop=g.t+70}w.talk=g.t;
   if(k==='em_come'){answer(w,z,one(['Ok, coming','Sure, lead the way']),()=>{w.go='follow';w.until=g.t+180});return}
   if(k==='em_point'){answer(w,z,one(['Where?','What is it?','I see it']));return}
   livingW(w).forEach((q,i)=>soonW(w,.7+i*.6+Math.random()*.5,q,null,()=>gestW(q,k==='em_thumb'?'em_thumb':k)));if(k!=='em_wave'&&Math.random()<.5)answer(w,z,one(WS.cheer))}
@@ -120,7 +120,7 @@ function simWander(dt,pl,up){
       const[X,Z]=w.path[0],D=Math.hypot(X-w.x,Z-w.z),s=2.3*st;if(D<=s)w.path.shift(),w.x=X,w.z=Z;else w.x+=(X-w.x)/D*s,w.z+=(Z-w.z)/D*s;return}
     const A=L[0],solo=L.length<2,fight=L.some(z=>z.al>0);
     if(!fight){w.x=A.x;w.z=A.z}
-    const danger=L.some(z=>[...zeds.values()].some(o=>o.st!==3&&o.cp!==z.cp&&!o.hu&&Math.hypot(o.x-z.x,o.z-z.z)<15));pointW(w,L,all,st,danger);
+    const danger=L.some(z=>[...zeds.values()].some(o=>o.st!==3&&o.cp!==z.cp&&!o.hu&&Math.hypot(o.x-z.x,o.z-z.z)<15));rideTick(w,L,all,st);if(!L.some(rides))pointW(w,L,all,st,danger);
     if(w.mood==='foe'&&beatenW(w,L,all))return;
     if(w.mood==='foe'){const s=L.find(z=>z.sees);if(s&&g.t-w.seen>40){const id=s.tg;if(!w.hurt)sayW(w,s,one(solo?WS.foe1:WS.foe));w.seen=g.t}else if(fight)w.seen=Math.max(w.seen,g.t-20);
       for(const[id,p]of all){const k='dn'+id;if(p.st===1&&!w[k]&&L.some(z=>Math.hypot(z.x-p.x,z.z-p.z)<50&&z.tg===id)){w[k]=1;soonW(w,1.2,one(L),one(WS.got));if(L[1])soonW(w,2.4,L[1],null,()=>gestW(L[1],'em_cheer'))}else if(!p.st)w[k]=0}
@@ -139,6 +139,7 @@ function simWander(dt,pl,up){
     if(w.go==='meet'){if(w.fake)w.stop=Math.max(w.stop,g.t+5);      // a real group soon goes on with its own things
       if(pd>34||g.t>w.stop&&g.t-w.talk>11){if(pd<34){const z=one(L);soonW(w,.1,z,one(solo?WS.bye1:WS.bye),()=>gestW(z,'em_wave'))}w.go='walk';w.coolTo=g.t+240;w.who=null;w.nodT=g.t+30}
       else if(g.t>w.chatT&&!danger&&!w.sw&&pd<18){w.chatT=g.t+rand(12,22);const z=one(L),r=Math.random();if(r<.45&&!w.ask)askSome(w,z,w.who);else if(r<.72)sayW(w,z,one(w.fake&&r<.6?WS.fish:WS.small));else doW(z,one(['eat','drink','smoke','map']))}}
+    else if(w.go==='ride'){if(!w.ride)endRide(w)}
     else if(w.go==='hold'){if(!w.team)w.go='walk'}
     else if(w.go==='follow'&&w.team){if(p&&g.t>w.chatT&&!danger&&!fight&&!w.sw&&!raidOn(w)&&pd<20){w.chatT=g.t+rand(25,45);if(Math.random()<.35&&!w.ask&&!w.job)askSome(w,one(L),w.who);else sayW(w,one(L),one(w.fake?WS.fish:WS.small))}}
     else if(w.go==='follow'){if(!p||pd>60||g.t>w.until){if(p&&pd<60)soonW(w,.1,A,one(solo?WS.bye1:WS.bye),()=>gestW(A,'em_wave'));w.go='walk';w.coolTo=g.t+300;w.who=null;w.path=[]}else if(g.t>w.chatT){w.chatT=g.t+rand(30,50);sayW(w,one(L),one(w.fake?WS.fish:WS.small))}}
@@ -156,7 +157,7 @@ function calmW(z,T,w,dt){
   const L=livingW(w),A=L[0],n=L.indexOf(z),p=w.who!==null&&everyone().find(q=>q.id===w.who),now=performance.now();if(z.m!=='post'){z.m='post';z.path=null}z.st=0;
   if(w.feud){rowPose(z,w,L,n,dt);return}if(careW(z,w,L,dt)||pointPose(z,w,dt))return;
   if(raidOn(w)&&!(w.pull>g.t)){let b=null,bd=90;for(const o of zeds.values())if(o.cp===w.job.c&&o.st!==3){const d=Math.hypot(o.x-z.x,o.z-z.z);if(d<bd){bd=d;b=o}}if(b){z.st=1;walkTo(z,b.x,b.z,bd>30?4.4:2.6,dt);return}}
-  const face=a=>z.yaw=turn(z.yaw,a,dt*5),to=(x,y,v,r)=>{const d=Math.hypot(x-z.x,y-z.z);if(d<r){z.mv=0;return true}if(d<r+1.1&&!z.mv)return true;if(z.gt>g.t&&w.go!=='follow')return true;      // finishes the wave first
+  const face=a=>z.yaw=turn(z.yaw,a,dt*5),to=(x,y,v,r)=>{const d=Math.hypot(x-z.x,y-z.z);if(d<r){z.mv=0;return true}if(d<r+1.1&&!z.mv)return true;if(z.gt>g.t&&w.go!=='follow'&&w.go!=='ride')return true;      // finishes the wave first
     z.mv=1;if(z.gk||z.ju>now)doW(z,'');z.st=1;walkTo(z,x,y,v,dt);return false};
   if((w.go==='guard'||w.go==='rob')&&p){const a=Math.atan2(p.x-z.x,p.z-z.z),d=Math.hypot(p.x-z.x,p.z-z.z),rob=w.go==='rob',s=(n-(L.length-1)/2)*2.2;face(a);z.mv=0;
     if(!rob&&d<8){z.st=1;walkTo(z,z.x-Math.sin(a)*3,z.z-Math.cos(a)*3,1.9,dt,a)}      // backs away, still looking at you
@@ -166,7 +167,8 @@ function calmW(z,T,w,dt){
   if(w.go==='meet'&&p){const a=Math.atan2(p.x-z.x,p.z-z.z),d=Math.hypot(p.x-z.x,p.z-z.z);const s=(n-(L.length-1)/2)*1.5,b=Math.atan2(w.x-p.x,w.z-p.z);
     if(n&&L.length>1){if(to(A.x+Math.cos(b)*s*(n%2?1:-1)+Math.sin(b)*.6,A.z-Math.sin(b)*s*(n%2?1:-1)+Math.cos(b)*.6,T.idle*1.3,.9))face(a)}else if(d<1.3)face(a);else if(d>9&&d<26&&z.gk!=='em_sit')to(p.x,p.z,T.idle*1.2,7)&&face(a);else face(a);return}
   if(w.go==='hold'){holdPose(z,w,L,n,dt,to,face);return}
-  if(w.go==='follow'&&p){z.out=undefined;const b=(p.face??p.tf??(p.id===net.id?me.face:mates.get(p.id)?.face)??0)+Math.PI+(n-(L.length-1)/2)*.75,d=Math.hypot(p.x-z.x,p.z-z.z);if(to(p.x+Math.sin(b)*3.2,p.z+Math.cos(b)*3.2,d>14?6.2:d>7?4.8:2.6,1.2))face(z.look=(z.look??z.yaw)+Math.sin(g.t*.6+z.id)*dt*.4);return}
+  if(boardWalk(z,w,dt))return;
+  if((w.go==='follow'||w.go==='ride')&&p){z.out=undefined;const b=(p.face??p.tf??(p.id===net.id?me.face:mates.get(p.id)?.face)??0)+Math.PI+(n-(L.length-1)/2)*.75,d=Math.hypot(p.x-z.x,p.z-z.z);if(to(p.x+Math.sin(b)*3.2,p.z+Math.cos(b)*3.2,d>14?6.2:d>7?4.8:2.6,1.2))face(z.look=(z.look??z.yaw)+Math.sin(g.t*.6+z.id)*dt*.4);return}
   if(w.rest>g.t&&w.seek){seekP(z,w,n,dt,to);return}
   if(w.rest>g.t){if(!z.spot){z.spot=[z.x,z.z];for(let k=0;k<12;k++){const a=n/L.length*6.28+rand(-.3,.3),x=A.x+Math.sin(a)*1.7,y=A.z+Math.cos(a)*1.7;if(n&&inFree(x,y)){z.spot=[x,y];break}}z.cx=A.x;z.cz=A.z;if(!n)z.spot=[z.x,z.z]}
     if(to(z.spot[0],z.spot[1],T.idle*1.2,.5))face(L.length>1?n?Math.atan2(A.x-z.x,A.z-z.z):Math.atan2(L[1].x-z.x,L[1].z-z.z):z.yaw+Math.sin(g.t*.5)*.3);return}
@@ -189,7 +191,7 @@ function meleeW(z,T,w,dt,up){
 // who shoots at whom: the dead always, and bandits and these groups at each other. Friendly groups leave other survivors alone
 const foeW=(z,o)=>{if(!TYPES[o.t].gun)return true;if(z.cp===o.cp)return false;const a=z.cp>=100,b=o.cp>=100;if(!a&&!b)return false;if(a&&b)return!!wanderOf(z)?.foes?.has(o.id);return true};
 function simPerson(z,T,dt,up){const w=wanderOf(z);if(!w){zeds.delete(z.id);return}
-  if(z.hu)return helpless(z,w,dt,up);if(z.shot&&w.mood==='foe'&&!w.feud&&up.some(p=>p.id===z.tg)&&givesUp(z,w))return;
+  if(riding(z,w,T,dt))return;if(z.hu)return helpless(z,w,dt,up);if(z.shot&&w.mood==='foe'&&!w.feud&&up.some(p=>p.id===z.tg)&&givesUp(z,w))return;
   if(z.shot)helpedW(w,z.tg);
   if(z.shot&&w.mood==='friend'){z.shot=0;const id=z.tg;z.tg=null;z.al=0;if(up.some(p=>p.id===id)){if(g.t-w.angAt>.8||z.hp<45){w.ang++;w.angAt=g.t;trust(w,id,-2.5);if(w.go==='guard'||w.go==='rob')w.ang=2;if(w.ang>=2||z.hp<45)anger(w,id);else sayW(w,z,one(WS.warn))}}}
   if(w.mood==='foe'&&w.hold>g.t){if(z.shot){w.hold=0;w.deaf=1}else{const p=up.find(p=>p.id===z.tg)||up[0];z.stg=Math.max(0,z.stg-dt);z.v=0;z.st=4;if(p)z.yaw=turn(z.yaw,Math.atan2(p.x-z.x,p.z-z.z),dt*6);z.al=Math.max(z.al||0,6);return}}

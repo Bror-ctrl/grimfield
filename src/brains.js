@@ -45,7 +45,7 @@ function hearing(dt,pl){
   for(const p of pl){if(p.st||p.safe||p.car>=0)continue;const v=p.v||0,r=(v>5?15:v>1.5?(p.cr?2:6):0)*(1-wearSum(p.wear,'quiet'));if(r)noise(p.x,p.z,inHome(p.x,p.z)?r*.5:r,p.id)}}
 
 // ---- the dead ----
-const bandits=()=>[...zeds.values()].filter(q=>TYPES[q.t].gun&&q.st!==3);
+const bandits=()=>[...zeds.values()].filter(q=>TYPES[q.t].gun&&q.st!==3&&!rides(q));
 // what this one knows. Afterwards z.tg/z.al say who it is after, z.sees if it can see them and z.lx/z.lz where it last knew them to be
 function zedThink(z,T,dt,up,near,nd,gunmen){
   let p=up.find(q=>q.id===z.tg);
@@ -75,10 +75,10 @@ function zedSeek(z,T,dt){
   if(Math.hypot(z.sx-z.x,z.sz-z.z)<.9||(z.legT-=dt)<0){z.sx=undefined;z.wait=rand(.5,1.8);return{v:0}}
   return{x:z.sx,z:z.sz,y:z.y,v:Math.max(T.idle,T.v*.4)}}
 // someone from a roaming group stands closer than the player it is after: take them instead
-function biteNear(z,p){const dp=Math.hypot(p.x-z.x,p.z-z.z);let b=zeds.get(z.bt);if(!b||b.st===3||!TYPES[b.t].own)b=null;let bd=b?Math.hypot(b.x-z.x,b.z-z.z):1e9;
-  if(bd>5)for(const q of zeds.values())if(TYPES[q.t].own&&q.st!==3){const d=Math.hypot(q.x-z.x,q.z-z.z);if(d<5&&d<bd){bd=d;b=q}}if(!b||bd>dp-.8)return false;z.bt=b.id;return true}
+function biteNear(z,p){const dp=Math.hypot(p.x-z.x,p.z-z.z);let b=zeds.get(z.bt);if(!b||b.st===3||!TYPES[b.t].own||rides(b))b=null;let bd=b?Math.hypot(b.x-z.x,b.z-z.z):1e9;
+  if(bd>5)for(const q of zeds.values())if(TYPES[q.t].own&&q.st!==3&&!rides(q)){const d=Math.hypot(q.x-z.x,q.z-z.z);if(d<5&&d<bd){bd=d;b=q}}if(!b||bd>dp-.8)return false;z.bt=b.id;return true}
 // the dead fall on bandits too
-function zedBite(z,T,dt){const b=zeds.get(z.bt);if(!b||b.st===3||!TYPES[b.t].gun){z.bt=0;return null}const d=Math.hypot(b.x-z.x,b.z-z.z);if(d>(z.sw?60:42)){z.bt=z.sw=0;return null}
+function zedBite(z,T,dt){const b=zeds.get(z.bt);if(!b||b.st===3||!TYPES[b.t].gun||rides(b)){z.bt=0;return null}const d=Math.hypot(b.x-z.x,b.z-z.z);if(d>(z.sw?60:42)){z.bt=z.sw=0;return null}
   if(d<1.4*T.s){z.yaw=turn(z.yaw,Math.atan2(b.x-z.x,b.z-z.z),dt*8);if(z.st!==2&&!z.at){z.st=2;z.at=1.15;z.done=1;z.op=null;hitZed(b.id,TYPES[b.t].own?17:12,(b.x-z.x)*.4,(b.z-z.z)*.4,'zed')}return{v:0}}
   return{x:b.x,z:b.z,v:T.v*.9}}
 // chasers that are close spread out a little, so that a group comes from several sides

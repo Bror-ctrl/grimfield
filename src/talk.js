@@ -121,7 +121,7 @@ function talkTo(w,z,id,s,key){const c=ctx(w,z,id);if(!c)return;w.talk=g.t;
   if(w.mood==='foe')return pleadW(c,s,key);
   if(w.go==='rob')return robTalk(c,s,key);
   if(w.feud&&key!=='calm'&&key!=='sides'&&!TOPIC.calm.re.test(s)&&!TOPIC.sides.re.test(s))return answer(w,z,one(['Not now!','Can\'t you see we\'re busy?','Stay back!']));
-  if(!w.feud&&w.go!=='follow'&&w.go!=='guard'){if(w.go!=='meet'&&c.K.v<2&&w.style==='wary')w.go='guard';else w.go='meet';w.who=id;w.stop=g.t+14}w.chatT=g.t+rand(13,22);
+  if(!w.feud&&w.go!=='follow'&&w.go!=='ride'&&w.go!=='guard'){if(w.go!=='meet'&&c.K.v<2&&w.style==='wary')w.go='guard';else w.go='meet';w.who=id;w.stop=g.t+14}w.chatT=g.t+rand(13,22);
   // an answer to what they just asked
   const A=w.ask;if(A&&A.id===id&&A.until>g.t){let o=/^a\d$/.test(key||'')?A.Q.o[+key[1]]:null;if(!o&&!key){const t=s.toLowerCase();o=A.Q.o.find(o=>t===o[0].toLowerCase())||A.Q.o.find(o=>o[0].toLowerCase().split(/\W+/).some(x=>x.length>3&&t.includes(x)))||(/^(yes|yeah|ja|yep)\b/.test(t)?A.Q.o[0]:/^(no|nope|nei)\b/.test(t)?A.Q.o[1]:null)}
     if(o){const q=zeds.get(A.z)||z;w.ask=null;trust(w,id,o[1]);const c2=ctx(w,q.st===3?z:q,id),r=o[3]?.(c2);return answer(w,c2.z,flavour(plur(r||o[2],c.solo),c2.f.t))}if(!key)w.ask=null}

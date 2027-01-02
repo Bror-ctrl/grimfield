@@ -5,7 +5,7 @@ const CAD={in:1.25,out:1.1,shift:.6,roll:.7,horn:.35,lights:.45,stalk:.4,start:.
 const acts=new Map(),caSeat=new Map();let caSeq=0,caUI=null;
 const carBusy=()=>{const a=acts.get(net.id);return!!a&&a.k in CAW&&a.k!=='lean'&&a.k!=='rummage'},carGetting=id=>{const a=acts.get(id);return!!a&&(a.k==='in'||a.k==='shift')};
 function act(id,k,c,o){const old=acts.get(id);if(old)actEnd(id,old);const a={k,c,t:0,dur:CAD[k]??CAW[k],...o};if(k==='bat'&&a.j)a.dur=4.2;acts.set(id,a);if(id===net.id&&k in CAW)a.seq=++caSeq;return a}
-const caZed=id=>zeds.get(+id.slice(1)),caModel=id=>id===net.id?mine.m:id[0]==='@'?models.get(+id.slice(1)):mates.get(id)?.m;      // '@12': person 12 (events.js)
+const caModel=id=>id===net.id?mine.m:isRider(id)?models.get(+id.slice(1)):mates.get(id)?.m,caWho=id=>id===net.id?me:mates.get(id)||riderOf(id);
 function actEnd(id,a){acts.delete(id);const m=caModel(id);for(const n of['prop','prop2','tool'])if(a[n]){a[n].parent?.remove(a[n]);a[n]=null}if(gasAct(a))gasEnd(a);if(m?.a){m.a.key=undefined;m.a.dur=0}}
 const caPack=()=>{const a=acts.get(net.id);return a&&a.k in CAW?{ca:[CAK.indexOf(a.k),a.c,a.seq,a.j|0,...(gasAct(a)?[a.pi,a.sd,a.rn|0]:[])]}:{}};
 function caTake(id,s){const a=acts.get(id),e=s.ca;if(!Array.isArray(e)){if(a&&a.k in CAW)actEnd(id,a);return}const k=CAK[e[0]|0],i=e[1]|0;if(!k||!cars[i])return;if(a?.seq===e[2]&&a.k===k){if(gasAct(a))gasTake(a,e);return}const n=act(id,k,i,{seq:e[2],j:clamp(e[3]|0,0,5)});if(gasAct(n))gasTake(n,e);caSound(n)}
@@ -41,7 +41,7 @@ function caStep(dt){
   if(cars[0]?.fresh){cars[0].fresh=0;caQuiet=2;for(const[id,a]of acts)actEnd(id,a);caSeat.clear();caUI=null;for(const c of cars){c.ang={};c.sig='';c.pulled=0}}caQuiet-=dt;
   const now=new Map();for(const c of cars)c.seats.forEach((id,n)=>{if(id)now.set(id,[c.i,n])});
   for(const[id,[i,n]]of now){const was=caSeat.get(id);if(caQuiet<=0){if(!was||was[0]!==i)act(id,'in',i,{n});else if(was[1]!==n)act(id,'shift',i,{n,from:was[1]})}}
-  for(const[id,[i,n]]of caSeat)if(!now.has(id)&&(id===net.id||mates.has(id)||id[0]==='@'&&caZed(id))){const c=cars[i],v=Math.hypot(c.vx,c.vz),P=id===net.id?me:mates.get(id)||{x:caZed(id).x,z:caZed(id).z,tx:caZed(id).tx??caZed(id).x,tz:caZed(id).tz??caZed(id).z};act(id,v>4?'roll':'out',i,{n,x:P.x,z:P.z,tx:id===net.id?me.x:P.tx,tz:id===net.id?me.z:P.tz})}
+  for(const[id,[i,n]]of caSeat)if(!now.has(id)&&caWho(id)){const c=cars[i],v=Math.hypot(c.vx,c.vz),P=caWho(id);act(id,v>4?'roll':'out',i,{n,x:P.x,z:P.z,tx:id===net.id?me.x:P.tx,tz:id===net.id?me.z:P.tz})}
   caSeat.clear();for(const[id,v]of now)caSeat.set(id,v);
   // the driver turns the key, reaches for the lights and beats the horn
   const mc=cars[me.car];if(mc&&me.seat===0){const on=!!mc.on,li=me.fl;if(!acts.get(net.id)&&on&&mc.wasOn===false)act(net.id,'start',mc.i);if(!carGetting(net.id))mc.wasOn=on}else for(const c of cars)c.wasOn=false;
@@ -50,7 +50,7 @@ function caStep(dt){
   const a=acts.get(net.id);
   // closing the panel closes the bonnet or boot
   if(caUI&&!(ui?.loot&&ui.loot.cid===caUI.i)){const c=cars[caUI.i],k=caUI.part;caUI=null;if(k!=='hood'&&caKeeps()){if(a&&a.k in CAW)actEnd(net.id,a)}else if(!me.st&&me.car<0&&me.hurt<.9&&Math.hypot(me.x-c.x,me.z-c.z)<c.K.half+2){if(k==='hood'&&caKeeps())setOpen(caLid(c),false);carWork(k==='hood'?'shuthood':'shuttrunk',c)}else if(a&&a.k in CAW)actEnd(net.id,a)}
-  for(const[id,a]of acts){const c=cars[a.c],P=id===net.id?me:mates.get(id)||id[0]==='@'&&caZed(id);if(!c||!P){actEnd(id,a);continue}a.t+=dt;
+  for(const[id,a]of acts){const c=cars[a.c],P=caWho(id);if(!c||!P){actEnd(id,a);continue}a.t+=dt;
     if(id===net.id&&a.k in CAW){
       const moved=['KeyW','KeyA','KeyS','KeyD','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].some(keyOn);
       if(me.st||me.car>=0||moved||fire&&!ui||me.hp<a.hp0-3||c.seats[0]&&!/trunk|rummage|shut|pcan/.test(a.k)){if(ui?.loot?.cid===c.i)closeBag();caUI=null;actEnd(id,a);continue}

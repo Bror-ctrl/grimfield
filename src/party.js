@@ -56,7 +56,7 @@ function teamSim(st,pl){foesTick();if((teamT-=st)<0){teamT=3;if(wander.some(w=>w
     // those who keep clear of bandits stop well before a camp
     const ci=campNear(A.x,A.z),cd=ci<0?1e9:Math.hypot(CAMPS[ci].x-A.x,CAMPS[ci].z-A.z);
     if(w.shy!==undefined&&w.shy!==null){const c=CAMPS[w.shy];if(Math.hypot(c.x-p.x,c.z-p.z)>100||!campLeft(w.shy)){w.shy=null;w.go='follow';sayW(w,one(L),'Good. Let\'s go')}}
-    else if(natW(w)!=='bold'&&cd<82&&w.go==='follow'&&!fight){w.shy=ci;w.go='hold';sayW(w,one(L),plur(one(['That\'s a bandit camp. [We\'re|I\'m] not going any closer. [We\'ll|I\'ll] wait here','Stop. Bandits live there. Go if you must, [we|I] stay here']),L.length<2));gestW(A,'em_point')}
+    else if(natW(w)!=='bold'&&cd<82&&w.go==='follow'&&!fight&&!L.some(rides)){w.shy=ci;w.go='hold';sayW(w,one(L),plur(one(['That\'s a bandit camp. [We\'re|I\'m] not going any closer. [We\'ll|I\'ll] wait here','Stop. Bandits live there. Go if you must, [we|I] stay here']),L.length<2));gestW(A,'em_point')}
     if(J?.k==='camp'){const c=CAMPS[J.c],d=Math.hypot(c.x-A.x,c.z-A.z),B=[...zeds.values()].filter(z=>z.cp===J.c&&z.st!==3);
       if(!J.on&&d<72&&!J.said){J.said=1;sayW(w,one(L),one(['There it is. Say when','I see them. On your word','Quiet now. Tell us when']));gestW(A,'em_point')}
       if(!J.on&&B.some(z=>z.al>0)&&d<80){J.on=1;J.t=g.t;sayW(w,one(L),one(['They\'ve seen us! Go!','No more hiding! Go!']))}
