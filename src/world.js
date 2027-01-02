@@ -185,31 +185,34 @@ class Leaf{constructor(){this.p=[];this.n=[];this.c=[]}
   t(a,b,c,ca,cb,cc,n){this.p.push(...a,...b,...c);for(let i=0;i<3;i++)this.n.push(...n);for(const k of[ca,cb,cc])this.c.push(k.r,k.g,k.b)}
   geo(){return Build.prototype.geo.call(this)}}
 const mul=(c,k)=>lin(c).multiplyScalar(k);
-function pineGeo(seed,fine,rough){             // rough: for the trees furthest away
+// rough: for the trees furthest away. cut: the same tree as the fine one, branch for branch, with each branch in fewer pieces, for a little way off and for the shadows
+function pineGeo(seed,fine,rough,cut){
   const R=rng(seed),L=new Leaf(),H=12+R()*4,B=new Build();B.loft([[-.4,.34,.34,0],[.5,.24,.24,0],[H*.5,.14,.14,0],[H*.97,.02,.02,0]],'#4a372a',fine?7:rough?3:4,ID,1,false);
   if(fine)for(let i=0;i<7;i++){const a=R()*6.3,y=1+R()*2.2;B.box(Math.sin(a)*.4,y,Math.cos(a)*.4,.03,.03,.7,'#4a3a2c',a,.25)}
   const rows=fine?30:rough?9:17,dark=lin('#18210f'),mid=lin('#33411f'),tip=lin('#69723a');
   for(let k=0;k<rows;k++){const t=k/(rows-1),y=lerp(1.5,H-.25,t**.92),rad=(3.15*(1-t)**.82+.2)*(.8+R()*.35),n=Math.max(rough?3:4,Math.round((fine?9:rough?6:7)-t*(rough?3:4))),off=R()*6;
     for(let i=0;i<n;i++){const a=off+i/n*6.283+(R()-.5)*.4,l=rad*(.72+R()*.4),sx=Math.sin(a),sz=Math.cos(a),drop=(.3+.22*(1-t))*(rough?1.25:1),wd=l*(fine?.27:rough?.66:.46)*(rough?1.15:1),nn=[sx*.6,.72,sz*.6],q=.8+R()*.4,C=(c)=>c.clone().multiplyScalar(q),cd=C(dark),cm=C(mid),ct=C(tip);
       const S=u=>{const d=u*l;return[sx*d,y+.18*u*l*.35-u*u*l*drop,sz*d]},seg=fine?5:1;
-      for(let g=0;g<seg;g++){const u=g/seg,v=(g+1)/seg,p=S(u),r=S(v),o=S(Math.min(1,v*.92+.04)),w=wd*(1-u*.7)*(g?.8+R()*.4:.7);for(const s of[-1,1]){const e=[o[0]+sz*w*s,o[1]-w*.38,o[2]-sx*w*s];L.t(p,r,e,u<.3?cd:cm,cm,ct,nn)}}
+      for(let g=0;g<seg;g++){const u=g/seg,w=wd*(1-u*.7)*(g?.8+R()*.4:.7);if(cut&&g%cut)continue;const v=Math.min(1,(g+(cut||1))/seg),p=S(u),r=S(v),o=S(Math.min(1,v*.92+.04));for(const s of[-1,1]){const e=[o[0]+sz*w*s,o[1]-w*.38,o[2]-sx*w*s];L.t(p,r,e,u<.3?cd:cm,cm,ct,nn)}}
       if(fine){const p=S(.75),e=S(1.12);L.t([p[0]+sz*.1,p[1],p[2]-sx*.1],[p[0]-sz*.1,p[1],p[2]+sx*.1],e,cm,cm,ct,nn)}}}
   const g=B.geo();L.p.push(...g.attributes.position.array);L.n.push(...g.attributes.normal.array);L.c.push(...g.attributes.color.array);return L.geo()}
-function tuft(R,n,hgt,w,spread,lean,c0,c1){const L=new Leaf();for(let i=0;i<n;i++){const a=R()*6.283,d=Math.sqrt(R())*spread,x=Math.sin(a)*d,z=Math.cos(a)*d,h=hgt*(.55+R()*.6),b=a+(R()-.5)*1.4,l=h*lean*(.4+R()),dx=Math.sin(b),dz=Math.cos(b),f=R()*3.1,px=Math.cos(f)*w,pz=Math.sin(f)*w,k=.72+R()*.5,A=mul(c0,k*.8),M=mul(c0,k).lerp(mul(c1,k),.55),T=mul(c1,k*1.08),n0=[dx*.25,.94,dz*.25],m=[x+dx*l*.35,h*.55,z+dz*l*.35];
+// thin: one triangle for each blade, for grass further away
+function tuft(R,n,hgt,w,spread,lean,c0,c1,thin){const L=new Leaf();for(let i=0;i<n;i++){const a=R()*6.283,d=Math.sqrt(R())*spread,x=Math.sin(a)*d,z=Math.cos(a)*d,h=hgt*(.55+R()*.6),b=a+(R()-.5)*1.4,l=h*lean*(.4+R()),dx=Math.sin(b),dz=Math.cos(b),f=R()*3.1,px=Math.cos(f)*w,pz=Math.sin(f)*w,k=.72+R()*.5,A=mul(c0,k*.8),M=mul(c0,k).lerp(mul(c1,k),.55),T=mul(c1,k*1.08),n0=[dx*.25,.94,dz*.25],m=[x+dx*l*.35,h*.55,z+dz*l*.35];
+    if(thin){L.t([x-px*1.5,-.05,z-pz*1.5],[x+px*1.5,-.05,z+pz*1.5],[x+dx*l,h,z+dz*l],A,A,T,n0);continue}
     L.t([x-px,-.05,z-pz],[x+px,-.05,z+pz],[m[0]+px*.8,m[1],m[2]+pz*.8],A,A,M,n0);L.t([x-px,-.05,z-pz],[m[0]+px*.8,m[1],m[2]+pz*.8],[m[0]-px*.8,m[1],m[2]-pz*.8],A,M,M,n0);L.t([m[0]-px*.8,m[1],m[2]-pz*.8],[m[0]+px*.8,m[1],m[2]+pz*.8],[x+dx*l,h,z+dz*l],M,M,T,n0)}return L.geo()}
 function flowerGeo(R){const L=new Leaf(),st=lin('#5f7434'),w=lin('#ffffff'),y=lin('#ffd75a');for(let i=0;i<6;i++){const x=(R()-.5)*.5,z=(R()-.5)*.5,h=.3+R()*.3,up=[0,1,0];L.t([x-.012,0,z],[x+.012,0,z],[x,h,z],st,st,st,up);L.t([x,.05,z],[x+.1,h*.5,z+.03],[x+.02,.12,z],st,st,st,up);const r=.055+R()*.03;for(let k=0;k<6;k++){const a=k/6*6.283,b=a+.9;L.t([x,h,z],[x+Math.sin(a)*r,h+.025,z+Math.cos(a)*r],[x+Math.sin(b)*r,h+.025,z+Math.cos(b)*r],w,w,w,up)}}return L.geo()}
-const plants={mats:{},near:[],far:[],dist:[],trees:[],chunks:[],dens:1};
+const plants={mats:{},near:[],mid:[],shade:[],scatter:[],far:[],dist:[],trees:[],chunks:[],dens:1};
 const GC=20;
 function*grassChunk(ix,iz,R){                  // one 20 m square of grass, flowers. Made a little at a time: it stops at every yield
   const x0=-HALF+ix*GC,z0=-HALF+iz*GC,pts=[],fl=[],c=new THREE.Color();
   for(let i=0;i<1250;i++){if(i%25===24)yield;const x=x0+R()*GC,z=z0+R()*GC,m=Math.max(Math.abs(x),Math.abs(z));if(m>HALF-11||x>503&&x<733&&Math.abs(z)<332||(x<-220&&lakeD(x,z)<1))continue;const d=dirtAt(x,z),w=woodAt(x,z),town=rectD(x,z,-76,76,-28,28)===0||rectD(x,z,-26,26,-80,80)===0,cl=smooth((fbm(x*.16+5,z*.16)-.33)*4);
     if(R()>(1-d*1.35)*(town?.5:.35+cl*.8)*(1-w*.45)||!FREE(x,z)||bareAt(x,z)||onLot(x,z)||floorAt(x,z)-height(x,z)>.06)continue;(cl>.45&&!town&&R()<.02?fl:pts).push([x,z,(town?.4:.5+cl*.42)*(.75+R()*.5)])}
   const mk=function*(a,geo,mat,col){if(!a.length)return null;const m=new THREE.InstancedMesh(geo,mat,a.length),t=new THREE.Matrix4();for(let i=0;i<a.length;i++){if(i%40===39)yield;const[x,z,s]=a[i];t.compose(new THREE.Vector3(x,height(x,z),z),_q.setFromEuler(_e.set(0,R()*6.3,0)),new THREE.Vector3(s*1.1,s,s*1.1));m.setMatrixAt(i,t);m.setColorAt(i,col(x,z))}m.frustumCulled=true;m.receiveShadow=true;m.full=a.length;
-    geo.boundingSphere=null;const g=geo.clone();g.boundingSphere=new THREE.Sphere(new THREE.Vector3(x0+GC/2,height(x0+GC/2,z0+GC/2),z0+GC/2),GC*.8);m.geometry=g;return m};
+    const S=new THREE.Sphere(new THREE.Vector3(x0+GC/2,height(x0+GC/2,z0+GC/2),z0+GC/2),GC*.8),own=q=>{q.boundingSphere=null;const g=q.clone();g.boundingSphere=S;return g};m.geometry=own(geo);if(geo===plants.grass)m.two=[m.geometry,own(plants.thin)];return m};
   const F=['#7f8be0','#e58ab8','#f0c53c','#d8472f','#efe9dd'],ff=F[hash(ix,iz)*5|0];
   return[yield*mk(pts,plants.grass,plants.mats.grass,(x,z)=>{const n=fbm(x*.09+3,z*.09);return c.set('#8f9560').lerp(PAL.g3,smooth((n-.35)*3)).lerp(new THREE.Color('#5d7436'),woodAt(x,z)*.7).convertSRGBToLinear().multiplyScalar(1.5)}),yield*mk(fl,plants.flower,plants.mats.grass,()=>c.set(R()<.7?ff:F[R()*5|0]).convertSRGBToLinear())].filter(Boolean)}
 let grassT=0,treeT=0,grassJob=null,grassWant=[];const grassLive=new Set();    // the squares that exist now
-const showGrass=(c,d)=>{for(const m of c){m.visible=true;m.count=Math.ceil(m.full*plants.dens*(d<26?1:d<42?.55:.3))}};
+const showGrass=(c,d)=>{for(const m of c){m.visible=true;if(m.two)m.geometry=m.two[d<30?0:1];m.count=Math.ceil(m.full*plants.dens*(d<26?1:d<42?.55:.3))}};
 // new grass, the nearest first, for at most ms milliseconds of this frame
 function growGrass(scene,ms){const t0=performance.now();for(;;){if(!grassJob){const w=grassWant.shift();if(!w)return false;if(plants.chunks[w[3]])continue;grassJob={w,g:grassChunk(w[1],w[2],rng(w[3]*77+5))}}
   for(;;){const r=grassJob.g.next();if(r.done){const[d,,,k]=grassJob.w;grassJob=null;plants.chunks[k]=r.value;grassLive.add(k);showGrass(r.value,d);for(const m of r.value)scene.add(m);break}if(performance.now()-t0>ms)return true}
@@ -221,14 +224,18 @@ function cullTrees(cam,fog){const C=cullAt;
   if(!treesNew&&Math.abs(C.q.dot(cam.quaternion))>.9994&&C.p.distanceToSquared(cam.position)<2&&Math.abs(C.fov-cam.fov)<2&&Math.abs(C.far-fog)<5)return;
   treesNew=false;C.q.copy(cam.quaternion);C.p.copy(cam.position);C.fov=cam.fov;C.far=fog;
   cam.updateWorldMatrix(true,false);_pm.copy(cam.matrixWorld).invert();_fr.setFromProjectionMatrix(_pm.premultiply(cam.projectionMatrix));
-  const nn=[0,0,0],nf=[0,0,0],nl=[0,0,0],behind=[],x=cam.position.x,z=cam.position.z,N2=plants.nearD**2,L2=Math.min(125,fog*.65)**2;
+  const nn=[0,0,0],nm=[0,0,0],ns=[0,0,0],M2=(plants.nearD*.55)**2,shade=(v,m)=>{if(ns[v]<NEARN)plants.shade[v].setMatrixAt(ns[v]++,m)},nf=[0,0,0],nl=[0,0,0],x=cam.position.x,z=cam.position.z,N2=plants.nearD**2,L2=Math.min(125,fog*.65)**2;
   for(const t of treeList){const v=t.v,dx=t.x-x,dz=t.z-z,d=dx*dx+dz*dz,near=d<N2;_sp.center.set(t.x,t.m.elements[13]+7,t.z);_sp.radius=9.5+Math.sqrt(d)*.1;
-    if(!_fr.intersectsSphere(_sp)){if(near)behind.push(t);continue}
-    if(near){if(nn[v]<NEARN)plants.near[v].setMatrixAt(nn[v]++,t.m)}else if(d<L2){if(nf[v]<FARN)plants.far[v].setMatrixAt(nf[v]++,t.m)}else if(nl[v]<FARN)plants.dist[v].setMatrixAt(nl[v]++,t.m)}
-  // near trees behind the camera still throw shadows into the picture, so they come last and only the shadows use them
-  for(let v=0;v<3;v++)plants.near[v].seen=nn[v];for(const t of behind)if(nn[t.v]<NEARN)plants.near[t.v].setMatrixAt(nn[t.v]++,t.m);
-  for(let v=0;v<3;v++)for(const[q,n]of[[plants.near[v],nn[v]],[plants.far[v],nf[v]],[plants.dist[v],nl[v]]]){q.count=q.all=n;q.instanceMatrix.updateRange.count=n*16;q.instanceMatrix.needsUpdate=true}
+    if(!_fr.intersectsSphere(_sp)){if(near)shade(v,t.m);continue}
+    if(near){shade(v,t.m);if(d<M2){if(nn[v]<NEARN)plants.near[v].setMatrixAt(nn[v]++,t.m)}else if(nm[v]<NEARN)plants.mid[v].setMatrixAt(nm[v]++,t.m)}else if(d<L2){if(nf[v]<FARN)plants.far[v].setMatrixAt(nf[v]++,t.m)}else if(nl[v]<FARN)plants.dist[v].setMatrixAt(nl[v]++,t.m)}
+  // what throws the shadows is a simpler copy of the near trees, also of those behind the camera
+  for(let v=0;v<3;v++)for(const[q,n]of[[plants.near[v],nn[v]],[plants.mid[v],nm[v]],[plants.shade[v],ns[v]],[plants.far[v],nf[v]],[plants.dist[v],nl[v]]]){q.count=q.all=n;q.instanceMatrix.updateRange.count=n*16;q.instanceMatrix.needsUpdate=true}
+  // bushes and ferns: the same
+  for(const s of plants.scatter){let n=0,k=0;for(const o of s.L){const dx=o.x-x,dz=o.z-z,d=dx*dx+dz*dz;if(d>VIEW*VIEW)continue;if(s.shade&&d<3600)s.shade.setMatrixAt(k++,o.m);_sp.center.set(o.x,o.m.elements[13]+.5,o.z);_sp.radius=2+Math.sqrt(d)*.1;if(_fr.intersectsSphere(_sp)){s.m.setMatrixAt(n,o.m);s.m.setColorAt(n++,o.c)}}
+    s.m.count=n;s.m.instanceMatrix.updateRange.count=n*16;s.m.instanceColor.updateRange.count=n*3;s.m.instanceMatrix.needsUpdate=s.m.instanceColor.needsUpdate=true;if(s.shade){s.shade.count=s.shade.all=k;s.shade.instanceMatrix.needsUpdate=true}}
 }
+// a mesh that is only there for the shadows: the picture itself leaves it out
+function shadeOnly(m){m.castShadow=true;m.receiveShadow=false;m.frustumCulled=false;m.count=m.all=0;m.onBeforeRender=()=>{m.count=0};m.onAfterRender=()=>{m.count=m.all};return m}
 let camY=2;      // how high the camera is (game.js)
 function updatePlants(scene,x,z,dt){
   wind.value+=dt;grassT-=dt;treeT-=dt;
@@ -236,10 +243,10 @@ function updatePlants(scene,x,z,dt){
     if(d>72||!plants.dens){continue}if(!c){todo.push([d,i,j,k]);continue}
     showGrass(c,d)}
     // squares left behind, also after a jump to somewhere else
-    for(const k of grassLive){const d=Math.hypot(-HALF+(k%N+.5)*GC-x,-HALF+(Math.floor(k/N)+.5)*GC-z);if(d>72||!plants.dens){const far=d>104;for(const m of plants.chunks[k]){m.visible=false;if(far){scene.remove(m);m.geometry.dispose();m.dispose()}}if(far){plants.chunks[k]=null;grassLive.delete(k)}}}
+    for(const k of grassLive){const d=Math.hypot(-HALF+(k%N+.5)*GC-x,-HALF+(Math.floor(k/N)+.5)*GC-z);if(d>72||!plants.dens){const far=d>104;for(const m of plants.chunks[k]){m.visible=false;if(far){scene.remove(m);for(const g of m.two||[m.geometry])g.dispose();m.dispose()}}if(far){plants.chunks[k]=null;grassLive.delete(k)}}}
     grassWant=todo.filter(t=>t[3]!==grassJob?.w[3]).sort((a,b)=>a[0]-b[0]);if(!plants.warm){growGrass(scene,1e9);plants.warm=true}}
   // one kind of work per frame, so that it never adds up to a visible stop
-  if(!growGrass(scene,grassWant.length>12?4:2))refineGround(x,z,1.2);
+  if(!partAhead(x,z)&&!growGrass(scene,grassWant.length>12?4:2))refineGround(x,z,1.2);
   if(treeT<0){treeT=.3;treeList.length=0;for(const t of plants.trees){const dx=t.x-x,dz=t.z-z,d=dx*dx+dz*dz;if(d<VIEW*VIEW)treeList.push(t)}treesNew=true;
     nearGround(x,z);nearParts(x,z,camY);
     for(const m of plants.far2)m.visible=Math.hypot(m.cx-x,m.cz-z)<m.cr+VIEW;
@@ -479,8 +486,8 @@ function buildWorld(scene,mat){
   const tree=(x,z,s)=>{const y=height(x,z);plants.trees.push({x,z,v:R()*3|0,m:mat4(x,y-.1,z,s*(.9+R()*.25),s,s*(.9+R()*.25),R()*6.3)});taken.push([x,z]);solid({x,z,r:.3*s,y0:y-1,y1:y+7*s})};
   for(let i=0;i<9000&&plants.trees.length<1050;i++){const x=(R()-.5)*316,z=(R()-.5)*316,w=woodAt(x,z);if(R()>w*.9+.035||keep(x,z,5)||pathD(x,z)<5||taken.some(t=>Math.hypot(t[0]-x,t[1]-z)<3.1))continue;tree(x,z,.62+R()*.62)}
   for(const[x,z]of[[-53,-26],[-35,-26],[30,-25],[50,25],[-34,26],[-70,12],[-9.5,56],[27,56],[-27,-57],[9,-79],[12,29],[-70,-11],[70,11]])tree(x,z,.6+R()*.25);
-  const put=(n,geo,test,scale,cols,shadow)=>{const a=[];for(let i=0;i<n*6&&a.length<n;i++){const x=(R()-.5)*296,z=(R()-.5)*296;if(test(x,z)&&FREE(x,z)&&roadD(x,z)>5.5)a.push([x,z])}const m=new THREE.InstancedMesh(geo,plants.mats.leaf,a.length),c=new THREE.Color();a.forEach(([x,z],i)=>{const s=scale[0]+R()*scale[1];m.setMatrixAt(i,mat4(x,height(x,z)-.04,z,s,s*(.8+R()*.4),s,R()*6.3));m.setColorAt(i,c.set(cols[R()*cols.length|0]).convertSRGBToLinear().multiplyScalar(1.25))});m.frustumCulled=false;m.castShadow=shadow;m.receiveShadow=true;scene.add(m)};
-  plants.mats={grass:foliage('grass'),leaf:foliage('leaf'),pine:foliage('pine')};const G=rng(99);plants.grass=tuft(G,11,.72,.032,.3,.55,'#5b6233','#c9c58c');plants.flower=flowerGeo(G);
+  const put=(n,geo,test,scale,cols,shadow)=>{const a=[];for(let i=0;i<n*6&&a.length<n;i++){const x=(R()-.5)*296,z=(R()-.5)*296;if(test(x,z)&&FREE(x,z)&&roadD(x,z)>5.5)a.push([x,z])}const m=new THREE.InstancedMesh(geo,plants.mats.leaf,a.length);const L=a.map(([x,z],i)=>{const s=scale[0]+R()*scale[1],o={x,z,m:mat4(x,height(x,z)-.04,z,s,s*(.8+R()*.4),s,R()*6.3),c:new THREE.Color(cols[R()*cols.length|0]).convertSRGBToLinear().multiplyScalar(1.25)};m.setColorAt(i,o.c);return o});m.frustumCulled=false;m.receiveShadow=true;scene.add(m);const h=shadow?shadeOnly(new THREE.InstancedMesh(geo,plants.mats.leaf,a.length)):null;if(h)scene.add(h);plants.scatter.push({m,shade:h,L})};
+  plants.mats={grass:foliage('grass'),leaf:foliage('leaf'),pine:foliage('pine')};const G=rng(99);plants.grass=tuft(G,11,.72,.032,.3,.55,'#5b6233','#c9c58c');plants.flower=flowerGeo(G);plants.thin=tuft(rng(99),11,.72,.032,.3,.55,'#5b6233','#c9c58c',true);
   const bush=tuft(G,46,.95,.085,.42,.75,'#3f4f26','#90a052'),fern=tuft(G,16,.62,.075,.1,1.25,'#3a5226','#8aa04c');
   put(210,bush,(x,z)=>!keep(x,z,1)&&dirtAt(x,z)<.5,[.8,.8],['#7f9450','#8f9a55','#6c8547'],true);put(520,fern,(x,z)=>woodAt(x,z)>.5&&!keep(x,z,2),[.8,.7],['#87a04c','#76944a'],false);
   for(let i=0;i<150;i++){const x=(R()-.5)*304,z=(R()-.5)*304;if(keep(x,z,3)||!FREE(x,z))continue;const s=.3+R()*R()*1.7,y=height(x,z),g=new THREE.IcosahedronGeometry(s,1),p=g.attributes.position;for(let k=0;k<p.count;k++){const q=.78+hash(Math.round(p.getX(k)*50)+i,Math.round(p.getZ(k)*50)+Math.round(p.getY(k)*50))*.36;p.setXYZ(k,p.getX(k)*q,p.getY(k)*q*.72,p.getZ(k)*q)}at(x,z).add(g,mat4(x,y+s*.22,z,1,1,1,R()*6),tint('#858880',.85+R()*.25),.08);if(s>.6)solid({x,z,r:s*.8,y0:y-1,y1:y+s*.7})}
@@ -526,6 +533,6 @@ function buildWorld(scene,mat){
   bakeBlock();
   for(const[k,b]of chunks){if(!b.p.length)continue;const m=packMesh(b,true);b.big=b.p=null;const[i,j]=k.split(',');m.cx=(+i+.5)*CH-HALF;m.cz=(+j+.5)*CH-HALF;m.cr=CH*.72;plants.far2.push(m);scene.add(m)}
   chunks.clear();      // outland.js keeps at(), and with it everything in here
-  for(let v=0;v<3;v++){for(const[k,f]of[['near',true],['far',false],['dist',false]]){const m=new THREE.InstancedMesh(pineGeo(41+v*13,f,k==='dist'),plants.mats.pine,f?NEARN:FARN);if(f){m.onBeforeRender=()=>{m.count=m.seen??m.count};m.onAfterRender=()=>{m.count=m.all??m.count}}m.count=0;m.frustumCulled=false;m.castShadow=f;m.receiveShadow=true;plants[k].push(m);scene.add(m)}}
+  for(let v=0;v<3;v++){for(const[k,f,cut]of[['near',true],['mid',true,2],['shade',true,2],['far',false],['dist',false]]){const m=new THREE.InstancedMesh(k==='shade'?plants.mid[v].geometry:pineGeo(41+v*13,f,k==='dist',cut),plants.mats.pine,f?NEARN:FARN);m.count=0;m.frustumCulled=false;m.receiveShadow=true;if(k==='shade')shadeOnly(m);plants[k].push(m);scene.add(m)}}
 }
 const FREE=(x,z)=>{for(let i=gi(x-.5);i<=gi(x+.5);i++)for(let j=gi(z-.5);j<=gi(z+.5);j++)for(const o of grid[j*GN+i])if(o.r?Math.hypot(o.x-x,o.z-z)<o.r+.5:x>o.x0-.5&&x<o.x1+.5&&z>o.z0-.5&&z<o.z1+.5)return false;return true};

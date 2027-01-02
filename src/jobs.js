@@ -40,7 +40,7 @@ function simJobs(dt,pl,up){
   const j=hm.job;if(!j||(jobT-=dt)>0)return;const st=.5;jobT=st;if(j.k==='final')return simFinal(j,st,pl,up);const near=up.filter(p=>Math.hypot(p.x-j.x,p.z-j.z)<55);
   if(j.k==='clear'&&near.length){let a=0;for(const z of zeds.values())if(z.j&&z.st!==3)a++;const P=JOBP[j.p];for(let i=0;i<3&&a<Math.min(j.left,9);i++)if(zedAt(P.x,P.z,0,P.r+3,pl,1))a++}
   if(j.k==='find'){const d=drops.get(j.c),got=d?0:1;if(d)d.t=0;if(got!==j.got){j.got=got;homeT=0;if(got)tell('The case was picked up. Bring it home')}if(d&&near.length&&!j.gd){j.gd=1;for(let i=0;i<3;i++)zedAt(j.x,j.z,4,13,pl)}}
-  if(j.k==='hold'){const c=up.filter(p=>Math.hypot(p.x-j.x,p.z-j.z)<11);if(c.length){j.left-=st;homeT=Math.min(homeT,performance.now()+900);let a=0;for(const z of zeds.values())if(z.st!==3)a++;if(a<9+c.length*3&&Math.random()<.42){const q=zedAt(j.x,j.z,20,32,pl);if(q){q.tg=c[0].id;q.al=25}}if(j.left<=0)finish()}}
+  if(j.k==='hold'){const c=up.filter(p=>Math.hypot(p.x-j.x,p.z-j.z)<11);if(c.length){j.left-=st;homeT=Math.min(homeT,performance.now()+900);let a=0;for(const z of zeds.values())if(z.st!==3&&!TYPES[z.t].gun)a++;if(a<9+c.length*3&&Math.random()<.42){const q=zedAt(j.x,j.z,20,32,pl);if(q){q.tg=c[0].id;q.al=25}}if(j.left<=0)finish()}}
   if(j.k==='reach'){const c=crates.get(j.c);if(!c){hm.job=null;makeOffers();homeT=0;tell('The supply drop is gone')}}}
 
 // ---------- supply drops: a plane, a parachute, a crate. ----------
