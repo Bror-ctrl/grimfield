@@ -50,7 +50,7 @@ const buildsSave=()=>[...builds.values()].map(b=>[b.k,r1(b.x),r1(b.z),b.r,Math.r
 const okBuilds=a=>(Array.isArray(a)?a:[]).slice(0,BMAX).filter(q=>Array.isArray(q)&&BUILD[q[0]]).map(q=>[q[0],clamp(F(q[1]),-LIM,LIM),clamp(F(q[2]),-LIM,LIM),q[3]&1,F(q[4])]);
 function loadBuilds(a){for(const q of a||[])addBuild(bid++,...q)}
 // ---------- each frame: alarms ring, and what I can do with the one I stand at ----------
-function simBuilds(dt){for(const b of builds.values()){if(b.k!=='a')continue;b.ring-=dt;if(![...zeds.values()].some(z=>z.st!==3&&Math.abs(z.x-b.x)<5&&Math.abs(z.z-b.z)<5)){if(b.ring<-3)marks.delete('alarm'+b.id);continue}
+function simBuilds(dt){for(const b of builds.values()){if(b.k!=='a')continue;b.ring-=dt;if(![...zeds.values()].some(z=>z.st!==3&&!kind(z)&&Math.abs(z.x-b.x)<5&&Math.abs(z.z-b.z)<5)){if(b.ring<-3)marks.delete('alarm'+b.id);continue}
     if(b.ring>0)continue;b.ring=1.6;sfx('alarm',b.x,b.y+1,b.z);marks.set('alarm'+b.id,{x:b.x,z:b.z,n:'Alarm',c:'#ffd24a'});if(me.bed){me.bed=false;log('The alarm woke you')}else if(g.t-alarmSaid>20||g.t<alarmSaid){alarmSaid=g.t;log('An alarm is ringing')}}
   nearB=null;if(me.st||me.car>=0||me.bed||ui){bHold=0;return}nearB=near.bld&&builds.has(near.bld.id)?near.bld:null;
   const B=nearB&&BUILD[nearB.k],key=!nearB?'':keys.has('KeyF')?'F':keys.has('KeyB')&&nearB.hp<B.hp&&count(B.mat)?'B':'';if(!key||key!==bKey){bKey=key;bHold=0;return}
