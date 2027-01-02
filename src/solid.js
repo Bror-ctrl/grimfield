@@ -3,7 +3,7 @@
 // If they already overlap (someone stood up, climbed in, or the network was late) they slide apart instead of jumping.
 // Each player's own PC stops that player; the host stops the dead and the bandits.
 const crawls=o=>o.t!==undefined&&(TYPES[o.t].low||noLegs(o)),bodyR=o=>o.t===undefined?.35:o.t===2?.42:o.t===OX?OXR:.33;
-const standing=p=>!p.st&&!p.safe&&!p.bed&&!(p.car>=0),upright=z=>z.st!==3&&!z.cl&&!isDown(z)&&!rides(z)&&z.st!==7;      // you can step over anyone lying down
+const standing=p=>!p.st&&!p.hid?.ph&&!p.safe&&!p.bed&&!(p.car>=0),upright=z=>z.st!==3&&!z.cl&&!isDown(z)&&!rides(z)&&z.st!==7;      // you can step over anyone lying down
 const touchR=(e,o,far)=>Math.abs(e.y-o.y)>1.5||e.y-o.y>.5&&crawls(o)?0:bodyR(e)+bodyR(o)+(far?far(o):0);
 function apart(e,ox,oz,list,dt,r,far){     // e has just stepped from (ox,oz). Returns who was in the way
   let hit=null;const near=list.filter(o=>o!==e&&Math.abs(o.x-e.x)<1.6&&Math.abs(o.z-e.z)<1.6);if(!near.length)return null;

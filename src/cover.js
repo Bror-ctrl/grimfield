@@ -114,5 +114,5 @@ function aimMark1(){
 
 // ---- what the others see of someone who leans out: a head, a shoulder and a gun
 const leansOut=p=>Math.abs(p.ln||0)>.3;
-const seeP=(x,y,z,p,dy=0)=>sight(x,y,z,p.x,p.y+eyeH(p)+dy,p.z)?1:leansOut(p)&&sight(x,y,z,p.x+leanX(p),p.y+eyeH(p)+dy,p.z+leanZ(p))?.6:0;
+const seeP=(x,y,z,p,dy=0)=>hidOK(p)?0:sight(x,y,z,p.x,p.y+eyeH(p)+dy,p.z)?1:leansOut(p)&&sight(x,y,z,p.x+leanX(p),p.y+eyeH(p)+dy,p.z+leanZ(p))?.6:0;
 setTimeout(()=>Object.assign(GF,{takeCover,leaveCover,hugAt,barrel,shotFrom,leanKey,LEANS,leanX,seeP,mine}),0);

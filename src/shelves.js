@@ -12,7 +12,7 @@ const units=it=>{const d=ITEMS[it.k];return d.food||d.water||d.heal||it.k==='ban
 function spotFor(b,w,seed,used){const N=b.rack.length;for(let t=0;t<N*8;t++){const r=(Math.floor(hash(seed,b.x)*N)+t)%N,s=b.rack[r],room=s.len-w;if(room<0&&t<N*7)continue;const at=room>0?(hash(seed+t,b.z)-.5)*room:0;if(t>=N*7||!used.some(u=>u.r===r&&Math.abs(u.at-at)<(u.w+w)/2+.04))return{r,at,w}}}
 function fillRack(b){const R=b.shown??=new THREE.Group();if(!R.parent)scene.add(R);R.clear();const used=[],L=b.items||[];for(const it of L){const p=where.get(it);if(p)used.push(p)}
   L.forEach((it,i)=>{const s0=b.rack[0],P=proto(it.k,s0.ax),n=units(it),step=P.w+.025;let p=where.get(it);if(!p){p=spotFor(b,step*n,i*7+it.k.length,used);where.set(it,p);used.push(p)}
-    const s=b.rack[p.r];for(let j=0;j<n;j++){const m=P.o.clone(),a=p.at+(j-(n-1)/2)*step;m.position.set(s.x+(s.ax==='x'?a:0),s.y,s.z+(s.ax==='z'?a:0));R.add(m)}})}
+    const s=b.rack[p.r];for(let j=0;j<n;j++){const m=P.o.clone(),a=p.at+(j-(n-1)/2)*step;if(s.up&&P.w>s.len){const q=s.up;m.rotation[s.ax==='x'?'z':'x']=Math.PI/2;m.position.set(q.x,q.y+P.w/2,q.z);R.add(m);continue}m.position.set(s.x+(s.ax==='x'?a:0),s.y,s.z+(s.ax==='z'?a:0));R.add(m)}})}
 function showShelves(){let fresh=0;for(const b of racks){const d=mode==='menu'?1e9:Math.hypot(me.x-b.x,me.z-b.z);
     if(net.host&&b.at&&d>25&&Date.now()-b.at>REFILL&&!someNear(b,25))b.items=null,b.at=0;
     if(d>45||b.inn&&Math.abs(me.y-b.up)>3.2){if(b.shown)b.shown.visible=false;continue}
