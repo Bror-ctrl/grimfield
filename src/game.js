@@ -56,6 +56,7 @@ function light(hour,x,z){
 //#include throwables.js
 //#include locks.js
 //#include building.js
+//#include powerkit.js
 //#include valuables.js
 
 // ---------- state ----------
@@ -626,6 +627,7 @@ window.GF={pick,receive,packT:{lookBody,ownSet},wheels:{wrecks,carBy,nearWreck,u
 //#include people.js
 //#include survival.js
 //#include lively.js
+//#include power.js
 //#include app.js
 // The saved worlds are read here, after every included file, because reading them needs code from all of them
 // worlds from before homes existed only had a day count in the survivor's save
