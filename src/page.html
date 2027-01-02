@@ -38,6 +38,9 @@ label{display:block;font-size:17px;margin-bottom:14px}
 .side label{color:var(--dim)}.side label input[type=text],.side label select{color:var(--ink);margin-top:3px}
 #menu .play button{min-height:54px;font-size:22px}
 #mine{display:flex;align-items:center;gap:12px;margin:-4px 0 12px;font-size:17px;color:var(--dim)}#mine span{flex:1}#mine button{min-height:32px;font-size:16px;padding:0 10px}
+#worlds{max-height:min(34vh,262px);overflow:auto;margin-bottom:8px;display:grid;gap:4px}
+.wc{display:grid;grid-template-columns:1fr auto;gap:0 12px;width:100%;min-height:0;padding:7px 12px 8px;text-align:left;background:var(--tile);border:1px solid var(--line);font-size:16px;line-height:1.25;font-weight:500;color:var(--dim)}.wc b{font-size:20px;font-weight:600;color:var(--ink)}.wc i{font-style:normal;text-align:right;white-space:nowrap}.wc b,.wc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wc:hover{background:#262b26}.wc[aria-checked=true]{background:var(--btnh);border-color:var(--ink);box-shadow:inset 3px 0 var(--ink)}
+#crnm label{margin-bottom:10px;color:var(--dim)}#crnm input{color:var(--ink);height:38px}#crh{margin:-6px 0 10px!important}
 #code{text-transform:uppercase}#code::placeholder{text-transform:none;color:#8b9186}
 details summary{cursor:pointer;color:var(--dim);font-size:17px;margin-bottom:8px}details summary:hover{color:var(--ink)}
 #pause{z-index:4}#invite{background:var(--tile);border-radius:3px;padding:12px 14px 6px;margin-bottom:12px}#invite p{margin:0 0 10px;color:var(--dim)}#invite p b{display:block;font-size:40px;line-height:1.05;color:var(--ink);letter-spacing:.08em}
@@ -145,10 +148,11 @@ button{transition:background-color .09s,transform .06s}button:active:not(:disabl
 </div>
 <section id="menu" class="side">
  <h1>Grimfield</h1><p>Survive the dead together. 1 to 4 players, each on their own PC.</p>
+ <select id="world" hidden></select>
+ <div id="worldl" hidden><div id="worlds" role="radiogroup" aria-label="Your worlds"></div><div class="row small"><button id="wnew" type="button">New world with a new survivor</button></div></div>
  <label for="name">Your name<input type="text" id="name" maxlength="14" autocomplete="off" spellcheck="false"></label>
  <div id="mine" hidden><span id="minet"></span><button id="anew" type="button">Start over</button></div>
  <div class="row small"><button id="lookb" type="button">Make your survivor</button></div>
- <label for="world" style="margin-bottom:8px">World<select id="world"></select></label>
  <details><summary>Save, load or delete a world</summary><div class="row small"><button id="wsave" type="button">Save to file</button><button id="wload" type="button">Load file</button><button id="wdel" type="button">Delete</button><input type="file" id="wfile" accept=".json,application/json" hidden></div></details>
  <div class="row play"><button id="host" class="hot" disabled>Host a game</button><button id="solo" disabled>Play alone</button></div>
  <hr>
@@ -159,7 +163,8 @@ button{transition:background-color .09s,transform .06s}button:active:not(:disabl
  <p id="msg" role="status">Loading the world…</p>
 </section>
 <section id="creator" class="card" hidden>
- <h2>Your survivor</h2>
+ <h2 id="crt">Your survivor</h2><p id="crh" class="hint" hidden></p>
+ <div class="row" id="crnm"><label for="crw" id="crwl">World name<input type="text" id="crw" maxlength="24" autocomplete="off" spellcheck="false"></label><label for="crn" id="crnl">Survivor's name<input type="text" id="crn" maxlength="14" autocomplete="off" spellcheck="false"></label></div>
  <div class="tabs" id="crtabs" role="tablist"></div>
  <div id="crbody"></div>
  <div class="row"><button id="crrand" type="button">Random</button><button id="crold" type="button">Old look</button></div>

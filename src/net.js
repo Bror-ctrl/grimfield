@@ -25,21 +25,24 @@ const net={peer:null,host:true,code:'',id:'host',slot:0,conns:new Map(),up:null,
   accept(c){
     c.on('open',()=>net.fast(c,m=>{const q=net.conns.get(c.peer);if(!q||q.c!==c)return;q.at=performance.now();if(m.t==='s')net.on.state?.(c.peer,m.s);else if(m.t==='p'&&c.fast.readyState==='open')c.fast.send(JSON.stringify({t:'p',n:m.n}))}));
     c.on('data',m=>{if(!m||typeof m!=='object')return;let q=net.conns.get(c.peer);
-      if(m.t==='hi'){if(q&&q.c===c)return;if(m.v!==PROTO){c.send({t:'no',why:'Your game version is different from the host. Reload the page.'});return}
+      if(m.t==='hi'||m.t==='who'){if(q&&q.c===c)return;if(m.v!==PROTO){c.send({t:'no',why:'Your game version is different from the host. Reload the page.'});return}
         const used=[0,...[...net.conns.values()].map(x=>x.slot)],slot=[1,2,3].find(i=>!used.includes(i));if(!slot){c.send({t:'no',why:'That game is full (4 players).'});return}
+        if(m.t==='who'){c.send({t:'here',...net.on.here?.()});return}
         q={c,slot,at:performance.now()};net.conns.set(c.peer,q);c.send({t:'ok',slot,id:c.peer});net.on.join?.(c.peer,slot,clean(m.n));return}
       if(!q||q.c!==c)return;q.at=performance.now();
       if(m.t==='s')net.on.state?.(c.peer,m.s);else if(m.t==='e')net.on.event?.(c.peer,m.e);else if(m.t==='bye')net.drop(c.peer)});
     c.on('close',()=>{if(net.conns.get(c.peer)?.c===c)net.drop(c.peer)});c.on('error',()=>{})},
   drop(id){const q=net.conns.get(id);if(!q)return;net.conns.delete(id);net.on.leave?.(id);setTimeout(()=>q.c.close(),200)},
-  joinGame(code,name){return new Promise((ok,no)=>{const p=net.peer=new Peer(undefined,net.opts());let done=false;
-      const fail=s=>{if(done)return;done=true;clearTimeout(t);try{p.destroy()}catch{}net.peer=null;no(new Error(s))},t=setTimeout(()=>fail('Could not connect to the host. One of your networks may block direct connections.'),20000);
+  // pick(world) says which name to join with, or null to stay out. It may take a while: a new world asks for a new survivor first
+  wid:'',joinGame(code,pick){return new Promise((ok,no)=>{const p=net.peer=new Peer(undefined,net.opts());let done=false;
+      const fail=s=>{if(done)return;done=true;clearTimeout(t);try{p.destroy()}catch{}net.peer=null;no(new Error(s))};let name='',t=setTimeout(()=>fail('Could not connect to the host. One of your networks may block direct connections.'),20000);
       p.on('error',e=>fail(e.type==='peer-unavailable'?'No game found with the code '+code+'.':'Could not connect ('+e.type+').'));
       p.on('open',()=>{const c=p.connect(PFX+code,{serialization:'json',reliable:true});
-        c.on('open',()=>{net.fast(c,m=>{if(net.up!==c)return;net.last=performance.now();if(m.t==='w')net.on.world?.(m);else if(m.t==='p')net.ping=net.ping?net.ping*.7+(net.last-m.n)*.3:net.last-m.n});c.send({t:'hi',v:PROTO,n:name})});
-        c.on('data',m=>{net.last=performance.now();if(m.t==='ok'){done=true;clearTimeout(t);net.host=false;net.up=c;net.id=m.id;net.slot=m.slot;net.code=code;ok()}
+        c.on('open',()=>{net.fast(c,m=>{if(net.up!==c)return;net.last=performance.now();if(m.t==='w')net.on.world?.(m);else if(m.t==='p')net.ping=net.ping?net.ping*.7+(net.last-m.n)*.3:net.last-m.n});c.send({t:'who',v:PROTO})});
+        c.on('data',m=>{net.last=performance.now();if(m.t==='ok'){done=true;clearTimeout(t);net.host=false;net.up=c;net.id=m.id;net.slot=m.slot;net.code=code;ok(name)}
+          else if(m.t==='here'){if(done||name)return;name=' ';clearTimeout(t);net.wid=/^[a-z0-9]{3,20}$/.test(m.id)?m.id:'';Promise.resolve(pick(m)).then(n=>{if(done)return;if(!n){done=true;try{p.destroy()}catch{}net.peer=null;ok('');return}name=n;t=setTimeout(()=>fail('The host did not answer.'),20000);c.send({t:'hi',v:PROTO,n})})}
           else if(m.t==='no')fail(m.why);else if(m.t==='w')net.on.world?.(m);else if(m.t==='e')net.on.event?.(m.from,m.e)});
-        c.on('close',()=>{if(done&&net.up===c)net.on.lost?.()})})})},
+        c.on('close',()=>{if(done&&net.up===c)net.on.lost?.();else fail('The host closed the game.')})})})},
   room(c){return c.open&&(c.dataChannel?.bufferedAmount||0)<30000},
   world(m){for(const[id,q]of net.conns){const{[id]:_,...p}=m.p;net.quick(q.c,{...m,p})}},      // nobody needs to hear about themselves
   pingAt:0,ping:0,state(s){const c=net.up;if(!c)return;net.quick(c,{t:'s',s});const n=performance.now();if(n-net.pingAt>1000&&c.fast?.readyState==='open'){net.pingAt=n;c.fast.send(JSON.stringify({t:'p',n}))}},
