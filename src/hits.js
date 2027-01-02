@@ -44,14 +44,16 @@ function woundPose(m,z,gun){
   for(const[b,S,E,g]of[[1,'L','Le',1],[2,'R','Re',-1]])if(wd&b){const sw=Math.sin(ph+g)*.18*mv;m[S].rotation.set(.08+sw-m.up.rotation.x,0,g*.14);m[E].rotation.set(-.08,0,0);m.up.rotation.z-=g*.08}
   if((wd&12)&&!noLegs(z))limpPose(m,wd&4?1:-1,z.v)}
 // no heel, knee, hand or head goes under the ground: lift the body by whatever the lowest one is short
-const SOLES=[['LRk',0,-SHIN-.07,-.06],['LRk',0,-SHIN-.07,.17],['LLk',0,-SHIN-.07,-.06],['LLk',0,-SHIN-.07,.17]],JOINTS=[['LRk',0,0,0,.08],['LLk',0,0,0,.08],['Rh',0,-.05,0,.05],['Lh',0,-.05,0,.05],['head',0,.12,0,.13],['hips',0,0,0,.14],['up',0,.3,0,.14],['up',0,.3,.19,.03],['up',0,.3,-.19,.03]],_og=new THREE.Vector3(),_oq=new THREE.Quaternion(),_oe=new THREE.Euler();
+const SOLES=[['LRf',0,-SOLE,-.07],['LRf',0,-SOLE,.17],['LLf',0,-SOLE,-.07],['LLf',0,-SOLE,.17]],JOINTS=[['LRk',0,0,0,.08],['LLk',0,0,0,.08],['Rh',0,-.05,0,.05],['Lh',0,-.05,0,.05],['head',0,.12,0,.13],['hips',0,0,0,.14],['up',0,.3,0,.14],['up',0,.3,.19,.03],['up',0,.3,-.19,.03]],_og=new THREE.Vector3(),_oq=new THREE.Quaternion(),_oe=new THREE.Euler();
 function onGround(m){
-  m.g.updateMatrixWorld(true);const k=m.g.scale.y;let low=0;
+  footing(m);m.g.updateMatrixWorld(true);m.onG=true;const k=m.g.scale.y;
   // a foot that would go under first folds its leg out of the way, whichever way lifts it, before the whole body is raised
-  const under=(L,K)=>{let u=0;for(const z of[-.06,.17]){K.localToWorld(_og.set(0,-SHIN-.07,z));u=Math.max(u,floorAt(_og.x,_og.z,m.g.position.y)-_og.y)}K.localToWorld(_og.set(0,0,0));return Math.max(u,floorAt(_og.x,_og.z,m.g.position.y)+.08*k-_og.y)};
+  const under=(L,K)=>{let u=0;for(const z of[-.06,.17]){(K===m.LRk?m.LRf:m.LLf).localToWorld(_og.set(0,-SOLE,z));u=Math.max(u,floorAt(_og.x,_og.z,m.g.position.y)-_og.y)}K.localToWorld(_og.set(0,0,0));return Math.max(u,floorAt(_og.x,_og.z,m.g.position.y)+.08*k-_og.y)};
   for(const[L,K]of[[m.LR,m.LRk],[m.LL,m.LLk]]){
     let u=under(L,K);for(let i=0;i<14&&u>.01;i++){let best=null;for(const[a,b]of[[-.14,0],[.14,0],[0,.2],[0,-.2],[-.14,.25]]){const ka=K.rotation.x+b;if(ka<0||ka>2.4)continue;L.rotation.x+=a;K.rotation.x+=b;L.updateMatrixWorld(true);const v=under(L,K);if(v<u-.003){u=v;best=[a,b]}L.rotation.x-=a;K.rotation.x-=b}
       if(!best)break;L.rotation.x+=best[0];K.rotation.x+=best[1];L.updateMatrixWorld(true)}}
+  footing(m);liftOut(m)}
+function liftOut(m){m.g.updateMatrixWorld(true);const k=m.g.scale.y;let low=0;
   for(const[n,x,y,z,r=0]of SOLES.concat(JOINTS)){m[n].localToWorld(_og.set(x,y,z));low=Math.max(low,floorAt(_og.x,_og.z,m.g.position.y)+r*k-_og.y)}
   if(low>0&&low<1.2)m.hips.position.y+=low/k}
 // what the blow does to them, over the top of whatever they were doing
@@ -88,14 +90,14 @@ function hitPose(m,z,gun){
 // ---- a bad leg. g: 1 the left, -1 the right. Used for my survivor, friends, bandits and the dead
 const limpOn=(ph,g)=>Math.max(0,-g*Math.sin(ph));      // how much of my weight is on the bad leg right now
 function limpPose(m,g,v,hand){
-  const mv=ease(.1,.9,v),on=limpOn(m.ph,g)*mv,swing=limpOn(m.ph,-g)*mv,still=1-mv,L=g>0?m.LL:m.LR,K=g>0?m.LLk:m.LRk;
-  // it is held stiff and swung round, and gives way when the weight comes on to it
-  L.rotation.x=lerp(L.rotation.x,L.rotation.x*.3-.05,mv)-.42*on-.3*still;L.rotation.z+=g*(.06+.24*swing+.06*still);K.rotation.x=lerp(K.rotation.x,K.rotation.x*.15+.12,mv)+.85*on+.55*still;
-  m.hips.position.y-=.035+.09*on;m.hips.position.x-=g*(.04*on+.07*still);
+  const go=m.go||0,on=limpOn(m.ph,g)**2*go,swing=limpOn(m.ph,-g)**2*go,still=1-go,F=m.ft,b=g>0?1:0,o=F[b],low=m.gait.low,h=m.hips;
+  // it is held stiff and swung round, gives way when the weight comes on to it, and when I stand only the toes rest on the ground
+  h.position.y-=(.03+.075*on+.02*still)*(1-low*.6);h.position.x-=g*(.045*on+.06*still);h.rotation.z+=g*(.07*swing-.05*on-.03*still);
+  o.x+=g*(.07*swing+.05*still);o.z+=.1*still;o.y=lerp(o.y,Math.min(o.y,.1)+.03*swing,go);o.y+=still*(tipY(.3*(1-low))-SOLE);o.f=lerp(o.f*.45,.3*(1-low),still);o.a+=g*.2;
+  legTo(m,'R',F[0].x,F[0].y,F[0].z);legTo(m,'L',F[1].x,F[1].y,F[1].z);
   // the whole body lurches over it
-  m.up.rotation.z-=g*(.07+.3*on-.12*still);m.up.rotation.x+=.14+.24*on;m.head.rotation.z+=g*(.16*on);m.head.rotation.x+=.1*on;
-  if(hand){const S=g>0?m.L:m.R,E=g>0?m.Le:m.Re;S.rotation.set(-.42-m.up.rotation.x*.5,0,g*.06);E.rotation.x=-.18}      // a hand on the thigh
-  onGround(m)}
+  m.up.rotation.z-=g*(.05+.26*on-.1*still);m.up.rotation.x+=.1+.2*on;m.head.rotation.z+=g*(.14*on);m.head.rotation.x+=.06*on;
+  if(hand){const S=g>0?m.L:m.R,E=g>0?m.Le:m.Re;S.rotation.set(-.42-m.up.rotation.x*.5,0,g*.06);E.rotation.x=-.18}}      // a hand on the thigh
 // ---- hitboxes for anyone on the ground (crawling, or knocked down): they follow the body as it is drawn
 const HITBOX=[['head',[0,.06,0],'head',[0,.17,0],.14,1],['hips',[0,0,0],'up',[0,.18,0],.18,0],['up',[0,.18,0],'up',[0,.44,0],.2,0],
   ['R',0,'Re',0,.085,3],['Re',0,'Rh',[0,-.07,0],.075,3],['L',0,'Le',0,.085,2],['Le',0,'Lh',[0,-.07,0],.075,2],

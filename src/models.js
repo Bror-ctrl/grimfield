@@ -1,14 +1,16 @@
 // Characters and weapons, built from code. Models face +z; their right hand is on -x.
-// Every character is one skinned mesh with 13 rigid bones, so a crowd stays cheap to draw.
+// Every character is one skinned mesh with 15 rigid bones, so a crowd stays cheap to draw.
 const PCOL=['#d8652f','#3f8fc4','#d9b13a','#7fae4b'];
 let MAT,CMAT,SMAT;
 const mesh=(b,sh=true)=>{const m=new THREE.Mesh(b.geo(),CMAT);m.castShadow=sh;m.receiveShadow=true;return m};
 const UPA=.285,LOA=.255,THI=.445;
-const BONES=[['hips',-1,0,.95,0],['up',0,0,.03,0],['head',1,0,.51,.01],['R',1,-.182,.405,0],['Re',3,0,-UPA,0],['Rh',4,0,-LOA,0],['L',1,.182,.405,0],['Le',6,0,-UPA,0],['Lh',7,0,-LOA,0],['LR',0,-.1,-.02,0],['LRk',9,0,-THI,0],['LL',0,.1,-.02,0],['LLk',11,0,-THI,0]];
+const BONES=[['hips',-1,0,.95,0],['up',0,0,.03,0],['head',1,0,.51,.01],['R',1,-.182,.405,0],['Re',3,0,-UPA,0],['Rh',4,0,-LOA,0],['L',1,.182,.405,0],['Le',6,0,-UPA,0],['Lh',7,0,-LOA,0],['LR',0,-.1,-.02,0],['LRk',9,0,-THI,0],['LL',0,.1,-.02,0],['LLk',11,0,-THI,0],['LRf',10,0,-.43,0],['LLf',12,0,-.43,0]];   // the feet come last, so the numbers of the others stay
 const BPOS=[];BONES.forEach(([,p,x,y,z])=>{const q=p<0?[0,0,0]:BPOS[p];BPOS.push([q[0]+x,q[1]+y,q[2]+z])});
 const shade=(c,k)=>lin(Array.isArray(c)?c[0]:c).multiplyScalar(k);       // a camouflage pattern is a list of colours
 const skin_=(c,k)=>{const q=shade(c,k);q.skin=1;return q};        // bare skin is never part of a piece of clothing
 // t: which piece of clothing is being built (wardrobe.js), tg: the same for every triangle that is done
+// what is drawn from here on belongs to the foot, still measured from the knee
+const onFoot=(b,S)=>{b.on(S+'f');b.M.multiply(mat4(0,.43,0))};
 class Body extends Build{constructor(){super();this.sk=[];this.t='';this.tg=[]}add(g,m,c,j){super.add(g,m,c,j);const t=c.skin?'':this.t,n=this.p.length/9;while(this.tg.length<n)this.tg.push(t);return this}on(n){const i=BONES.findIndex(b=>b[0]===n);this.bi=i;this.M=mat4(...BPOS[i]);return this}}
 
 function buildBody(o){
@@ -102,8 +104,8 @@ function buildBody(o){
     b.t='l';b.on(S+'k');const low=LOWSHOE[o.bk],A=low?a:k>1?a*.95:1.01,sn=[...(low?[[-.43,.043*a,.049*a,-.008]]:[]),[-.36,.044*A,.049*A,-.008],[-.3,.055*A,.061*A,-.01],[-.24,.052*A,.06*A,-.013],[-.13,.058*a,.07*a,-.014],[-.05,.054*a,.06*a,-.002],[.024,.05*a,.054*a,.004]];b.j=.08;b.loft(sn,o.shorts?(r,i)=>skin_(sk,.84+hash(r+i*2,s+3)*.14):z?(r,i)=>r<2&&hash(i+r,sd+s)>.6?shade(sk,.72):vary(pa,.8,.24,s+5)(r,i):vary(pa,.8,.24,s+5),11,ID,.92);b.j=0;
     if(o.shorts)b.loft([[-.03,.066*a,.074*a,-.004],[.03,.07*a,.078*a,.002]],vary(pa,.8,.2,s),11,ID,.92,false);legWear(b,o,{S,s,a,sn,th});
     if(o.knee){b.loft([[-.085,.036,.014,.052],[-.05,.05,.022,.054],[.01,.053,.026,.056],[.045,.036,.014,.05]],vary(o.knee,.85,.3),9,ID,.75);b.loft([[-.075,.059*a,.066*a,-.004],[-.06,.059*a,.066*a,-.004]],'#201e19',11,ID,.92,false)}else if(z&&s>0)wound(sn,.2,-.05,.035);else if(!o.shorts&&!o.sleek)patch(sn,.1,-.03,.035,paD,.004);
-    b.t='s';if(o.bk){footWear(b,o,{s,a,vary,sk});continue}
-    const bt=o.boot||'#3a2d22',bc=vary(bt,.84,.28,s);b.loft([[-.43,.046,.058,-.006],[-.36,.05,.057,-.01],[-.29,.057,.063,-.012],[-.262,.06,.066,-.012]],bc,10,ID,.9);b.loft([[-.474,.046,.128,.046],[-.45,.05,.13,.045],[-.42,.046,.108,.034],[-.392,.04,.07,.01],[-.37,.034,.045,-.004]],bc,11,ID,.74);b.loft([[-.492,.052,.136,.045],[-.468,.052,.135,.045]],'#191613',11,ID,.74);b.bev(0,-.452,.142,.07,.04,.05,shade(bt,.72));
+    b.t='s';if(o.bk){footWear(b,o,{S,s,a,vary,sk});continue}
+    const bt=o.boot||'#3a2d22',bc=vary(bt,.84,.28,s);b.loft([[-.43,.046,.058,-.006],[-.36,.05,.057,-.01],[-.29,.057,.063,-.012],[-.262,.06,.066,-.012]],bc,10,ID,.9);onFoot(b,S);b.loft([[-.474,.046,.128,.046],[-.45,.05,.13,.045],[-.42,.046,.108,.034],[-.392,.04,.07,.01],[-.37,.034,.045,-.004]],bc,11,ID,.74);b.loft([[-.492,.052,.136,.045],[-.468,.052,.135,.045]],'#191613',11,ID,.74);b.bev(0,-.452,.142,.07,.04,.05,shade(bt,.72));b.on(S+'k');
     for(let i=0;i<4;i++)b.box(0,-.405+i*.032,.072-i*.008-(i?.012:0),.044,.006,.008,'#94876a',0,-.3);b.bev(0,-.268,-.012,.122,.022,.134,shade(bt,.62))}
   if(o.only)return partOf(b,o.only);
   const g=b.geo();g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.95,0),1.9);return g;

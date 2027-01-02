@@ -183,7 +183,8 @@ function planeSound(x,z){const L=loop('plane',(L,g)=>{const lp=filtN('lowpass',3
 const sm={steps:new Map(),zed:new WeakMap(),mate:new Map(),car:[],ui:null,re:0,cr:0,vy:0,heal:0,st:0,beat:0,breath:0,out:0,amb:2,bird:3,moan:12,thunder:20};
 function surface(x,y,z,w){if(loftAt(x,z,y)>height(x,z)+.5)return'stepwood';if(indoors(x,z)&&y-height(x,z)<1.5)return'stepwood';if(typeof lakeD==='function'&&lakeD(x,z)<1.5)return deckAt(x,z)?'stepwood':'stepwet';
   const road=typeof onRoad==='function'?onRoad(x,z):roadD(x,z)<4.6?2:pathD(x,z)<1.8?1:0;return w>.35?'stepwet':road===2?'stephard':road===1?'stepdirt':'stepgrass'}
-function stride(id,x,y,z,v,dt,cr,own){if(v<.6){sm.steps.set(id,1.2);return}const d=(sm.steps.get(id)??1.2)+v*dt,len=v>5?2.3:cr?1.4:1.85;if(d<len){sm.steps.set(id,d);return}sm.steps.set(id,0);
+// a step sounds when a foot comes down in the stride that is drawn
+function stride(id,x,y,z,v,dt,cr,own){const m=own?mine.m:mates.get(id)?.m,n0=sm.steps.get(id),n1=m?Math.floor(m.ph/Math.PI+.02):0;sm.steps.set(id,n1);if(v<.6||n0===undefined||n0===n1)return;
   const k=v>5?1.25:cr?.3:.75,n=surface(x,y,z,rainV);own?sfx(n,undefined,0,0,{v:.55,e:k}):sfx(n,x,y+.1,z,{e:k*1.2})}
 const pitchOf=z=>(z.t===1?1.25:z.t===2?.65:1)*(.88+(z.id%7)*.04);
 const zVoice=(z,name)=>sfx(name,z.x,z.y+(TYPES[z.t].low?.4:1.6),z.z,{e:pitchOf(z)});

@@ -60,7 +60,7 @@ function risePose(m,s,a,v,dt){
   else hitMix(m,KNEEL_UP,base,ease(.68,1,k),true);
   if(k<.68){m.Rh.rotation.set(-.6,.6,0);m.Lh.rotation.set(-.6,-.6,0);for(const w of m.wm)w.visible=false;a.draw=STOW;onGround(m);return}
   // the last part only lifts the body: folding a leg for a few millimetres would swing it forward
-  m.g.updateMatrixWorld(true);let u=0;for(const K of[m.LRk,m.LLk])for(const z of[-.06,.17]){K.localToWorld(_og.set(0,-SHIN-.07,z));u=Math.max(u,m.g.position.y-_og.y)}m.hips.position.y=Math.min(base.y,m.hips.position.y+u/m.g.scale.y)}
+  m.g.updateMatrixWorld(true);let u=0;for(const K of[m.LRf,m.LLf])for(const z of[-.07,.17]){K.localToWorld(_og.set(0,-SOLE,z));u=Math.max(u,m.g.position.y-_og.y)}m.hips.position.y=Math.min(base.y,m.hips.position.y+u/m.g.scale.y)}
 
 // where a knee is, seen from the chest
 const kneeAt=(m,S)=>{const H=m[S==='L'?'LL':'LR'],K=m[S==='L'?'LLk':'LRk'];H.updateMatrix();m.up.updateMatrix();return K.position.clone().applyMatrix4(H.matrix).applyMatrix4(_mm.copy(m.up.matrix).invert())};
