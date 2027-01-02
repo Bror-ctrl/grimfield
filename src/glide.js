@@ -17,10 +17,10 @@ function slideMe(dt){const S=me.sl;if(!S)return false;if(me.st||me.kd||me.car>=0
 const cGrassBit=new THREE.Color('#6f7f3a');
 
 // ---- swimming ----
-const swimD=(x,z)=>x<-210&&z<10&&lakeD(x,z)<0&&!deckAt(x,z)?LAKE.y-height(x,z):0;
+const swimD=(x,z)=>x<-210&&z<10&&lakeD(x,z)<0&&!deckAt(x,z)&&!iceAt(x,z)?LAKE.y-height(x,z):0;
 // the edge of a dock in front of me that I can climb
 function dockAt(){if(!me.sw)return null;const s=Math.sin(me.yaw),c=Math.cos(me.yaw);for(const D of DECKS){const x=clamp(me.x,D.x0+.3,D.x1-.3),z=clamp(me.z,D.z0+.3,D.z1-.3),E=[[me.x-D.x0,-1,0],[D.x1-me.x,1,0],[me.z-D.z0,0,-1],[D.z1-me.z,0,1]].filter(e=>e[0]<0);if(E.length!==1)continue;
-    const[d,nx,nz]=E[0];if(-d>1||-(nx*s+nz*c)<.45)continue;const X=nx?(nx<0?D.x0:D.x1):x,Z=nz?(nz<0?D.z0:D.z1):z;if(!vltIn(X-nx*.8,Z-nz*.8,.3,D.y+.3,D.y+1.5))return{x:X,z:Z,a:Math.atan2(-nx,-nz),Y:D.y,D:.3,k:1,w:0,p:0,A:me.y,B:D.y,by:D.y,X:me.x,Z:me.z}}return null}
+    const[d,nx,nz]=E[0];if(-d>1||-(nx*s+nz*c)<.45)continue;const X=nx?(nx<0?D.x0:D.x1):x,Z=nz?(nz<0?D.z0:D.z1):z;if(!vltIn(X-nx*.8,Z-nz*.8,.3,D.y+.3,D.y+1.5))return{x:X,z:Z,a:Math.atan2(-nx,-nz),Y:D.y,D:.3,k:1,w:0,p:0,A:me.y,B:D.y,by:D.y,X:me.x,Z:me.z}}return iceEdge()}
 const swimTip=()=>me.sw&&!me.vl?(me.stam<20?'You are getting tired. Swim to the shore':dockAt()?'Space: climb up':''):'';
 function swimMe(dt,f,s,fast){if(handsFull()){me.sw=0;return false}const dep=swimD(me.x,me.z),fl=LAKE.y-SWIM.f;
   if(!me.sw){if(dep<SWIM.on||me.y>fl+.02||me.st||me.safe)return false;me.sw=1;me.swT=0;me.sst=me.stam;me.sl=null;me.cr=0;me.pr=0;me.cv=null;searching=null;const v=-(me.vy||0);if(v>2){spray(me.x,LAKE.y+.03,me.z,clamp(v*5,10,40)|0,cWater,1.6,1+v*.45,.08,.8);sfx('splash',me.x,LAKE.y,me.z,{v:clamp(v/8,.4,1)})}me.sv=[me.vx*.6,me.vz*.6]}
@@ -31,7 +31,7 @@ function swimMe(dt,f,s,fast){if(handsFull()){me.sw=0;return false}const dep=swim
   const sp=!l?0:tired?.6:(hard?SWIM.fast:SWIM.slow)*(lame()?.7:1),sy=Math.sin(me.yaw),cy=Math.cos(me.yaw),e=1-Math.exp(-dt*2.6),v=me.sv??=[0,0];me.stam=me.sst=clamp(me.stam-dt*load*(hard?6.5:l?.75:.15),0,100);
   v[0]=lerp(v[0],l?(sy*f-cy*s)/l*sp:0,e);v[1]=lerp(v[1],l?(cy*f+sy*s)/l*sp:0,e);const ox=me.x,oz=me.z;let x=ox+v[0]*dt,z=oz+v[1]*dt;
   // a dock is over the water: I stop at its edge and have to climb
-  const near=(x,z)=>DECKS.some(D=>x>D.x0-.38&&x<D.x1+.38&&z>D.z0-.38&&z<D.z1+.38);if(near(x,z)&&!near(ox,oz)){if(!near(x,oz))z=oz;else if(!near(ox,z))x=ox;else{x=ox;z=oz}}
+  const near=(x,z)=>iceAt(x,z)||DECKS.some(D=>x>D.x0-.38&&x<D.x1+.38&&z>D.z0-.38&&z<D.z1+.38);if(near(x,z)&&!near(ox,oz)){if(!near(x,oz))z=oz;else if(!near(ox,z))x=ox;else{x=ox;z=oz}}
   me.x=clamp(x,-LIM,LIM);me.z=clamp(z,-LIM,LIM);push(me,.36,LAKE.y-.6);apartMe(ox,oz,dt,!l);
   const t=me.swT+=dt,want=fl+Math.sin(t*1.9)*.025-(tired?.1:0);me.vy+=((want-me.y)*26-me.vy*5.5)*dt;me.y=Math.max(height(me.x,me.z),me.y+me.vy*dt);
   me.vx=v[0];me.vz=v[1];me.v=Math.hypot(v[0],v[1]);if(me.v<.05)me.v=0;if(l)me.face=turn(me.face,Math.atan2(v[0],v[1]),dt*3.2);else me.face=turn(me.face,me.yaw,dt*1.5);

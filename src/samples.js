@@ -94,11 +94,11 @@ function recAmbience(dt){loadRecs();const H=hourOf(g.t),night=nightK,inside=indo
   const day=clamp(1-night*1.4,0,1)*(1-clamp(rain*3,0,1)),wd=woodAt(me.x,me.z),town=placeAt(me.x,me.z),wild=town?.25:1;
   recLoop('r-forest','forest',.16*day*(.25+.75*wd)*wild*out,undefined,0,0,0,muffle);recLoop('r-wood','wood',.08*day*wd*out,undefined,0,0,0,muffle);
   recLoop('r-wind','wind',(.14+.08*vn(performance.now()/4100,5)+rain*.1)*(inside?.25:1),undefined,0,0,0,inside?500:18000);
-  recLoop('r-cricket','cricket',.09*clamp(night*1.5-.5,0,1)*(rain<.1?1:0)*(town?.5:1)*out,undefined,0,0,0,muffle);
+  recLoop('r-cricket','cricket',.09*clamp(night*1.5-.5,0,1)*(rain<.1&&SNOW.value<.2?1:0)*(town?.5:1)*out,undefined,0,0,0,muffle);
   recLoop('r-drizzle','drizzle',Math.min(1,rain*3)*(1-rain*.6)*.5*(inside?.5:1),undefined,0,0,0,inside?700:18000);
   recLoop('r-downpour','downpour',clamp(rain*1.6-.4,0,1)*.45*(inside?.6:1),undefined,0,0,0,inside?650:18000);
   const shore=typeof lakeD==='function'?lakeD(me.x,me.z):99;
-  if(shore<45){recLoop('r-water','stream',.1*(1-Math.max(0,shore)/45)*out);if((recT.frog-=dt)<0){recT.frog=rand(2.5,4);const a=rand(0,6.283);
+  if(shore<45&&ICE.e<8){recLoop('r-water','stream',.1*(1-Math.max(0,shore)/45)*out);if((recT.frog-=dt)<0){recT.frog=rand(2.5,4);const a=rand(0,6.283);
     for(let r=4;r<40;r+=4){const x=me.x+Math.cos(a)*r,z=me.z+Math.sin(a)*r;if(Math.abs(lakeD(x,z))<4){sfx('lap',x,LAKE.y,z,quiet4(inside));if(night>.5&&Math.random()<.5)sfx('frog',x,LAKE.y+.2,z,quiet4(inside));break}}}}
   let fire=null,fd=30;for(const f of fires.values()){const d=Math.hypot(f.x-me.x,f.z-me.z);if(d<fd){fd=d;fire=f}}
   if(fire)recLoop('r-fire','fire',.6*clamp(fire.t/40,.4,1),fire.x,fire.z,3,30);

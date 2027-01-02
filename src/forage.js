@@ -47,7 +47,7 @@ const PICK_R=1.35,plantsWild=[],picked=new Map();   // plantsWild: {t:'berry'|'m
     if(dwellings.some(h=>Math.abs(x-h.x)<h.w/2+5&&Math.abs(z-h.z)<h.d/2+5)||inPost(x,z,6)||DECKS.some(d=>x>d.x0-3&&x<d.x1+3&&z>d.z0-3&&z<d.z1+3))return false;const p={x,z};push(p,r,height(x,z));return Math.hypot(p.x-x,p.z-z)<.01};
   for(const[E,most]of[[MID,190],[HALF,270]])for(let i=0,bushes=0;i<(E===MID?9000:20000)&&bushes<most;i++){const x=(R()-.5)*(E*2),z=(R()-.5)*(E*2),w=woodAt(x,z),r=R(),keep=R();if(E===HALF&&Math.max(Math.abs(x),Math.abs(z))<MID)continue;if((w<.08||w>.75)&&keep>.15)continue;if(!free(x,z,.8)||plantsWild.some(p=>Math.hypot(p.x-x,p.z-z)<11))continue;plantsWild.push({t:'berry',x,z,y:height(x,z),r:r*6.28});bushes++}
   for(const[x,z]of around.shrooms)if(free(x,z,.4))plantsWild.push({t:'mush',x,z,y:height(x,z),r:hash(x,z)*6.28})}
-const pickedNow=i=>picked.has(i)&&Date.now()-picked.get(i)<REFILL;
+const pickedNow=i=>noGrowth()||picked.has(i)&&Date.now()-picked.get(i)<REFILL;
 const wildMat=grainy();
 const bushG=(()=>{const b=new Build();for(const[x,y,z,s,c]of[[0,.36,0,.36,'#3f5c2a'],[.27,.28,.1,.26,'#4c6b30'],[-.25,.3,.12,.27,'#48642c'],[.04,.27,-.28,.25,'#52702f'],[0,.62,.02,.23,'#557634'],[-.08,.22,.3,.2,'#3f5c2a']])b.ball(x,y,z,s,c,.85,1,0,x*9+z);for(let i=0;i<5;i++){const a=i*1.26;b.cyl(Math.cos(a)*.12,.14,Math.sin(a)*.12,.018,.028,.34,'#4d3a2b',5,1,Math.sin(a)*.4,0,-Math.cos(a)*.4)}return b.geo()})();
 const berryG=(()=>{const b=new Build();for(let i=0;i<26;i++){const a=i*2.4,h=.18+((i*7)%13)/13*.62,R=h>.55?.22:.43-Math.abs(h-.33)*.2;b.ball(Math.cos(a)*R,h,Math.sin(a)*R,.034,i%4?'#a31f36':'#c23a3a')}return b.geo()})();
@@ -67,8 +67,8 @@ function drawPlants(){
 // me.fi: {ph,t,x,z}. ph: 1 casting, 2 waiting, 3 something bites, 4 reeling in. x,z: where the float is
 const FISH=[['perch',.54],['trout',.34],['pike',.12]];
 // where a cast from here would land, or null
-function castSpot(){const s=Math.sin(me.yaw),c=Math.cos(me.yaw);if(lakeD(me.x,me.z)>5&&!deckAt(me.x,me.z))return null;
-  for(const d of[8,6.5,5,3.8]){const x=me.x+s*d,z=me.z+c*d;if(lakeD(x,z)<-.6&&!deckAt(x,z)&&ray(me.x,me.y+1.5,me.z,s,0,c,d,false)>=d-.1)return{x,z}}return null}
+function castSpot(){const s=Math.sin(me.yaw),c=Math.cos(me.yaw),H=holeNear(2.5,1.1);if(H)return{x:H.x,z:H.z};if(lakeD(me.x,me.z)>5&&!deckAt(me.x,me.z))return null;
+  for(const d of[8,6.5,5,3.8]){const x=me.x+s*d,z=me.z+c*d;if(lakeD(x,z)<-.6&&-lakeD(x,z)>ICE.e&&!deckAt(x,z)&&ray(me.x,me.y+1.5,me.z,s,0,c,d,false)>=d-.1)return{x,z}}return null}
 function startFishing(q){if(!q)return;me.fi={ph:1,t:0,x:q.x,z:q.z,w:me.w};me.cr=0;me.re=0;me.heal=0;me.face=Math.atan2(q.x-me.x,q.z-me.z);sfx('cast')}
 const stopFishing=msg=>{me.fi=null;if(msg)log(msg)};
 const biteWait=()=>rand(5,16)*(nightK>.15&&nightK<.85?.6:1);          // they bite best at dawn and dusk
@@ -106,7 +106,7 @@ function wildKey(){
   return w.t==='carcass'}          // held, not pressed
 function wildTip(){const f=me.fi;if(f)return f.ph===1?'Casting…':f.ph===2?'Waiting for a bite. F: pull the line in':f.ph===3?'A bite! Press F now':'Reeling it in…';
   if(skinning)return'Skinning '+Math.min(100,Math.round(skinT/(skinning.k>=2?1:1.7)*100))+'%';const w=near.wild;if(!w)return'';
-  return w.t==='carcass'?'Hold F to '+(w.a.k>2?'pluck the ':'skin the ')+['deer','stag','rabbit','crow','pigeon','goose','hawk'][w.a.k]:w.t==='berry'?'F: pick berries':w.t==='mush'?'F: pick mushrooms':'F: cast your line'}
+  return w.t==='carcass'?'Hold F to '+(w.a.k>2?'pluck the ':'skin the ')+['deer','stag','rabbit','crow','pigeon','goose','hawk'][w.a.k]:w.t==='berry'?'F: pick berries':w.t==='mush'?'F: pick mushrooms':holeNear(2.5,1.1)?'F: fish in the hole':'F: cast your line'}
 
 // ---------- posing: the rod, picking and skinning ----------
 GEST.berry=1.2;GEST.skin=1.8;

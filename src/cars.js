@@ -36,12 +36,12 @@ const carSave=()=>cars.map(c=>({...(c.kept?{k:1}:{}),x:r1(c.x),z:r1(c.z),a:r3(c.
 const tyreGrip=(x,z)=>typeof onRoad==='function'?onRoad(x,z)>0:roadD(x,z)<4.6||pathD(x,z)<1.8;
 function driveStep(c,dt,I){                        // one small step. I: th throttle, st steering (left is +), hb handbrake
   const K=c.K;let s=Math.sin(c.yaw),k=Math.cos(c.yaw),vf=c.vx*s+c.vz*k,vl=c.vx*k-c.vz*s;const road=tyreGrip(c.x,c.z),top=(road?K.v:K.vo)*(c.hp<25?.6:1),av=Math.abs(vf);let a=0,fr=road?1:2.4;
-  if(I.th>0){if(vf<-.4)a=13;else if(c.on)a=vf<top?K.a*(1.15-vf/top):-4}else if(I.th<0){if(vf>.4)a=-14;else if(c.on)a=vf>-6?-K.a*.75:2}else fr+=c.seats[0]?1.3:6;if(I.hb)fr+=7;
+  if(I.th>0){if(vf<-.4)a=13*slipK(c.x,c.z);else if(c.on)a=vf<top?K.a*(1.15-vf/top):-4}else if(I.th<0){if(vf>.4)a=-14*slipK(c.x,c.z);else if(c.on)a=vf>-6?-K.a*.75:2}else fr+=c.seats[0]?1.3:6;if(I.hb)fr+=7;
   const sl=(height(c.x-s,c.z-k)-height(c.x+s,c.z+k))*.5;if(av>.35||I.th)a+=clamp(sl,-.7,.7)*6;
   vf+=a*dt;vf-=Math.sign(vf)*Math.min(Math.abs(vf),fr*dt);
   const mx=lerp(.6,.12,Math.min(1,av/20)),want=I.st*mx,d=want-c.sr;c.sr+=clamp(d,-dt*(I.st?2.1:3.4),dt*(I.st?2.1:3.4));
-  const lim=(road?9.5:6.5)*(I.hb?1.7:1)/Math.max(av,2);c.w=lerp(c.w,clamp(vf*Math.tan(c.sr)/K.wb,-lim,lim),1-Math.exp(-9*dt));
-  vl*=Math.exp(-(I.hb?1.5:road?9:4.5)*dt);c.slip=Math.abs(vl)+(I.hb&&av>4?2:0);c.yaw+=c.w*dt;s=Math.sin(c.yaw);k=Math.cos(c.yaw);c.vx=vf*s+vl*k;c.vz=vf*k-vl*s;c.x+=c.vx*dt;c.z+=c.vz*dt;
+  const gr=slipK(c.x,c.z),lim=(road?9.5:6.5)*gr*(I.hb?1.7:1)/Math.max(av,2);c.w=lerp(c.w,clamp(vf*Math.tan(c.sr)/K.wb,-lim,lim),1-Math.exp(-9*dt));
+  vl*=Math.exp(-(I.hb?1.5:road?9:4.5)*gr*gr*dt);c.slip=Math.abs(vl)+(I.hb&&av>4?2:0);c.yaw+=c.w*dt;s=Math.sin(c.yaw);k=Math.cos(c.yaw);c.vx=vf*s+vl*k;c.vz=vf*k-vl*s;c.x+=c.vx*dt;c.z+=c.vz*dt;
   // walls, trees and other cars push back where they touch, which also turns the car
   knockCar(c,I,dt);ramBuilt(c);let hit=0;const p={};carFree(c.i,()=>{for(const t of K.rings){const ax=Math.sin(c.yaw)*t,az=Math.cos(c.yaw)*t,x=p.x=c.x+ax,z=p.z=c.z+az;push(p,K.W/2,floorAt(x,z));const dx=p.x-x,dz=p.z-z,l=Math.hypot(dx,dz);if(l<1e-4)continue;const nx=dx/l,nz=dz/l,arm=(az*nx-ax*nz);c.x+=dx;c.z+=dz;c.yaw+=arm*Math.min(l,.2)*.16;
       const vn=(c.vx+az*c.w)*nx+(c.vz-ax*c.w)*nz;if(vn<0){c.vx-=nx*vn*1.12;c.vz-=nz*vn*1.12;c.w+=clamp(arm*-vn*.16,-1.6,1.6);if(-vn>hit){hit=-vn;c.hitAt=[-(nx*k-nz*s)*K.W/2,t-(nx*s+nz*k)*K.W/2,-(nx*k-nz*s),-(nx*s+nz*k)]}}}});

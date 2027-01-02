@@ -181,7 +181,7 @@ function planeSound(x,z){const L=loop('plane',(L,g)=>{const lp=filtN('lowpass',3
 
 // ---------- once a frame: what can be told from the state of the game ----------
 const sm={steps:new Map(),zed:new WeakMap(),mate:new Map(),car:[],ui:null,re:0,cr:0,vy:0,heal:0,st:0,beat:0,breath:0,out:0,amb:2,bird:3,moan:12,thunder:20};
-function surface(x,y,z,w){if(loftAt(x,z,y)>height(x,z)+.5)return'stepwood';if(indoors(x,z)&&y-height(x,z)<1.5)return'stepwood';if(typeof lakeD==='function'&&lakeD(x,z)<1.5)return deckAt(x,z)?'stepwood':'stepwet';
+function surface(x,y,z,w){if(loftAt(x,z,y)>height(x,z)+.5)return'stepwood';if(indoors(x,z)&&y-height(x,z)<1.5)return'stepwood';if(typeof lakeD==='function'&&lakeD(x,z)<1.5&&!iceAt(x,z))return deckAt(x,z)?'stepwood':'stepwet';if(SNOW.value>.35)return iceAt(x,z)&&hash(Math.floor(x/2),Math.floor(z/2))<.5?'stepice':'stepsnow';if(iceAt(x,z))return'stepice';
   const road=typeof onRoad==='function'?onRoad(x,z):roadD(x,z)<4.6?2:pathD(x,z)<1.8?1:0;return w>.35?'stepwet':road===2?'stephard':road===1?'stepdirt':'stepgrass'}
 // a step sounds when a foot comes down in the stride that is drawn
 function stride(id,x,y,z,v,dt,cr,own){const m=own?mine.m:mates.get(id)?.m,n0=sm.steps.get(id),n1=m?Math.floor(m.ph/Math.PI+.02):0;sm.steps.set(id,n1);if(v<.6||n0===undefined||n0===n1)return;
@@ -218,11 +218,11 @@ function selfSounds(dt){
 // wind, birds, crickets, owls, water and far-off voices
 function ambience(dt,now){const H=hourOf(g.t),night=nightK,inside=indoors(me.x,me.z)||me.car>=0,gust=.6+.4*vn(now/3700,4.2),rain=rainV;
   const W=loop('wind',(L,g)=>{L.a=filtN('lowpass',450,.5,g);src(L,L.a,'noise');L.wh=gainN(0,g);const b=filtN('bandpass',900,9,L.wh);src(L,b,'noise');L.b=b});
-  if(W){glide(W.a.frequency,(inside?220:300)+gust*320,.8);glide(W.wh.gain,!inside&&night>.5?Math.max(0,vn(now/5200,9)-.55)*.5:0,1.5);glide(W.b.frequency,700+vn(now/2600,2)*500,1);put(W,((inside?.025:.05)*gust+fogAt(g.t)*.015+rain*.03)*(REC.wind?.4:1))}
-  if(typeof lakeD==='function'){const d=lakeD(me.x,me.z);if(d<40){const L=loop('lake',(L,g)=>{L.a=filtN('bandpass',550,.7,g);src(L,L.a,'noise')});if(L){glide(L.a.frequency,400+vn(now/900,7)*400,.3);put(L,.09*(1-Math.max(0,d)/40)*(.5+vn(now/1300,3))*(REC.lap?.25:1))}}}
+  if(W){glide(W.a.frequency,(inside?220:300)+gust*320,.8);glide(W.wh.gain,!inside&&night>.5?Math.max(0,vn(now/5200,9)-.55)*.5:0,1.5);glide(W.b.frequency,700+vn(now/2600,2)*500,1);put(W,((inside?.025:.05)*gust+fogAt(g.t)*.015+rain*.03+stormV*.16)*(REC.wind?.4:1))}
+  if(typeof lakeD==='function'){const d=lakeD(me.x,me.z);if(d<40&&ICE.e<8){const L=loop('lake',(L,g)=>{L.a=filtN('bandpass',550,.7,g);src(L,L.a,'noise')});if(L){glide(L.a.frequency,400+vn(now/900,7)*400,.3);put(L,.09*(1-Math.max(0,d)/40)*(.5+vn(now/1300,3))*(REC.lap?.25:1))}}}
   const around=(name,lo,hi,h,o)=>{const a=rand(0,6.283),d=rand(lo,hi),x=me.x+Math.cos(a)*d,z=me.z+Math.sin(a)*d;sfx(name,x,height(x,z)+h,z,o)},quiet=inside?{v:.4}:{};
-  if((sm.bird-=dt)<0){const day=H>5&&H<20&&night<.5&&rain<.2,dawn=H>5&&H<9;sm.bird=day?rand(1,dawn?2.5:7):rand(.7,2.4);
-    if(day)Math.random()<.07?around('crow',30,80,10,quiet):around('bird',10,40,rand(3,9),quiet);else if(night>.5&&rain<.1)Math.random()<.04?around('owl',30,70,7,quiet):REC.cricket||around('cricket',6,22,.2,quiet)}
+  if((sm.bird-=dt)<0){const day=H>5&&H<20&&night<.5&&rain<.2&&snowV<.3&&Math.random()>SNOW.value*.7,dawn=H>5&&H<9;sm.bird=day?rand(1,dawn?2.5:7):rand(.7,2.4);
+    if(day)Math.random()<.07?around('crow',30,80,10,quiet):around('bird',10,40,rand(3,9),quiet);else if(night>.5&&rain<.1&&SNOW.value<.2)Math.random()<.04?around('owl',30,70,7,quiet):REC.cricket||around('cricket',6,22,.2,quiet)}
   if((sm.moan-=dt)<0){sm.moan=rand(14,34)*(night>.5?.6:1.4);around('groan',35,50,1.5,{v:night>.5?1.5:1,e:rand(.8,1.1),max:90,ref:9})}
   if(rain>.6&&(sm.thunder-=dt)<0){sm.thunder=rand(25,70);sfx('thunder',undefined,0,0,{v:inside?.35:.7});if(REC.thunder)playRec(master,ac.currentTime+.4,REC.thunder[0],inside?.18:.45,rand(.75,1.1))}
   if(inside&&rain>.25&&!me.bed&&Math.random()<dt*2)around('drip',2,6,2,{})}

@@ -10,7 +10,7 @@ const ZEDS=.5;
 function wantZeds(pl){const G=[];for(const p of pl)if(!G.some(q=>Math.hypot(p.x-q.x,p.z-q.z)<110))G.push(p);const n=nightK>.5,k=1+(G.length-1)*.5;
   return Math.min(20+6*(G.length-1),Math.round(ZEDS*((n?13:7)*k+pl.length*(n?6:4)+G.reduce((s,p)=>s+dangerAt(p.x,p.z)*4,0)+Math.min(8,dayOf(g.t)*1.5))))}
 function spawnNear(pl){const load=p=>{let n=0;for(const z of zeds.values())if(z.st!==3&&Math.hypot(z.x-p.x,z.z-p.z)<75)n++;return n/(1+dangerAt(p.x,p.z))},a=pl[Math.random()*pl.length|0],b=pl[Math.random()*pl.length|0];return a===b||load(a)<=load(b)?a:b}
-const inLake=()=>me.x<-210&&me.z<10&&lakeD(me.x,me.z)<.8,wade=()=>inLake()?clamp(1.05-(LAKE.y-me.y)*.5,.5,1):1;
+const inLake=()=>me.x<-210&&me.z<10&&lakeD(me.x,me.z)<.8&&!iceAt(me.x,me.z),wade=()=>inLake()?clamp(1.05-(LAKE.y-me.y)*.5,.5,1):1;
 
 const b64=a=>{let s='';for(let i=0;i<a.length;i+=8){let v=0;for(let k=0;k<8;k++)v|=(a[i+k]?1:0)<<k;s+=String.fromCharCode(v)}return btoa(s)};
 const readMaps=()=>{try{const o=JSON.parse(save('maps')||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}catch{return{}}};

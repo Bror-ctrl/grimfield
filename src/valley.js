@@ -21,7 +21,7 @@ const OLD=160,MID=480,LIM=HALF-12;                     // OLD: edge of the first
 const LAKE={x:-322,z:-96,r:64,y:-.55,deep:1.25};
 const lakeR=a=>LAKE.r*(1+.13*Math.sin(a*2+.6)+.07*Math.sin(a*3+2)+.035*Math.sin(a*5));
 const lakeD=(x,z)=>{const dx=x-LAKE.x,dz=z-LAKE.z,d=Math.hypot(dx,dz);return d>95?d-85:d-lakeR(Math.atan2(dz,dx))};   // metres from the shore, negative in the water
-const deepWater=(x,z)=>lakeD(x,z)<-LAKEIN&&!deckAt(x,z),LAKEIN=6;
+const deepWater=(x,z)=>lakeD(x,z)<-lakeIn()&&!deckAt(x,z),LAKEIN=6;
 // level ground for the new places: [x0,x1,z0,z1]
 const PADS=[[-112,-22,-372,-282],[246,404,-396,-246],[-400,-236,-190,26],[-376,-236,236,356],[18,178,246,392],[-30,18,236,330],[276,372,-26,50],[262,376,262,352],[176,204,-206,-178],[-212,-186,-262,-236],[420,446,-76,-44],
   // beyond MID: the city, the airport, Elmsworth, the trailer park, the motel, the power station, the prison, the orchard, flight 207, the quarry and its yard
@@ -86,7 +86,7 @@ function outerGround(x,z,hills,old){           // old: distance to the level gro
   const e=Math.max(0,m-(HALF-18));return h+e*e*.06}
 function shore(p){const dx=p.x-LAKE.x,dz=p.z-LAKE.z,d=Math.hypot(dx,dz);if(d>90||!deepWater(p.x,p.z))return;
   for(const k of DECKS){const x=clamp(p.x,k.x0+.05,k.x1-.05),z=clamp(p.z,k.z0+.05,k.z1-.05);if(Math.hypot(x-p.x,z-p.z)<2.5){p.x=x;p.z=z;return}}
-  const l=lakeR(Math.atan2(dz,dx))-LAKEIN,k=l/(d||1);p.x=LAKE.x+dx*k;p.z=LAKE.z+dz*k}
+  const l=lakeR(Math.atan2(dz,dx))-lakeIn(),k=l/(d||1);p.x=LAKE.x+dx*k;p.z=LAKE.z+dz*k}
 
 // ---- places ----
 const PLACES=[{n:'Grimfield',x:0,z:0,r:84,danger:0},{n:'Army camp',x:95,z:-90,r:32,danger:1},{n:'Old barn',x:-85,z:-66,r:26,danger:0},{n:'Ranger cabin',x:-85,z:85,r:16,danger:0}];

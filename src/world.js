@@ -5,7 +5,7 @@ const lerp=(a,b,t)=>a+(b-a)*t,clamp=(v,a,b)=>v<a?a:v>b?b:v,smooth=t=>{t=clamp(t,
 const lin=h=>{const c=new THREE.Color(h),g=c.r*.3+c.g*.59+c.b*.11,k=.3;c.setRGB(lerp(c.r,g*1.02,k),lerp(c.g,g,k),lerp(c.b,g*.95,k));return c.convertSRGBToLinear()};   // slightly muted, like faded paint
 const rectD=(x,z,a,b,c,d)=>Math.hypot(Math.max(a-x,0,x-b),Math.max(c-z,0,z-d));
 const FLAT=[[-76,76,-28,28],[-26,26,-80,80],[-160,160,-6,6],[-6,6,-160,160],[70,120,-115,-65],[90,100,-66,0],[-122,-68,-100,-52],[-97,-93,-54,0],[-94,-76,76,94]];
-function height(x,z){const d=x<-210&&z<10?deckAt(x,z):null;return d?d.y:ground(x,z)}
+function height(x,z){if(x<-210&&z<10){const d=deckAt(x,z);if(d)return d.y;if(ICE.e>0&&iceAt(x,z))return Math.max(ground(x,z),LAKE.y+ICE.y)}return ground(x,z)}
 const HUTY=5.75;      // level ground under the hut by the radio mast (storyplaces.js)
 const DUG=[-594,-570,-726,-699];let dug=false;      // Shelter Nine goes into the hill here: level ground for its rooms, once everything else is planted. The hill over it is drawn in shelter.js
 function ground(x,z){return x>72&&x<82&&z>203&&z<212?lerp(HUTY,wildGround(x,z),smooth(rectD(x,z,73,80,204,211))):dug&&x>-599&&x<-565&&z>-731&&z<-698?wildGround(x,z)*smooth((rectD(x,z,...DUG)-2.9)/1.7):wildGround(x,z)}
@@ -172,6 +172,7 @@ function groundCol(x,z,c){                     // sRGB colour of the ground
   if(x>499&&x<737&&z>-336&&z<336){const k=smooth(Math.min(x-499,737-x,336-Math.abs(z))/4);c.lerp(PAL.mown,k*.9);c.multiplyScalar(1+(Math.floor(x/6)%2?.035:-.035)*k)}     // the airfield, cut in stripes
   if(e>3)c.lerp(PAL.wood,smooth(e/8)*.7).lerp(PAL.rock,smooth((e-9)/8)*.35*smooth((n-.35)*4));return c.multiplyScalar(.86+f*.16+hash(Math.floor(x*3),Math.floor(z*3))*.07)}
 
+//#include snow.js
 // ---- materials with world-space grain, wind and soft foliage light ----
 const wind={value:0},eye={value:new THREE.Vector3()};
 const grassPush=Array.from({length:12},()=>new THREE.Vector4());   // x, z, how far: who is pushing the grass aside
@@ -180,17 +181,17 @@ const NOISE='float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y
 const FLAP='uniform float uT;vec3 flapAt(vec3 p,float A){if(A>.999&&A<1.001)return vec3(0.);float a=abs(A)-1.,n=floor(a),w=a-n,g=n*.392699,q;if(A>0.)q=sin(uT*3.1-(p.x+p.z)*1.7+p.y*.8)*.62+sin(uT*5.3-(p.x-p.z)*2.3+p.y*1.9)*.24+.3*sin(uT*.43+p.x*.02);else q=sin(uT*1.9+p.x*.12+p.z*.09)*(.65+.35*sin(uT*.31+p.z*.05));return vec3(sin(g),0.,cos(g))*q*w;}\n';
 let flapDep=null;
 function flapDepth(){if(!flapDep){flapDep=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});flapDep.onBeforeCompile=s=>{s.uniforms.uT=wind;s.vertexShader='attribute vec4 color;'+FLAP+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=flapAt(position,color.a);')};flapDep.customProgramCacheKey=()=>'flapdepth'}return flapDep}
-function grainy(o={},flaps){const m=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,...o});m.shadowSide=THREE.DoubleSide;
+function grainy({nosnow,...o}={},flaps){const m=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,...o});m.shadowSide=THREE.DoubleSide;if(nosnow)m.customProgramCacheKey=()=>'grainbare';
   if(flaps)m.customProgramCacheKey=()=>'grainflap';
-  m.onBeforeCompile=s=>{s.uniforms.uEye=eye;if(flaps)s.uniforms.uT=wind;s.vertexShader='varying vec3 vWp;\n'+(flaps?FLAP:'')+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.)).xyz;'+(flaps?'\n#ifdef USE_COLOR_ALPHA\ntransformed+=flapAt(position,color.a);\n#endif':''));
-    s.fragmentShader='varying vec3 vWp;uniform vec3 uEye;\n'+NOISE+'\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat gA=n3(vWp*.8),gB=0.,gC=0.,gF=1.-smoothstep(10.,45.,length(vWp-uEye));if(gF>0.){gB=n3(vWp*vec3(5.,9.,5.));gC=h3(floor(vWp*34.));}diffuseColor.rgb*=.8+.24*gA+(.16*gB+.1*gC)*gF;')};return m}
+  m.onBeforeCompile=s=>{s.uniforms.uEye=eye;snowU(s);if(flaps)s.uniforms.uT=wind;s.vertexShader='varying vec3 vWp,vWn;\n'+(flaps?FLAP:'')+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.)).xyz;vWn=mat3(modelMatrix)*normal;'+(flaps?'\n#ifdef USE_COLOR_ALPHA\ntransformed+=flapAt(position,color.a);\n#endif':''));
+    s.fragmentShader='varying vec3 vWp,vWn;uniform vec3 uEye;\n'+NOISE+'\n'+SNOWG+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nvec3 c0=diffuseColor.rgb;float gA=n3(vWp*.8),gB=0.,gC=0.,gF=1.-smoothstep(10.,45.,length(vWp-uEye));if(gF>0.){gB=n3(vWp*vec3(5.,9.,5.));gC=h3(floor(vWp*34.));}diffuseColor.rgb*=.8+.24*gA+(.16*gB+.1*gC)*gF;'+(nosnow?'':SNOWMIX))};return m}
 function foliage(kind){const m=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});m.shadowSide=THREE.DoubleSide;
-  m.onBeforeCompile=s=>{s.uniforms.uT=wind;s.uniforms.uEye=eye;s.uniforms.uP={value:grassPush};s.vertexShader='uniform float uT;uniform vec3 uEye;uniform vec4 uP[12];varying float vD;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-    vec4 wo=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.);`+(kind==='grass'?`float dd=distance(wo.xz,uEye.xz);transformed*=1.-smoothstep(40.,58.,dd);
+  m.onBeforeCompile=s=>{s.uniforms.uT=wind;s.uniforms.uEye=eye;s.uniforms.uP={value:grassPush};s.uniforms.uSnow=SNOW;s.vertexShader='uniform float uSnow;varying vec3 vSn;uniform float uT;uniform vec3 uEye;uniform vec4 uP[12];varying float vD;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+    vec4 wo=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.);`+(kind==='grass'?`float dd=distance(wo.xz,uEye.xz);transformed*=1.-smoothstep(40.,58.,dd);transformed.y*=1.-.42*uSnow;vSn=vec3(fract(wo.x*3.7+wo.z*5.1),position.y,1.);
     float ww=transformed.y*transformed.y*.35;transformed.x+=sin(uT*1.7+wo.x*.35+wo.z*.2)*ww+sin(uT*4.1+wo.x*2.)*ww*.25;transformed.z+=cos(uT*1.3+wo.z*.3)*ww*.7;
     if(dd<28.){vec3 c0=instanceMatrix[0].xyz,c2=instanceMatrix[2].xyz;float up=clamp(position.y*1.7,0.,1.);for(int i=0;i<12;i++){vec4 P=uP[i];vec2 v=wo.xz-P.xy;float l=length(v);if(l<P.z){float k=1.-l/P.z;k=sqrt(k);vec3 o=vec3(v.x,0.,v.y)/max(l,.05)*k*up*.8;transformed.x+=dot(o,c0)/dot(c0,c0);transformed.z+=dot(o,c2)/dot(c2,c2);transformed.y*=1.-k*.72*up;}}}`
-    :`float ww=transformed.y*.0035;transformed.x+=sin(uT*.9+wo.x*.2+transformed.y*.4)*ww*4.;transformed.z+=cos(uT*.7+wo.z*.2)*ww*3.;`)+'\nvD=distance((modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz,uEye);');
-    s.fragmentShader='varying float vD;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+(kind==='grass'?'':'if(vD<3.&&fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))))>(vD-2.2)/.8)discard;')).replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 geometryNormal=normal;')};
+    :`vSn=vec3(fract(sin(dot(floor((position+wo.xyz)*2.3),vec3(12.9,78.2,37.7)))*437.5),normal.y,0.);float ww=transformed.y*.0035;transformed.x+=sin(uT*.9+wo.x*.2+transformed.y*.4)*ww*4.;transformed.z+=cos(uT*.7+wo.z*.2)*ww*3.;`)+'\nvD=distance((modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz,uEye);');
+    s.fragmentShader='uniform float uSnow;varying vec3 vSn;varying float vD;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+(kind==='grass'?'if(uSnow>0.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.66,.71,.77),smoothstep(.1,.6,vSn.y*1.6+uSnow*.55-.3*vSn.x)*uSnow*.82);':'if(uSnow>0.)diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.15*uSnow),vec3(.68,.735,.81),smoothstep(.3,.75,vSn.y)*smoothstep(0.,.3,uSnow*.72-vSn.x)*.86);')+(kind==='grass'?'':'if(vD<3.&&fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))))>(vD-2.2)/.8)discard;')).replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 geometryNormal=normal;')};
   m.customProgramCacheKey=()=>'fol-'+kind;return m}
 
 // ---- plants ----

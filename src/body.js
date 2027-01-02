@@ -6,11 +6,11 @@ Object.assign(me,freshMe());hm.gen=null;
 // Weather follows from the clock and the world's id, so every PC sees the same without sending anything
 let seedK='',seedV=0;
 const wseed=()=>{if(seedK!==wd.id){seedK=wd.id;seedV=7;for(const c of wd.id)seedV=(seedV*31+c.charCodeAt(0))%9973}return seedV};
-const rainAt=t=>smooth((vn(t/170+wseed()*.37,3.3)-.66)*6)*smooth((t-150)/60);
+const wetAt=t=>smooth((vn(t/170+wseed()*.37,3.3)-.66)*6)*smooth((t-150)/60),rainAt=t=>wetAt(t)*(1-snowy(t));      // what comes down in winter is snow: snowAt() in winter.js
 function fogAt(t){const h=hourOf(t),d=dayOf(t);return d>1&&hash(d,wseed()%97)<.45?smooth((h-3.5)/2)*(1-smooth((h-8)/2.5)):0}
-function tempAt(t){const h=hourOf(t),e=h>5&&h<21?Math.sin((h-5)/16*Math.PI):-.2;return 4+11*smooth(e/.35)-rainAt(t)*4-Math.min(4,(dayOf(t)-1)*.3)}
+function tempAt(t){const h=hourOf(t),e=h>5&&h<21?Math.sin((h-5)/16*Math.PI):-.2;return 4+11*smooth(e/.35)-wetAt(t)*4-Math.min(4,(dayOf(t)-1)*.3)*(1-chillAt(t)*.6)-chillAt(t)*13}
 const roofAt=(x,z,y=0)=>{const c=coverAt(x,z,y);if(c)return c;const lo=y>2?y+1.2:3;for(const o of grid[gi(z)*GN+gi(x)])if(!o.r&&!o.off&&o.y0>=lo&&x>o.x0&&x<o.x1&&z>o.z0&&z<o.z1)return o;return null};
-const fireRate=f=>1+(roofAt(f.x,f.z)?0:rainAt(g.t)*1.5);
+const fireRate=f=>1+(roofAt(f.x,f.z)?0:rainAt(g.t)*1.5+snowAt(g.t)*.4);
 
 // ---------- the power cut ----------
 const cutAt=()=>((3+wseed()%2)*24+13)*20;                     // day 4 or 5, at 21:00
@@ -78,10 +78,10 @@ function slept(){me.cut=0;me.leg=me.leg?Math.max(0,me.leg-240):0;me.gsw=0;me.war
 let feel=0,coughT=9,dripT=0;
 function warmK(){                              // degrees that my body feels
   const fire=[...fires.values()].reduce((b,f)=>Math.max(b,1-Math.hypot(f.x-me.x,f.z-me.z)/6),0),roof=me.car>=0||!!roofAt(me.x,me.z,me.y),c=wearSum(me.wear,'warm');
-  return{fire,roof,t:tempAt(g.t)-3+c+(roof?5:0)+(fire>0?8+fire*14:0)+(stove()?12:0)+(me.bed?8:0)+(me.v>5?2:0)-me.wet*.08}}
+  return{fire,roof,t:tempAt(g.t)-3+c+(roof?5+5*chillAt(g.t):0)+(fire>0?8+fire*14:0)+(stove()?12:0)+(me.bed?8:0)+(me.v>5?2:0)-me.wet*.08}}
 function bodyLive(dt){viceLive(dt);const W=warmK(),rain=rainAt(g.t),dry=Math.min(.95,wearSum(me.wear,'dry'));
-  me.wet=clamp(me.wet+dt*(!W.roof&&rain>.05?rain*1.1*(1-dry)-.05:-.2)-dt*(W.fire>0?2.5:W.roof?.5:0),0,100);
-  const d=W.t-9;me.warm=clamp(me.warm+dt*(d>0?Math.min(4,.3+d*.12):d*.06),0,100);
+  me.wet=clamp(me.wet+dt*(!W.roof&&rain>.05?rain*1.1*(1-dry)-.05:!W.roof&&snowAt(g.t)>.1?snowAt(g.t)*.35*(1-dry)-.05:-.2)-dt*(W.fire>0?2.5:W.roof?.5:0),0,100);
+  const d=W.t-9;me.warm=clamp(me.warm+dt*(d>0?Math.min(4,.3+d*.12):lerp(d*.06,-.34*(1-Math.exp(d*.075)),Math.min(1,chillAt(g.t)*2))),0,100);
   const q=me.warm<=0?3:me.warm<12?2:me.warm<30?1:0;if(q>feel)log(['','You are cold. Find a fire, a roof or warmer clothes','You are freezing','You are freezing badly'][q]);feel=q;
   if(q===3){me.froze+=dt;if(me.froze>60&&!me.sick)catchSick(0,'You caught a fever from the cold');if(me.froze>150){me.hp-=dt*.28;if(me.hp<=0)return drop()}}else me.froze=Math.max(0,me.froze-dt*4);
   if(me.cut>0){me.cut-=dt;me.hp-=dt*.35;if((dripT-=dt)<0){dripT=.7;blood(me.x,me.y+.8,me.z,2)}if(me.hp<=0){me.cut=0;return drop()}if(me.cut<=0){me.cut=0;if(Math.random()<.35)catchSick(1,'The wound is infected. Look for antibiotics');else log('The bleeding stopped')}}
@@ -114,7 +114,7 @@ const pourFuel=()=>{if(near.use?.k==='gen'&&count('fuel')){lose('fuel',1);gestur
 {const w=el('div');w.id='wx';$('horde').after(w);const c=el('div');c.id='cond';$('vit').prepend(c)}
 function conds(){const L=[];if(me.cut)L.push(['Bleeding','']);if(me.gsw>0&&!me.leg)L.push(['Shot in the leg'+(me.numb>0?', numbed':''),me.numb>0?'m':'']);if(me.leg)L.push([(me.spl?'Leg in a splint':'Broken leg')+(me.numb>0?', numbed':''),me.spl||me.numb>0?'m':'']);if(me.sick)L.push([me.sick>70?'Very sick':'Sick','']);if(me.wet>35)L.push([me.wet>75?'Soaked':'Wet','m']);return L.concat(viceConds())}
 let condK='';
-function bodyHud(){const r=rainAt(g.t),f=fogAt(g.t);txt($('wx'),Math.round(tempAt(g.t))+' °C'+(r>.6?', heavy rain':r>.1?', rain':f>.35?', fog':''));txt($('wrn'),String(Math.ceil(me.warm)));$('wr').style.width=me.warm+'%';$('wrn').style.color=me.warm<30?'#9fd0ea':'';
+function bodyHud(){const r=rainAt(g.t),f=fogAt(g.t),sn=snowAt(g.t);txt($('wx'),Math.round(tempAt(g.t))+' °C'+(stormAt(g.t)>.4?', snowstorm':sn>.6?', heavy snow':sn>.1?', snow':r>.6?', heavy rain':r>.1?', rain':f>.35?', fog':''));txt($('wrn'),String(Math.ceil(me.warm)));$('wr').style.width=me.warm+'%';$('wrn').style.color=me.warm<30?'#9fd0ea':'';
   const C=me.st?[]:conds(),k=JSON.stringify(C);if(k!==condK){condK=k;bagDirty=true;$('cond').replaceChildren(...C.map(([s,c])=>el('span',c,s)))}}
 function drawBody(){const L=[],row=(s,b,bad)=>{const e=el('div',(b?'':'fix')+(bad?' bad':''),s);if(b)e.append(b);L.push(e)};
   if(me.cut)row('Bleeding',me.band?btn('Bandage',()=>{if(!me.heal)me.heal=2},me.heal):null,1);
@@ -142,11 +142,11 @@ function townLights(){const grid1=gridOn(),on=mode!=='menu'&&nightK>.2;for(const
 const bodyShow=[rainM,...lampI,winI,genM,heliM];
 let seenT=0,rainV=0,fogV=0;const greyA=C('#7d868c'),greyB=C('#a3a9ab'),_gc=new THREE.Color();
 // runs every frame, right after light()
-function weatherLook(dt,now){const play=mode!=='menu',k0=1-Math.exp(-dt*1.2),day=1-nightK;const k=Math.abs(g.t-seenT)>10?1:k0;seenT=g.t;rainV=play?lerp(rainV,rainAt(g.t),k):0;fogV=play?lerp(fogV,fogAt(g.t),k):0;const r=rainV,cover=Math.min(1,r*1.5),u=skyU;
+function weatherLook(dt,now){const play=mode!=='menu',k0=1-Math.exp(-dt*1.2),day=1-nightK;if(play&&!creator)winterSky(day);const k=Math.abs(g.t-seenT)>10?1:k0;seenT=g.t;rainV=play?lerp(rainV,rainAt(g.t),k):0;fogV=play?lerp(fogV,Math.max(fogAt(g.t),stormAt(g.t)*.93),k):0;const r=Math.max(rainV,play?snowV*.75:0),cover=Math.min(1,r*1.5),u=skyU;
   if(r>.01||fogV>.01){const w=Math.max(cover*.9,fogV*.92);_gc.copy(greyA).multiplyScalar(lerp(.1,.72,day));u.a.value.lerp(_gc,w);_gc.copy(greyB).multiplyScalar(lerp(.12,.8,day));u.b.value.lerp(_gc,w);scene.fog.color.copy(u.b.value).convertSRGBToLinear().multiplyScalar(lerp(.8,lerp(lerp(.62,1.5,cover),1.9,fogV),day));
     sun.intensity*=1-.72*Math.max(cover,fogV*.6);hemi.intensity*=1-.12*cover;scene.fog.near=lerp(lerp(scene.fog.near,10,cover),3,fogV);scene.fog.far=lerp(lerp(scene.fog.far,Math.min(scene.fog.far,120),cover),48,fogV)}scene.fog.far=Math.floor(scene.fog.far)+.715*lerp(1,.62/lerp(lerp(.62,1.5,cover),1.9,fogV),day);u.w.value=Math.max(cover*.92,fogV*.95);u.hz.value=Math.max(cover*.8,fogV);
-  const roof=play&&inBunk(me.x,me.z)&&me.y<2?{x0:DEEP9.x,x1:DEEP9.x+DEEP9.w,z0:DEEP9.z,z1:-699.9,y1:6}:play&&(roofAt(cam.position.x,cam.position.z,cam.position.y-1)||roofAt(me.x,me.z,me.y));rainM.visible=r>.03;if(rainM.visible){rainU.uC.value.copy(cam.position);rainU.uS.value.set(1,0,0).applyQuaternion(cam.quaternion);rainU.T.value=now/1000%3600;rainU.A.value=.34*Math.min(1,r*1.3);rainU.L.value=lerp(.3,.95,day);roof?(rainU.R.value.set(roof.x0-.3,roof.x1+.3,roof.z0-.3,roof.z1+.3),rainU.H.value=roof.y1+2):rainU.R.value.set(1,0,1,0)}
-  rainSound(r,!!roof&&!!roofAt(me.x,me.z,me.y));townLights();
+  const roof=play&&inBunk(me.x,me.z)&&me.y<2?{x0:DEEP9.x,x1:DEEP9.x+DEEP9.w,z0:DEEP9.z,z1:-699.9,y1:6}:play&&(roofAt(cam.position.x,cam.position.z,cam.position.y-1)||roofAt(me.x,me.z,me.y));rainM.visible=rainV>.03;if(rainM.visible){rainU.uC.value.copy(cam.position);rainU.uS.value.set(1,0,0).applyQuaternion(cam.quaternion);rainU.T.value=now/1000%3600;rainU.A.value=.34*Math.min(1,rainV*1.3);rainU.L.value=lerp(.3,.95,day);roof?(rainU.R.value.set(roof.x0-.3,roof.x1+.3,roof.z0-.3,roof.z1+.3),rainU.H.value=roof.y1+2):rainU.R.value.set(1,0,1,0)}
+  rainSound(rainV,!!roof&&!!roofAt(me.x,me.z,me.y));townLights();
   if(!play){heliM.visible=false;genM.visible=false;genH=null;gridWas=null;heliWas=false;return}syncGen();
   const on=gridOn();if(gridWas!==null&&gridWas!==on&&!on){log('The power is out. A generator can light your home');sfx('powerdown')}gridWas=on;
   const G=genOn()&&genSpot(hm.h);if(G)genSound(G.x,G.z);if(genM.visible)genM.position.y=height(genM.position.x,genM.position.z)+.02+(G?Math.sin(now/14)*.004:0);

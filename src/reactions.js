@@ -105,7 +105,7 @@ function hitWhat(x,y,z,d){const X=x+d.x*.04,Y=y+d.y*.04,Z=z+d.z*.04;
       if(m[k]>=1e9)return{};return k===0?{ry:d.x>0?-Math.PI/2:Math.PI/2,rx:0}:k===1?{ry:d.z>0?Math.PI:0,rx:0}:{ry:0,rx:d.y>0?Math.PI/2:-Math.PI/2}}}
   return null}
 function impact(src,d,m){
-  if(d.y<-.01){const t=(LAKE.y-src.y)/d.y;if(t>0&&t<=m+.1){const x=src.x+d.x*t,z=src.z+d.z*t;if(x<-210&&z<10&&lakeD(x,z)<.9){spray(x,LAKE.y+.03,z,12,cWater,.9,3.4,.07,.7);sfx('splash',x,LAKE.y,z);return}}}
+  if(d.y<-.01){const t=(LAKE.y-src.y)/d.y;if(t>0&&t<=m+.1){const x=src.x+d.x*t,z=src.z+d.z*t;if(x<-210&&z<10&&lakeD(x,z)<.9){if(ICE.e>-lakeD(x,z)){spray(x,LAKE.y+.06,z,7,cIceBit,1,2.4,.045,.55);mark(x,LAKE.y+ICE.y+.012,z,0,-Math.PI/2,.05);sfx('icechip',x,LAKE.y,z,{v:.5});return}spray(x,LAKE.y+.03,z,12,cWater,.9,3.4,.07,.7);sfx('splash',x,LAKE.y,z);return}}}
   if(m>=139)return;const x=src.x+d.x*m,y=src.y+d.y*m,z=src.z+d.z*m;
   const shotCar=cars.find(c=>Math.hypot(x-c.x,z-c.z)<c.K.half+.35&&y<height(c.x,c.z)+2.6&&y>height(x,z)+.15);if(shotCar){carHole(shotCar,src,d,m);spray(x,y,z,7,cSparkBit,2.2,2,.03,.35);sfx('tink',x,y,z);return}
   const W=hitWhat(x,y,z,d);
@@ -119,7 +119,7 @@ const PRINTS=150,printI=inst(new THREE.CircleGeometry(1,8).rotateX(-Math.PI/2),n
 let printN=0;const walked=new Map();
 function step1(id,x,y,z,wet){let w=walked.get(id);if(!w){walked.set(id,w={x,z,s:1});return}const dx=x-w.x,dz=z-w.z,d=Math.hypot(dx,dz);if(d<.72)return;w.x=x;w.z=z;w.s=-w.s;if(d>3)return;
   if(x<-210&&z<10&&lakeD(x,z)<.8&&y<LAKE.y){spray(x,LAKE.y+.02,z,6,cWater,.8,1.7,.055,.5);sfx('splash',x,LAKE.y,z,{v:.4});return}
-  const g=height(x,z);if(y>g+.15||floorAt(x,z)-g>.02||!(dirtAt(x,z)>.6||(wet&&dirtAt(x,z)>.25)))return;
+  const g=height(x,z);if(SNOW.value>.3){snowStep(x,y,z,dx/d,dz/d,w.s,g);return}if(y>g+.15||floorAt(x,z)-g>.02||!(dirtAt(x,z)>.6||(wet&&dirtAt(x,z)>.25)))return;
   const u=dx/d,v=dz/d;setI(printI,printN++%PRINTS,x+v*w.s*.11,g+.014,z-u*w.s*.11,.065,1,.14,Math.atan2(u,v))}
 
 // ---- grass gives way ----
