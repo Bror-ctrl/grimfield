@@ -44,7 +44,11 @@ function homeWhy(w,h){const hr=hourOf(g.t),d=w.at?0:toDen(w),walk=d/46,L=w.mem.f
   if(hr+walk>19.2||hr<riseT(w))return'dusk';if(L.some(m=>m.hp<(w.at?75:45)))return'hurtH';if(rainAt(g.t)>(w.at?.25:.5))return'wet';if((w.bag?.length||0)>8)return'full';return w.at&&g.t<w.at.t+(w.at.min||0)?'rest':null}
 // send a group home. Also for other files: why is a name in WS, or ''
 function goHome(w,why=''){const h=denH(w);if(!h||w.gh||w.at||busyDen(w))return false;w.gh={why,t:g.t};w.rest=0;w.seek=null;w.goal='';w.path=homePath(w);const L=livingW(w);if(L.length&&WS[why])say1(w,L,why);return true}
-function homePath(w){const h=denH(w),e=doorStep(h),d=Math.hypot(w.x-e[0],w.z-e[1]);return d<45?[e]:[...wayTo(w.x,w.z,e[0],e[1]),e]}
+function homePath(w){const h=denH(w),e=doorStep(h),d=Math.hypot(w.x-e[0],w.z-e[1]);if(d<45)return[e];const P=[...wayTo(w.x,w.z,e[0],e[1]),e];      // not back to the road first when it lies behind them
+  while(P.length>1&&Math.hypot(P[1][0]-w.x,P[1][1]-w.z)<Math.hypot(P[1][0]-P[0][0],P[1][1]-P[0][1])+9)P.shift();return P}
+// on the way home nobody strolls or looks at houses: they walk briskly and stay together
+function homeward(z,w,dt){const L=livingW(w),n=L.indexOf(z),A=L[0],[X,Z]=w.path[0];if(z.m!=='post'){z.m='post';z.path=null}z.ro=null;z.v=0;let x=X,y=Z,v=2.5;if(!n){if(L.some(o=>distW(o,A)>18))v=1.3}else{const a=Math.atan2(X-A.x,Z-A.z),b=2+n*1.5,s=(n%2?1:-1)*1.5;x=A.x-Math.sin(a)*b+Math.cos(a)*s;y=A.z-Math.cos(a)*b-Math.sin(a)*s;if(!inFree(x,y)){x=A.x;y=A.z}v=distW(z,A)>9?3.6:2.6}
+  const d=Math.hypot(x-z.x,y-z.z);if(n&&d<(z.mv?.6:1.3)){z.mv=0;z.st=0;return}if(z.gk||z.ju>performance.now())doW(z,'');z.mv=1;z.st=1;walkTo(z,x,y,v,dt)}
 const denSpot=w=>{const h=denH(w);return h?roomD(w,h,null):null};
 // a free place inside to stand or sit
 function roomD(w,h,z){const R=[...roomOf(h)],B=bedsOf(h),L=livingW(w);for(let i=0;i<44;i++){const[x,y]=one(R).split(',').map(v=>+v+.5);if(!clearAt(x,y,.44)||h.ops.some(o=>o.k==='d'&&Math.hypot(o.x-x,o.z-y)<1.3)||i<25&&B.slice(0,livesN(w)).some(b=>Math.hypot(b[0]-x,b[1]-y)<1)||L.some(q=>q!==z&&Math.hypot((q.ch?.x??q.x)-x,(q.ch?.z??q.z)-y)<1.1))continue;return[x,y]}return B[0]?[B[0][0],B[0][1]]:[h.x,h.z]}
@@ -148,7 +152,7 @@ function denCalm(z,T,w,dt){const h=denH(w),L=livingW(w),now=performance.now(),hr
   else if(C.k==='mend'){pull(3);if(!C.n&&e>.3){C.n=1;doW(z,'nail')}if(C.n&&e>(C.h||.9)){C.h=e+1.5;sfx('hammer',C.o.x,1.4,C.o.z);net.event({k:'evsnd',n:'hammer',x:r1(C.o.x),z:r1(C.o.z)})}if(e>11){doW(z,'');end()}}
   else if(C.k==='sort'){if(!C.n){C.n=1;gestW(z,z.id%2?'pockets':'mod')}else if(e>3.2)end()}
   else if(C.k==='yard'){if(!C.n&&e>1){C.n=1;doW(z,one(['smoke','smoke','map','drink']))}}}
-{const was=calmW;calmW=function(z,T,w,dt){if(w.at&&w.go==='den'&&!w.home&&!w.feud&&!w.point&&denH(w)&&!livingW(w).some(q=>q.hu===3)){if(z.w0===undefined||z.ro)z.ro=null;return denCalm(z,T,w,dt)}if(z.ch)z.ch=null;was(z,T,w,dt)}}
+{const was=calmW;calmW=function(z,T,w,dt){if(w.at&&w.go==='den'&&!w.home&&!w.feud&&!w.point&&denH(w)&&!livingW(w).some(q=>q.hu===3)){if(z.w0===undefined||z.ro)z.ro=null;return denCalm(z,T,w,dt)}if(z.ch)z.ch=null;if(w.gh&&w.go==='walk'&&w.path.length&&!w.home&&!w.W&&!w.war&&!w.feud&&!w.point&&!w.team&&!(w.flee>g.t)&&!(z.gt>g.t)&&!z.hu&&!z.hid&&!livingW(w).some(q=>q.hu===3)){if(z.cl||z.sv?.m)return;return homeward(z,w,dt)}was(z,T,w,dt)}}
 // asleep: nothing is seen or shot at until something wakes them
 {const was=simPerson;simPerson=function(z,T,dt,up){const w=wanderOf(z);if(w?.at&&w.go==='den'&&z.ch?.k==='sleep'&&z.ch.in&&!z.shot&&!z.hu&&!(z.wkT>g.t)&&!isDown(z)){const k=Math.exp(-7*dt);z.kx*=k;z.kz*=k;z.al=0;z.sees=false;z.tg=null;z.hp=Math.min(100,z.hp+dt*.9);denCalm(z,T,w,dt);z.y=standAt(z.x,z.z,z.y);return}
   if(z.shot&&w?.at){const L=livingW(w);if(L.some(q=>q.st===7))wakeD(w,L,true)}was(z,T,dt,up)}}
