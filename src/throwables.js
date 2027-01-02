@@ -26,7 +26,7 @@ const flameG=new THREE.ConeGeometry(.16,.6,5),flameM=['#d8420a','#f58a00','#a81e
 const cf=lin('#ff8a24'),cr=lin('#ff3b22'),cs=lin('#8b877e');
 let thk='grenade',thrWait=null,thrId=0;
 const thrPick=()=>count(thk)?thk:THR.find(k=>count(k));
-function nextThrow(){const have=THR.filter(k=>count(k));if(!have.length){log('Nothing to throw');return}thk=have[(have.indexOf(thrPick())+1)%have.length];log(cap1(itemName(thk))+' ready');sfx('swap')}
+function nextThrow(){const have=THR.filter(k=>count(k));if(!have.length){log('Nothing to throw');return}thk=have[(have.indexOf(thrPick())+1)%have.length];log(cap1(itemName(thk))+' ready');sfx('swap');if(mayGest())gesture('show')}
 function startThrow(){const k=thrPick();if(!k){log('Nothing to throw');return}if(me.st||me.car>=0||me.bed||me.use||me.heal||me.cd||thrWait)return;thk=k;me.cd=.8;me.re=0;thrWait={k,t:.28};gesture('throw');sfx('swing')}
 function release(){const k=thrWait.k;thrWait=null;if(me.st||me.car>=0||!count(k))return;lose(k,1);const a=Math.min(1.2,me.pitch+.16),c=Math.cos(a),e={k:'thr',t:k,p:[me.x,me.y+1.55,me.z],v:[Math.sin(me.yaw)*c*14,Math.sin(a)*14,Math.cos(me.yaw)*c*14]};addThrow(e,net.id);net.event(e)}
 function addThrow(e,by){if(!THR.includes(e.t)||!Array.isArray(e.p)||!Array.isArray(e.v)||thrown.length>40)return;
@@ -37,7 +37,7 @@ function endThrow(o){scene.remove(o.m);if(o.k==='flare')marks.delete('flare'+o.i
 function clearThrows(){for(const o of thrown)endThrow(o);thrown.length=0;thrWait=null;throwGlow.intensity=0}
 // can a blast or flames get from o to this height above x,z without a wall in the way
 function open3(o,x,y,z){const dx=x-o.x,dy=y-(o.y+.35),dz=z-o.z,d=Math.hypot(dx,dy,dz);return d<.6||ray(o.x,o.y+.35,o.z,dx/d,dy/d,dz/d,d,false)>=d-.35}
-function explode(o){sfx('boom',o.x,o.y+.3,o.z);flash(v3(o.x,o.y+.6,o.z));fl.intensity=0;
+function explode(o){sfx('boom',o.x,o.y+.3,o.z);blastFeel(o.x,o.z);flash(v3(o.x,o.y+.6,o.z));fl.intensity=0;
   for(let i=0;i<40;i++)bit(o.x,o.y+.2,o.z,rand(-6,6),rand(1,8),rand(-6,6),rand(.05,.16),rand(.3,.7),i%3?cf:cs);puff(o.x,o.y+.2,o.z,25);
   if(net.host){for(const[i,z]of zeds){const dx=z.x-o.x,dz=z.z-o.z,d=Math.hypot(dx,dz);if(z.st!==3&&d<7&&Math.abs(z.y-o.y)<3&&open3(o,z.x,z.y+1,z.z))hitZed(i,220*(1-d/8),dx/(d||1)*9*(1-d/8),dz/(d||1)*9*(1-d/8),o.by,0,8)}noise(o.x,o.z,70,o.by)}
   const d=Math.hypot(me.x-o.x,me.z-o.z);if(o.by===net.id&&d<6&&me.car<0&&Math.abs(me.y-o.y)<3&&open3(o,me.x,me.y+1,me.z))hurt(75*(1-d/7))}

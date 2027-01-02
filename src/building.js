@@ -19,8 +19,8 @@ function buildMesh(k){const b=new Build(),B=BUILD[k];
   const m=mesh(b);m.castShadow=m.receiveShadow=true;return m}
 const foot=(k,x,z,r)=>{const B=BUILD[k],w=r&1?B.T:B.L,d=r&1?B.L:B.T;return{x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2}};
 function addBuild(id,k,x,z,r,hp){const B=BUILD[k];if(!B||builds.size>=BMAX)return;r&=1;const f=foot(k,x,z,r),y=Math.min(height(f.x0,f.z0),height(f.x1,f.z1)),m=buildMesh(k);m.position.set(x,y,z);m.rotation.y=r?Math.PI/2:0;scene.add(m);
-  const b={id,k,x,z,r,y,hp:clamp(hp,1,B.hp),m,bd:1,ring:0,sol:null};if(k!=='a'){b.sol={...f,y0:y,y1:y+B.h,thin:k==='f',built:1};solid(b.sol)}builds.set(id,b);return b}
-function gone1(id){const b=builds.get(id);if(!b)return;scene.remove(b.m);if(b.sol){for(const c of grid){const i=c.indexOf(b.sol);if(i>=0)c.splice(i,1)}const i=cols.indexOf(b.sol);if(i>=0)cols.splice(i,1)}marks.delete('alarm'+id);builds.delete(id)}
+  const b={id,k,x,z,r,y,hp:clamp(hp,1,B.hp),m,bd:1,ring:0,sol:null};if(k!=='a'){b.sol={...f,y0:y,y1:y+B.h,thin:k==='f',built:1};solid(b.sol)}builds.set(id,b);raiseBuild(b);return b}
+function gone1(id){const b=builds.get(id);if(!b)return;lowerBuild(b);if(b.sol){for(const c of grid){const i=c.indexOf(b.sol);if(i>=0)c.splice(i,1)}const i=cols.indexOf(b.sol);if(i>=0)cols.splice(i,1)}marks.delete('alarm'+id);builds.delete(id)}
 function clearBuilds(){for(const id of[...builds.keys()])gone1(id);nearB=null}
 // is there room for one here. Nothing may stand in a doorway
 function roomFor(k,x,z,r){const f=foot(k,x,z,r),B=BUILD[k];if(Math.abs(x)>LIM-2||Math.abs(z)>LIM-2||!inFree(x,z)||inPost(x,z)||Math.abs(height(f.x0,f.z0)-height(f.x1,f.z1))>.45)return false;
