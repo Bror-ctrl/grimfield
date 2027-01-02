@@ -72,7 +72,7 @@ function simPumps(dt){for(const q of pumpG){q.g.visible=Math.hypot(q.p.x-cam.pos
 // ---- the storage chest: the lid goes up for whoever looks in it. The radio: the dial turns ----
 let chestA=0,genWas=null;
 function simHome1(dt){if(!hm.h)return;const C=hm.h.chest,use=j=>p=>(p===me?me.job:p.job)===j;
-  const open=C&&people().some(p=>use(12)(p)&&Math.hypot(p.x-C.x,p.z-C.z)<3);chestA=clamp(chestA+(open?dt*2.8:-dt*2.4),0,1);chestM.lid.rotation.x=-lidEase(chestA)*1.15;chestM.tray.visible=chestA>.02;
+  const open=C&&people().some(p=>use(12)(p)&&Math.hypot(p.x-C.x,p.z-C.z)<3)||C&&[...zeds.values()].some(z=>z.gk==='pick'&&TYPES[z.t].own&&Math.hypot(z.x-C.x,z.z-C.z)<1.5);chestA=clamp(chestA+(open?dt*2.8:-dt*2.4),0,1);chestM.lid.rotation.x=-lidEase(chestA)*1.15;chestM.tray.visible=chestA>.02;
   const R=hm.h.radio;if(R&&people().some(p=>use(13)(p)&&Math.hypot(p.x-R.x,p.z-R.z)<3)){radioM.dial.rotation.y=Math.sin(performance.now()/420)*1.6;radioM.lit.visible=true}else radioM.lit.visible=false;
   const on=genOn();if(on!==genWas){if(genWas!==null&&feelOn()&&genM.visible){shakeIt(genM,on?2:1);if(on)for(let i=0;i<4;i++)smokePuff(genM.position.clone().add(v3(rand(-.1,.1),.6,rand(-.1,.1))),rand(-.3,.3),rand(.4,.8),rand(-.3,.3),.12,1.4,.35)}genWas=on}}
 // a door or lid swings up fast and comes to rest against its stop

@@ -45,7 +45,7 @@ function banditUp(z,up){let L=up;for(const w of wander)if(w.team&&w.foes?.size&&
 
 // ---- four times a second ----
 let teamT=0;
-function teamSim(st,pl){foesTick();if((teamT-=st)<0){teamT=3;if(wander.some(w=>w.team))teamSend()}
+function teamSim(st,pl){foesTick();if((teamT-=st)<0){teamT=3;if(resW||wander.some(w=>w.team))teamSend()}
   for(const w of wander){const T=w.team;if(!T)continue;const L=livingW(w),p=pl.find(p=>p.id===T.id);
     if(w.mood==='foe'||w.mem.every(m=>m.dead)){w.team=w.job=null;teamSend();continue}
     if(!p||p.st===2){if((T.gone=(T.gone||0)+st)>240)teamEnd(w);continue}T.gone=0;
@@ -90,6 +90,6 @@ function persuade(c,k){const{w,z,id,f}=c,P=PEACE[k];if(!P)return answer(w,z,one(
 
 // ---- what everyone sees: the names of people who are with a player are green ----
 const teamIds=new Map();
-function teamSend(){const e={k:'wtm',L:wander.filter(w=>w.team).flatMap(w=>livingW(w).map(z=>z.id))};net.event(e);teamTake(e)}
+function teamSend(){const e={k:'wtm',L:[...wander.filter(w=>w.team),...resW?[resW]:[]].flatMap(w=>livingW(w).map(z=>z.id))};net.event(e);teamTake(e)}
 function teamTake(e){teamIds.clear();for(const i of(Array.isArray(e.L)?e.L:[]).slice(0,16))teamIds.set(F(i),performance.now()+12e3)}
 setTimeout(()=>Object.assign(GF,{natW,teamUp,persuade,teamSim,campNear,camps,CAMPS,teamIds,PEACE}),0);
