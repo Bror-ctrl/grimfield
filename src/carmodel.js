@@ -16,9 +16,12 @@ const carStart=i=>{const q=carSpots[i];return q.truck?TRUCKSTART:CARSTART[i%CARS
 // which wheels are on, one bit each. A save or message without it, or one that disagrees with the count, gets the first ty wheels
 function tyreMask(m,ty,n){m=Number.isInteger(m)&&m>=0&&m<1<<n?m:-1;let k=0;for(let j=0;j<n;j++)if(m>>j&1)k++;return m>=0&&k===ty?m:(1<<ty)-1}
 // where a car with this much engine left is dented (see dents.js): for cars as they are found, and for saves from before there were dents
-function dentGuess(i,hp){let dm=0;for(let n=Math.round((100-hp)/11),k=0;n>0&&k<40;k++){const z=hash(i*3+k,7)*6|0;if((dm>>z*2&3)<2){dm+=1<<z*2;n--}}return dm}
+function dentGuess(i,hp){let dm=0;for(let n=Math.round((100-hp)/14),k=0;n>0&&k<40;k++){const z=hash(i*3+k,7)*14|0;if((dm>>z*2&3)<2){dm+=1<<z*2;n--}}return dm}
+const DMAX=2**30-1;      // the highest number dents can have
+// for a day there were six places: front left and right, the sides, back left and right
+const dentOld=d=>[0,2,7,11,3,5].reduce((v,z,i)=>v|(d>>i*2&3)<<z*2,0);
 function okCar(o,i){const q=carSpots[i];if(!q||!o||typeof o!=='object')return null;const K=CARK[q.truck?'truck':'sedan'],n=(v,a,b,d)=>Number.isFinite(v)?clamp(v,a,b):d,s=carStart(i);
-  return{x:n(o.x,-HALF,HALF,q.x),z:n(o.z,-HALF,HALF,q.z),a:n(o.a,-1e4,1e4,q.ry),b:o.b?1:0,y:n(o.y,0,K.tyres,s[1])|0,f:n(o.f,0,K.tank,s[2]),h:n(o.h,0,100,s[3]),it:okItems(o.it,K.cap),m:tyreMask(o.m,n(o.y,0,K.tyres,s[1])|0,K.tyres),d:Number.isInteger(o.d)&&o.d>=0&&o.d<4096?o.d:dentGuess(i,n(o.h,0,100,s[3]))}}
+  return{x:n(o.x,-HALF,HALF,q.x),z:n(o.z,-HALF,HALF,q.z),a:n(o.a,-1e4,1e4,q.ry),b:o.b?1:0,y:n(o.y,0,K.tyres,s[1])|0,f:n(o.f,0,K.tank,s[2]),h:n(o.h,0,100,s[3]),it:okItems(o.it,K.cap),m:tyreMask(o.m,n(o.y,0,K.tyres,s[1])|0,K.tyres),dn:Number.isInteger(o.dn)&&o.dn>=0&&o.dn<=DMAX?o.dn:Number.isInteger(o.d)&&o.d>=0&&o.d<4096?dentOld(o.d):dentGuess(i,n(o.h,0,100,s[3]))}}
 const okCars=a=>Array.isArray(a)?a.slice(0,60).map(okCar):[];
 
 const carMats={};
