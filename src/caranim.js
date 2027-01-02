@@ -177,7 +177,7 @@ function carAct(m,s,dt){                      // called from dress(). True while
     const T=k==='horn'?V(0,base-e*.02,fz-.1+e*.07):k==='lights'?V(-.13,base+.03,fz+.02*e):V(-.17,base-.08,fz+.02*e);const q=m.R.quaternion.clone(),r=m.Re.quaternion.clone();reach(m,'R',T,-.75,-.85,-.2);const q1=m.R.quaternion.clone(),r1_=m.Re.quaternion.clone(),w=pulse(0,.25,.75,1,u);m.R.quaternion.copy(q).slerp(q1,w);m.Re.quaternion.copy(r).slerp(r1_,w);if(k==='start')m.Rh.rotation.z=ease(.3,.6,u)*1.1;return done()}
   if(s.car>=0)return false;for(const w of[...m.wm,...m.back||[]])w.visible=false;const w0=ease(0,.25,t);
   if(t<.3&&s===me&&!gasAct(a)&&a.way){const q=a.way[a.way.length-1],mv=Math.hypot(q[0]-a.way[0][0],q[1]-a.way[0][1]);if(mv>.3){walk(m,3,dt);m.hips.position.y=.93;return done()}}
-  if(k==='openhood'||k==='shuthood'){const h=c.m.hood,L=c.K.half>2.5?.62:1.2,A=c.ang?.hood||0,grab=k==='openhood'?pulse(.2,.42,.95,1.15,t):pulse(0,.15,.75,.9,t);
+  if(k==='openhood'||k==='shuthood'){const h=c.m.hood,L=(c.K.half>2.5?.62:1.2)+(c.m.hoodCut||0),A=c.ang?.hood||0,grab=k==='openhood'?pulse(.2,.42,.95,1.15,t):pulse(0,.15,.75,.9,t);
     m.up.rotation.x=c.K.half>2.5?.08:.12+(1-smooth(A))*.35;m.head.rotation.x=.2-A*.5;h.updateWorldMatrix(true,false);
     for(const[S,x]of[['R',-.22],['L',.22]]){const T=caChestAt(m,h.localToWorld(_ca.set(x,-.02,L)));hand(m,S,V(x,-.2,.3).lerp(T,grab))}}
   else if(k==='opentrunk'||k==='shuttrunk'){const shut=k[0]==='s',e=shut?1-ease(.05,.4,t):ease(.15,.55,t),high=.2;
