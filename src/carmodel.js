@@ -15,8 +15,13 @@ const carStart=i=>{const q=carSpots[i];return q.truck?TRUCKSTART:CARSTART[i%CARS
 // a car from a save file. What comes out has the same shape as what goes in, because saves are read and written again
 // which wheels are on, one bit each. A save or message without it, or one that disagrees with the count, gets the first ty wheels
 function tyreMask(m,ty,n){m=Number.isInteger(m)&&m>=0&&m<1<<n?m:-1;let k=0;for(let j=0;j<n;j++)if(m>>j&1)k++;return m>=0&&k===ty?m:(1<<ty)-1}
+// where a car with this much engine left is dented (see dents.js): for cars as they are found, and for saves from before there were dents
+function dentGuess(i,hp){let dm=0;for(let n=Math.round((100-hp)/14),k=0;n>0&&k<40;k++){const z=hash(i*3+k,7)*14|0;if((dm>>z*2&3)<2){dm+=1<<z*2;n--}}return dm}
+const DMAX=2**30-1;      // the highest number dents can have
+// for a day there were six places: front left and right, the sides, back left and right
+const dentOld=d=>[0,2,7,11,3,5].reduce((v,z,i)=>v|(d>>i*2&3)<<z*2,0);
 function okCar(o,i){const q=carSpots[i];if(!q||!o||typeof o!=='object')return null;const K=CARK[q.truck?'truck':'sedan'],n=(v,a,b,d)=>Number.isFinite(v)?clamp(v,a,b):d,s=carStart(i);
-  return{x:n(o.x,-HALF,HALF,q.x),z:n(o.z,-HALF,HALF,q.z),a:n(o.a,-1e4,1e4,q.ry),b:o.b?1:0,y:n(o.y,0,K.tyres,s[1])|0,f:n(o.f,0,K.tank,s[2]),h:n(o.h,0,100,s[3]),it:okItems(o.it,K.cap),m:tyreMask(o.m,n(o.y,0,K.tyres,s[1])|0,K.tyres)}}
+  return{x:n(o.x,-HALF,HALF,q.x),z:n(o.z,-HALF,HALF,q.z),a:n(o.a,-1e4,1e4,q.ry),b:o.b?1:0,y:n(o.y,0,K.tyres,s[1])|0,f:n(o.f,0,K.tank,s[2]),h:n(o.h,0,100,s[3]),it:okItems(o.it,K.cap),m:tyreMask(o.m,n(o.y,0,K.tyres,s[1])|0,K.tyres),dn:Number.isInteger(o.dn)&&o.dn>=0&&o.dn<=DMAX?o.dn:Number.isInteger(o.d)&&o.d>=0&&o.d<4096?dentOld(o.d):dentGuess(i,n(o.h,0,100,s[3]))}}
 const okCars=a=>Array.isArray(a)?a.slice(0,60).map(okCar):[];
 
 const carMats={};
@@ -28,7 +33,7 @@ function beamCar(b,a0,a1,wd,th,col){const A=new THREE.Vector3(...a0),B=new THREE
 const quadT=(a,b,c,d)=>tri([...a,...b,...c,...a,...c,...d]);
 function carSeat(b,x,y,z,w,back=.56){b.bev(x,y-.13,z+.04,w,.13,.5,'#4a4238');b.bev(x,y+back/2-.1,z-.24,w*.95,back,.11,'#544b40',0,-.14);b.bev(x,y+back+.02,z-.31,w*.5,.13,.08,'#4a4238',0,-.14)}
 // a part that opens: built in car coordinates, turning about the hinge at [x,y,z]
-function hinged(body,at,b,glass){const g=new THREE.Group(),in_=new THREE.Group();g.position.set(...at);in_.position.set(-at[0],-at[1],-at[2]);in_.add(mesh(b));if(glass&&glass.length){const m=new THREE.Mesh(quadGeo(glass),carGlass());m.renderOrder=2;in_.add(m)}g.add(in_);body.add(g);return g}
+function hinged(body,at,b,glass){const g=new THREE.Group(),in_=new THREE.Group();g.position.set(...at);in_.position.set(-at[0],-at[1],-at[2]);in_.add(mesh(b));if(glass&&glass.length){const m=new THREE.Mesh(quadGeo(glass),carGlass());m.renderOrder=2;m.quads=glass;in_.add(m)}g.add(in_);body.add(g);return g}
 // a side profile of thickness th, leaning in with height like the body: half width x0 at y0 and x1 at y1
 function sidePlate(b,pts,s,th,col,x0,x1,y0,y1){const n=b.p.length;b.extr(pts,th,col);const w=b.p;for(let k=n;k<w.length;k+=3)w[k]+=s*(lerp(x0,x1,(w[k+1]-y0)/(y1-y0))-th/2)}
 // a sheet along [z,y] points, wd wide: bonnet, boot lid
@@ -47,7 +52,7 @@ function carEngine(b,y,z,k,h=1,l=1){const X=v=>v*k,Y=v=>y+v*h,Z=v=>z+v*l,box=(x,
   box(0,0,.5,.62,.24,.06,'#33383b');box(0,.14,.5,.64,.05,.08,'#c9cfd0');for(let i=0;i<9;i++)box((i-4)*.062,-.005,.465,.012,.2,.008,'#6d7477');b.cyl(X(.18),Y(.175),Z(.5),.03*k,.03*k,.025*h,'#17191a',8);
   rod([.08,.14,.22],[.2,.13,.47],.06,'#151618');rod([-.12,-.06,.24],[-.24,-.08,.47],.06,'#151618')}
 function carModel(q,i){
-  const T=q.truck,K=CARK[T?'truck':'sedan'],W=K.W,c=q.c,b=new Build(),g=new THREE.Group(),body=new THREE.Group(),dark='#1a1c1e',dk=shade(c,.5),md=shade(c,.8),trim='#3a342d',H=k=>hash(i*7+k,k*3+1),glass=[],doors=[];let hood,lid,filler;
+  const T=q.truck,K=CARK[T?'truck':'sedan'],W=K.W,c=q.c,b=new Build(),g=new THREE.Group(),body=new THREE.Group(),dark='#1a1c1e',dk=shade(c,.5),md=shade(c,.8),trim='#3a342d',H=k=>hash(i*7+k,k*3+1),glass=[],doors=[],bump=[new Build(),new Build()];let hood,lid,filler;
   const arch=(z,r=.44,y=.36,h=.42)=>Array.from({length:7},(_,k)=>{const t=k/6*Math.PI;return[z+Math.cos(t)*r,y+Math.sin(t)*h]});
   const batt=mesh(CARITEM.battery()),engine=new THREE.Vector3();
   if(!T){
@@ -68,7 +73,7 @@ function carModel(q,i){
     b.box(0,1.34,.08,.22,.07,.02,'#121314');b.box(0,1.34,.068,.2,.055,.004,'#6f8088');b.box(0,1.39,.11,.012,.05,.012,'#121314');for(const s of[-1,1])b.box(s*.36,1.385,.02,.4,.012,.14,'#7d7666');
     b.box(0,.695,2.165,.62,.15,.05,dark);for(let k=0;k<3;k++)b.box(0,.645+k*.05,2.185,.58,.014,.02,'#6b6e6e');
     for(const s of[-1,1]){b.box(s*K.lx,.67,2.13,.36,.17,.12,dark);b.box(s*K.lx,.67,2.17,.3,.12,.06,'#cfc9ae');b.box(s*W*.36,.74,-2.195,.34,.13,.03,'#4e1712');b.box(s*W*.27,.74,-2.205,.08,.1,.03,'#b3aa8c')}
-    b.bev(0,.45,2.2,W*.99,.18,.16,'#54585a');b.bev(0,.46,-2.21,W*.99,.18,.16,'#54585a');b.box(0,.7,-2.205,.4,.12,.02,'#b9b39c');b.box(.5,.3,-2.14,.06,.06,.24,'#2b2d2e');
+    bump[0].bev(0,.45,2.2,W*.99,.18,.16,'#54585a');bump[1].bev(0,.46,-2.21,W*.99,.18,.16,'#54585a');b.box(0,.7,-2.205,.4,.12,.02,'#b9b39c');b.box(.5,.3,-2.14,.06,.06,.24,'#2b2d2e');
     const gw=W*.8,gt=W*.64,X=y=>lerp(gw,gt,(y-.92)/.5)/2,P=(s,p)=>[s*X(p[1]),p[1],p[0]],R0=[-1.56,.92],R1=[-1.03,1.41],F1=[.1,1.42],F0=[.84,.92],rw=gt+.05;
     b.extr([[-1.12,1.385],[-1.02,1.445],[.08,1.462],[.2,1.39]],rw+.05,c,rw-.04);b.box(0,1.375,-.45,rw-.06,.02,1.1,'#8d8674');
     for(const s of[-1,1]){beamCar(b,P(s,R0),P(s,R1),.12,.05,c);beamCar(b,P(s,F0),P(s,F1),.07,.05,c);beamCar(b,P(s,[-.36,.92]),P(s,[-.36,1.42]),.08,.05,c);glass.push([P(s,R0),P(s,R1),P(s,[-.9,1.41]),P(s,[-1.22,.92])])}
@@ -118,17 +123,18 @@ function carModel(q,i){
   const db=new Build();db.bev(0,0,0,.34,.22,.2,'#5a4a38').box(0,.12,0,.345,.03,.205,'#6b5a44').box(.04,.0,.103,.14,.08,.008,'#7a3f22');for(const s of[-1,1])db.cyl(s*.11,.155,.04,.03,.032,.05,'#9db5a4',8);const dead=mesh(db);dead.position.copy(batt.position);body.add(dead);
   // amber lenses for the blinkers, and the truck's reversing lamps
   for(const s of[-1,1]){if(!T){b.box(s*.86,.67,2.14,.08,.09,.08,'#8a5f16');b.box(s*.805,.74,-2.2,.07,.13,.03,'#8a5f16')}else{b.box(s,1.05,2.99,.09,.16,.06,'#8a5f16');b.box(s*.79,.86,-2.95,.09,.1,.05,'#8a5f16');b.box(s*.66,.86,-2.95,.1,.1,.05,'#b3aa8c')}}
-  const main=mesh(b);body.add(main,batt);const cargo=new THREE.Group();body.add(cargo);
-  const gl=new THREE.Mesh(quadGeo(glass),carGlass());gl.renderOrder=2;body.add(gl);
+  const main=mesh(b),bumps=T?[]:bump.map(q=>mesh(q));body.add(main,batt,...bumps);const cargo=new THREE.Group();body.add(cargo);
+  // windscreen, back window and the small ones behind, each by itself so that they break one at a time
+  for(const Q of T?[glass]:[[glass[2]],[glass[3]],glass.slice(0,2)]){const gl=new THREE.Mesh(quadGeo(Q),carGlass());gl.renderOrder=2;gl.quads=Q;body.add(gl)}
   const sb=new Build();sb.add(new THREE.TorusGeometry(T?.22:.17,.018,5,14),ID,'#1d1f20').box(0,0,0,T?.42:.32,.03,.02,'#26292a').box(0,-.08,0,.03,.15,.02,'#26292a').cyl(0,0,.1,.025,.025,.24,'#26292a',6,1,Math.PI/2);const sw=mesh(sb,false);sw.position.set(...K.wheel);sw.rotation.order='YXZ';sw.rotation.x=T?.75:.4;body.add(sw);
   const wheels=[];for(const z of K.wz)for(const s of[1,-1]){const p=new THREE.Group(),spin=new THREE.Group(),key=K.rr;const full=new THREE.Mesh(carGeo['w'+key]??=wheelGeo(key),CMAT),bare=new THREE.Mesh(carGeo['b'+key]??=wheelGeo(key,true),CMAT);full.castShadow=bare.castShadow=true;spin.add(full,bare);p.add(spin);p.position.set(s*K.wx,K.rr,z);g.add(p);wheels.push({p,spin,full,bare,front:z===K.wz[0],s,z})}
   // lit lamps and a soft cone of light, shown when the lights are on
-  const lb=new Build();for(const s of[-1,1]){lb.box(s*K.lx,K.ly,K.front+.02,.27,.11,.04,'#fff3cf');lb.box(s*(T?.95:W*.36),T?.86:.74,-K.half-(T?.03:0),.22,.1,.05,'#c4281a')}
-  const lamps=new THREE.Group();lamps.add(new THREE.Mesh(lb.geo(),carMats.l??=new THREE.MeshBasicMaterial({vertexColors:true})));for(const s of[-1,1]){const k=new THREE.Mesh(carGeo.cone??=new THREE.ConeGeometry(2.4,11,10,1,true).rotateX(-Math.PI/2).translate(0,0,5.5),carMats.c??=new THREE.MeshBasicMaterial({color:'#fff0c0',transparent:true,opacity:.07,depthWrite:false,side:THREE.DoubleSide,fog:false}));k.position.set(s*K.lx,K.ly,K.front+.05);k.rotation.x=.05;lamps.add(k)}
-  lamps.visible=false;body.add(lamps);g.add(body);g.rotation.order='YXZ';const sig=carSignals(K,T,body),dials=carDials(K,T,body);return{g,body,sw,wheels,lamps,sig,dials,doors,hood,lid,batt,engine,dead,flap,cargo,filler}}
+  const lamps=new THREE.Group(),lit=new THREE.Group();lamps.add(lit);for(const s of[-1,1])for(const e of[0,1]){const lb=new Build();e?lb.box(s*(T?.95:W*.36),T?.86:.74,-K.half-(T?.03:0),.22,.1,.05,'#c4281a'):lb.box(s*K.lx,K.ly,K.front+.02,.27,.11,.04,'#fff3cf');lit.add(new THREE.Mesh(lb.geo(),carMats.l??=new THREE.MeshBasicMaterial({vertexColors:true})))}      // right front, right back, left front, left back
+  for(const s of[-1,1]){const k=new THREE.Mesh(carGeo.cone??=new THREE.ConeGeometry(2.4,11,10,1,true).rotateX(-Math.PI/2).translate(0,0,5.5),carMats.c??=new THREE.MeshBasicMaterial({color:'#fff0c0',transparent:true,opacity:.07,depthWrite:false,side:THREE.DoubleSide,fog:false}));k.position.set(s*K.lx,K.ly,K.front+.05);k.rotation.x=.05;lamps.add(k)}
+  lamps.visible=false;body.add(lamps);g.add(body);g.rotation.order='YXZ';const sig=carSignals(K,T,body),dials=carDials(K,T,body);return{g,body,main,bumps,sw,wheels,lamps,sig,dials,doors,hood,lid,batt,engine,dead,flap,cargo,filler}}
 // the lamps that come and go while driving. +x is the car's left side
 function carSignals(K,T,body){const mat=carMats.l??=new THREE.MeshBasicMaterial({vertexColors:true}),z=-K.half,lamp=f=>{const b=new Build();f(b);const m=new THREE.Mesh(b.geo(),mat);m.visible=false;body.add(m);return m},side=s=>lamp(b=>{if(T){b.box(s,1.05,3.025,.11,.18,.03,'#ffae18');b.box(s*.79,.86,z-.04,.11,.12,.04,'#ffae18')}else{b.box(s*.86,.67,2.18,.1,.11,.03,'#ffae18');b.box(s*.815,.74,z-.028,.09,.14,.03,'#ffae18')}});
-  return{left:side(1),right:side(-1),brake:lamp(b=>{for(const s of[-1,1])b.box(s*(T?.95:K.W*.36),T?.86:.74,z-(T?.06:.03),T?.23:.24,.125,.012,'#ff5a3c');b.box(0,T?1.4:1.01,z+(T?-.03:.645),.3,.035,.02,'#ff4a30')}),
+  return{left:side(1),right:side(-1),brake:(()=>{const g=new THREE.Group();for(const s of[-1,1])g.add(lamp(b=>b.box(s*(T?.95:K.W*.36),T?.86:.74,z-(T?.06:.03),T?.23:.24,.125,.012,'#ff5a3c')));g.add(lamp(b=>b.box(0,T?1.4:1.01,z+(T?-.03:.645),.3,.035,.02,'#ff4a30')));for(const m of g.children)m.visible=true;g.visible=false;body.add(g);return g})(),      // right, left, and the one in the middle
     rev:lamp(b=>{for(const s of[-1,1])b.box(s*(T?.66:K.W*.27),T?.86:.74,z-(T?.03:.026),.1,.11,.025,'#ffffff')})}}
 // a dashboard that works: speed and fuel needles, engine gauge and the little lamps. The driver looks forward along +z
 function carDials(K,T,body){const b=new Build(),y=T?1.55:.955,z=T?2.104:.8,X=T?[.55,.68,.4]:[.38,.25,.51],R=T?.045:.052;
