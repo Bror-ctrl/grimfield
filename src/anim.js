@@ -88,7 +88,7 @@ function smoothPose(m,a,fresh,dt,fast,rate=0,floor=false){
 const _slq=new THREE.Quaternion();
 // both hands are needed for something: a long gun goes over the shoulder meanwhile, and comes back the same way. k: 0 in the hands, 1 on the back
 function slung(m,a,g,dt,away){
-  const b=m.back?.find(q=>q.i===a.w);if(!b||a.draw>0){g.s=0;if(b?.rp){b.position.copy(b.rp);b.quaternion.copy(b.rq)}return 0}
+  const b=m.back?.find(q=>q.i===a.w);if(!b||a.draw>0||a.g==='whet'){g.s=0;if(b?.rp){b.position.copy(b.rp);b.quaternion.copy(b.rq)}return 0}
   b.rp??=b.position.clone();b.rq??=b.quaternion.clone();if(away&&g.k<0&&!g.s)g.s=1;g.s=clamp((g.s||0)+(away?dt:-dt)/.38,0,1);
   if(!away){b.position.copy(b.rp);b.quaternion.copy(b.rq);return smooth(g.s)*(b.sp&&m.back.some(q=>q!==b&&q.visible&&q.sp===b.sp)?0:1)}
   if(b.sp&&m.back.some(q=>q!==b&&q.visible&&q.sp===b.sp))return 0;const k=smooth(g.s),c=Math.sin(k*Math.PI);b.visible=true;
@@ -508,7 +508,7 @@ function dress(m,s,dt){                       // pose for all survivors
   cigTick(m,s,dt);
   if(typeof carAct==='function'&&carAct(m,s,dt))return blend(m,'caract',dt);
   const W=stowing(m,s,a);if(W===s.w)a.md=s.md;
-  m.wm.forEach((w,i)=>{w.visible=i===W&&!s.st;if(i!==s.w)return;if(w.visible&&w.at)w.at.forEach((q,k)=>{if(q)q.visible=!!((s.md??me.mods[me.w])>>k&1)});if(w.visible&&w.parts.irons)w.parts.irons.visible=!((s.md??me.mods[me.w])&18)});{const used={};for(const w of m.back){w.visible=w.i!==W&&!!(s.hv>>w.i&1)&&!used[w.sp];if(w.visible&&w.sp)used[w.sp]=1}}
+  m.wm.forEach((w,i)=>{w.visible=i===W&&!s.st;if(i!==s.w)return;if(w.visible&&w.at)w.at.forEach((q,k)=>{if(q)q.visible=!!((s.md??me.mods[me.w])>>k&1)});if(w.edge)w.edge.visible=(s.md??me.mods[me.w]??0)>>9>0;if(w.visible&&w.parts.irons)w.parts.irons.visible=!((s.md??me.mods[me.w])&18)});{const used={};for(const w of m.back){w.visible=w.i!==W&&!!(s.hv>>w.i&1)&&!used[w.sp];if(w.visible&&w.sp)used[w.sp]=1}}
   if(m.rag){if(s.st){for(const w of m.wm)w.visible=false;const h=m.rag.p[0],dx=s.x-h.x,dz=s.z-h.z,d=Math.hypot(dx,dz);if(d>.8){const k=(d>4?1:Math.min(1,dt*3))*(d-.75)/d;for(const p of m.rag.p){p.x+=dx*k;p.z+=dz*k;p.o.x+=dx*k;p.o.z+=dz*k}m.rag.sleep=false;m.rag.still=0}m.rag.update(dt);return}m.rag=null;m.hips.position.set(0,.95,0);m.hips.rotation.set(0,0,0);walk(m,0,0);a.dur=0}
   if(s.bed&&bedOf(s)){m.g.visible=true;a.up0=.6;const bunk=bedOf(s).y;if((a.down=(a.down??0)+dt)<.6&&!bunk){bedSit(m,s,dt);return blend(m,'bedsit',dt)}walk(m,0,dt);const B=bedOf(s);if(B.y){m.g.position.set(B.x,B.y,B.z+.88+(1-smooth(clamp(a.down/.9,0,1)))*1.5);m.g.rotation.set(-Math.PI/2,0,0,'YXZ')}else{m.g.position.set(hm.h.bed.x+.82,.86,hm.h.bed.z+((s.c??net.slot)-1.5)*.16);m.g.rotation.set(-Math.PI/2,Math.PI/2,0,'YXZ')}for(const w of[...m.wm,...m.back])w.visible=false;m.up.rotation.x+=Math.sin(t*1.6)*.02;return blend(m,'bed',dt)}
   if(s.car>=0&&cars[s.car]&&!s.st&&sit(m,s,dt))return blend(m,'car'+s.car+s.seat,dt);
@@ -516,7 +516,7 @@ function dress(m,s,dt){                       // pose for all survivors
   const car=s.car>=0?'car'+s.car+s.seat:'';
   a.down=0;if(a.up0>0&&bedOf(s)&&!bedOf(s).y&&!s.st){a.up0-=dt;if(a.up0>0){bedSit(m,s,dt);return blend(m,'bedup',dt)}}
   {const q=job+(s.se?'s':'');if(a.q!==q){a.q=q;a.jt=0}a.jt+=dt}
-  holdProp(m,'');noProps(m);m.uk=s===me?me.use?.k:s.uk;m.thr=s===me?thk:s.tk;
+  holdProp(m,'');noProps(m);m.whW=s.w;m.whE=(s.md??me.mods[me.w])>>9>0;m.uk=s===me?me.use?.k:s.uk;m.thr=s===me?thk:s.tk;
   if(job===1)a.wrapT=t;else if(a.wrapT&&t-a.wrapT>45)a.wrapT=0;if(job!==1)wrap_(m,a.wrapT&&!s.st?6:0);
   if(a.gn!==s.gn){a.gn=s.gn;a.g=s.gk;a.gt=0}if(a.g&&(a.gt+=dt)>(GEST[a.g]||0))a.g='';
   // breathing, looking around when standing still, jumping, landing and being hit

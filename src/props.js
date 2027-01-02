@@ -51,7 +51,14 @@ function weaponBuild(w){
   return[b,P]}
 const wgeo={};
 function weaponModel(w){if(!w){const g=new THREE.Group();g.parts={};return g}if(!wgeo[w]){const[b,P]=weaponBuild(w);wgeo[w]={g:b.geo(),p:Object.entries(P).map(([n,q])=>[n,q.geo()])}}
-  const W=wgeo[w],m=new THREE.Mesh(W.g,CMAT);m.castShadow=true;m.parts={};for(const[n,g]of W.p){const c=m.parts[n]=new THREE.Mesh(g,CMAT);c.castShadow=true;c.name=n;m.add(c)}return m}
+  const W=wgeo[w],m=new THREE.Mesh(W.g,CMAT);m.castShadow=true;m.parts={};for(const[n,g]of W.p){const c=m.parts[n]=new THREE.Mesh(g,CMAT);c.castShadow=true;c.name=n;m.add(c)}
+  if(EDGES[w]){const e=m.edge=new THREE.Mesh(edgeGeo(w),edgeMat??=new THREE.MeshLambertMaterial({color:'#dfe8ea',emissive:'#56666c'}));e.visible=false;m.add(e)}return m}
+// the line along a blade that shines once it has been sharpened (sharpen.js). [z,y] from the grip to the tip
+const EDGES={4:[[.0215,.075],[.0255,.16],[.0235,.232],[-.007,.286]],10:[[.0245,.08],[.0465,.3],[.0635,.44],[.042,.5]],14:[[.161,.204],[.191,.249],[.208,.33],[.201,.402],[.163,.47]],12:[[.046,.79],[.001,.931]]},EDGEW={4:.0062,10:.0092,14:.011,12:.011},edgeGs={};
+let edgeMat;
+function edgeGeo(w){if(edgeGs[w])return edgeGs[w];const P=[],L=EDGES[w],h=EDGEW[w]/2,d=w===14?.011:.005;const M=w===12?[1,-1]:[1];for(const q of M)for(let i=0;i<L.length-1;i++){const[z0,y0]=L[i],[z1,y1]=L[i+1],N=4,l=Math.hypot(z1-z0,y1-y0),nz=(y1-y0)/l,ny=-(z1-z0)/l;for(let k=0;k<N;k++){const a=k/N,b=(k+1)/N,A=[lerp(z0,z1,a),lerp(y0,y1,a)],B=[lerp(z0,z1,b),lerp(y0,y1,b)];
+    for(const s of[-1,1]){const p=[[0,A[1]+ny*.0006,(A[0]+nz*.0006)*q],[0,B[1]+ny*.0006,(B[0]+nz*.0006)*q],[s*h,B[1]-ny*d,(B[0]-nz*d)*q],[s*h,A[1]-ny*d,(A[0]-nz*d)*q]];P.push(...(s*q>0?[0,1,2,0,2,3]:[0,2,1,0,3,2]).flatMap(j=>p[j]))}P.push(...[0,0,0,0,0,0].flatMap(()=>[0,A[1],A[0]*q]))}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.computeVertexNormals();return edgeGs[w]=g}
 
 // ---------- loot ----------
 const brass='#c79a3f',copper='#a8653a';
