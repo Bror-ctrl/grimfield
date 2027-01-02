@@ -179,6 +179,7 @@ button{transition:background-color .09s,transform .06s}button:active:not(:disabl
  <div id="psets" hidden>
  <label for="sens">Mouse speed<input type="range" id="sens" min="0.3" max="2.5" step="0.1" value="1"></label>
  <label for="vol">Sound<input type="range" id="vol" min="0" max="1" step="0.05" value="0.6"></label>
+ <label for="talk"><input type="checkbox" id="talk" checked> Survivors speak out loud</label>
  <label for="full"><input type="checkbox" id="full"> Full screen</label>
  <label for="fpsb"><input type="checkbox" id="fpsb"> Show frame rate</label>
  <label for="gfx">Graphics<select id="gfx"><option value="auto">Automatic (fits your PC)</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low (no shadows, less grass)</option><option value="lowest">Lowest (also a coarser picture)</option></select></label>
@@ -11462,7 +11463,7 @@ const chatBox=el('div'),chatIn=el('input'),chatOut=el('div'),optBox=el('div');op
 const chatText=s=>String(s??'').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g,' ').trim().slice(0,CHATK);
 function chatLine(n,s,c){const p=el('p'),b=el('b','',n+': ');b.style.color=c;p.append(b,document.createTextNode(s));chatOut.append(p);chatL.push({p,at:performance.now()});while(chatL.length>7)chatL.shift().p.remove()}
 // key: who it floats over ('w'+number, a friend's id). Survivors are only heard close by
-function hearSay(key,n,s,z){s=chatText(s);if(!s||z&&Math.hypot(z.x-me.x,z.z-me.z)>60)return;sayings.set(key,{s,until:performance.now()+2800+s.length*55});chatLine(n,s,z?'#e8dcb8':PCOL[mates.get(key)?.c??net.slot])}
+function hearSay(key,n,s,z){s=chatText(s);if(!s||z&&Math.hypot(z.x-me.x,z.z-me.z)>60)return;sayings.set(key,{s,until:performance.now()+2800+s.length*55});chatLine(n,s,z?'#e8dcb8':PCOL[mates.get(key)?.c??net.slot]);if(z)speak(z,s)}
 function chatShow(v){if(v===!chatIn.hidden)return;chatIn.hidden=!v;$('tip').style.visibility=v?'hidden':'';if(v){keys.clear();fire=me.aim=false;chatIn.value='';opts=[];optKey='';optPage=0;optT=0;chatIn.focus()}else chatIn.blur()}
 // what can be said to whoever is near. The host knows; it is asked again now and then while the list is open
 let optKey='',optAt=0,optOwn=0,optSeen=0,optPrev=[],optCur=[];
@@ -11494,6 +11495,37 @@ function chatTick(now){if(mode==='menu'){if(chatL.length){chatL.length=0;chatOut
   for(const[k,q]of sayings){const z=k[0]==='w'?zeds.get(+k.slice(1)):null,m=z||mates.get(k);if(now>q.until||!m||m.st===3||z&&!TYPES[z.t].own){sayings.delete(k);continue}if(z?z.vis===false:Math.hypot(m.x-me.x,m.z-me.z)>45)continue;
     tag('say'+k,m.x,m.y+(z&&z.gk==='em_sit'&&z.v<.1?1.4:2.15)+.12+Math.hypot(m.x-cam.position.x,m.z-cam.position.z)*.035,m.z,q.s,'#fff');tags.get('say'+k).classList.add('say')}}
 Object.assign(GF,{chatSend,chatShow,sayings});
+
+// ---------- survivors say their lines out loud ----------
+// Included after chat.js. Everybody plays the same recorded line, picked by its text, so nothing extra goes over the network.
+// voice/index.json lists the lines; voice/<name>.bin holds one voice, fetched the first time somebody with it is near. Made by tools/voices.py.
+// A line that is not recorded is only text, as before. So is everything when the page is opened as a file or the download fails.
+let spIdx=null,spAsk=0,spOn=save('talk')!=='0';const spPacks=new Map(),spNow=new Map(),spLines=new Map();
+const SPHOW={talk:{v:.75,ref:5,max:42},firm:{v:.85,ref:6,max:50},shout:{v:1.05,ref:9,max:60}};
+const spKey=s=>s.toLowerCase().replace(/[^a-z0-9#]/g,'');
+// slim and broad bodies have two voices each, and everyone their own pitch
+const voiceOf=k=>{const R=rng(k*3571+29);return{v:(whoIs(k).lk[LI.body]?'s':'b')+(1+(R()*2|0)),r:.93+R()*.14}};
+function spFind(s){let i=spLines.get(spKey(s));if(i!==undefined)return i;
+  for(const n of[name,...[...mates.values()].map(m=>m.n),...WNAMES])if(n&&s.includes(n)){i=spLines.get(spKey(s.split(n).join('#')));if(i!==undefined)return i}}
+function spLoad(){if(spIdx||spAsk>performance.now()||!location.protocol.startsWith('http'))return;spAsk=performance.now()+6e4;
+  fetch('voice/index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(o=>{if(!o)return;o.lines.forEach((l,i)=>spLines.set(l[0],i));spIdx=o}).catch(()=>{})}
+function spPack(v){let P=spPacks.get(v);if(P||!spIdx?.voices[v])return P;const V=spIdx.voices[v];let o=0;spPacks.set(v,P={b:null,at:V.n.map(n=>(o+=n)-n),n:V.n});
+  P.p=fetch('voice/'+v+'.bin?'+V.h).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>{P.b=b}).catch(()=>{setTimeout(()=>spPacks.delete(v),6e4)});return P}
+// z says s. Late is worse than silent, so a line that took long to load is dropped
+function speak(z,s){if(!spOn||!ready4())return;spLoad();if(!spIdx)return;const i=spFind(s);if(i===undefined)return;const V=voiceOf(z.k),P=spPack(V.v),t0=performance.now();if(!P)return;
+  P.p.then(()=>P.b&&ac.decodeAudioData(P.b.slice(P.at[i],P.at[i]+P.n[i]))).then(b=>{if(!b||performance.now()-t0>900||z.st===3||zeds.get(z.id)!==z||mode==='menu')return;
+    hush(z.id);const H=SPHOW[spIdx.lines[i][1]]||SPHOW.talk,o=voice(z.x,z.y+1.6,z.z,{...H,len:b.duration,wall:700,echo:H===SPHOW.shout?.12:.04});if(!o)return;
+    const q=ac.createBufferSource();q.buffer=b;q.playbackRate.value=V.r;q.connect(o.out);q.start(o.t);const e={q,g:o.out,s,at:ac.currentTime};spNow.set(z.id,e);spSaid.push([s.toLowerCase().match(/[a-z']+/g)||[],performance.now()+b.duration*1e3+2000]);q.onended=()=>{if(spNow.get(z.id)===e)spNow.delete(z.id)}}).catch(()=>{})}
+// the microphone may pick up a survivor from the loudspeakers, also a short shout. True when all the words were just said out loud (ears.js)
+const spSaid=[];
+function spEcho(s){const now=performance.now(),W=s.toLowerCase().match(/[a-z']+/g)||[];while(spSaid[0]&&spSaid[0][1]<now)spSaid.shift();return W.length>0&&spSaid.some(([b])=>W.every(w=>b.includes(w)))}
+// nobody talks over themselves, and nobody finishes a sentence after they die
+function hush(id){const e=spNow.get(id);if(!e)return;spNow.delete(id);try{e.g.gain.setTargetAtTime(0,ac.currentTime,.025);e.q.stop(ac.currentTime+.12)}catch{}}
+setInterval(()=>{for(const id of spNow.keys()){const z=zeds.get(id);if(!z||z.st===3||mode==='menu')hush(id)}
+  // have the voices ready before they open their mouths
+  if(spOn&&ready4()&&mode!=='menu')for(const z of zeds.values())if(TYPES[z.t].own&&z.st!==3&&Math.hypot(z.x-me.x,z.z-me.z)<90){spLoad();if(spIdx)spPack(voiceOf(z.k).v)}},500);
+$('talk').checked=spOn;$('talk').onchange=e=>{spOn=e.target.checked;save('talk',spOn?'1':'0');if(!spOn)for(const id of[...spNow.keys()])hush(id)};
+Object.assign(window.GFS,{spNow,spPacks,spLines,spFind,voiceOf,speak,spEcho,spIndex:()=>spIdx});
 
 // ---------- survivors hear what you say: the browser turns the microphone into words, and they answer as if it had been typed ----------
 // Included after chat.js. The words are made on the speaker's own PC or by the maker of the browser, never by this game. Only the words go to the host ({k:'heard'}).
@@ -11537,7 +11569,7 @@ function earsTick(){
   earCap.hidden=!(EARS.cap&&performance.now()<EARS.capT&&playing);if(!earCap.hidden)txt(earCap,'\u201C'+EARS.cap+'\u2026\u201D')}
 // their own voices may come back through the loudspeakers
 const wordsOf=s=>s.toLowerCase().replace(/[^\p{L}\d ]/gu,'').split(/\s+/).filter(Boolean);
-function isEcho(s){const a=wordsOf(s),now=performance.now();EARS.told=EARS.told.filter(t=>now-t[1]<9000);return a.length>2&&EARS.told.some(([b])=>a.filter(x=>b.includes(x)).length>=a.length*.75)}
+function isEcho(s){const a=wordsOf(s),now=performance.now();EARS.told=EARS.told.filter(t=>now-t[1]<9000);if(a.length&&spEcho(s))return true;return a.length>2&&EARS.told.some(([b])=>a.filter(x=>b.includes(x)).length>=a.length*.75)}
 const hearSay0=hearSay;hearSay=function(key,n,s,z){if(z)EARS.told.push([wordsOf(String(s)),performance.now()]);return hearSay0(key,n,s,z)};
 let saidAt=0;
 function earsSaid(L){L=L.map(chatText).filter(Boolean);const now=performance.now();if(!L.length||now-saidAt<250||isEcho(L[0]))return;if(!folkNear(48))return;saidAt=now;
