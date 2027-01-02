@@ -9,9 +9,9 @@ const partSees=(m,o,x,y,z)=>{o.updateWorldMatrix(true,false);o.localToWorld(_lyB
 const nearer=(m,L,r)=>{let b=null;const p=m.g.position;for(const q of L){const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<r){r=d;b=q}}return b};
 
 // ---- a step closer, so that the hand reaches it, without jumping there ----
-let goTo=null;
-function stepTo(x,z,d=.52,t=.45){const r=Math.hypot(me.x-x,me.z-z)||1;goTo={X:x,Z:z,x:x+(me.x-x)/r*d,z:z+(me.z-z)/r*d,t}}
-function stepOn(dt){const G=goTo;if(!G)return;if((G.t-=dt)<0||me.st||me.car>=0||Math.hypot(me.vx,me.vz)>1){goTo=null;return}
+let stepGoal=null;
+function stepTo(x,z,d=.52,t=.45){const r=Math.hypot(me.x-x,me.z-z)||1;stepGoal={X:x,Z:z,x:x+(me.x-x)/r*d,z:z+(me.z-z)/r*d,t}}
+function stepOn(dt){const G=stepGoal;if(!G)return;if((G.t-=dt)<0||me.st||me.car>=0||Math.hypot(me.vx,me.vz)>1){stepGoal=null;return}
   me.face=turn(me.face,Math.atan2(G.X-me.x,G.Z-me.z),dt*12);const dx=G.x-me.x,dz=G.z-me.z,d=Math.hypot(dx,dz),s=Math.min(d,dt*2.6);if(d<.01)return;me.x+=dx/d*s;me.z+=dz/d*s;push(me,.34,me.y)}
 
 // ---- levers, the bell rope, the key ----
@@ -34,7 +34,7 @@ function patientBy(m){const L=[];for(const z of zeds.values())if(z.hu===3&&z.st!
 const onKnee=(m,w,lean)=>{const b=poseNow(m);hitMix(m,b,{...KNEEL_UP,y:.5,hx:0,up:[lean,0,0],head:[.1,0,0],LR:[.02,0,-.06],LRk:1.56,LL:[-1.6,0,.12],LLk:1.58},w,true);hideArms(m)};
 // for what goes on for as long as a key is held
 // the place to kneel is beside the chest, on the side I already stand on
-function tend(k,x,z){const D=k==='medic'?.8:.66;const P=patientBy({g:{position:me}});if(P){const c=P.m.up;c.updateWorldMatrix(true,false);const e=c.matrixWorld.elements,ry=P.m.g.rotation.y,sx=Math.cos(ry),sz=-Math.sin(ry),X=e[12]+e[4]*.12,Z=e[14]+e[6]*.12,s=(me.x-X)*sx+(me.z-Z)*sz<0?-1:1;goTo={X,Z,x:X+sx*s*D,z:Z+sz*s*D,t:.7}}else stepTo(x,z,D);gesture(k)}
+function tend(k,x,z){const D=k==='medic'?.8:.66;const P=patientBy({g:{position:me}});if(P){const c=P.m.up;c.updateWorldMatrix(true,false);const e=c.matrixWorld.elements,ry=P.m.g.rotation.y,sx=Math.cos(ry),sz=-Math.sin(ry),X=e[12]+e[4]*.12,Z=e[14]+e[6]*.12,s=(me.x-X)*sx+(me.z-Z)*sz<0?-1:1;stepGoal={X,Z,x:X+sx*s*D,z:Z+sz*s*D,t:.7}}else stepTo(x,z,D);gesture(k)}
 const tendOff=(...k)=>{if(k.includes(me.gk))gesture('')};
 
 // the blanket that is shaken out over the bed: a sheet of its own for each who does it
