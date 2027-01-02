@@ -18,7 +18,10 @@ function buildOutland(K){
   // r: how far from x,z the piece reaches
   const piece=(x,z,r,fn)=>{const p={x,z,r,fn,g:null,rooms:null,homesBefore:dwellings.length};part=NIL;NIL.late=[];NIL.rooms=null;const n=boxes.length,l=lateBoxes.length;fn();part=null;for(let i=n;i<boxes.length;i++)boxes[i].far=45;for(const q of lateBoxes.slice(l))q.far??=45;pieces.push(p)};
   // while a piece is drawn, dwellings is as long as it was the first time: house() may pick colours by it
-  pieces.make=p=>{const later=p.homesBefore===undefined?[]:dwellings.splice(p.homesBefore),n=LISTS.map(l=>l.length),b=new BigBuild(),m0=plants.trees.length;b.late=[];b.inner=new BigBuild();b.inner.late=b.late;b.glass=new BigBuild();part=b;still=true;try{p.fn()}finally{part=null;still=false;LISTS.forEach((l,i)=>l.length=n[i]);dwellings.push(...later)}
+  // draft: work out the shapes. make: and put them in the world. Far ahead the two are done in different frames, so neither is felt
+  pieces.draft=p=>{const later=p.homesBefore===undefined?[]:dwellings.splice(p.homesBefore),n=LISTS.map(l=>l.length),b=new BigBuild(),m0=plants.trees.length;b.late=[];b.inner=new BigBuild();b.inner.late=b.late;b.glass=new BigBuild();part=b;still=true;try{p.fn()}finally{part=null;still=false;LISTS.forEach((l,i)=>l.length=n[i]);dwellings.push(...later)}
+    p.draft=b};
+  pieces.make=p=>{if(!p.draft)pieces.draft(p);const b=p.draft;p.draft=null;
     const g=p.g=new THREE.Group();g.matrixAutoUpdate=false;const put=(q,shadow,M)=>{if(!q.p.length)return null;const m=packMesh(q,shadow,M);g.add(m);return m};put(b,!p.fl);p.rooms=put(b.inner,false);p.glass=put(b.glass,false,packed.glass);for(const m of b.late){m.frustumCulled=true;g.add(m)}scene.add(g)};
   pieces.drop=p=>{p.g.traverse(m=>{if(m.knock)m.knock.late.splice(m.knock.late.indexOf(m),1);if(m.geometry)m.geometry.dispose();if(m.material&&m.material!==mat&&m.material!==packed.mat&&m.material!==packed.glass){m.material.map?.dispose();m.material.dispose()}});scene.remove(p.g);p.g=p.rooms=p.glass=null};
   pieces.add=piece;          // for what is laid out later (yards.js)
@@ -32,9 +35,14 @@ function buildOutland(K){
 // fl: one floor of a building, {x0,x1,z0,z1,y}. It can only be seen from inside, so it is made when somebody comes to the floor below and hidden from everywhere else.
 // glass: the windows of a building whose floors can be walked, dark from the street. Away when one is inside or on a balcony
 const inBox=(f,x,z,m)=>x>f.x0-m&&x<f.x1+m&&z>f.z0-m&&z<f.z1+m,storeySeen=(y,cy)=>cy>y-1.5&&cy<y+4.4;
-function nearParts(x,z,y=2){let b=null,bd=MAKE;for(const p of pieces){if(p.fl){const f=p.fl,on=inBox(f,x,z,2.2);if(p.g){if(!inBox(f,x,z,40))pieces.drop(p);else p.g.visible=on&&storeySeen(f.y,y)}else if(on&&y>f.y-3.4&&y<f.y+6){pieces.make(p);p.g.visible=storeySeen(f.y,y)}continue}
-    if(p.glass)p.glass.visible=!(y>3.6&&inBox(p.in,x,z,1.9));const d=Math.hypot(p.x-x,p.z-z)-p.r;if(p.g){if(d>DROP){pieces.drop(p);continue}p.g.visible=d<VIEW;if(p.rooms)p.rooms.visible=d<ROOMVIEW-12}else if(d<VIEW-40)pieces.make(p);else if(d<bd){bd=d;b=p}}
-  if(b){pieces.make(b);b.g.visible=bd<VIEW;if(b.rooms)b.rooms.visible=false}}
+let drafted=null,partsNext=[],partTurn=0;       // partsNext: what will soon be in view, the nearest first
+function nearParts(x,z,y=2){partsNext=[];for(const p of pieces){if(p.fl){const f=p.fl,on=inBox(f,x,z,2.2);if(p.g){if(!inBox(f,x,z,40))pieces.drop(p);else p.g.visible=on&&storeySeen(f.y,y)}else if(on&&y>f.y-3.4&&y<f.y+6){pieces.make(p);p.g.visible=storeySeen(f.y,y)}continue}
+    if(p.glass)p.glass.visible=!(y>3.6&&inBox(p.in,x,z,1.9));const d=Math.hypot(p.x-x,p.z-z)-p.r;if(p.g){if(d>DROP){pieces.drop(p);continue}p.g.visible=d<VIEW;if(p.rooms)p.rooms.visible=d<ROOMVIEW-12}else if(d<VIEW-40)pieces.make(p);else if(d<MAKE)partsNext.push([d,p])}
+  partsNext.sort((a,b)=>a[0]-b[0])}
+// called every frame: every third one does half a piece of what lies ahead. True if it did something, then the rest waits a frame
+function partAhead(x,z){if(++partTurn%3)return false;
+  if(drafted){const b=drafted;drafted=null;if(b.draft){pieces.make(b);b.g.visible=Math.hypot(b.x-x,b.z-z)-b.r<VIEW;if(b.rooms)b.rooms.visible=false;return true}}
+  let b;while((b=partsNext.shift()?.[1])&&b.g);if(!b)return false;pieces.draft(drafted=b);return true}
 
 // ================= the kit: walls, floors, furniture =================
 function outKit(K){
