@@ -20,7 +20,7 @@ function takeSlot(id){const q=readSlots()[sid=id],l=q||jsonOf('look');me.lk=okLo
 function enterSlot(id,own){const S=readSlots();if(!S[id]){S[id]=S['']||{lk:me.lk,bg:me.bg};delete S[''];putSlots(S)}takeSlot(id);setSlot(id,own?{n:name,own:1}:{n:name});keepLook()}
 function keepLook(){save('look',JSON.stringify({lk:me.lk,bg:me.bg}))}
 // worlds made on the menu that nobody has played yet
-const newWorlds=()=>{const S=readSlots(),has=new Set(worlds().map(w=>w.id));return Object.keys(S).filter(k=>S[k].nw&&!has.has(k)).map(k=>({id:k,at:F(S[k].at),n:clean(S[k].n),ti:titleOf(S[k].ti),nw:1}))};
+const newWorlds=()=>{const S=readSlots(),has=new Set(worlds().map(w=>w.id));return Object.keys(S).filter(k=>S[k].nw&&!has.has(k)).map(k=>({id:k,at:F(S[k].at),n:clean(S[k].n),ti:titleOf(S[k].ti),df:okRules(S[k].df),nw:1}))};
 const ownWorlds=()=>{const S=readSlots();return worlds().filter(w=>S[w.id]?.own).length+newWorlds().length};
 let fullAt=0;function storeFull(){if(performance.now()-fullAt<12e4&&fullAt)return;fullAt=performance.now();log('This browser has no room to save. Delete a world you do not need')}
 
@@ -28,7 +28,7 @@ let fullAt=0;function storeFull(){if(performance.now()-fullAt<12e4&&fullAt)retur
 const menuWorlds=()=>[...newWorlds(),...worlds()].sort((a,b)=>b.at-a.at);
 function drawWorlds(){const L=menuWorlds(),S=readSlots(),now=$('world').value;$('worldl').hidden=!L.length;
   $('worlds').replaceChildren(...L.map(w=>{const q=S[w.id],c=charOf(q?.c),b=el('button','wc'),bg=BGS[okBg(q?.bg)]?.n.toLowerCase();b.type='button';b.setAttribute('role','radio');b.setAttribute('aria-checked',w.id===now);b.tabIndex=w.id===now?0:-1;b.dataset.w=w.id;
-    b.append(el('b','',worldName(w)),el('i','',w.nw?'New':'Day '+dayOf(w.t)),el('span','',(q?clean(q.n):'No survivor yet')+(bg?', '+bg:'')+(c?.dead?', died':'')),el('i','',w.nw?'':ago(w.at)));b.onclick=()=>chooseWorld(w.id);return b}));
+    b.append(el('b','',worldName(w)),el('i','',(w.nw?'New':'Day '+dayOf(w.t))+(w.df?', '+rulesName(w.df).toLowerCase():'')),el('span','',(q?clean(q.n):'No survivor yet')+(bg?', '+bg:'')+(c?.dead?', died':'')),el('i','',w.nw?'':ago(w.at)));b.onclick=()=>chooseWorld(w.id);return b}));
   $('worlds').querySelector('[aria-checked=true]')?.scrollIntoView({block:'nearest'})}
 function chooseWorld(id){$('world').value=id;typed=false;worldBtns();const q=takeSlot(id);if(q?.n)$('name').value=clean(q.n);showSaved();drawWorlds()}
 $('worlds').onkeydown=e=>{const d=e.key==='ArrowDown'||e.key==='ArrowRight'?1:e.key==='ArrowUp'||e.key==='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();const L=[...$('worlds').children],i=L.findIndex(b=>b.dataset.w===$('world').value);chooseWorld(L[(i+d+L.length)%L.length].dataset.w);$('worlds').querySelector('[aria-checked=true]').focus()};

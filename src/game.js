@@ -215,7 +215,7 @@ const label=i=>i.bag?'your things':itemName(i.k,i.n);
 function stand(m,it,x,y,z){m.position.set(x,y,z);if(ITEMS[it.k]?.w)m.rotation.set(0,x,Math.PI/2);else m.rotation.y=x*3;m.scale.setScalar(1.25)}
 function stock(s,it){if(s.m){if(it)scene.remove(s.m);else liftOff(s.m,s.y)}s.it=it;s.m=it?itemModel(it.bag?it.bk||'bundle':it.k):null;if(s.m){stand(s.m,it,s.x,s.y+(it.bag?.2:.08),s.z);scene.add(s.m)}}
 const roll=k=>rollItem(k,groupCap());
-function restock(){if(!net.host){for(const s of spots)stock(s,null);net.event({k:'la'});return}for(const s of spots)stock(s,Math.random()<.85?roll(s.k):null),s.t=rand(60,160)}
+function restock(){if(!net.host){for(const s of spots)stock(s,null);net.event({k:'la'});return}for(const s of spots)stock(s,Math.random()<.85*RULES.loot()?roll(s.k):null),s.t=rand(60,160)}
 // a thing that keeps its own state (a magazine and its rounds) goes in as it is. Returns true if it did not fit
 function stash(q){if(ITEMS[q.k].mg){if(me.items.length>=room())return true;me.items.push({...q,n:1});bagDirty=true;return false}return(q.n=give(q.k,q.n))>0}
 const noRoom=()=>log(me.wear.p?'Backpack is full':'Your pockets are full. Find a backpack');
@@ -320,6 +320,7 @@ addEventListener('pagehide',store);document.addEventListener('visibilitychange',
 //#include jobs.js
 
 //#include slots.js
+//#include rules.js
 //#include home.js
 //#include body.js
 //#include cars.js
@@ -437,13 +438,13 @@ function fx(dt){reactTick(dt);for(let i=0;i<N;i++){const b=bp[i];if(b.l<=0&&!b.o
 // ---------- my survivor ----------
 const near={item:null,mate:null},reviveT=()=>3*(1-level(3)*.05);
 // from: who or what it came from, if it had a direction. It knocks me the same way
-function hurtBy(d,from,kind,part=0){if(me.st||me.safe)return;const dx=me.x-from.x,dz=me.z-from.z,l=Math.hypot(dx,dz);if(l>.05){const h=me.hj;punched(h,dx,dz,kind,part,45);if(me.car<0&&!me.lad&&!me.act){const v=(h.pc%10)*.3;me.vx=(me.vx||0)+dx/l*v;me.vz=(me.vz||0)+dz/l*v}}hurt(d)}
+function hurtBy(d,from,kind,part=0){if(me.st||me.safe)return;if(from.id!==undefined&&zeds.get(from.id)===from&&!TYPES[from.t].gun)d*=RULES.hit();const dx=me.x-from.x,dz=me.z-from.z,l=Math.hypot(dx,dz);if(l>.05){const h=me.hj;punched(h,dx,dz,kind,part,45);if(me.car<0&&!me.lad&&!me.act){const v=(h.pc%10)*.3;me.vx=(me.vx||0)+dx/l*v;me.vz=(me.vz||0)+dz/l*v}}hurt(d)}
 function hurt(d){if(me.st||me.safe)return;me.hp-=d*(1-armor());me.hurt=1;me.heal=0;me.fill=null;sfx('hurt');if(me.hp<=0)drop()}
 function drop(){{me.hp=0;me.st=1;me.use=null;me.cut=0;closeBag();me.bleed=mates.size?40:4;me.re=0;me.rv=null;me.fl=0}}
 function revived(){if(me.st!==1)return;me.st=0;me.hp=45;me.rev=0;log('You are back on your feet')}
 function die(){me.st=2;me.bleed=5;closeBag();addBag({x:me.x,y:me.y,z:me.z,items:[...worn(),...me.items],have:[...me.have],mag:[...me.mag],mods:[...me.mods]});me.items=[];store()}
 // hunger and thirst: gentle. Low means slower and worse healing, and only a long time at zero is dangerous
-function live(dt){const k=me.v>5?1.35:1;me.food=Math.max(0,me.food-dt*k*100/1200);me.water=Math.max(0,me.water-dt*k*100/900);
+function live(dt){const k=(me.v>5?1.35:1)*RULES.need();me.food=Math.max(0,me.food-dt*k*100/1200);me.water=Math.max(0,me.water-dt*k*100/900);
   for(const[w,a,b]of[['food','You are getting hungry','You are starving'],['water','You are getting thirsty','You are parched']]){const q=me[w]<=0?2:me[w]<20?1:0;if(q>(me['q'+w]||0))log(q===2?b:a);me['q'+w]=q}
   if(me.food<=0||me.water<=0){me.starve+=dt;if(me.starve>150){me.hp-=dt*.28;if(me.hp<=0)drop()}}else{me.starve=Math.max(0,me.starve-dt*4);if(me.food>55&&me.water>55&&me.hp<100&&bodyOk())me.hp=Math.min(100,me.hp+dt*.22)}}
 function simMe(dt){
@@ -481,7 +482,7 @@ function simMe(dt){
     if(tg&&on('KeyF')){if(searching!==tg){searching=tg;searchT=0;sfx('search');if(!lk)lootReady(lootId(tg));if(tg===near.box&&!lk)setOpen(boxId(tg),true)}searchNeed=lk?lk.t:near.body?.9:1.1;searchT+=dt;if(lk?.pry)prying(tg,dt);if(lk?.pick)picking(tg,dt);if(searchT>searchNeed&&lootReady(lootId(tg))){keys.delete('KeyF');searching=null;if(lk){if(lk.use)lose(lk.use,1);unlock(tg);setOpen(boxId(tg),true);if(lk.pry)lockGives(tg)}const bx=near.box,id=lootId(tg),L=lootList(id)||[];if(bx?.cid)ask({k:'opened',id:bx.cid});if(!L.length){log(bx?'The '+boxName(bx)+' is empty':'Nothing on this body')}else{const show=()=>openBag({box:bx,n:bx?cap1(boxName(bx)):'Body',id,get items(){return lootList(id)||[]}});lk?setTimeout(()=>{if(!ui&&boxDist(bx)<2)show()},700):show()}}}else searching=null;}
     wildHold(dt,on);if(ui?.loot&&me.hurt>.9)closeBag();
   }
-  if(net.host)for(const q of spots)if(!q.it&&(q.t-=dt)<0){if(!someNear(q,18)){stock(q,roll(q.k));dirtyL.add('s'+q.si)}else q.t=15}
+  if(net.host)for(const q of spots)if(!q.it&&(q.t-=dt)<0){if(!someNear(q,18)&&Math.random()>RULES.loot())q.t=rand(200,360);else if(!someNear(q,18)){stock(q,roll(q.k));dirtyL.add('s'+q.si)}else q.t=15}
   for(const z of zeds.values()){if(TYPES[z.t].gun)continue;if(z.sk===undefined)z.sk=z.k;if(z.k!==z.sk){z.sk=z.k;if(z.st!==3)carStruck(z);if(z.st!==3&&!me.st&&me.car<0&&Math.hypot(z.x-me.x,z.z-me.z)<1.95*TYPES[z.t].s&&Math.abs(z.y-me.y)<1.5){hurtBy(TYPES[z.t].d,z,z.t===2?6:5,[0,2,3][Math.random()*3|0]);bitten(TYPES[z.t])}}}
 }
 
@@ -490,7 +491,7 @@ let camD=3,fov=62;
 // ---------- bodies: they tumble, stay for a few minutes and can be searched ----------
 const corpses=new Map(),BODY_T=180,BODY_N=22,poolGeo=new THREE.CircleGeometry(1,11).rotateX(-Math.PI/2),poolMat=new THREE.MeshLambertMaterial({color:lin('#270a09'),polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 {const p=poolGeo.attributes.position;for(let i=1;i<p.count;i++){const k=.7+hash((i-1)%11,5)*.5;p.setX(i,p.getX(i)*k);p.setZ(i,p.getZ(i)*k)}}
-function bodyLoot(z){if(TYPES[z.t].gun)return banditLoot(z);const L=[],q=Math.random,sol=z.t===0&&z.id%8===4,cop=z.t===0&&z.id%8===5,add=(k,n,p=1)=>{if(q()<p)L.push(ITEMS[k].w?foundGun(k):ITEMS[k].mg?{k,n:1,r:q()*ITEMS[k].mcap*.6|0}:{k,n})};
+function bodyLoot(z){if(TYPES[z.t].gun)return banditLoot(z);const L=[],q=Math.random,sol=z.t===0&&z.id%8===4,cop=z.t===0&&z.id%8===5,add=(k,n,p=1)=>{if(q()<p*RULES.loot())L.push(ITEMS[k].w?foundGun(k):ITEMS[k].mg?{k,n:1,r:q()*ITEMS[k].mcap*.6|0}:{k,n})};
   if(z.t===5){add('am5',15);add('am9',15,.6);add('silencer',1,.1);add('light',1,.12);add('scope',1,.08);add('band',1,.4)}else if(z.t===3){add('cloth',2,.6);add('band',1,.3)}
   else if(z.t===2){add('am5',20);add('shell',6);add('band',1,.5);if(groupCap()<18)add('bag3',1,.15)}else if(sol){add('am5',12+(q()*14|0),.5);add('rifle',1,.04);add('mag3',1,.16);add('water',1,.2)}else if(cop){add('am9',12);add('shell',4,.35);add('shotgun',1,.04);add('pistol',1,.07);add('mag1',1,.22)}
   else{add('am9',3+(q()*6|0),.28);add('band',1,.2);add('shell',2+(q()*3|0),.12);add('bar',1,.12);add('cereal',1,.07);add('soda',1,.08);add('empty',1,.08);add('cloth',1,.15);add('knife',1,.03);add('bat',1,.015);add('axe',1,.01);add('am7',3,.05);add('phone',1,.07);add('watch',1,.035);add('ring',1,.025);if(groupCap()<8)add(['bagd','bags','bagm'][q()*3|0],1,.03)}if(z.t===0&&q()<.3){const W=ZWEAR[z.id%8];add(W[q()*W.length|0],1)}else if(z.t===1&&q()<.25)add(['hoo2','sne2','jea2'][q()*3|0],1);else if(z.t===5)add(['glo4','cop3','helm1','comg','bala1'][q()*5|0],1,.35);return viceLoot(L)}
