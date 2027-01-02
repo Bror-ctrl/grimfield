@@ -6,6 +6,7 @@
 const SOL=2e5,EVTYPES=['strand','hurt','lead','hunted','camp','pass'];
 let ev=null,evT=0,evLast='',evWho=new Map(),heliC=null,heliDay=0,heliSend=0,evHonk=0,evT0=0;
 Object.assign(WS,{
+  eAfter:['Can we talk after?'],
   eGive:['Here. It\'s not much','Take this. Please','This is for you','We don\'t need it as much as you do','No, take it. I insist'],
   eWorks:['It works! Listen to that!','That did it! Ha!','Oh, you beauty. It works!','She\'s running! I could kiss you!','Yes! Yes! Hear that?'],
   eStop:['Oh, thank you for stopping!','Thank goodness. A person','Hi! Don\'t shoot. I just need help','You stopped. Nobody stops anymore','Oh, thank you. We\'ve been waving at nothing all day'],
@@ -257,7 +258,7 @@ function evAnswer(c,k){const{w,z,id}=c,E=w.ev,T=PART[E.part],one1=w.mem.filter(m
   if(E.k==='heli'&&k==='saw'){if(E.saw)return answer(w,z,one(WS.eTwice)),1;E.saw=1;trust(w,id,1.4);const h=c.L.find(q=>q.hu===3);return answer(w,z,h?one(WS.eAff):one(WS.eWell)),1}return 0}
 const talkToE=talkTo;talkTo=function(w,z,id,s,key){const E=w.ev;if(!E||E.over||w.mood==='foe'||w.go==='rob'||w.go==='held'||key?.startsWith('th:')||!key&&threatOf(s))return talkToE(w,z,id,s,key);const c=ctx(w,z,id);if(!c)return;
   const k=key?.startsWith('ev:')?key.slice(3):key?'':evWord(s);if(k&&evAnswer(c,k))return;
-  if(E.trap&&!E.sprung){w.talk=g.t;return answer(w,z,key==='name'||/\bname|hvem\b/i.test(s)?'I\'m '+whoIs(z.k).n+'. Can we talk after?':one(WS.eLater))}
+  if(E.trap&&!E.sprung){w.talk=g.t;return answer(w,z,key==='name'||/\bname|hvem\b/i.test(s)?whoIs(z.k).n+'. '+one(WS.eAfter):one(WS.eLater))}
   const go=w.go;talkToE(w,z,id,s,key);if(go==='ev'&&(w.go==='meet'||w.go==='guard'))w.go='ev'};
 const sayingsE=sayings_;sayings_=function(w,z,id){const E=w.ev;if(!E||E.over||w.mood==='foe'||w.go==='rob'||w.go==='held')return sayingsE(w,z,id);const T=PART[E.part],c=ctx(w,z,id);if(!c)return[];const q=(k,s)=>['ev:'+k,s],th=c.p.w?['hands','arms','loot'].map(k=>['th:'+k,DEMAND[k][0]]):[];
   if(E.k==='strand')return E.st==='wait'?[q('what','What happened?'),['need:'+T.k+':'+T.n,'I have '+T.s+' for you'],q('where','Where can I find '+T.s+'?'),q('alone','Are you alone out here?'),q('no','Sorry, I can\'t help you'),['name','Who are you?'],...th]:[['name','Who are you?'],...th];

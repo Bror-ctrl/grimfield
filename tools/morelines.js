@@ -14,4 +14,5 @@ for(const k in BS)for(const s of BS[k])add(s,BHOW[k]||'talk',k==='boss'?['g3']:R
 for(const k in WS)for(const s of WS[k])add(s,WHOW[k]||'talk',EV);
 // the put-together ones at a broken car (eSay in events.js)
 const cap=s=>s[0].toUpperCase()+s.slice(1);for(const T of Object.values(PART)){for(const a of T.at)for(const s of a.split('|')){add(s+'.','talk',EV)}add('Do you have '+T.s+'?','talk',EV);add(cap(T.s)+' would do it','talk',EV);add('Come back if you find '+T.s+'!','talk',EV)}
+for(const o of out.values())if(o.s.length>100)throw'too long for the game (100 letters): '+o.s;      // chatText cuts it, and then it has no voice
 console.log(JSON.stringify([...out.values()]));

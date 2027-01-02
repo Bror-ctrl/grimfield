@@ -82,7 +82,7 @@ const SP={
   how:['I have a roof, a fence and a guard. I\'m the richest person in the valley','Can\'t complain. Nobody listens anyway','My back hurts, my feet are cold, and I\'m alive. So, good'],
   job:['I sold insurance. Nobody was covered for this','I had a little shop, two streets from the church. Same thing, really, but with a cash register'],
   news:['People say the bandits in the camps are getting hungry. Hungry people are careless','Somebody saw smoke behind the hills. Nobody went to look','A group came through yesterday. Nice manners. I counted my spoons after they left','There are more strangers on the roads these days. Some of them are even friendly'],
-  camps:['Bandits. Three camps of them. I\'ll mark the closest one. Don\'t go there alone','They hold a camp not far from here. I\'ll show you on the map. They shoot well, so stay behind something'],
+  camps:['Bandits. Three camps of them. I\'ll mark the closest one. Don\'t go there alone','There\'s a camp not far from here. I\'ll show you on the map. They shoot well, so find cover'],
   cheap:['These are the friend prices','Cheaper? I have a guard to feed!','Go and ask the other trading post. Oh, wait'],
   rare:['There are a few special things on top of the list today. Tomorrow they\'re gone','New things every morning. Don\'t ask me where they come from'],
   coins:['Coins? Sell me what you don\'t need. Cans, clothes, guns. I\'m not picky','The bandits carry coins. They\'re not going to hand them over, though'],
