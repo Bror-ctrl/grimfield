@@ -129,7 +129,7 @@ function thank(w,z,id,t=1.2){const c=ctx(w,z,id);if(!c)return;trust(w,id,3);fame
 function toCar(w,E){E.st='board';E.boardT=g.t+70;for(const z of livingW(w))z.e=null}
 function boardTick(w,E,L){const c=cars[E.c],A=L.filter(z=>z.hu!==3);if(!c||!A.length||c.seats.some(s=>s&&s[0]!=='@')||g.t>E.boardT||!ready(c)){for(const z of L)if(z.ride)getOut(z);if(c)c.kept=1;return evOver(w)}
   if(isOpen(caLid(c))){const z=A[0],q=carSpot(c,'shuthood');z.e={x:q.x,z:q.z,v:2.6,r:.5,snap:1,face:q.face};if(E.shut){if(g.t>E.shut){setOpen(caLid(c),false);z.e=null}}else if(Math.hypot(z.x-q.x,z.z-q.z)<.3){npcDoes(z,'shuthood',c);E.shut=g.t+.35}return}
-  let n=0;for(const z of A){if(z.ride){n++;continue}const s=A.indexOf(z);if(s>=c.seats.length)continue;if(c.seats[s]){continue}const q=exitSpot(c,s)||[c.x,c.z],d=Math.hypot(z.x-q[0],z.z-q[1]);z.e={x:q[0],z:q[1],v:E.sprung?4.6:2.8,r:.5,snap:1,face:c.yaw+(c.K.seats[s][0]>0?-1.57:1.57)};if(d<.35)boardCar(z,c,s)}
+  let n=0;for(const z of A){if(z.ride){n++;continue}const s=A.indexOf(z);if(s>=c.seats.length)continue;if(c.seats[s]){continue}const q=exitSpot(c,s)||[c.x,c.z],d=Math.hypot(z.x-q[0],z.z-q[1]);z.e={x:q[0],z:q[1],v:E.sprung?4.6:2.8,r:.5,snap:1,face:c.yaw+(c.K.seats[s][0]>0?-1.57:1.57)};if(d<.35&&(!s||npcD(c)))boardCar(z,c,s)}
   if(n>=Math.min(A.length,c.seats.length)){if(!E.go)E.go=g.t+1.6;else if(g.t>E.go){E.st='drive';c.npc.wait=0;E.driveAt=g.t}}}
 function driveTick(w,E,L,pl){const c=cars[E.c],d=c?nearD(pl,c.x,c.z):1e9,z=c&&zeds.get(+(c.seats[0]||'@0').slice(1)),D=c?.npc;w.x=c?.x??w.x;w.z=c?.z??w.z;
   const coming=E.k==='pass'&&!E.beep&&g.t-E.at<80;if(d>(coming?310:225)||!coming&&d>165&&unseen(pl,c.x,c.z)||!L.length){if(!L.length&&c)c.kept=1;evDrop();return true}
@@ -250,16 +250,17 @@ function wreckModel(){const g=new THREE.Group(),b=new Build(),c='#3d4335',d='#1d
 wreckM=wreckModel();wreckM.visible=false;scene.add(wreckM);
 // where it is, u from 0 (something is wrong) to 1 (the ground)
 function heliPath(H,u){const s=Math.sin(H.a),k=Math.cos(H.a),d=250*(1-u)*(1-u*.25),y0=height(H.x,H.z);return{x:H.x-s*d+k*Math.sin(u*7)*16*(1-u),y:y0+1.2+46*(1-Math.pow(u,2.3)),z:H.z-k*d-s*Math.sin(u*7)*16*(1-u),a:H.a+(u>.35?Math.pow((u-.35)/.65,2)*9.42*2/1.5:0),p:.12+u*.25,r:Math.sin(u*19)*.18*u}}
-let evPuff=0;const _hev=new THREE.Vector3();
+let evPuff=0;const darkPuff=(...a)=>{smokePuff(...a);SMK[(smk-1)%SMK.length].material.color.setScalar(lerp(.13,.04,nightK))};      // burning oil
+const _hev=new THREE.Vector3();
 function evLook(dt,now){const H=heliC;if(mode==='menu'||!H){wreckM.visible=false;return}const t=g.t-H.t,u=t/HFALL;
   if(u>=0&&u<1){const q=heliPath(H,u);if(!H.said){H.said=1;log('The helicopter is in trouble')}heliM.visible=true;heliM.position.set(q.x,q.y,q.z);heliM.rotation.set(q.p,q.a,q.r,'YXZ');heliM.rot.rotation.y=now/(28+u*50);heliM.tail.rotation.x=u<.35?now/18:now/260;heliSound(q.x,q.y,q.z);
-    if((evPuff-=dt)<0){evPuff=.05;_hev.set(q.x-Math.sin(q.a)*2,q.y+1,q.z-Math.cos(q.a)*2);smokePuff(_hev,rand(-.5,.5),rand(.3,1.4),rand(-.5,.5),rand(1.6,3),3.2,.55);if(u>.3)bit(_hev.x,_hev.y,_hev.z,rand(-2,2),rand(-1,2),rand(-2,2),rand(.05,.14),.8,cSpark)}return}
+    if((evPuff-=dt)<0){evPuff=.05;_hev.set(q.x-Math.sin(q.a)*2,q.y+1,q.z-Math.cos(q.a)*2);darkPuff(_hev,rand(-.5,.5),rand(.3,1.4),rand(-.5,.5),rand(1.6,3),3.2,.55);if(u>.3)bit(_hev.x,_hev.y,_hev.z,rand(-2,2),rand(-1,2),rand(-2,2),rand(.05,.14),.8,cSpark)}return}
   const age=t-HFALL;if(age<0)return;const y=height(H.x,H.z);
   if(!wreckM.visible||wreckM.h!==H){wreckM.h=H;wreckM.visible=true;wreckM.position.set(H.x,y,H.z);wreckM.rotation.y=H.a;wreckM.ground.position.y=.05;for(const o of wreckS)o.off=true;const s=Math.sin(H.a),k=Math.cos(H.a);wreckS=[[0,1.7,1.15],[0,0,1.3],[0,-1.6,1.15],[-.9,-3.3,.55],[-1.5,-4.4,.5],[-2.1,-5.5,.5]].map(([a,b,r])=>{const o={x:H.x+k*a+s*b,z:H.z-s*a+k*b,r,y0:y-1,y1:y+(r>1?2:.9)};solid(o);return o});
     if(age<4){sfx('boom',H.x,y+1,H.z);setTimeout(()=>mode!=='menu'&&sfx('crash',H.x,y+1,H.z,{e:1}),140);blastFeel(H.x,H.z);flash(v3(H.x,y+2,H.z));for(let i=0;i<70;i++)bit(H.x,y+1,H.z,rand(-11,11),rand(2,14),rand(-11,11),rand(.06,.3),rand(.5,1.4),i%3?cSpark:cDust);puff(H.x,y+.5,H.z,30)}}
   const far=Math.hypot(H.x-cam.position.x,H.z-cam.position.z);wreckM.visible=far<260;const k=clamp((HBURN-age)/60,0,1);wreckM.fire.forEach((f,i)=>{f.visible=k>0;if(k>0){const w=now/1000*(6+i)+i*2;f.scale.set(f.k*1.5*k*(1+.15*Math.sin(w)),f.k*k*(1.2+.3*Math.sin(w*1.3)),f.k*1.5*k*(1+.15*Math.cos(w)));f.rotation.y=w*.4}});
   // the smoke can be seen over the trees
-  if(age<HSTAY*.8&&far<330&&(evPuff-=dt)<0){evPuff=k>0?.16:.4;_hev.set(H.x+rand(-.5,.5),y+2,H.z+rand(-.5,.5));smokePuff(_hev,rand(.2,.9),rand(2.6,4.2),rand(-.2,.4),rand(2.2,3.8)*(k>0?1:.6),rand(4.5,6.5),k>0?.5:.25);if(k>0&&far<60)bit(H.x+rand(-.6,.6),y+1.8,H.z+rand(-.6,.6),rand(-.5,.5),rand(2,5),rand(-.5,.5),.03,.9,cSpark)}
+  if(age<HSTAY*.8&&far<330&&(evPuff-=dt)<0){evPuff=k>0?.16:.4;_hev.set(H.x+rand(-.5,.5),y+2,H.z+rand(-.5,.5));darkPuff(_hev,rand(.2,.9),rand(2.6,4.2),rand(-.2,.4),rand(2.2,3.8)*(k>0?1:.6),rand(4.5,6.5),k>0?.5:.25);if(k>0&&far<60)bit(H.x+rand(-.6,.6),y+1.8,H.z+rand(-.6,.6),rand(-.5,.5),rand(2,5),rand(-.5,.5),.03,.9,cSpark)}
   if(k>0&&far<40&&(wreckM.ct=(wreckM.ct||0)-dt)<0){wreckM.ct=rand(.05,.25);sfx('crackle',H.x,y+1,H.z)}
   if(net.host&&mode!=='solo'&&now>heliSend){heliSend=now+4000;net.event({k:'evh',h:{x:H.x,z:H.z,a:H.a,t:H.t,c:H.c}})}
   for(const c of corpses.values())if(c.t>90&&age<HSTAY&&Math.hypot(c.rag.p[0].x-H.x,c.rag.p[0].z-H.z)<12)c.t=90}
