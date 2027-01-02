@@ -450,31 +450,34 @@ class Leaf{constructor(){this.p=[];this.n=[];this.c=[]}
   t(a,b,c,ca,cb,cc,n){this.p.push(...a,...b,...c);for(let i=0;i<3;i++)this.n.push(...n);for(const k of[ca,cb,cc])this.c.push(k.r,k.g,k.b)}
   geo(){return Build.prototype.geo.call(this)}}
 const mul=(c,k)=>lin(c).multiplyScalar(k);
-function pineGeo(seed,fine,rough){             // rough: for the trees furthest away
+// rough: for the trees furthest away. cut: the same tree as the fine one, branch for branch, with each branch in fewer pieces, for a little way off and for the shadows
+function pineGeo(seed,fine,rough,cut){
   const R=rng(seed),L=new Leaf(),H=12+R()*4,B=new Build();B.loft([[-.4,.34,.34,0],[.5,.24,.24,0],[H*.5,.14,.14,0],[H*.97,.02,.02,0]],'#4a372a',fine?7:rough?3:4,ID,1,false);
   if(fine)for(let i=0;i<7;i++){const a=R()*6.3,y=1+R()*2.2;B.box(Math.sin(a)*.4,y,Math.cos(a)*.4,.03,.03,.7,'#4a3a2c',a,.25)}
   const rows=fine?30:rough?9:17,dark=lin('#18210f'),mid=lin('#33411f'),tip=lin('#69723a');
   for(let k=0;k<rows;k++){const t=k/(rows-1),y=lerp(1.5,H-.25,t**.92),rad=(3.15*(1-t)**.82+.2)*(.8+R()*.35),n=Math.max(rough?3:4,Math.round((fine?9:rough?6:7)-t*(rough?3:4))),off=R()*6;
     for(let i=0;i<n;i++){const a=off+i/n*6.283+(R()-.5)*.4,l=rad*(.72+R()*.4),sx=Math.sin(a),sz=Math.cos(a),drop=(.3+.22*(1-t))*(rough?1.25:1),wd=l*(fine?.27:rough?.66:.46)*(rough?1.15:1),nn=[sx*.6,.72,sz*.6],q=.8+R()*.4,C=(c)=>c.clone().multiplyScalar(q),cd=C(dark),cm=C(mid),ct=C(tip);
       const S=u=>{const d=u*l;return[sx*d,y+.18*u*l*.35-u*u*l*drop,sz*d]},seg=fine?5:1;
-      for(let g=0;g<seg;g++){const u=g/seg,v=(g+1)/seg,p=S(u),r=S(v),o=S(Math.min(1,v*.92+.04)),w=wd*(1-u*.7)*(g?.8+R()*.4:.7);for(const s of[-1,1]){const e=[o[0]+sz*w*s,o[1]-w*.38,o[2]-sx*w*s];L.t(p,r,e,u<.3?cd:cm,cm,ct,nn)}}
+      for(let g=0;g<seg;g++){const u=g/seg,w=wd*(1-u*.7)*(g?.8+R()*.4:.7);if(cut&&g%cut)continue;const v=Math.min(1,(g+(cut||1))/seg),p=S(u),r=S(v),o=S(Math.min(1,v*.92+.04));for(const s of[-1,1]){const e=[o[0]+sz*w*s,o[1]-w*.38,o[2]-sx*w*s];L.t(p,r,e,u<.3?cd:cm,cm,ct,nn)}}
       if(fine){const p=S(.75),e=S(1.12);L.t([p[0]+sz*.1,p[1],p[2]-sx*.1],[p[0]-sz*.1,p[1],p[2]+sx*.1],e,cm,cm,ct,nn)}}}
   const g=B.geo();L.p.push(...g.attributes.position.array);L.n.push(...g.attributes.normal.array);L.c.push(...g.attributes.color.array);return L.geo()}
-function tuft(R,n,hgt,w,spread,lean,c0,c1){const L=new Leaf();for(let i=0;i<n;i++){const a=R()*6.283,d=Math.sqrt(R())*spread,x=Math.sin(a)*d,z=Math.cos(a)*d,h=hgt*(.55+R()*.6),b=a+(R()-.5)*1.4,l=h*lean*(.4+R()),dx=Math.sin(b),dz=Math.cos(b),f=R()*3.1,px=Math.cos(f)*w,pz=Math.sin(f)*w,k=.72+R()*.5,A=mul(c0,k*.8),M=mul(c0,k).lerp(mul(c1,k),.55),T=mul(c1,k*1.08),n0=[dx*.25,.94,dz*.25],m=[x+dx*l*.35,h*.55,z+dz*l*.35];
+// thin: one triangle for each blade, for grass further away
+function tuft(R,n,hgt,w,spread,lean,c0,c1,thin){const L=new Leaf();for(let i=0;i<n;i++){const a=R()*6.283,d=Math.sqrt(R())*spread,x=Math.sin(a)*d,z=Math.cos(a)*d,h=hgt*(.55+R()*.6),b=a+(R()-.5)*1.4,l=h*lean*(.4+R()),dx=Math.sin(b),dz=Math.cos(b),f=R()*3.1,px=Math.cos(f)*w,pz=Math.sin(f)*w,k=.72+R()*.5,A=mul(c0,k*.8),M=mul(c0,k).lerp(mul(c1,k),.55),T=mul(c1,k*1.08),n0=[dx*.25,.94,dz*.25],m=[x+dx*l*.35,h*.55,z+dz*l*.35];
+    if(thin){L.t([x-px*1.5,-.05,z-pz*1.5],[x+px*1.5,-.05,z+pz*1.5],[x+dx*l,h,z+dz*l],A,A,T,n0);continue}
     L.t([x-px,-.05,z-pz],[x+px,-.05,z+pz],[m[0]+px*.8,m[1],m[2]+pz*.8],A,A,M,n0);L.t([x-px,-.05,z-pz],[m[0]+px*.8,m[1],m[2]+pz*.8],[m[0]-px*.8,m[1],m[2]-pz*.8],A,M,M,n0);L.t([m[0]-px*.8,m[1],m[2]-pz*.8],[m[0]+px*.8,m[1],m[2]+pz*.8],[x+dx*l,h,z+dz*l],M,M,T,n0)}return L.geo()}
 function flowerGeo(R){const L=new Leaf(),st=lin('#5f7434'),w=lin('#ffffff'),y=lin('#ffd75a');for(let i=0;i<6;i++){const x=(R()-.5)*.5,z=(R()-.5)*.5,h=.3+R()*.3,up=[0,1,0];L.t([x-.012,0,z],[x+.012,0,z],[x,h,z],st,st,st,up);L.t([x,.05,z],[x+.1,h*.5,z+.03],[x+.02,.12,z],st,st,st,up);const r=.055+R()*.03;for(let k=0;k<6;k++){const a=k/6*6.283,b=a+.9;L.t([x,h,z],[x+Math.sin(a)*r,h+.025,z+Math.cos(a)*r],[x+Math.sin(b)*r,h+.025,z+Math.cos(b)*r],w,w,w,up)}}return L.geo()}
-const plants={mats:{},near:[],far:[],dist:[],trees:[],chunks:[],dens:1};
+const plants={mats:{},near:[],mid:[],shade:[],scatter:[],far:[],dist:[],trees:[],chunks:[],dens:1};
 const GC=20;
 function*grassChunk(ix,iz,R){                  // one 20 m square of grass, flowers. Made a little at a time: it stops at every yield
   const x0=-HALF+ix*GC,z0=-HALF+iz*GC,pts=[],fl=[],c=new THREE.Color();
   for(let i=0;i<1250;i++){if(i%25===24)yield;const x=x0+R()*GC,z=z0+R()*GC,m=Math.max(Math.abs(x),Math.abs(z));if(m>HALF-11||x>503&&x<733&&Math.abs(z)<332||(x<-220&&lakeD(x,z)<1))continue;const d=dirtAt(x,z),w=woodAt(x,z),town=rectD(x,z,-76,76,-28,28)===0||rectD(x,z,-26,26,-80,80)===0,cl=smooth((fbm(x*.16+5,z*.16)-.33)*4);
     if(R()>(1-d*1.35)*(town?.5:.35+cl*.8)*(1-w*.45)||!FREE(x,z)||bareAt(x,z)||onLot(x,z)||floorAt(x,z)-height(x,z)>.06)continue;(cl>.45&&!town&&R()<.02?fl:pts).push([x,z,(town?.4:.5+cl*.42)*(.75+R()*.5)])}
   const mk=function*(a,geo,mat,col){if(!a.length)return null;const m=new THREE.InstancedMesh(geo,mat,a.length),t=new THREE.Matrix4();for(let i=0;i<a.length;i++){if(i%40===39)yield;const[x,z,s]=a[i];t.compose(new THREE.Vector3(x,height(x,z),z),_q.setFromEuler(_e.set(0,R()*6.3,0)),new THREE.Vector3(s*1.1,s,s*1.1));m.setMatrixAt(i,t);m.setColorAt(i,col(x,z))}m.frustumCulled=true;m.receiveShadow=true;m.full=a.length;
-    geo.boundingSphere=null;const g=geo.clone();g.boundingSphere=new THREE.Sphere(new THREE.Vector3(x0+GC/2,height(x0+GC/2,z0+GC/2),z0+GC/2),GC*.8);m.geometry=g;return m};
+    const S=new THREE.Sphere(new THREE.Vector3(x0+GC/2,height(x0+GC/2,z0+GC/2),z0+GC/2),GC*.8),own=q=>{q.boundingSphere=null;const g=q.clone();g.boundingSphere=S;return g};m.geometry=own(geo);if(geo===plants.grass)m.two=[m.geometry,own(plants.thin)];return m};
   const F=['#7f8be0','#e58ab8','#f0c53c','#d8472f','#efe9dd'],ff=F[hash(ix,iz)*5|0];
   return[yield*mk(pts,plants.grass,plants.mats.grass,(x,z)=>{const n=fbm(x*.09+3,z*.09);return c.set('#8f9560').lerp(PAL.g3,smooth((n-.35)*3)).lerp(new THREE.Color('#5d7436'),woodAt(x,z)*.7).convertSRGBToLinear().multiplyScalar(1.5)}),yield*mk(fl,plants.flower,plants.mats.grass,()=>c.set(R()<.7?ff:F[R()*5|0]).convertSRGBToLinear())].filter(Boolean)}
 let grassT=0,treeT=0,grassJob=null,grassWant=[];const grassLive=new Set();    // the squares that exist now
-const showGrass=(c,d)=>{for(const m of c){m.visible=true;m.count=Math.ceil(m.full*plants.dens*(d<26?1:d<42?.55:.3))}};
+const showGrass=(c,d)=>{for(const m of c){m.visible=true;if(m.two)m.geometry=m.two[d<30?0:1];m.count=Math.ceil(m.full*plants.dens*(d<26?1:d<42?.55:.3))}};
 // new grass, the nearest first, for at most ms milliseconds of this frame
 function growGrass(scene,ms){const t0=performance.now();for(;;){if(!grassJob){const w=grassWant.shift();if(!w)return false;if(plants.chunks[w[3]])continue;grassJob={w,g:grassChunk(w[1],w[2],rng(w[3]*77+5))}}
   for(;;){const r=grassJob.g.next();if(r.done){const[d,,,k]=grassJob.w;grassJob=null;plants.chunks[k]=r.value;grassLive.add(k);showGrass(r.value,d);for(const m of r.value)scene.add(m);break}if(performance.now()-t0>ms)return true}
@@ -486,14 +489,18 @@ function cullTrees(cam,fog){const C=cullAt;
   if(!treesNew&&Math.abs(C.q.dot(cam.quaternion))>.9994&&C.p.distanceToSquared(cam.position)<2&&Math.abs(C.fov-cam.fov)<2&&Math.abs(C.far-fog)<5)return;
   treesNew=false;C.q.copy(cam.quaternion);C.p.copy(cam.position);C.fov=cam.fov;C.far=fog;
   cam.updateWorldMatrix(true,false);_pm.copy(cam.matrixWorld).invert();_fr.setFromProjectionMatrix(_pm.premultiply(cam.projectionMatrix));
-  const nn=[0,0,0],nf=[0,0,0],nl=[0,0,0],behind=[],x=cam.position.x,z=cam.position.z,N2=plants.nearD**2,L2=Math.min(125,fog*.65)**2;
+  const nn=[0,0,0],nm=[0,0,0],ns=[0,0,0],M2=(plants.nearD*.55)**2,shade=(v,m)=>{if(ns[v]<NEARN)plants.shade[v].setMatrixAt(ns[v]++,m)},nf=[0,0,0],nl=[0,0,0],x=cam.position.x,z=cam.position.z,N2=plants.nearD**2,L2=Math.min(125,fog*.65)**2;
   for(const t of treeList){const v=t.v,dx=t.x-x,dz=t.z-z,d=dx*dx+dz*dz,near=d<N2;_sp.center.set(t.x,t.m.elements[13]+7,t.z);_sp.radius=9.5+Math.sqrt(d)*.1;
-    if(!_fr.intersectsSphere(_sp)){if(near)behind.push(t);continue}
-    if(near){if(nn[v]<NEARN)plants.near[v].setMatrixAt(nn[v]++,t.m)}else if(d<L2){if(nf[v]<FARN)plants.far[v].setMatrixAt(nf[v]++,t.m)}else if(nl[v]<FARN)plants.dist[v].setMatrixAt(nl[v]++,t.m)}
-  // near trees behind the camera still throw shadows into the picture, so they come last and only the shadows use them
-  for(let v=0;v<3;v++)plants.near[v].seen=nn[v];for(const t of behind)if(nn[t.v]<NEARN)plants.near[t.v].setMatrixAt(nn[t.v]++,t.m);
-  for(let v=0;v<3;v++)for(const[q,n]of[[plants.near[v],nn[v]],[plants.far[v],nf[v]],[plants.dist[v],nl[v]]]){q.count=q.all=n;q.instanceMatrix.updateRange.count=n*16;q.instanceMatrix.needsUpdate=true}
+    if(!_fr.intersectsSphere(_sp)){if(near)shade(v,t.m);continue}
+    if(near){shade(v,t.m);if(d<M2){if(nn[v]<NEARN)plants.near[v].setMatrixAt(nn[v]++,t.m)}else if(nm[v]<NEARN)plants.mid[v].setMatrixAt(nm[v]++,t.m)}else if(d<L2){if(nf[v]<FARN)plants.far[v].setMatrixAt(nf[v]++,t.m)}else if(nl[v]<FARN)plants.dist[v].setMatrixAt(nl[v]++,t.m)}
+  // what throws the shadows is a simpler copy of the near trees, also of those behind the camera
+  for(let v=0;v<3;v++)for(const[q,n]of[[plants.near[v],nn[v]],[plants.mid[v],nm[v]],[plants.shade[v],ns[v]],[plants.far[v],nf[v]],[plants.dist[v],nl[v]]]){q.count=q.all=n;q.instanceMatrix.updateRange.count=n*16;q.instanceMatrix.needsUpdate=true}
+  // bushes and ferns: the same
+  for(const s of plants.scatter){let n=0,k=0;for(const o of s.L){const dx=o.x-x,dz=o.z-z,d=dx*dx+dz*dz;if(d>VIEW*VIEW)continue;if(s.shade&&d<3600)s.shade.setMatrixAt(k++,o.m);_sp.center.set(o.x,o.m.elements[13]+.5,o.z);_sp.radius=2+Math.sqrt(d)*.1;if(_fr.intersectsSphere(_sp)){s.m.setMatrixAt(n,o.m);s.m.setColorAt(n++,o.c)}}
+    s.m.count=n;s.m.instanceMatrix.updateRange.count=n*16;s.m.instanceColor.updateRange.count=n*3;s.m.instanceMatrix.needsUpdate=s.m.instanceColor.needsUpdate=true;if(s.shade){s.shade.count=s.shade.all=k;s.shade.instanceMatrix.needsUpdate=true}}
 }
+// a mesh that is only there for the shadows: the picture itself leaves it out
+function shadeOnly(m){m.castShadow=true;m.receiveShadow=false;m.frustumCulled=false;m.count=m.all=0;m.onBeforeRender=()=>{m.count=0};m.onAfterRender=()=>{m.count=m.all};return m}
 let camY=2;      // how high the camera is (game.js)
 function updatePlants(scene,x,z,dt){
   wind.value+=dt;grassT-=dt;treeT-=dt;
@@ -501,10 +508,10 @@ function updatePlants(scene,x,z,dt){
     if(d>72||!plants.dens){continue}if(!c){todo.push([d,i,j,k]);continue}
     showGrass(c,d)}
     // squares left behind, also after a jump to somewhere else
-    for(const k of grassLive){const d=Math.hypot(-HALF+(k%N+.5)*GC-x,-HALF+(Math.floor(k/N)+.5)*GC-z);if(d>72||!plants.dens){const far=d>104;for(const m of plants.chunks[k]){m.visible=false;if(far){scene.remove(m);m.geometry.dispose();m.dispose()}}if(far){plants.chunks[k]=null;grassLive.delete(k)}}}
+    for(const k of grassLive){const d=Math.hypot(-HALF+(k%N+.5)*GC-x,-HALF+(Math.floor(k/N)+.5)*GC-z);if(d>72||!plants.dens){const far=d>104;for(const m of plants.chunks[k]){m.visible=false;if(far){scene.remove(m);for(const g of m.two||[m.geometry])g.dispose();m.dispose()}}if(far){plants.chunks[k]=null;grassLive.delete(k)}}}
     grassWant=todo.filter(t=>t[3]!==grassJob?.w[3]).sort((a,b)=>a[0]-b[0]);if(!plants.warm){growGrass(scene,1e9);plants.warm=true}}
   // one kind of work per frame, so that it never adds up to a visible stop
-  if(!growGrass(scene,grassWant.length>12?4:2))refineGround(x,z,1.2);
+  if(!partAhead(x,z)&&!growGrass(scene,grassWant.length>12?4:2))refineGround(x,z,1.2);
   if(treeT<0){treeT=.3;treeList.length=0;for(const t of plants.trees){const dx=t.x-x,dz=t.z-z,d=dx*dx+dz*dz;if(d<VIEW*VIEW)treeList.push(t)}treesNew=true;
     nearGround(x,z);nearParts(x,z,camY);
     for(const m of plants.far2)m.visible=Math.hypot(m.cx-x,m.cz-z)<m.cr+VIEW;
@@ -744,8 +751,8 @@ function buildWorld(scene,mat){
   const tree=(x,z,s)=>{const y=height(x,z);plants.trees.push({x,z,v:R()*3|0,m:mat4(x,y-.1,z,s*(.9+R()*.25),s,s*(.9+R()*.25),R()*6.3)});taken.push([x,z]);solid({x,z,r:.3*s,y0:y-1,y1:y+7*s})};
   for(let i=0;i<9000&&plants.trees.length<1050;i++){const x=(R()-.5)*316,z=(R()-.5)*316,w=woodAt(x,z);if(R()>w*.9+.035||keep(x,z,5)||pathD(x,z)<5||taken.some(t=>Math.hypot(t[0]-x,t[1]-z)<3.1))continue;tree(x,z,.62+R()*.62)}
   for(const[x,z]of[[-53,-26],[-35,-26],[30,-25],[50,25],[-34,26],[-70,12],[-9.5,56],[27,56],[-27,-57],[9,-79],[12,29],[-70,-11],[70,11]])tree(x,z,.6+R()*.25);
-  const put=(n,geo,test,scale,cols,shadow)=>{const a=[];for(let i=0;i<n*6&&a.length<n;i++){const x=(R()-.5)*296,z=(R()-.5)*296;if(test(x,z)&&FREE(x,z)&&roadD(x,z)>5.5)a.push([x,z])}const m=new THREE.InstancedMesh(geo,plants.mats.leaf,a.length),c=new THREE.Color();a.forEach(([x,z],i)=>{const s=scale[0]+R()*scale[1];m.setMatrixAt(i,mat4(x,height(x,z)-.04,z,s,s*(.8+R()*.4),s,R()*6.3));m.setColorAt(i,c.set(cols[R()*cols.length|0]).convertSRGBToLinear().multiplyScalar(1.25))});m.frustumCulled=false;m.castShadow=shadow;m.receiveShadow=true;scene.add(m)};
-  plants.mats={grass:foliage('grass'),leaf:foliage('leaf'),pine:foliage('pine')};const G=rng(99);plants.grass=tuft(G,11,.72,.032,.3,.55,'#5b6233','#c9c58c');plants.flower=flowerGeo(G);
+  const put=(n,geo,test,scale,cols,shadow)=>{const a=[];for(let i=0;i<n*6&&a.length<n;i++){const x=(R()-.5)*296,z=(R()-.5)*296;if(test(x,z)&&FREE(x,z)&&roadD(x,z)>5.5)a.push([x,z])}const m=new THREE.InstancedMesh(geo,plants.mats.leaf,a.length);const L=a.map(([x,z],i)=>{const s=scale[0]+R()*scale[1],o={x,z,m:mat4(x,height(x,z)-.04,z,s,s*(.8+R()*.4),s,R()*6.3),c:new THREE.Color(cols[R()*cols.length|0]).convertSRGBToLinear().multiplyScalar(1.25)};m.setColorAt(i,o.c);return o});m.frustumCulled=false;m.receiveShadow=true;scene.add(m);const h=shadow?shadeOnly(new THREE.InstancedMesh(geo,plants.mats.leaf,a.length)):null;if(h)scene.add(h);plants.scatter.push({m,shade:h,L})};
+  plants.mats={grass:foliage('grass'),leaf:foliage('leaf'),pine:foliage('pine')};const G=rng(99);plants.grass=tuft(G,11,.72,.032,.3,.55,'#5b6233','#c9c58c');plants.flower=flowerGeo(G);plants.thin=tuft(rng(99),11,.72,.032,.3,.55,'#5b6233','#c9c58c',true);
   const bush=tuft(G,46,.95,.085,.42,.75,'#3f4f26','#90a052'),fern=tuft(G,16,.62,.075,.1,1.25,'#3a5226','#8aa04c');
   put(210,bush,(x,z)=>!keep(x,z,1)&&dirtAt(x,z)<.5,[.8,.8],['#7f9450','#8f9a55','#6c8547'],true);put(520,fern,(x,z)=>woodAt(x,z)>.5&&!keep(x,z,2),[.8,.7],['#87a04c','#76944a'],false);
   for(let i=0;i<150;i++){const x=(R()-.5)*304,z=(R()-.5)*304;if(keep(x,z,3)||!FREE(x,z))continue;const s=.3+R()*R()*1.7,y=height(x,z),g=new THREE.IcosahedronGeometry(s,1),p=g.attributes.position;for(let k=0;k<p.count;k++){const q=.78+hash(Math.round(p.getX(k)*50)+i,Math.round(p.getZ(k)*50)+Math.round(p.getY(k)*50))*.36;p.setXYZ(k,p.getX(k)*q,p.getY(k)*q*.72,p.getZ(k)*q)}at(x,z).add(g,mat4(x,y+s*.22,z,1,1,1,R()*6),tint('#858880',.85+R()*.25),.08);if(s>.6)solid({x,z,r:s*.8,y0:y-1,y1:y+s*.7})}
@@ -791,7 +798,7 @@ function buildWorld(scene,mat){
   bakeBlock();
   for(const[k,b]of chunks){if(!b.p.length)continue;const m=packMesh(b,true);b.big=b.p=null;const[i,j]=k.split(',');m.cx=(+i+.5)*CH-HALF;m.cz=(+j+.5)*CH-HALF;m.cr=CH*.72;plants.far2.push(m);scene.add(m)}
   chunks.clear();      // outland.js keeps at(), and with it everything in here
-  for(let v=0;v<3;v++){for(const[k,f]of[['near',true],['far',false],['dist',false]]){const m=new THREE.InstancedMesh(pineGeo(41+v*13,f,k==='dist'),plants.mats.pine,f?NEARN:FARN);if(f){m.onBeforeRender=()=>{m.count=m.seen??m.count};m.onAfterRender=()=>{m.count=m.all??m.count}}m.count=0;m.frustumCulled=false;m.castShadow=f;m.receiveShadow=true;plants[k].push(m);scene.add(m)}}
+  for(let v=0;v<3;v++){for(const[k,f,cut]of[['near',true],['mid',true,2],['shade',true,2],['far',false],['dist',false]]){const m=new THREE.InstancedMesh(k==='shade'?plants.mid[v].geometry:pineGeo(41+v*13,f,k==='dist',cut),plants.mats.pine,f?NEARN:FARN);m.count=0;m.frustumCulled=false;m.receiveShadow=true;if(k==='shade')shadeOnly(m);plants[k].push(m);scene.add(m)}}
 }
 const FREE=(x,z)=>{for(let i=gi(x-.5);i<=gi(x+.5);i++)for(let j=gi(z-.5);j<=gi(z+.5);j++)for(const o of grid[j*GN+i])if(o.r?Math.hypot(o.x-x,o.z-z)<o.r+.5:x>o.x0-.5&&x<o.x1+.5&&z>o.z0-.5&&z<o.z1+.5)return false;return true};
 
@@ -1862,7 +1869,10 @@ function buildOutland(K){
   // r: how far from x,z the piece reaches
   const piece=(x,z,r,fn)=>{const p={x,z,r,fn,g:null,rooms:null,homesBefore:dwellings.length};part=NIL;NIL.late=[];NIL.rooms=null;const n=boxes.length,l=lateBoxes.length;fn();part=null;for(let i=n;i<boxes.length;i++)boxes[i].far=45;for(const q of lateBoxes.slice(l))q.far??=45;pieces.push(p)};
   // while a piece is drawn, dwellings is as long as it was the first time: house() may pick colours by it
-  pieces.make=p=>{const later=p.homesBefore===undefined?[]:dwellings.splice(p.homesBefore),n=LISTS.map(l=>l.length),b=new BigBuild(),m0=plants.trees.length;b.late=[];b.inner=new BigBuild();b.inner.late=b.late;b.glass=new BigBuild();part=b;still=true;try{p.fn()}finally{part=null;still=false;LISTS.forEach((l,i)=>l.length=n[i]);dwellings.push(...later)}
+  // draft: work out the shapes. make: and put them in the world. Far ahead the two are done in different frames, so neither is felt
+  pieces.draft=p=>{const later=p.homesBefore===undefined?[]:dwellings.splice(p.homesBefore),n=LISTS.map(l=>l.length),b=new BigBuild(),m0=plants.trees.length;b.late=[];b.inner=new BigBuild();b.inner.late=b.late;b.glass=new BigBuild();part=b;still=true;try{p.fn()}finally{part=null;still=false;LISTS.forEach((l,i)=>l.length=n[i]);dwellings.push(...later)}
+    p.draft=b};
+  pieces.make=p=>{if(!p.draft)pieces.draft(p);const b=p.draft;p.draft=null;
     const g=p.g=new THREE.Group();g.matrixAutoUpdate=false;const put=(q,shadow,M)=>{if(!q.p.length)return null;const m=packMesh(q,shadow,M);g.add(m);return m};put(b,!p.fl);p.rooms=put(b.inner,false);p.glass=put(b.glass,false,packed.glass);for(const m of b.late){m.frustumCulled=true;g.add(m)}scene.add(g)};
   pieces.drop=p=>{p.g.traverse(m=>{if(m.knock)m.knock.late.splice(m.knock.late.indexOf(m),1);if(m.geometry)m.geometry.dispose();if(m.material&&m.material!==mat&&m.material!==packed.mat&&m.material!==packed.glass){m.material.map?.dispose();m.material.dispose()}});scene.remove(p.g);p.g=p.rooms=p.glass=null};
   pieces.add=piece;          // for what is laid out later (yards.js)
@@ -1876,9 +1886,14 @@ function buildOutland(K){
 // fl: one floor of a building, {x0,x1,z0,z1,y}. It can only be seen from inside, so it is made when somebody comes to the floor below and hidden from everywhere else.
 // glass: the windows of a building whose floors can be walked, dark from the street. Away when one is inside or on a balcony
 const inBox=(f,x,z,m)=>x>f.x0-m&&x<f.x1+m&&z>f.z0-m&&z<f.z1+m,storeySeen=(y,cy)=>cy>y-1.5&&cy<y+4.4;
-function nearParts(x,z,y=2){let b=null,bd=MAKE;for(const p of pieces){if(p.fl){const f=p.fl,on=inBox(f,x,z,2.2);if(p.g){if(!inBox(f,x,z,40))pieces.drop(p);else p.g.visible=on&&storeySeen(f.y,y)}else if(on&&y>f.y-3.4&&y<f.y+6){pieces.make(p);p.g.visible=storeySeen(f.y,y)}continue}
-    if(p.glass)p.glass.visible=!(y>3.6&&inBox(p.in,x,z,1.9));const d=Math.hypot(p.x-x,p.z-z)-p.r;if(p.g){if(d>DROP){pieces.drop(p);continue}p.g.visible=d<VIEW;if(p.rooms)p.rooms.visible=d<ROOMVIEW-12}else if(d<VIEW-40)pieces.make(p);else if(d<bd){bd=d;b=p}}
-  if(b){pieces.make(b);b.g.visible=bd<VIEW;if(b.rooms)b.rooms.visible=false}}
+let drafted=null,partsNext=[],partTurn=0;       // partsNext: what will soon be in view, the nearest first
+function nearParts(x,z,y=2){partsNext=[];for(const p of pieces){if(p.fl){const f=p.fl,on=inBox(f,x,z,2.2);if(p.g){if(!inBox(f,x,z,40))pieces.drop(p);else p.g.visible=on&&storeySeen(f.y,y)}else if(on&&y>f.y-3.4&&y<f.y+6){pieces.make(p);p.g.visible=storeySeen(f.y,y)}continue}
+    if(p.glass)p.glass.visible=!(y>3.6&&inBox(p.in,x,z,1.9));const d=Math.hypot(p.x-x,p.z-z)-p.r;if(p.g){if(d>DROP){pieces.drop(p);continue}p.g.visible=d<VIEW;if(p.rooms)p.rooms.visible=d<ROOMVIEW-12}else if(d<VIEW-40)pieces.make(p);else if(d<MAKE)partsNext.push([d,p])}
+  partsNext.sort((a,b)=>a[0]-b[0])}
+// called every frame: every third one does half a piece of what lies ahead. True if it did something, then the rest waits a frame
+function partAhead(x,z){if(++partTurn%3)return false;
+  if(drafted){const b=drafted;drafted=null;if(b.draft){pieces.make(b);b.g.visible=Math.hypot(b.x-x,b.z-z)-b.r<VIEW;if(b.rooms)b.rooms.visible=false;return true}}
+  let b;while((b=partsNext.shift()?.[1])&&b.g);if(!b)return false;pieces.draft(drafted=b);return true}
 
 // ================= the kit: walls, floors, furniture =================
 function outKit(K){
@@ -4328,7 +4343,17 @@ function planeModel(){const b=new Build();b.loft([[-7,.25,.3,.5],[-4,.7,.8,.2],[
 </script>
 <script>
 // Network: the host's browser runs the world; friends connect straight to it with a room code (WebRTC through PeerJS).
-const PROTO=48,PFX='grimfield-'+PROTO+'-';
+const PROTO=49,PFX='grimfield-'+PROTO+'-';
+// What is said about somebody sixteen times a second is mostly the same as before (name, clothes, face), so only what changed is sent. A message can get
+// lost: what changed is repeated for KEEP ms, and all of it is sent now and then. '~' marks a message that only holds changes
+const KEEP=600,WHOLE=1400;
+class Thin{constructor(){this.k=new Map();this.full=0;this.at=0}
+  pack(o,now){if(!this.at){this.at=now}let whole=now-this.at<KEEP||now<this.full;if(!whole&&now-(this.last||0)>WHOLE)whole=true;const out={'~':1};let n=0;
+    for(const k in o){const j=JSON.stringify(o[k]);if(j===undefined)continue;n++;let q=this.k.get(k);if(!q)this.k.set(k,q={j:null,t:0});if(q.j!==j){q.j=j;q.t=now}if(now-q.t<KEEP)out[k]=o[k]}
+    if(n!==this.k.size){for(const k of[...this.k.keys()])if(o[k]===undefined)this.k.delete(k);this.full=now+KEEP;whole=true}      // something is no longer there
+    if(whole){this.last=now;return o}return out}
+  // put the changes into what was known. null: nothing was known yet
+  static join(was,s){if(!s||!s['~'])return s;if(!was)return null;const o={...was,...s};delete o['~'];return o}}
 const net={peer:null,host:true,code:'',id:'host',slot:0,conns:new Map(),up:null,last:0,on:{},
   opts(){return{debug:0,...(window.GF_PEER||{})}},
   makeCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ';return Array.from(crypto.getRandomValues(new Uint8Array(5)),v=>a[v%a.length]).join('')},
@@ -4360,7 +4385,7 @@ const net={peer:null,host:true,code:'',id:'host',slot:0,conns:new Map(),up:null,
           else if(m.t==='no')fail(m.why);else if(m.t==='w')net.on.world?.(m);else if(m.t==='e')net.on.event?.(m.from,m.e)});
         c.on('close',()=>{if(done&&net.up===c)net.on.lost?.()})})})},
   room(c){return c.open&&(c.dataChannel?.bufferedAmount||0)<30000},
-  world(m){for(const q of net.conns.values())net.quick(q.c,m)},
+  world(m){for(const[id,q]of net.conns){const{[id]:_,...p}=m.p;net.quick(q.c,{...m,p})}},      // nobody needs to hear about themselves
   pingAt:0,ping:0,state(s){const c=net.up;if(!c)return;net.quick(c,{t:'s',s});const n=performance.now();if(n-net.pingAt>1000&&c.fast?.readyState==='open'){net.pingAt=n;c.fast.send(JSON.stringify({t:'p',n}))}},
   event(e,to){if(net.host){for(const[id,q]of net.conns)if(!to||to===id)if(q.c.open)q.c.send({t:'e',from:net.id,e})}else if(net.up?.open)net.up.send({t:'e',e})},
   relay(from,e){for(const[id,q]of net.conns)if(id!==from&&q.c.open)q.c.send({t:'e',from,e})},
@@ -5816,7 +5841,7 @@ const buildsSave=()=>[...builds.values()].map(b=>[b.k,r1(b.x),r1(b.z),b.r,Math.r
 const okBuilds=a=>(Array.isArray(a)?a:[]).slice(0,BMAX).filter(q=>Array.isArray(q)&&BUILD[q[0]]).map(q=>[q[0],clamp(F(q[1]),-LIM,LIM),clamp(F(q[2]),-LIM,LIM),q[3]&1,F(q[4])]);
 function loadBuilds(a){for(const q of a||[])addBuild(bid++,...q)}
 // ---------- each frame: alarms ring, and what I can do with the one I stand at ----------
-function simBuilds(dt){for(const b of builds.values()){if(b.k!=='a')continue;b.ring-=dt;if(![...zeds.values()].some(z=>z.st!==3&&Math.abs(z.x-b.x)<5&&Math.abs(z.z-b.z)<5)){if(b.ring<-3)marks.delete('alarm'+b.id);continue}
+function simBuilds(dt){for(const b of builds.values()){if(b.k!=='a')continue;b.ring-=dt;if(![...zeds.values()].some(z=>z.st!==3&&!kind(z)&&Math.abs(z.x-b.x)<5&&Math.abs(z.z-b.z)<5)){if(b.ring<-3)marks.delete('alarm'+b.id);continue}
     if(b.ring>0)continue;b.ring=1.6;sfx('alarm',b.x,b.y+1,b.z);marks.set('alarm'+b.id,{x:b.x,z:b.z,n:'Alarm',c:'#ffd24a'});if(me.bed){me.bed=false;log('The alarm woke you')}else if(g.t-alarmSaid>20||g.t<alarmSaid){alarmSaid=g.t;log('An alarm is ringing')}}
   nearB=null;if(me.st||me.car>=0||me.bed||ui){bHold=0;return}nearB=near.bld&&builds.has(near.bld.id)?near.bld:null;
   const B=nearB&&BUILD[nearB.k],key=!nearB?'':keys.has('KeyF')?'F':keys.has('KeyB')&&nearB.hp<B.hp&&count(B.mat)?'B':'';if(!key||key!==bKey){bKey=key;bHold=0;return}
@@ -6046,8 +6071,17 @@ function takeState(id,s){
   if(s.sh!==m.sh){if(F(s.sh)>m.sh)carFree(m.car,()=>mateShot(m));m.sh=F(s.sh)}if(s.ml!==m.ml){m.swing=1;m.ml=F(s.ml)}m.raw=s;carTake(id,s);
 }
 function mateGone(id){const m=mates.get(id);if(!m)return;scene.remove(m.m.g);mates.delete(id);delete g.k[id];log(m.n+' left')}
-net.on={join:(id,slot,n)=>{log(n+' joined');objT=0;carsT=0;areaSend=0;homeT=homeAt=0},leave:mateGone,
-  state:(id,s)=>{if(mode!=='menu'&&s){s.c=net.conns.get(id)?.slot;takeState(id,s)}},
+// what goes out: everybody, and the zombies that moved or changed in the last moment. The rest take turns, each at least once a second.
+// i: all the zombies there are, sent when that changes and twice a second; whoever isn't on it is gone
+let thinP=new Map(),thinMe=new Thin(),zSeen=new Map(),zIds='',zIdsT=0,zIdsAt=0;
+function thinAll(){thinP=new Map();thinMe=new Thin();zSeen=new Map();zIds=''}
+function thinZeds(now){const z=[],h=[],ids=[];for(const q of zeds.values()){ids.push(q.id);const up=upAt(q)?Math.round(q.y*10):0,
+      a=[q.id,q.t,Math.round(q.x*10),Math.round(q.z*10),Math.round(q.yaw*10),q.st,q.k,Math.round(q.v*10),...(q.st===3?[r1(q.dx),r1(q.dz),q.hd]:q.rn||q.wd||q.hu?[q.rn|0,q.rk|0,q.rp|0,q.rd|0,q.wd|0,q.hu|0,q.pc|0]:[])],j=a.join()+','+up;
+    let s=zSeen.get(q.id);if(!s)zSeen.set(q.id,s={j:'',t:0,w:0});if(s.j!==j){s.j=j;s.t=now}if(now-s.t>500&&now-s.w<700+q.id%8*35)continue;s.w=now;z.push(a);if(up)h.push([q.id,up])}
+  if(zSeen.size>zeds.size+40)for(const id of[...zSeen.keys()])if(!zeds.has(id))zSeen.delete(id);
+  const k=ids.join();if(k!==zIds){zIds=k;zIdsT=now}const o={z,h};if(now-zIdsT<500||now-zIdsAt>500){zIdsAt=now;o.i=ids}return o}
+net.on={join:(id,slot,n)=>{thinAll();log(n+' joined');objT=0;carsT=0;areaSend=0;homeT=homeAt=0},leave:mateGone,
+  state:(id,s)=>{if(mode!=='menu'&&s&&(s=Thin.join(mates.get(id)?.raw,s))){s.c=net.conns.get(id)?.slot;takeState(id,s)}},
   event:(from,e)=>{if(!e||mode==='menu')return;
     if(e.k==='hit'&&net.host)hitZed(e.i,clamp(F(e.d),0,200),clamp(F(e.x),-9,9),clamp(F(e.z),-9,9),from,e.h,clamp(F(e.w)|0,0,9),clamp(F(e.p)|0,0,5));
     if(e.k==='bshot'&&net.host)birdDown(e);
@@ -6058,15 +6092,15 @@ net.on={join:(id,slot,n)=>{log(n+' joined');objT=0;carsT=0;areaSend=0;homeT=home
   world:m=>{if(mode!=='join'||!m.g||!Array.isArray(m.z))return;g={t:F(m.g.t),k:m.g.k||{}};
     const up=new Map(Array.isArray(m.h)?m.h:[]);      // those upstairs
     const got=new Set();for(const a of m.z){const id=a[0];got.add(id);let z=zeds.get(id);const x=F(a[2])/10,zz=F(a[3])/10;if(!z){z={id,t:clamp(a[1]|0,0,TYPES.length-1),x,z:zz,yaw:F(a[4])/10,k:a[6],y:0,v:0};zeds.set(id,z)}z.tx=x;z.tz=zz;z.ty=F(up.get(id))/10;z.tyaw=F(a[4])/10;z.st=a[5];z.k=a[6];z.v=F(a[7])/10;if(z.st===3){z.dx=F(a[8]);z.dz=F(a[9]);z.hd=a[10]}else if(a.length>8){const rn=F(a[8])|0;if(rn!==(z.rn|0)){z.rn=rn;z.rk=clamp(F(a[9])|0,0,9);z.rp=clamp(F(a[10])|0,0,5);z.rd=clamp(F(a[11])|0,0,2);z.r0=z.pt0=performance.now();z.pn=rn;z.pc=clamp(F(a[14])|0,0,639);z.pp=z.rp}z.wd=F(a[12])&15;z.hu=clamp(F(a[13])|0,0,4)}else z.hu=0;const nt=F(a[1])|0;if(nt!==z.t&&nt>=W0&&nt<TYPES.length&&TYPES[z.t].own)z.t=nt}
-    for(const[id,z]of zeds)if(!got.has(id)){if(z.st===3&&!corpses.has(id))fell(z);zeds.delete(id)}   // a slow PC may not have drawn the fall yet
-    for(const id in m.p)if(id!==net.id)takeState(id,m.p[id]);for(const id of[...mates.keys()])if(!m.p[id])mateGone(id);carRolls(m.c);takeAnimals(m.a);takeDogs(m.d);if(arrive){arrive=false;if(me.safe)place(true)}},
+    if(Array.isArray(m.i)){const all=new Set(m.i);for(const[id,z]of zeds)if(!all.has(id)&&!got.has(id)){if(z.st===3&&!corpses.has(id))fell(z);zeds.delete(id)}}   // a slow PC may not have drawn the fall yet
+    for(const id in m.p)if(id!==net.id){const s=Thin.join(mates.get(id)?.raw,m.p[id]);if(s)takeState(id,s)}for(const id of[...mates.keys()])if(!m.p[id])mateGone(id);carRolls(m.c);takeAnimals(m.a);takeDogs(m.d);if(arrive&&Object.keys(m.p).every(id=>id===net.id||mates.has(id))){arrive=false;if(me.safe)place(true)}},
   lost:()=>{if(mode==='join'){quit();$('msg').textContent='The connection to the host was lost.'}}};
 let sendT=0,arrive=false;
 function netTick(now){
   if(mode==='menu'||mode==='solo'||now-sendT<62)return;sendT=now;net.check();lootTick();
-  if(net.host){if(!net.conns.size)return;homeSend(now);areaShare(now);carNet(now);if(now>objT){objT=now+4000;net.event({k:'objs',d:[...drops.values()].map(d=>[d.id,d.it,r1(d.x),r1(d.z),r1(d.y)]),f:[...fires.values()].map(f=>[f.id,r1(f.x),r1(f.z),Math.round(f.t)]),t:[...traps.values()].map(t=>[t.id,r1(t.x),r1(t.z),r1(t.a),t.hp]),c:[...crates.values()].map(c=>[c.id,r1(c.x),r1(c.z),r1(c.age)]),o:[...opened],gn:broken.size,b:buildsNet()})}const p={[net.id]:pack()};for(const[id,m]of mates)if(m.raw)p[id]=m.raw;
-    net.world({t:'w',ox:packOx(),h:[...zeds.values()].filter(upAt).map(z=>[z.id,Math.round(z.y*10)]),g:{t:r1(g.t),k:g.k},p,c:carRoll(),a:packAnimals(),d:packDogs(),z:[...zeds.values()].map(z=>[z.id,z.t,Math.round(z.x*10),Math.round(z.z*10),Math.round(z.yaw*10),z.st,z.k,Math.round(z.v*10),...(z.st===3?[r1(z.dx),r1(z.dz),z.hd]:z.rn||z.wd||z.hu?[z.rn|0,z.rk|0,z.rp|0,z.rd|0,z.wd|0,z.hu|0,z.pc|0]:[])])})}
-  else net.state(pack());
+  if(net.host){if(!net.conns.size)return;homeSend(now);areaShare(now);carNet(now);if(now>objT){objT=now+4000;net.event({k:'objs',d:[...drops.values()].map(d=>[d.id,d.it,r1(d.x),r1(d.z),r1(d.y)]),f:[...fires.values()].map(f=>[f.id,r1(f.x),r1(f.z),Math.round(f.t)]),t:[...traps.values()].map(t=>[t.id,r1(t.x),r1(t.z),r1(t.a),t.hp]),c:[...crates.values()].map(c=>[c.id,r1(c.x),r1(c.z),r1(c.age)]),o:[...opened],gn:broken.size,b:buildsNet()})}const t=performance.now(),p={},thin=(id,s)=>{let q=thinP.get(id);if(!q)thinP.set(id,q=new Thin());p[id]=q.pack(s,t)};thin(net.id,pack());for(const[id,m]of mates)if(m.raw)thin(id,m.raw);for(const id of thinP.keys())if(!p[id])thinP.delete(id);
+    net.world({t:'w',ox:packOx(),g:{t:r1(g.t),k:g.k},p,c:carRoll(),a:packAnimals(),d:packDogs(),...thinZeds(t)})}
+  else net.state(thinMe.pack(pack(),performance.now()));
 }
 
 // ---------- loot: the same for everyone (shared.js) ----------
@@ -6415,7 +6449,7 @@ function simJobs(dt,pl,up){
   const j=hm.job;if(!j||(jobT-=dt)>0)return;const st=.5;jobT=st;if(j.k==='final')return simFinal(j,st,pl,up);const near=up.filter(p=>Math.hypot(p.x-j.x,p.z-j.z)<55);
   if(j.k==='clear'&&near.length){let a=0;for(const z of zeds.values())if(z.j&&z.st!==3)a++;const P=JOBP[j.p];for(let i=0;i<3&&a<Math.min(j.left,9);i++)if(zedAt(P.x,P.z,0,P.r+3,pl,1))a++}
   if(j.k==='find'){const d=drops.get(j.c),got=d?0:1;if(d)d.t=0;if(got!==j.got){j.got=got;homeT=0;if(got)tell('The case was picked up. Bring it home')}if(d&&near.length&&!j.gd){j.gd=1;for(let i=0;i<3;i++)zedAt(j.x,j.z,4,13,pl)}}
-  if(j.k==='hold'){const c=up.filter(p=>Math.hypot(p.x-j.x,p.z-j.z)<11);if(c.length){j.left-=st;homeT=Math.min(homeT,performance.now()+900);let a=0;for(const z of zeds.values())if(z.st!==3)a++;if(a<9+c.length*3&&Math.random()<.42){const q=zedAt(j.x,j.z,20,32,pl);if(q){q.tg=c[0].id;q.al=25}}if(j.left<=0)finish()}}
+  if(j.k==='hold'){const c=up.filter(p=>Math.hypot(p.x-j.x,p.z-j.z)<11);if(c.length){j.left-=st;homeT=Math.min(homeT,performance.now()+900);let a=0;for(const z of zeds.values())if(z.st!==3&&!TYPES[z.t].gun)a++;if(a<9+c.length*3&&Math.random()<.42){const q=zedAt(j.x,j.z,20,32,pl);if(q){q.tg=c[0].id;q.al=25}}if(j.left<=0)finish()}}
   if(j.k==='reach'){const c=crates.get(j.c);if(!c){hm.job=null;makeOffers();homeT=0;tell('The supply drop is gone')}}}
 
 // ---------- supply drops: a plane, a parachute, a crate. ----------
@@ -6488,7 +6522,7 @@ function opHit(o,d){const was=boardsOf(o),w=o.hp>0;setOp(o,Math.max(0,o.hp-d),o.
 // ---------- what players ask for. The host does it ----------
 const ask=e=>{if((e.k==='put'||e.k==='tk')&&ui?.loot?.cid!==undefined)e.c=ui.loot.cid;return net.host?hostHome(e,net.id):net.event(e)};
 function hostHome(e,by){if(hostBody(e,by))return;if(e.k==='cont'){hostOpen(e);return}if(e.k==='sty'){hostStory(e);return}const o=hm.h&&hm.h.ops[e.i],back=(k,n)=>{const it=okItem({k,n});if(it)by===net.id?receive(it,true):net.event({k:'got',it},by)};
-  if(e.k==='claim'){const h=homes[e.i];if(!h||hm.i===e.i||hordeOn.on)return;if([...zeds.values()].some(z=>z.st!==3&&(Math.abs(z.x-h.x)<h.w/2+1&&Math.abs(z.z-h.z)<h.d/2+1||inWing(h,z.x,z.z,1)))){tell('There is a zombie in the house',by);return}setHome(e.i);tell((by===net.id?name:mates.get(by)?.n||'A friend')+' chose a new home')}
+  if(e.k==='claim'){const h=homes[e.i];if(!h||hm.i===e.i||hordeOn.on)return;if([...zeds.values()].some(z=>z.st!==3&&!kind(z)&&(Math.abs(z.x-h.x)<h.w/2+1&&Math.abs(z.z-h.z)<h.d/2+1||inWing(h,z.x,z.z,1)))){tell('There is a zombie in the house',by);return}setHome(e.i);tell((by===net.id?name:mates.get(by)?.n||'A friend')+' chose a new home')}
   else if(e.k==='door'){if(!o||o.k!=='d'||o.hp<=0)return;if(o.open&&[...everyone().filter(p=>p.st<2),...[...zeds.values()].filter(z=>z.st!==3)].some(p=>Math.abs((p.x-o.x)*o.nx+(p.z-o.z)*o.nz)<.42&&Math.abs((p.x-o.x)*o.ax+(p.z-o.z)*o.az)<o.w/2+.1)){tell('Something is in the doorway',by);return}setOp(o,o.hp,!o.open);doorSnd(o)}
   else if(e.k==='fix'){if(!o||o.hp>OPMAX(o)-5){back('wood',1);return}setOp(o,Math.min(OPMAX(o),o.hp+BOARD),o.hp>0?o.open:false);chips(o,3);OPSND(o,'hammer')}
   else if(e.k==='put'){const it=okItem(e.it);if(!it)return;const H=e.c===undefined?hm.h&&hm:cars[e.c];if(!H){by===net.id?receive(it,true):net.event({k:'got',it},by);return}carsT=0;const left=stow(it,H);if(left){const r={...it,n:left};by===net.id?receive(r,true):net.event({k:'got',it:r},by)}}
@@ -6527,8 +6561,8 @@ function hordeNews(){const d=dayOf(g.t),h=hourOf(g.t),k=hm.left>0?'on':d===hm.ne
 
 // ---------- sleeping: when everyone is in bed, the night passes ----------
 let sleepT=0;
-function goBed(){const h=hourOf(g.t);if(me.bed){me.bed=false;return}if(h<20&&h>5.5){log('You can sleep from 20:00 to 05:30');return}if(hm.left||(dayOf(g.t)===hm.next&&h>12)){log('Nobody can sleep with a horde coming');return}if([...zeds.values()].some(z=>z.st===1||z.st===2?Math.hypot(z.x-me.x,z.z-me.z)<25:inHome(z.x,z.z))){log('Too dangerous. Zombies are near');return}me.bed=true;me.fl=0;me.aim=false}
-function simSleep(dt,pl){const a=pl.filter(p=>!p.safe);if(!a.length||a.some(p=>p.st||!p.bed)||hordeOn.on){sleepT=0;return}if((sleepT+=dt)<2.5)return;sleepT=0;const h=hourOf(g.t);g.t+=((h>12?24-h:-h)+7)*20;for(const z of zeds.values())if(z.st!==3)zeds.delete(z.id);net.event({k:'morn'});morning()}
+function goBed(){const h=hourOf(g.t);if(me.bed){me.bed=false;return}if(h<20&&h>5.5){log('You can sleep from 20:00 to 05:30');return}if(hm.left||(dayOf(g.t)===hm.next&&h>12)){log('Nobody can sleep with a horde coming');return}if([...zeds.values()].some(z=>z.st!==3&&!kind(z)&&(z.st===1||z.st===2?Math.hypot(z.x-me.x,z.z-me.z)<25:inHome(z.x,z.z)))){log('Too dangerous. Zombies are near');return}me.bed=true;me.fl=0;me.aim=false}
+function simSleep(dt,pl){const a=pl.filter(p=>!p.safe);if(!a.length||a.some(p=>p.st||!p.bed)||hordeOn.on){sleepT=0;return}if((sleepT+=dt)<2.5)return;sleepT=0;const h=hourOf(g.t);g.t+=((h>12?24-h:-h)+7)*20;for(const z of zeds.values())if(z.st!==3&&!kind(z))zeds.delete(z.id);net.event({k:'morn'});morning()}
 function morning(){if(!me.bed)return;me.bed=false;me.food=Math.max(5,me.food-12);me.water=Math.max(5,me.water-15);me.hp=Math.min(100,me.hp+35);me.stam=100;slept();log('Good morning. You slept until 07:00')}
 
 // ---------- standing at something in the home ----------
@@ -6620,7 +6654,7 @@ function simPower(dt){                        // only the host: fuel, and zombie
   if((powT-=dt)>0)return;powT=3;const s=genOn()&&genSpot(hm.h);if(s)for(const z of zeds.values())if(z.st===0&&!z.tg){const d=Math.hypot(s.x-z.x,s.z-z.z);if(d<60&&d>5&&Math.random()<.6){z.wa=Math.atan2(s.x-z.x,s.z-z.z);z.wt=rand(3,5)}}
   const H=heliAt(g.t);if(!H)return;const out=everyone().filter(p=>p.st===0&&!p.safe&&!roofAt(p.x,p.z,p.y)&&Math.hypot(p.x-H.x,p.z-H.z)<75);if(!out.length)return;
   for(const z of zeds.values())if(z.st===0&&!z.tg)for(const p of out)if(Math.hypot(p.x-z.x,p.z-z.z)<60){z.tg=p.id;z.al=12;break}
-  if(!hordeOn.on&&[...zeds.values()].filter(z=>z.st!==3).length<18){const z=spawnZeds(1,34,64,out);if(z){z.tg=out[0].id;z.al=14}}}
+  if(!hordeOn.on&&[...zeds.values()].filter(z=>z.st!==3&&!TYPES[z.t].gun).length<18){const z=spawnZeds(1,34,64,out);if(z){z.tg=out[0].id;z.al=14}}}
 
 // ---------- the helicopter: rarely, about one day in sixteen, around noon, across the middle of the group's world ----------
 const HELI_T=60;
@@ -6824,7 +6858,7 @@ function takeCars(e){if(!Array.isArray(e.d))return;e.d.forEach((a,i)=>{const c=c
     if(!(leaving&&me.car<0&&Array.isArray(a[7])&&a[7].includes(net.id)))c.seats=c.K.seats.map((_,n)=>typeof a[7]?.[n]==='string'?a[7][n]:null);
     if(!mineNow||!drives(c)){c.fuel=clamp(F(a[5]),0,c.K.tank);c.hp=clamp(F(a[6]),0,100);c.dm=F(a[12])&DMAX}
     c.rad=clamp(F(a[13])|0,0,3);if(!c.seats[0])carSetF(c,F(a[10]));
-    if(!c.seats[0]&&!a[9]){const r=[clamp(F(a[0]),-HALF,HALF),clamp(F(a[1]),-HALF,HALF),F(a[2])];if(!c.rest||c.src!=='rest'||r.some((v,n)=>Math.abs(v-c.rest[n])>.002)){c.rest=r;c.src='rest';c.buf=[];c.play=null;c.fix=true}}else if(c.src==='rest'&&!c.seats[0])c.fix=true});
+    if(!c.seats[0]&&!a[9]){const r=[clamp(F(a[0]),-HALF,HALF),clamp(F(a[1]),-HALF,HALF),F(a[2])];if(!c.rest||c.src!=='rest'||r.some((v,n)=>Math.abs(v-c.rest[n])>.002)){c.rest=r;c.src='rest';c.buf=[];c.play=null;c.fix=true;c.wake=performance.now()+2500}}else if(c.src==='rest'&&!c.seats[0]){c.fix=true;c.wake=performance.now()+2500}});
   if(leaving&&!e.d.some(a=>a?.[7]?.includes?.(net.id)))leaving=false;bagDirty=true}
 
 // ---------- the host's side ----------
@@ -6842,21 +6876,26 @@ const atPump=c=>GAS.some(p=>Math.hypot(p[0]-c.x,p[1]-c.z)<c.K.half+3.2);
 function horn(c){sfx('horn',c.x,c.y+1,c.z,{e:c.K.half>2.5})}
 
 // ---------- every step: move the cars, then everyone who sits in them ----------
-// a parked car far away is drawn as one piece, put together when it gets far. Close by it is some twenty parts that all can move
-const _ci=new THREE.Matrix4(),_cv=new THREE.Vector3();
-function carLook(c){const d=Math.hypot(c.x-cam.position.x,c.z-cam.position.z),still=!c.seats.some(Boolean)&&!c.mv&&!(Math.hypot(c.vx||0,c.vz||0)>.01)&&!c.m.lamps.visible;
-  const key=c.x+','+c.z+','+c.yaw+','+c.tm+','+c.shape+','+reactVer,far=d<190&&still&&d>(c.far?62:70)&&(!c.far||c.farKey===key);c.g.visible=d<190&&!far&&!stowed(c);
+// a parked car a little way off is drawn as one piece, put together when it gets that far. Close by, and while anybody is at it, it is some twenty parts that all can move
+const CARFAR=30;let busyT=0,joinedAt=0;
+function carsBusy(){const t=performance.now();if(t<busyT)return;busyT=t+300;for(const c of cars){if(Math.hypot(c.x-cam.position.x,c.z-cam.position.z)>200)continue;const r=(c.K.half+3.5)**2,by=p=>p&&(p.x-c.x)**2+(p.z-c.z)**2<r;let b=by(me);if(!b)for(const m of mates.values())if(by(m)){b=true;break}if(!b)for(const z of zeds.values())if(z.st!==3&&by(z)){b=true;break}if(b)c.busyTo=t+1500}}
+const _ci=new THREE.Matrix4(),_cfm=new THREE.Matrix4(),_cfn=new THREE.Matrix3();
+function carLook(c){const d=Math.hypot(c.x-cam.position.x,c.z-cam.position.z),still=!c.seats.some(Boolean)&&!c.mv&&!c.hz&&!c.bl&&!(c.busyTo>performance.now())&&!bending.has(c)&&!c.flame?.visible&&!(Math.hypot(c.vx||0,c.vz||0)>.01)&&!c.m.lamps.visible;
+  const key=c.x+','+c.z+','+c.yaw+','+c.tm+','+c.shape+','+reactVer,far=d<190&&still&&d>(c.far?CARFAR-4:CARFAR)&&(c.far?c.farKey===key:performance.now()-joinedAt>30);      // one car at a time, it takes a few milliseconds
+  c.g.visible=d<190&&!far&&!stowed(c);
   if(!far){if(c.far){scene.remove(c.far);c.far.children.forEach(m=>m.geometry.dispose());c.far=null}return}
-  if(c.far)return;c.farKey=key;const L=[[],[],[]],gl=[];c.g.updateMatrixWorld(true);_ci.copy(c.g.matrixWorld).invert();
-  const walk=o=>{if(!o.visible)return;if(o.isMesh&&!o.isSkinnedMesh&&(o.material===CMAT||o.material===carGlass())){const q=o.geometry.index?o.geometry.toNonIndexed():o.geometry,M=new THREE.Matrix4().multiplyMatrices(_ci,o.matrixWorld),N=new THREE.Matrix3().getNormalMatrix(M),p=q.attributes.position,n=q.attributes.normal,k=q.attributes.color,g=o.material!==CMAT;
-      for(let i=0;i<p.count;i++){_cv.fromBufferAttribute(p,i).applyMatrix4(M);if(g){gl.push(_cv.x,_cv.y,_cv.z);continue}L[0].push(_cv.x,_cv.y,_cv.z);_cv.fromBufferAttribute(n,i).applyMatrix3(N).normalize();L[1].push(_cv.x,_cv.y,_cv.z);L[2].push(k.getX(i),k.getY(i),k.getZ(i))}}
-    for(const q of o.children)walk(q)};
-  for(const o of c.g.children)walk(o);const f=c.far=new THREE.Group(),G=new THREE.BufferGeometry();['position','normal','color'].forEach((k,i)=>G.setAttribute(k,new THREE.Float32BufferAttribute(L[i],3)));
-  const m=new THREE.Mesh(G,CMAT);m.receiveShadow=true;f.add(m);if(gl.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(gl,3));g.computeVertexNormals();const w=new THREE.Mesh(g,carGlass());w.renderOrder=2;f.add(w)}
+  if(c.far)return;joinedAt=performance.now();c.farKey=key;const L=[],gl=[];let N0=0,N1=0;c.g.updateMatrixWorld(true);_ci.copy(c.g.matrixWorld).invert();
+  const walk=o=>{if(!o.visible)return;if(o.isMesh&&!o.isSkinnedMesh){const n=(o.geometry.index||o.geometry.attributes.position).count;if(o.material===CMAT){L.push(o);N0+=n}else if(o.material===carGlass()){gl.push(o);N1+=n}}for(const q of o.children)walk(q)};
+  for(const o of c.g.children)walk(o);
+  const join=(list,n,mat,colour)=>{const P=new Float32Array(n*3),N=new Float32Array(n*3),K=colour?new Float32Array(n*3):null;let w=0;for(const o of list){const A=o.geometry.attributes,I=o.geometry.index?.array,p=A.position.array,q=A.normal?.array,k=A.color?.array,e=_cfm.multiplyMatrices(_ci,o.matrixWorld).elements,f=_cfn.getNormalMatrix(_cfm).elements,cnt=I?I.length:A.position.count;
+      for(let i=0;i<cnt;i++,w+=3){const j=(I?I[i]:i)*3,x=p[j],y=p[j+1],z=p[j+2];P[w]=e[0]*x+e[4]*y+e[8]*z+e[12];P[w+1]=e[1]*x+e[5]*y+e[9]*z+e[13];P[w+2]=e[2]*x+e[6]*y+e[10]*z+e[14];
+        if(q){const a=q[j],b=q[j+1],d=q[j+2],u=f[0]*a+f[3]*b+f[6]*d,v=f[1]*a+f[4]*b+f[7]*d,t=f[2]*a+f[5]*b+f[8]*d,l=Math.sqrt(u*u+v*v+t*t)||1;N[w]=u/l;N[w+1]=v/l;N[w+2]=t/l}if(K){K[w]=k[j];K[w+1]=k[j+1];K[w+2]=k[j+2]}}}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));if(K)g.setAttribute('color',new THREE.BufferAttribute(K,3));return new THREE.Mesh(g,mat)};
+  const f=c.far=new THREE.Group(),m=join(L,N0,CMAT,true);m.castShadow=m.receiveShadow=true;f.add(m);if(N1){const w=join(gl,N1,carGlass());w.geometry.computeVertexNormals();w.renderOrder=2;f.add(w)}
   f.applyMatrix4(c.g.matrixWorld);scene.add(f)}
 let noiseT=0;const _sv=new THREE.Vector3();
 function seatAt(c,n){const s=c.K.seats[n];return c.g.localToWorld(_sv.set(s[0],s[1],s[2]))}
-function simCars(dt){if(mode==='menu'||(mode==='solo'&&!playing)||!(dt>0))return;
+function simCars(dt){if(mode==='menu'||(mode==='solo'&&!playing)||!(dt>0))return;bendSome(2);carsBusy();
   for(const c of cars){if(Math.hypot(c.x-cam.position.x,c.z-cam.position.z)<190)carWear(c,dt);carLook(c);c.on=!!c.seats[0]&&!!ready(c);
     const mineC=drives(c);
     const npc=net.host&&npcD(c);if(mineC||npc||(net.host&&!c.seats[0]&&c.mv)){const I=npc?npcDrive(c,dt):mineC&&!carGetting(net.id)?{th:(keyOn('KeyW')||keyOn('ArrowUp')?1:0)-(keyOn('KeyS')||keyOn('ArrowDown')?1:0),st:(keyOn('KeyA')||keyOn('ArrowLeft')?1:0)-(keyOn('KeyD')||keyOn('ArrowRight')?1:0)+wheelWeave(),hb:keyOn('Space')}:{th:0,st:0,hb:false};
@@ -6870,7 +6909,7 @@ function simCars(dt){if(mode==='menu'||(mode==='solo'&&!playing)||!(dt>0))return
       // the blinker stops by itself when the wheel comes back after the turn
       if(c.bl){if(c.sr*c.bl>.07)c.turned=1;else if(c.turned&&Math.abs(c.sr)<.02)c.bl=c.turned=0}
       const b=blinkOn(c);if(b!==c.bwas){c.bwas=b;if(c.bl||c.hz)sfx('dry',c.x,c.y+1,c.z,{v:b?.22:.14})}}
-    const near1=Math.hypot(c.x-cam.position.x,c.z-cam.position.z)<160;if(near1||c.seats[0]||c.mv||c.fix||c.src)pose(c,dt);
+    const near1=Math.hypot(c.x-cam.position.x,c.z-cam.position.z)<160;if(near1||c.seats[0]||c.mv||c.fix||c.src&&c.src!=='rest'||c.wake>performance.now())pose(c,dt);      // the others stand still, far away
     const v=Math.hypot(c.vx,c.vz),s=Math.sin(c.yaw),k=Math.cos(c.yaw);
     if(v>5&&!tyreGrip(c.x,c.z)&&Math.random()<dt*22){const q=Math.random()<.5?1:-1;bit(c.x-s*c.K.half*.7+k*q*c.K.wx,c.y+.15,c.z-k*c.K.half*.7-s*q*c.K.wx,rand(-.6,.6),rand(1,2.4),rand(-.6,.6),rand(.05,.13),.6,cDust)}}
   // the engine draws zombies
@@ -7035,18 +7074,18 @@ function dentField(c){const K=c.K,T=K.half>2.5,W=K.W/2,h=K.half,L=Array.from({le
 const _df=[0,0,0,0];
 // the triangles of a part, the big ones cut up where the metal bends. Two neighbours cut a shared edge at the same place
 const _ff=[0,0,0,0];
-function fineGeo(g,D){const P=g.attributes.position.array,N=g.attributes.normal?.array,C=g.attributes.color.array,p=[],n=[],col=[],M=.25*.25,bends=(x,y,z)=>{D(x,y,z,_ff);return Math.abs(_ff[0])+Math.abs(_ff[1])+Math.abs(_ff[2])>.006};
+function*fineGeo(g,D){const P=g.attributes.position.array,N=g.attributes.normal?.array,C=g.attributes.color.array,p=[],n=[],col=[],M=.25*.25,bends=(x,y,z)=>{D(x,y,z,_ff);return Math.abs(_ff[0])+Math.abs(_ff[1])+Math.abs(_ff[2])>.006};
   const cut=(a,i,k)=>{const d=(u,v)=>(a[u]-a[v])**2+(a[u+1]-a[v+1])**2+(a[u+2]-a[v+2])**2,A=d(0,3),B=d(3,6),E=d(6,0),m=Math.max(A,B,E);
     let on=m>=M&&k<13;if(on&&m<.6){const w=(u,v,t)=>bends(a[0]*u+a[3]*v+a[6]*t,a[1]*u+a[4]*v+a[7]*t,a[2]*u+a[5]*v+a[8]*t);on=w(1,0,0)||w(0,1,0)||w(0,0,1)||w(.5,.5,0)||w(0,.5,.5)||w(.5,0,.5)}
     if(!on){for(let t=0;t<9;t++){p.push(a[t]);n.push(N?N[i+t]:0);col.push(C[i+t])}return}
     const r=m===A?a:m===B?[a[3],a[4],a[5],a[6],a[7],a[8],a[0],a[1],a[2]]:[a[6],a[7],a[8],a[0],a[1],a[2],a[3],a[4],a[5]],q=[(r[0]+r[3])/2,(r[1]+r[4])/2,(r[2]+r[5])/2];
     cut([r[0],r[1],r[2],...q,r[6],r[7],r[8]],i,k+1);cut([...q,r[3],r[4],r[5],r[6],r[7],r[8]],i,k+1)};
-  for(let i=0;i<P.length;i+=9)cut(Array.from(P.subarray(i,i+9)),i,0);
+  for(let i=0;i<P.length;i+=9){if(i%360===351)yield;cut(Array.from(P.subarray(i,i+9)),i,0)}
   return{p,n,c:col}}
 const METAL=lin('#77746e'),RUST=lin('#54341f'),SOOT=lin('#0e0d0c'),DARK=lin('#161513');
-function bendMesh(c,m,D,burnt){const g0=m.whole??=m.geometry;if(m.geometry!==g0)m.geometry.dispose();if(!c.dm&&!burnt&&!lampGone(c,0)&&!lampGone(c,1)){m.geometry=g0;return}
-  const f=fineGeo(g0,D),p=new Float32Array(f.p),n=new Float32Array(f.n),k=new Float32Array(f.c),K=c.K,T=K.half>2.5,W=K.W/2,lamp=m.material!==CMAT,mir=T?W+.04:W*.9+.035,my=T?1.5:.94;
-  for(let i=0;i<p.length;i+=9){let w=0,moved=false;const x=(f.p[i]+f.p[i+3]+f.p[i+6])/3,y=(f.p[i+1]+f.p[i+4]+f.p[i+7])/3,z=(f.p[i+2]+f.p[i+5]+f.p[i+8])/3,side=x>0?7:11;
+function*bendMesh(c,m,D,burnt){const g0=m.whole??=m.geometry;const was=m.geometry,put=g=>{if(was!==g0)was.dispose();m.geometry=g};if(!c.dm&&!burnt&&!lampGone(c,0)&&!lampGone(c,1)){put(g0);return}
+  const f=yield*fineGeo(g0,D),p=new Float32Array(f.p),n=new Float32Array(f.n),k=new Float32Array(f.c),K=c.K,T=K.half>2.5,W=K.W/2,lamp=m.material!==CMAT,mir=T?W+.04:W*.9+.035,my=T?1.5:.94;
+  for(let i=0;i<p.length;i+=9){if(i%900===891)yield;let w=0,moved=false;const x=(f.p[i]+f.p[i+3]+f.p[i+6])/3,y=(f.p[i+1]+f.p[i+4]+f.p[i+7])/3,z=(f.p[i+2]+f.p[i+5]+f.p[i+8])/3,side=x>0?7:11;
     // a mirror on a badly hit side is torn off
     if(m.door&&Math.abs(x)>mir&&y>my&&z>.4&&dentAt(c,side)>1){for(let j=0;j<9;j+=3){p[i+j]=Math.sign(x)*(mir-.03);p[i+j+1]=y;p[i+j+2]=z}continue}
     for(let j=0;j<9;j+=3){const o=D(f.p[i+j],f.p[i+j+1],f.p[i+j+2],_df);if(o[0]||o[1]||o[2]){p[i+j]+=o[0];p[i+j+1]+=o[1];p[i+j+2]+=o[2];moved=true}w+=o[3]/3}
@@ -7059,24 +7098,27 @@ function bendMesh(c,m,D,burnt){const g0=m.whole??=m.geometry;if(m.geometry!==g0)
     const ax=Math.abs(x),s=x>0?1:0;if(z>K.front-.2&&Math.abs(ax-K.lx)<.19&&Math.abs(y-K.ly)<.13&&lampGone(c,s))mix_(DARK,.92);
     if(z<-h0(K)&&dentAt(c,x>0?3:5)>1&&ax>W*.5&&Math.abs(y-(T?.86:.74))<.08)mix_(DARK,.8);
     if(burnt){const u=st01(K.half-1.6,K.half-1,z)*st01(T?1.2:.62,T?1.5:.84,y);if(u>0)mix_(SOOT,u*(.55+.4*hash(i+5,c.i)))}}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(n,3));g.setAttribute('color',new THREE.BufferAttribute(k,3));m.geometry=g}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(n,3));g.setAttribute('color',new THREE.BufferAttribute(k,3));put(g)}
 const h0=K=>K.half-.06;
 // every part that sits on the body in the car's own coordinates
 function bendParts(c){if(c.bend)return c.bend;const L=[],m=c.m,door=new Set(m.doors.map(d=>d.g)),walk=(o,d)=>{if(o===m.sw||o===m.batt||o===m.dead||o===m.cargo||o===c.holes)return;if(o.isMesh&&o.geometry.attributes.color&&(o.material===CMAT||o.material===carMats.l)){o.door=d;L.push(o)}for(const q of o.children)walk(q,d||door.has(q))};
   for(const o of[m.main,...m.doors.map(d=>d.g),m.hood,m.lid.g,m.flap,...m.bumps,m.lamps,...Object.values(m.sig)])walk(o,door.has(o));return c.bend=L}
 const shapeKey=c=>c.dm*8+(c.hp<=5?1:0)+(lampGone(c,0)?2:0)+(lampGone(c,1)?4:0);
-let shapedAt=0;
-function carShape(c){const key=shapeKey(c);if(c.shape===key)return;
-  // cars seen for the first time take turns, so that arriving somewhere does not stutter
-  if(c.shape===undefined){const t=performance.now();if(t-shapedAt<25)return;shapedAt=t}const was=c.shape;c.shape=key;if(was===undefined&&!key)return;
-  const D=dentField(c),m=c.m,T=c.K.half>2.5,h=c.K.half;for(const o of bendParts(c))bendMesh(c,o,D,key&1);
+// Working it out takes long enough to be felt, so it is done a little at a time: every car that has changed waits in bending, and the nearest goes first
+const bending=new Map();
+function carShape(c){bending.delete(c);if(c.shape===undefined&&!shapeKey(c))c.shape=0;if(c.shape!==shapeKey(c))for(const _ of shapeSteps(c));}      // all at once
+function shapeSoon(c){if(c.shape===undefined&&!shapeKey(c))c.shape=0;if(c.shape!==shapeKey(c)&&!bending.has(c))bending.set(c,shapeSteps(c))}
+function bendSome(ms){if(!bending.size)return;const t0=performance.now();do{let b=null,bd=1e9;for(const c of bending.keys()){const d=(c.x-cam.position.x)**2+(c.z-cam.position.z)**2;if(d<bd){bd=d;b=c}}if(bd>4e4){bending.clear();return}
+    const q=bending.get(b);let r;do r=q.next();while(!r.done&&performance.now()-t0<ms);if(r.done)bending.delete(b)}while(bending.size&&performance.now()-t0<ms)}
+function*shapeSteps(c){const key=shapeKey(c);
+  const D=dentField(c),m=c.m,T=c.K.half>2.5,h=c.K.half;for(const o of bendParts(c)){yield*bendMesh(c,o,D,key&1);yield}
   // things that keep their shape but give way
   const at=(o,dz)=>{const q=o.home??=o.position.clone(),d=D(q.x,q.y,q.z+dz,_df);o.position.set(q.x+d[0],q.y+d[1]*.3,q.z+d[2])};at(m.batt,T?.1:.12);at(m.dead,T?.1:.12);
   const back=Math.max(...[3,4,5].map(z=>DENTD.back[dentAt(c,z)]))*(T?.7:1),k=back/(h-1.2);m.cargo.scale.z=1-k;m.cargo.position.z=-1.2*k;m.hoodCut=D(0,T?1.47:.77,h-.14,_df)[2];
   // a bumper hangs from its good end, and is gone when both ends are
   m.bumps.forEach((b,i)=>{const l=dentAt(c,i?3:0),r=dentAt(c,i?5:2);b.visible=!(l>2&&r>2);const s=l>2?1:r>2?-1:0,y=.45,x=-s*.8;b.rotation.z=-s*.15;b.position.set(x-(x*Math.cos(b.rotation.z)-y*Math.sin(b.rotation.z)),y-(x*Math.sin(b.rotation.z)+y*Math.cos(b.rotation.z)),s?(i?-.05:.05):0)});
   m.sig.brake.children[1].visible=dentAt(c,3)<2;m.sig.brake.children[0].visible=dentAt(c,5)<2;
-  if(c.holes)for(const q of c.holes.values())q.fit(D);glassLook(c)}
+  if(c.holes)for(const q of c.holes.values())q.fit(D);glassLook(c);c.shape=key}
 // ---------- glass ----------
 const inQuad=(Q,u,v)=>{const[a,b,d,e]=Q,X=i=>lerp(lerp(a[i],b[i],u),lerp(e[i],d[i],u),v);return[X(0),X(1),X(2)]};
 function starGeo(Q,cx){const p=[],cy=.5,A=[];for(let i=0;i<11;i++){const a=i*.571+hash(i,3)*.35,R=.22+hash(i,5)*.34;A.push([a,R]);let u=cx,v=cy;for(let k=1;k<=3;k++){const t=a+(hash(i,k)-.5)*.3,U=clamp(u+Math.cos(t)*R/3*.8,.01,.99),V_=clamp(v+Math.sin(t)*R/3*1.5,.01,.99);strip(u,v,U,V_);u=U;v=V_}}
@@ -7111,7 +7153,7 @@ function carFumes(c,dt){const hp=c.hp,now=performance.now();
   if(fire&&Math.random()<.5)bit(c.x+k*a+s*b,y,c.z-s*a+k*b,rand(-.5,.5),rand(1,2.2),rand(-.5,.5),.025,.7,cEmber,0)}
 // the driver sees as much of the road as there are lamps left
 const carBeam=()=>{const c=me.seat===0&&cars[me.car];return c?[.12,.62,1][2-lampGone(c,0)-lampGone(c,1)]:1};
-function carWear(c,dt){carShape(c);carFumes(c,dt);if(c.holeN&&c.hp>=100&&c.wasWorn&&!carWorn(c))noHoles(c);c.wasWorn=c.hp<100||carWorn(c)}
+function carWear(c,dt){shapeSoon(c);carFumes(c,dt);if(c.holeN&&c.hp>=100&&c.wasWorn&&!carWorn(c))noHoles(c);c.wasWorn=c.hp<100||carWorn(c)}
 
 // ---------- driving through things: fences, signs, lamp posts, bins ... fall over, stay down and stay open ----------
 // What can fall is listed in knock.js. What has fallen is a short key (D + the thing, which way, how hard) in `downs`. It is saved and sent together
@@ -7703,10 +7745,10 @@ function spotFor(b,w,seed,used){const N=b.rack.length;for(let t=0;t<N*8;t++){con
 function fillRack(b){const R=b.shown??=new THREE.Group();if(!R.parent)scene.add(R);R.clear();const used=[],L=b.items||[];for(const it of L){const p=where.get(it);if(p)used.push(p)}
   L.forEach((it,i)=>{const s0=b.rack[0],P=proto(it.k,s0.ax),n=units(it),step=P.w+.025;let p=where.get(it);if(!p){p=spotFor(b,step*n,i*7+it.k.length,used);where.set(it,p);used.push(p)}
     const s=b.rack[p.r];for(let j=0;j<n;j++){const m=P.o.clone(),a=p.at+(j-(n-1)/2)*step;m.position.set(s.x+(s.ax==='x'?a:0),s.y,s.z+(s.ax==='z'?a:0));R.add(m)}})}
-function showShelves(){for(const b of racks){const d=mode==='menu'?1e9:Math.hypot(me.x-b.x,me.z-b.z);
+function showShelves(){let fresh=0;for(const b of racks){const d=mode==='menu'?1e9:Math.hypot(me.x-b.x,me.z-b.z);
     if(net.host&&b.at&&d>25&&Date.now()-b.at>REFILL&&!someNear(b,25))b.items=null,b.at=0;
     if(d>45||b.inn&&Math.abs(me.y-b.up)>3.2){if(b.shown)b.shown.visible=false;continue}
-    if(stale(b))boxOpen(b);if(!b.items){if(b.shown)b.shown.visible=false;continue}const key=b.items.map(i=>i.k+i.n).join();if(key!==b.key||!b.shown){b.key=key;fillRack(b)}b.shown.visible=true}}
+    if(stale(b))boxOpen(b);if(!b.items){if(b.shown)b.shown.visible=false;continue}const key=b.items.map(i=>i.k+i.n).join();if(key!==b.key||!b.shown){if(fresh&&d>6)continue;fresh=1;b.key=key;fillRack(b)}b.shown.visible=true}}
 
 // ---------- animation: how survivors and zombies move. Models are in models.js ----------
 const ease=(a,b,x)=>smooth(clamp((x-a)/(b-a),0,1)),pulse=(a,b,c,d,x)=>ease(a,b,x)*(1-ease(c,d,x)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -8736,7 +8778,7 @@ function useGarage(i){const id='g'+i;if(isOpen(id)&&!mayShut(id)){log('Something
 const garageTip=i=>'F: '+(isOpen('g'+i)?'close':'open')+' the garage door';
 // the host: the dead that hammer on a shut door long enough throw it up
 function simGarages(dt){if(!net.host)return;for(const o of openers){const G=bayOf(String(o.id));if(!G||isOpen(o.id))continue;
-    const at=[...zeds.values()].some(z=>z.st!==3&&Math.abs(z.x-G.x)<4&&Math.abs(z.z-G.z)<4&&fromDoor(G,z)<.9);
+    const at=[...zeds.values()].some(z=>z.st!==3&&!TYPES[z.t].gun&&Math.abs(z.x-G.x)<4&&Math.abs(z.z-G.z)<4&&fromDoor(G,z)<.9);
     o.bang=at?o.bang+dt:0;if(o.bang>8){o.bang=0;sfx('bump',G.x,G.y+1,G.z);setOpen(o.id,true)}}}
 
 // ---------- the trading post: a trader who buys and sells, and a guard who keeps the dead out ----------
@@ -9370,6 +9412,8 @@ function simBandit(z,T,dt,up){
 const W0=TYPES.length,WN=3,WFAR=130;   // pistol, hunting rifle, shotgun, rifle, bat, axe, machete, submachine gun
 for(const[w,d,gap,burst]of[[1,9,.4,3],[8,22,1.6,1],[2,16,1.1,1],[3,8,.2,4],[5,13],[14,15],[10,14],[7,5,.13,5]])TYPES.push({hp:100,v:w===5||w===14||w===10?4.9:3.7,idle:1.3,d,r:.4,s:1,gun:1,w,gap:gap||1,burst:burst||1,mag:WEP[w].mag||1,dmg:d,own:1,hand:WEP[w].melee});
 TYPES.push({hp:100,v:4.4,idle:1.3,d:5,r:.4,s:1,gun:1,w:0,gap:1,burst:1,mag:1,dmg:5,own:1,hand:1});   // UN in standoff.js: nothing in their hands
+// other people who mean no harm. A friend's PC does not know what they think, only whether they aim
+const kind=z=>!!TYPES[z.t].own&&(net.host?wanderOf(z)?.mood!=='foe':z.st!==4);
 const wanderT=z=>!!TYPES[z.t].own,WNAMES=['Mags','Rook','Dani','Kit','Sasha','Robin','Jules','Moss','Tove','Nix','Ash','Bo','Alex','Sam','Wren','Frankie','Charlie','Remy','Sky','Noor','Ike','Billie','Jo','Max','Kim','Lou','Toni','Marlo','Reese','Quinn','Echo','Jonas','Linn','Viggo','Petra','Hale','Mika','Odd','Runa','Teo'];
 const whoMemo=new Map();
 function whoIs(k){let q=whoMemo.get(k);if(q)return q;const R=rng(k*7919+13),r=n=>R()*n|0,a=LOOKF.map(f=>r(f[3].length));if(R()<.6||a[LI.extra]===6)a[LI.extra]=0;
@@ -11665,7 +11709,7 @@ function reload(){const W=WEP[me.w];if(me.st||me.kd||W.melee||me.re)return;const
 
 // ---------- attacks ----------
 const v3=(x,y,z)=>new THREE.Vector3(x,y,z),fwd=()=>v3(Math.sin(me.yaw)*Math.cos(me.pitch),Math.sin(me.pitch),Math.cos(me.yaw)*Math.cos(me.pitch));
-function zedRay(o,d,max){let best=null,bt=max;for(const z of zeds.values()){if(z.st===3||rides(z))continue;if(z.t===OX){const h=oxRay(z,o,d,bt);if(h){bt=h.t;best=h}continue}const T=TYPES[z.t],cr=T.gun&&(z.st===2||z.st===5||noLegs(z)),ox=o.x-z.x,oz=o.z-z.z,A=d.x*d.x+d.z*d.z,low=T.low||!T.gun&&noLegs(z);
+function zedRay(o,d,max){let best=null,bt=max;for(const z of zeds.values()){if(z.st===3||rides(z))continue;if(z.t===OX){const h=oxRay(z,o,d,bt);if(h){bt=h.t;best=h}continue}const T=TYPES[z.t],cr=T.gun&&(z.st===2||z.st===5||z.st===6||z.hu===2||noLegs(z)),ox=o.x-z.x,oz=o.z-z.z,A=d.x*d.x+d.z*d.z,low=T.low||!T.gun&&noLegs(z);
   if(low||isDown(z)){const m=models.get(z.id);if(m){const h=bodyRay(z,m,o,d,bt);if(h){bt=h.t;best=h}continue}}
   const hy=z.y+(low?.42:cr?1.26:1.72*T.s),hf=low?.72:0;
   const hx=z.x+Math.sin(z.yaw)*hf-o.x,hh=hy-o.y,hz=z.z+Math.cos(z.yaw)*hf-o.z,tc=hx*d.x+hh*d.y+hz*d.z,q=hx*hx+hh*hh+hz*hz-tc*tc,r=.21*T.s;if(tc>0&&q<r*r&&tc-r<bt){bt=tc-r;best={z,t:bt,head:true};continue}
@@ -12007,7 +12051,7 @@ function hud(dt,now){
 $('name').value=save('name')||'';$('sens').value=sens;$('vol').value=vol;
 $('sens').oninput=e=>save('sens',sens=+e.target.value);$('vol').oninput=e=>{save('vol',vol=+e.target.value);if(master)master.gain.value=vol};
 function begin(m){
-  mode=m;name=clean($('name').value);save('name',name);g={t:0,k:{}};zeds.clear();mates.clear();heardShots.clear();for(const c of[...corpses.values()])bury(c);clearObjs();wildReset();clearDogs();if(m==='join'){clearHome();wd={id:'',n:''}}else loadWorld($('world').value);if(mine.m)scene.remove(mine.m.g);closeCreator(false);mine.m=outfit(net.slot,undefined,me.lk);wakeUp();arrive=m==='join';me.safe=true;saveT=8;restock();feelT0=performance.now();ivFirst=true;   // nobody is attacked until they press Play
+  mode=m;name=clean($('name').value);save('name',name);g={t:0,k:{}};zeds.clear();mates.clear();thinAll();heardShots.clear();for(const c of[...corpses.values()])bury(c);clearObjs();wildReset();clearDogs();if(m==='join'){clearHome();wd={id:'',n:''}}else loadWorld($('world').value);if(mine.m)scene.remove(mine.m.g);closeCreator(false);mine.m=outfit(net.slot,undefined,me.lk);wakeUp();arrive=m==='join';me.safe=true;saveT=8;restock();feelT0=performance.now();ivFirst=true;   // nobody is attacked until they press Play
  
   if(net.host){nightK=0;spawnZeds(5,24,72,everyone(),true)}
   $('menu').hidden=true;$('hud').hidden=false;$('invite').hidden=m==='solo';$('pcode').textContent=net.code;$('ptitle').textContent=m==='host'?'Your room is open':m==='join'?'You are in':'Paused';$('pmsg').textContent='';
@@ -12036,8 +12080,9 @@ addEventListener('beforeunload',()=>{store();net.close()});showSaved();
 let last=performance.now();
 function sim(dt){if(playing)me.safe=false;if(mode==='menu'||(mode==='solo'&&!playing))return;g.t+=dt;if(net.host){simZeds(dt);simAnimals(dt);simDogs(dt)}simMe(dt);oxTouch(dt);simThrows(dt);thrHud();simBuilds(dt)}
 function step(now){const dt=Math.min(.25,Math.max(0,(now-last)/1000));last=now;for(let r=dt;r>0;r-=.034)sim(Math.min(r,.034));simCars(dt);smashTick(dt);netTick(now);return dt}
-function frame(now){requestAnimationFrame(frame);try{const dt=step(now);light(creator?10.5:mode==='menu'?18.6:hourOf(g.t),creator?creator.x:mode==='menu'?0:me.x,creator?creator.z:mode==='menu'?0:me.z);weatherLook(dt,now);view(dt,now);viceView();smokeTick(dt);sndTick(dt,now);simHatches(dt);simBodies(dt);simFeel(dt);if(mode!=='menu'&&(mode!=='solo'||playing)){simFires(dt,now);dropsT(dt);simDoors(dt);simCrates(dt,now)}explore(dt,now);simStory(dt,now);showShelves();outLook(dt,now);fly(now/1000);skyU.t.value=now/1000;eye.value.copy(cam.position);peaks.position.set(cam.position.x*.92,0,cam.position.z*.92);sky.position.copy(cam.position);(camY=cam.position.y,updatePlants(scene,cam.position.x,cam.position.z,dt));cullTrees(cam,scene.fog.far);tune(dt);fx(dt);shadowTurn();ren.render(scene,cam);sightDraw();hud(dt,now);fpsTick(now)}catch(e){console.error(e)}}
-try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),66)'])));w.onmessage=()=>{if(document.hidden)step(performance.now())}}catch{}
+// hidden: nobody sees this tab, but a host's friends are still playing in it. Everything goes on except the drawing
+function frame(now,hidden){if(!hidden)requestAnimationFrame(frame);try{const dt=step(now);light(creator?10.5:mode==='menu'?18.6:hourOf(g.t),creator?creator.x:mode==='menu'?0:me.x,creator?creator.z:mode==='menu'?0:me.z);weatherLook(dt,now);view(dt,now);viceView();smokeTick(dt);sndTick(dt,now);simHatches(dt);simBodies(dt);simFeel(dt);if(mode!=='menu'&&(mode!=='solo'||playing)){simFires(dt,now);dropsT(dt);simDoors(dt);simCrates(dt,now)}explore(dt,now);simStory(dt,now);showShelves();outLook(dt,now);fly(now/1000);skyU.t.value=now/1000;eye.value.copy(cam.position);peaks.position.set(cam.position.x*.92,0,cam.position.z*.92);sky.position.copy(cam.position);(camY=cam.position.y,updatePlants(scene,cam.position.x,cam.position.z,dt));cullTrees(cam,scene.fog.far);if(!hidden)tune(dt);fx(dt);if(!hidden){shadowTurn();ren.render(scene,cam);sightDraw()}hud(dt,now);if(!hidden)fpsTick(now)}catch(e){console.error(e)}}
+try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),66)'])));w.onmessage=()=>{if(document.hidden)frame(performance.now(),true)}}catch{}
 // The saved worlds are read here, last, because reading them needs the cars, jobs and body code above
 // worlds from before homes existed only had a day count in the survivor's save
 if(save('worlds')===null){const o=readSave();if(o&&o.t>20)putWorlds([{v:1,id:newId(),n:name,t:o.t,at:Date.now(),nx:0,h:null,it:[],cap:24,tr:[],dr:[]}])}
@@ -12554,7 +12599,8 @@ const TICK={
     A.forEach((z,n)=>{const q=w.mem[z.slot];z.sx??=q.px;z.sz_??=q.pz;const a=Math.atan2(z.sx-H.x,z.sz_-H.z);evStand(z,z.sx,z.sz_,{v:2.4,st:n%2?2:0,face:()=>p&&pd<45?look1(z,p)():a+Math.sin(g.t*.4+z.id*2)*.8})});
     const hurt1=L.find(z=>z.hu===3);if(hurt1){hurt1.bl=g.t+200;if(pd<40&&g.t>(E.hT||0)){E.hT=g.t+rand(14,22);sayW(w,hurt1,one(WS.help))}}
     if(pd<60&&g.t>(E.cT||0)){E.cT=g.t+rand(11,20);if(pd>30)sayW(w,one(A),one(WS.eRadio))}
-    if(p&&pd<(E.hot?34:27)&&sight(A[0].x,A[0].y+1.6,A[0].z,p.x,p.y+eyeH(p),p.z)){if(E.hot){sayW(w,A[0],one(WS.eHot));return anger(w,p.id,'',.35)}if(w.coolTo>g.t&&pd>14)return;w.go='guard';w.who=p.id;w.talk=g.t;w.near=w.pokes=0;sayW(w,A[0],one(WS.eHalt))}}};
+    if(p&&pd<(E.hot?34:27)&&A.some(z=>seeP(z.x,z.y+1.6,z.z,p))){      // any of them: the wreck hides you from the others
+      if(E.hot){sayW(w,A[0],one(WS.eHot));return anger(w,p.id,'',.35)}if(w.coolTo>g.t&&pd>14)return;w.go='guard';w.who=p.id;w.talk=g.t;w.near=w.pokes=0;sayW(w,A[0],one(WS.eHalt))}}};
 
 // ---- they do as the event says ----
 const calmWE=calmW;calmW=function(z,T,w,dt){const E=w.ev;if(!E||E.over||w.go!=='ev'||w.point||w.feud)return calmWE(z,T,w,dt);if(z.m!=='post'){z.m='post';z.path=null}const e=z.e;z.st=0;if(!e){z.mv=0;return}

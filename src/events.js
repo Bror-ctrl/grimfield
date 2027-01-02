@@ -227,7 +227,8 @@ const TICK={
     A.forEach((z,n)=>{const q=w.mem[z.slot];z.sx??=q.px;z.sz_??=q.pz;const a=Math.atan2(z.sx-H.x,z.sz_-H.z);evStand(z,z.sx,z.sz_,{v:2.4,st:n%2?2:0,face:()=>p&&pd<45?look1(z,p)():a+Math.sin(g.t*.4+z.id*2)*.8})});
     const hurt1=L.find(z=>z.hu===3);if(hurt1){hurt1.bl=g.t+200;if(pd<40&&g.t>(E.hT||0)){E.hT=g.t+rand(14,22);sayW(w,hurt1,one(WS.help))}}
     if(pd<60&&g.t>(E.cT||0)){E.cT=g.t+rand(11,20);if(pd>30)sayW(w,one(A),one(WS.eRadio))}
-    if(p&&pd<(E.hot?34:27)&&sight(A[0].x,A[0].y+1.6,A[0].z,p.x,p.y+eyeH(p),p.z)){if(E.hot){sayW(w,A[0],one(WS.eHot));return anger(w,p.id,'',.35)}if(w.coolTo>g.t&&pd>14)return;w.go='guard';w.who=p.id;w.talk=g.t;w.near=w.pokes=0;sayW(w,A[0],one(WS.eHalt))}}};
+    if(p&&pd<(E.hot?34:27)&&A.some(z=>seeP(z.x,z.y+1.6,z.z,p))){      // any of them: the wreck hides you from the others
+      if(E.hot){sayW(w,A[0],one(WS.eHot));return anger(w,p.id,'',.35)}if(w.coolTo>g.t&&pd>14)return;w.go='guard';w.who=p.id;w.talk=g.t;w.near=w.pokes=0;sayW(w,A[0],one(WS.eHalt))}}};
 
 // ---- they do as the event says ----
 const calmWE=calmW;calmW=function(z,T,w,dt){const E=w.ev;if(!E||E.over||w.go!=='ev'||w.point||w.feud)return calmWE(z,T,w,dt);if(z.m!=='post'){z.m='post';z.path=null}const e=z.e;z.st=0;if(!e){z.mv=0;return}

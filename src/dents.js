@@ -58,18 +58,18 @@ function dentField(c){const K=c.K,T=K.half>2.5,W=K.W/2,h=K.half,L=Array.from({le
 const _df=[0,0,0,0];
 // the triangles of a part, the big ones cut up where the metal bends. Two neighbours cut a shared edge at the same place
 const _ff=[0,0,0,0];
-function fineGeo(g,D){const P=g.attributes.position.array,N=g.attributes.normal?.array,C=g.attributes.color.array,p=[],n=[],col=[],M=.25*.25,bends=(x,y,z)=>{D(x,y,z,_ff);return Math.abs(_ff[0])+Math.abs(_ff[1])+Math.abs(_ff[2])>.006};
+function*fineGeo(g,D){const P=g.attributes.position.array,N=g.attributes.normal?.array,C=g.attributes.color.array,p=[],n=[],col=[],M=.25*.25,bends=(x,y,z)=>{D(x,y,z,_ff);return Math.abs(_ff[0])+Math.abs(_ff[1])+Math.abs(_ff[2])>.006};
   const cut=(a,i,k)=>{const d=(u,v)=>(a[u]-a[v])**2+(a[u+1]-a[v+1])**2+(a[u+2]-a[v+2])**2,A=d(0,3),B=d(3,6),E=d(6,0),m=Math.max(A,B,E);
     let on=m>=M&&k<13;if(on&&m<.6){const w=(u,v,t)=>bends(a[0]*u+a[3]*v+a[6]*t,a[1]*u+a[4]*v+a[7]*t,a[2]*u+a[5]*v+a[8]*t);on=w(1,0,0)||w(0,1,0)||w(0,0,1)||w(.5,.5,0)||w(0,.5,.5)||w(.5,0,.5)}
     if(!on){for(let t=0;t<9;t++){p.push(a[t]);n.push(N?N[i+t]:0);col.push(C[i+t])}return}
     const r=m===A?a:m===B?[a[3],a[4],a[5],a[6],a[7],a[8],a[0],a[1],a[2]]:[a[6],a[7],a[8],a[0],a[1],a[2],a[3],a[4],a[5]],q=[(r[0]+r[3])/2,(r[1]+r[4])/2,(r[2]+r[5])/2];
     cut([r[0],r[1],r[2],...q,r[6],r[7],r[8]],i,k+1);cut([...q,r[3],r[4],r[5],r[6],r[7],r[8]],i,k+1)};
-  for(let i=0;i<P.length;i+=9)cut(Array.from(P.subarray(i,i+9)),i,0);
+  for(let i=0;i<P.length;i+=9){if(i%360===351)yield;cut(Array.from(P.subarray(i,i+9)),i,0)}
   return{p,n,c:col}}
 const METAL=lin('#77746e'),RUST=lin('#54341f'),SOOT=lin('#0e0d0c'),DARK=lin('#161513');
-function bendMesh(c,m,D,burnt){const g0=m.whole??=m.geometry;if(m.geometry!==g0)m.geometry.dispose();if(!c.dm&&!burnt&&!lampGone(c,0)&&!lampGone(c,1)){m.geometry=g0;return}
-  const f=fineGeo(g0,D),p=new Float32Array(f.p),n=new Float32Array(f.n),k=new Float32Array(f.c),K=c.K,T=K.half>2.5,W=K.W/2,lamp=m.material!==CMAT,mir=T?W+.04:W*.9+.035,my=T?1.5:.94;
-  for(let i=0;i<p.length;i+=9){let w=0,moved=false;const x=(f.p[i]+f.p[i+3]+f.p[i+6])/3,y=(f.p[i+1]+f.p[i+4]+f.p[i+7])/3,z=(f.p[i+2]+f.p[i+5]+f.p[i+8])/3,side=x>0?7:11;
+function*bendMesh(c,m,D,burnt){const g0=m.whole??=m.geometry;const was=m.geometry,put=g=>{if(was!==g0)was.dispose();m.geometry=g};if(!c.dm&&!burnt&&!lampGone(c,0)&&!lampGone(c,1)){put(g0);return}
+  const f=yield*fineGeo(g0,D),p=new Float32Array(f.p),n=new Float32Array(f.n),k=new Float32Array(f.c),K=c.K,T=K.half>2.5,W=K.W/2,lamp=m.material!==CMAT,mir=T?W+.04:W*.9+.035,my=T?1.5:.94;
+  for(let i=0;i<p.length;i+=9){if(i%900===891)yield;let w=0,moved=false;const x=(f.p[i]+f.p[i+3]+f.p[i+6])/3,y=(f.p[i+1]+f.p[i+4]+f.p[i+7])/3,z=(f.p[i+2]+f.p[i+5]+f.p[i+8])/3,side=x>0?7:11;
     // a mirror on a badly hit side is torn off
     if(m.door&&Math.abs(x)>mir&&y>my&&z>.4&&dentAt(c,side)>1){for(let j=0;j<9;j+=3){p[i+j]=Math.sign(x)*(mir-.03);p[i+j+1]=y;p[i+j+2]=z}continue}
     for(let j=0;j<9;j+=3){const o=D(f.p[i+j],f.p[i+j+1],f.p[i+j+2],_df);if(o[0]||o[1]||o[2]){p[i+j]+=o[0];p[i+j+1]+=o[1];p[i+j+2]+=o[2];moved=true}w+=o[3]/3}
@@ -82,24 +82,27 @@ function bendMesh(c,m,D,burnt){const g0=m.whole??=m.geometry;if(m.geometry!==g0)
     const ax=Math.abs(x),s=x>0?1:0;if(z>K.front-.2&&Math.abs(ax-K.lx)<.19&&Math.abs(y-K.ly)<.13&&lampGone(c,s))mix_(DARK,.92);
     if(z<-h0(K)&&dentAt(c,x>0?3:5)>1&&ax>W*.5&&Math.abs(y-(T?.86:.74))<.08)mix_(DARK,.8);
     if(burnt){const u=st01(K.half-1.6,K.half-1,z)*st01(T?1.2:.62,T?1.5:.84,y);if(u>0)mix_(SOOT,u*(.55+.4*hash(i+5,c.i)))}}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(n,3));g.setAttribute('color',new THREE.BufferAttribute(k,3));m.geometry=g}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(n,3));g.setAttribute('color',new THREE.BufferAttribute(k,3));put(g)}
 const h0=K=>K.half-.06;
 // every part that sits on the body in the car's own coordinates
 function bendParts(c){if(c.bend)return c.bend;const L=[],m=c.m,door=new Set(m.doors.map(d=>d.g)),walk=(o,d)=>{if(o===m.sw||o===m.batt||o===m.dead||o===m.cargo||o===c.holes)return;if(o.isMesh&&o.geometry.attributes.color&&(o.material===CMAT||o.material===carMats.l)){o.door=d;L.push(o)}for(const q of o.children)walk(q,d||door.has(q))};
   for(const o of[m.main,...m.doors.map(d=>d.g),m.hood,m.lid.g,m.flap,...m.bumps,m.lamps,...Object.values(m.sig)])walk(o,door.has(o));return c.bend=L}
 const shapeKey=c=>c.dm*8+(c.hp<=5?1:0)+(lampGone(c,0)?2:0)+(lampGone(c,1)?4:0);
-let shapedAt=0;
-function carShape(c){const key=shapeKey(c);if(c.shape===key)return;
-  // cars seen for the first time take turns, so that arriving somewhere does not stutter
-  if(c.shape===undefined){const t=performance.now();if(t-shapedAt<25)return;shapedAt=t}const was=c.shape;c.shape=key;if(was===undefined&&!key)return;
-  const D=dentField(c),m=c.m,T=c.K.half>2.5,h=c.K.half;for(const o of bendParts(c))bendMesh(c,o,D,key&1);
+// Working it out takes long enough to be felt, so it is done a little at a time: every car that has changed waits in bending, and the nearest goes first
+const bending=new Map();
+function carShape(c){bending.delete(c);if(c.shape===undefined&&!shapeKey(c))c.shape=0;if(c.shape!==shapeKey(c))for(const _ of shapeSteps(c));}      // all at once
+function shapeSoon(c){if(c.shape===undefined&&!shapeKey(c))c.shape=0;if(c.shape!==shapeKey(c)&&!bending.has(c))bending.set(c,shapeSteps(c))}
+function bendSome(ms){if(!bending.size)return;const t0=performance.now();do{let b=null,bd=1e9;for(const c of bending.keys()){const d=(c.x-cam.position.x)**2+(c.z-cam.position.z)**2;if(d<bd){bd=d;b=c}}if(bd>4e4){bending.clear();return}
+    const q=bending.get(b);let r;do r=q.next();while(!r.done&&performance.now()-t0<ms);if(r.done)bending.delete(b)}while(bending.size&&performance.now()-t0<ms)}
+function*shapeSteps(c){const key=shapeKey(c);
+  const D=dentField(c),m=c.m,T=c.K.half>2.5,h=c.K.half;for(const o of bendParts(c)){yield*bendMesh(c,o,D,key&1);yield}
   // things that keep their shape but give way
   const at=(o,dz)=>{const q=o.home??=o.position.clone(),d=D(q.x,q.y,q.z+dz,_df);o.position.set(q.x+d[0],q.y+d[1]*.3,q.z+d[2])};at(m.batt,T?.1:.12);at(m.dead,T?.1:.12);
   const back=Math.max(...[3,4,5].map(z=>DENTD.back[dentAt(c,z)]))*(T?.7:1),k=back/(h-1.2);m.cargo.scale.z=1-k;m.cargo.position.z=-1.2*k;m.hoodCut=D(0,T?1.47:.77,h-.14,_df)[2];
   // a bumper hangs from its good end, and is gone when both ends are
   m.bumps.forEach((b,i)=>{const l=dentAt(c,i?3:0),r=dentAt(c,i?5:2);b.visible=!(l>2&&r>2);const s=l>2?1:r>2?-1:0,y=.45,x=-s*.8;b.rotation.z=-s*.15;b.position.set(x-(x*Math.cos(b.rotation.z)-y*Math.sin(b.rotation.z)),y-(x*Math.sin(b.rotation.z)+y*Math.cos(b.rotation.z)),s?(i?-.05:.05):0)});
   m.sig.brake.children[1].visible=dentAt(c,3)<2;m.sig.brake.children[0].visible=dentAt(c,5)<2;
-  if(c.holes)for(const q of c.holes.values())q.fit(D);glassLook(c)}
+  if(c.holes)for(const q of c.holes.values())q.fit(D);glassLook(c);c.shape=key}
 // ---------- glass ----------
 const inQuad=(Q,u,v)=>{const[a,b,d,e]=Q,X=i=>lerp(lerp(a[i],b[i],u),lerp(e[i],d[i],u),v);return[X(0),X(1),X(2)]};
 function starGeo(Q,cx){const p=[],cy=.5,A=[];for(let i=0;i<11;i++){const a=i*.571+hash(i,3)*.35,R=.22+hash(i,5)*.34;A.push([a,R]);let u=cx,v=cy;for(let k=1;k<=3;k++){const t=a+(hash(i,k)-.5)*.3,U=clamp(u+Math.cos(t)*R/3*.8,.01,.99),V_=clamp(v+Math.sin(t)*R/3*1.5,.01,.99);strip(u,v,U,V_);u=U;v=V_}}
@@ -134,4 +137,4 @@ function carFumes(c,dt){const hp=c.hp,now=performance.now();
   if(fire&&Math.random()<.5)bit(c.x+k*a+s*b,y,c.z-s*a+k*b,rand(-.5,.5),rand(1,2.2),rand(-.5,.5),.025,.7,cEmber,0)}
 // the driver sees as much of the road as there are lamps left
 const carBeam=()=>{const c=me.seat===0&&cars[me.car];return c?[.12,.62,1][2-lampGone(c,0)-lampGone(c,1)]:1};
-function carWear(c,dt){carShape(c);carFumes(c,dt);if(c.holeN&&c.hp>=100&&c.wasWorn&&!carWorn(c))noHoles(c);c.wasWorn=c.hp<100||carWorn(c)}
+function carWear(c,dt){shapeSoon(c);carFumes(c,dt);if(c.holeN&&c.hp>=100&&c.wasWorn&&!carWorn(c))noHoles(c);c.wasWorn=c.hp<100||carWorn(c)}

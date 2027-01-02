@@ -1,5 +1,15 @@
 // Network: the host's browser runs the world; friends connect straight to it with a room code (WebRTC through PeerJS).
-const PROTO=48,PFX='grimfield-'+PROTO+'-';
+const PROTO=49,PFX='grimfield-'+PROTO+'-';
+// What is said about somebody sixteen times a second is mostly the same as before (name, clothes, face), so only what changed is sent. A message can get
+// lost: what changed is repeated for KEEP ms, and all of it is sent now and then. '~' marks a message that only holds changes
+const KEEP=600,WHOLE=1400;
+class Thin{constructor(){this.k=new Map();this.full=0;this.at=0}
+  pack(o,now){if(!this.at){this.at=now}let whole=now-this.at<KEEP||now<this.full;if(!whole&&now-(this.last||0)>WHOLE)whole=true;const out={'~':1};let n=0;
+    for(const k in o){const j=JSON.stringify(o[k]);if(j===undefined)continue;n++;let q=this.k.get(k);if(!q)this.k.set(k,q={j:null,t:0});if(q.j!==j){q.j=j;q.t=now}if(now-q.t<KEEP)out[k]=o[k]}
+    if(n!==this.k.size){for(const k of[...this.k.keys()])if(o[k]===undefined)this.k.delete(k);this.full=now+KEEP;whole=true}      // something is no longer there
+    if(whole){this.last=now;return o}return out}
+  // put the changes into what was known. null: nothing was known yet
+  static join(was,s){if(!s||!s['~'])return s;if(!was)return null;const o={...was,...s};delete o['~'];return o}}
 const net={peer:null,host:true,code:'',id:'host',slot:0,conns:new Map(),up:null,last:0,on:{},
   opts(){return{debug:0,...(window.GF_PEER||{})}},
   makeCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ';return Array.from(crypto.getRandomValues(new Uint8Array(5)),v=>a[v%a.length]).join('')},
@@ -31,7 +41,7 @@ const net={peer:null,host:true,code:'',id:'host',slot:0,conns:new Map(),up:null,
           else if(m.t==='no')fail(m.why);else if(m.t==='w')net.on.world?.(m);else if(m.t==='e')net.on.event?.(m.from,m.e)});
         c.on('close',()=>{if(done&&net.up===c)net.on.lost?.()})})})},
   room(c){return c.open&&(c.dataChannel?.bufferedAmount||0)<30000},
-  world(m){for(const q of net.conns.values())net.quick(q.c,m)},
+  world(m){for(const[id,q]of net.conns){const{[id]:_,...p}=m.p;net.quick(q.c,{...m,p})}},      // nobody needs to hear about themselves
   pingAt:0,ping:0,state(s){const c=net.up;if(!c)return;net.quick(c,{t:'s',s});const n=performance.now();if(n-net.pingAt>1000&&c.fast?.readyState==='open'){net.pingAt=n;c.fast.send(JSON.stringify({t:'p',n}))}},
   event(e,to){if(net.host){for(const[id,q]of net.conns)if(!to||to===id)if(q.c.open)q.c.send({t:'e',from:net.id,e})}else if(net.up?.open)net.up.send({t:'e',e})},
   relay(from,e){for(const[id,q]of net.conns)if(id!==from&&q.c.open)q.c.send({t:'e',from,e})},
