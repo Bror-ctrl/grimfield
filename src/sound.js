@@ -157,19 +157,26 @@ function put(L,v,x,z,ref=5,max=80,lp=18000){let g=v,f=lp,pan=0;if(x!==undefined)
   glide(L.g.gain,g);glide(L.f.frequency,f);glide(L.pan.pan,pan,.05)}
 function dropLoops(now){for(const[k,L]of loops)if(now-L.used>300){glide(L.g.gain,0,.08);if(now-L.used>900){for(const s of L.stop)s.stop();L.pan.disconnect();loops.delete(k)}}}
 
-// engines: the two nearest cars that run (cars.js calls this every step)
+// engines: a loop of single firings, made once, played faster as the revs rise. One slow and one fast take, faded into each other
+const engBuf={};
+function firings(hz){if(engBuf[hz])return engBuf[hz];const sr=ac.sampleRate,N=sr*2,b=ac.createBuffer(1,N,sr),d=b.getChannelData(0),n=hz*2,len=sr/hz*2.2|0;
+  for(let i=0;i<n;i++){const at=i*sr/hz+rand(-.012,.012)*sr/hz|0,a=[1,.8,.92,.72][i%4]*rand(.88,1.1),f=rand(.96,1.04);let low=0;
+    for(let j=0;j<len;j++){const t=j/sr,e=Math.exp(-t*hz*2.6);low+=(Math.random()*2-1-low)*.2;d[((at+j)%N+N)%N]+=a*e*(Math.sin(6.283*62*f*t)+.6*Math.sin(6.283*131*f*t)+.3*Math.sin(6.283*347*f*t)+low*1.7*Math.exp(-t*hz*4))}}
+  let pk=0;for(const v of d)pk=Math.max(pk,Math.abs(v));for(let i=0;i<N;i++)d[i]=Math.tanh(d[i]/pk*2.2)*.8;return engBuf[hz]=b}
+const playLoop=(L,b,to)=>{const s=ac.createBufferSource();s.buffer=b;s.loop=true;s.connect(to);s.start(0,Math.random()*b.duration);L.stop.push(s);return s};
+// the two nearest cars that run (cars.js calls this every step)
 function engine(dt){if(!ready4())return;const L=cars.filter(c=>c.on).map(c=>[Math.hypot(c.x-me.x,c.z-me.z),c]).filter(a=>a[0]<110).sort((a,b)=>a[0]-b[0]).slice(0,2);
-  for(const[,c]of L){const e=loop('eng'+c.i,(e,g)=>{e.lp=filtN('lowpass',400,1,g);e.a=src(e,e.lp,'sawtooth',40);e.b=src(e,e.lp,'square',20);e.b.detune.value=11;e.am=gainN(1,e.lp);const t=src(e,e.am,'triangle',60);e.t=t;
-        const lg=gainN(.45);lg.connect(e.am.gain);e.l=src(e,lg,'sine',20);e.road=gainN(0,g);const r=filtN('lowpass',900,0,e.road);src(e,r,'noise');e.sq=gainN(0,g);const s=filtN('bandpass',1150,6,e.sq);src(e,s,'noise')});if(!e)continue;
-    const v=Math.hypot(c.vx,c.vz),T=c.K.half>2.5,g=v/(T?5:6.5),gear=Math.min(3,g|0),rev=.22+.78*clamp(g-gear,0,1)*(gear?.75:1)+(gear?.18:0),f=(T?30:42)*(1+rev*1.6);
-    glide(e.a.frequency,f,.07);glide(e.b.frequency,f*.5,.07);glide(e.t.frequency,f*1.5,.07);glide(e.l.frequency,f*.5,.07);glide(e.lp.frequency,220+rev*700,.08);
-    const road=tyreGrip(c.x,c.z);glide(e.road.gain,Math.min(.5,v*(road?.012:.022)));glide(e.sq.gain,(c.slip||0)>2.2&&v>4&&road?.9:0,.05);
-    const mine=c.i===me.car;put(e,mine?.2+rev*.1:.28+rev*.12,mine?undefined:c.x,c.z,7,110)}}
+  for(const[,c]of L){const e=loop('eng'+c.i,(e,g)=>{e.lp=filtN('lowpass',900,1,g);e.gl=gainN(1,e.lp);e.gh=gainN(0,e.lp);e.lo=playLoop(e,firings(30),e.gl);e.hi=playLoop(e,firings(80),e.gh);
+        e.road=gainN(0,g);const r=filtN('lowpass',900,0,e.road);src(e,r,'noise');e.sq=gainN(0,g);if(REC.skid)playLoop(e,REC.skid[0],e.sq);else src(e,filtN('bandpass',1150,6,e.sq),'noise')});if(!e)continue;
+    const v=Math.hypot(c.vx,c.vz),T=c.K.half>2.5,g=v/(T?5:6.5),gear=Math.min(3,g|0),rev=.22+.78*clamp(g-gear,0,1)*(gear?.75:1)+(gear?.18:0),f=(T?22:28)*(1+(rev-.22)*4.2),x=clamp((f-45)/40,0,1);
+    glide(e.lo.playbackRate,f/30,.07);glide(e.hi.playbackRate,f/80,.07);glide(e.gl.gain,Math.cos(x*1.571),.07);glide(e.gh.gain,Math.sin(x*1.571),.07);glide(e.lp.frequency,500+rev*2600,.08);
+    const road=tyreGrip(c.x,c.z);glide(e.road.gain,Math.min(.5,v*(road?.012:.022)));glide(e.sq.gain,(c.slip||0)>2.2&&v>4&&road?.7:0,.05);
+    const mine=c.i===me.car;put(e,mine?.34+rev*.18:.45+rev*.2,mine?undefined:c.x,c.z,7,110)}}
 
 // rain on the ground, or drumming on the roof (body.js calls this every frame)
 function rainSound(v,inside){if(v<.02)return;const L=loop('rain',(L,g)=>{L.a=filtN('lowpass',3200,0,g);src(L,L.a,'noise');L.hi=gainN(.35,g);const h=filtN('highpass',4500,0,L.hi);src(L,h,'noise')});if(!L)return;glide(L.a.frequency,inside?550:3200,.3);glide(L.hi.gain,inside?0:.3,.3);put(L,v*(inside?.2:.11)*(REC.drizzle?.35:1))}
-function genSound(x,z){const L=loop('gen',(L,g)=>{const lp=filtN('lowpass',420,2,g);L.am=gainN(.6,lp);src(L,L.am,'sawtooth',56);src(L,L.am,'square',29);const lg=gainN(.5);lg.connect(L.am.gain);src(L,lg,'square',11);const n=gainN(.5,g),b=filtN('bandpass',1500,1.5,n);src(L,b,'noise')});if(L)put(L,.38,x,z,4,55)}
-function heliSound(x,y,z){const L=loop('heli',(L,g)=>{L.am=gainN(.55,g);const lp=filtN('lowpass',240,1,L.am);const n=gainN(2.6,lp);src(L,n,'noise');src(L,lp,'sawtooth',46);const lg=gainN(.5);lg.connect(L.am.gain);src(L,lg,'sawtooth',10.5);const w=gainN(.04,g),b=filtN('bandpass',2600,8,w);src(L,b,'noise')});if(L)put(L,.75,x,z,40,340)}
+function genSound(x,z){if(REC.gen)return recLoop('gen','gen',.35,x,z,4,55);const L=loop('gen',(L,g)=>{const lp=filtN('lowpass',420,2,g);L.am=gainN(.6,lp);src(L,L.am,'sawtooth',56);src(L,L.am,'square',29);const lg=gainN(.5);lg.connect(L.am.gain);src(L,lg,'square',11);const n=gainN(.5,g),b=filtN('bandpass',1500,1.5,n);src(L,b,'noise')});if(L)put(L,.38,x,z,4,55)}
+function heliSound(x,y,z){if(REC.heli)return recLoop('heli','heli',.6,x,z,40,340);const L=loop('heli',(L,g)=>{L.am=gainN(.55,g);const lp=filtN('lowpass',240,1,L.am);const n=gainN(2.6,lp);src(L,n,'noise');src(L,lp,'sawtooth',46);const lg=gainN(.5);lg.connect(L.am.gain);src(L,lg,'sawtooth',10.5);const w=gainN(.04,g),b=filtN('bandpass',2600,8,w);src(L,b,'noise')});if(L)put(L,.75,x,z,40,340)}
 function planeSound(x,z){const L=loop('plane',(L,g)=>{const lp=filtN('lowpass',340,1,g);L.a=src(L,lp,'sawtooth',63);L.b=src(L,lp,'sawtooth',65.5);const n=gainN(.8,g),b=filtN('lowpass',500,0,n);src(L,b,'noise')});if(!L)return;const d=Math.hypot(x-me.x,z-me.z,72);put(L,.3,x,z,90,700);glide(L.a.frequency,d>220?59:64,.6)}
 
 // ---------- once a frame: what can be told from the state of the game ----------

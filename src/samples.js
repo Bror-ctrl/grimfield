@@ -7,21 +7,76 @@ const RECSETS={bird:seq(5).map(i=>'bird-'+i),crow:['crow-1'],owl:seq(3).map(i=>'
   forest:['forest-1'],wood:['forest-2','forest-3'],wind:['wind-4'],gust:['wind-1','wind-2'],drizzle:['rain-1'],downpour:['rain-2'],thunder:['thunder-1'],
   stream:['water_flow-2'],lap:seq(4).map(i=>'ocean_wave-'+i),fire:['campfire-1'],cricket:['crickets-1','crickets-2'],frog:seq(3).map(i=>'frog-'+i),
   creak:seq(3).map(i=>'creak'+i),metal:seq(3,0).map(i=>'impactMetal_light_00'+i),dooropen:['doorOpen_1','doorOpen_2'],doorshut:['doorClose_1','doorClose_2','doorClose_4'],
+  moan:['zombie-1','zombie-2','zombie-3','zombie-4','zombie-5'],
+  roar:['roar-1','roar-2','roar-3','roar-4','roar-5'],
+  shriek:['scream-1'],
+  squish:['squish-1','squish-2','squish-3','squish-4','squish-5'],
+  carstart:['car_start-1'],
+  carhorn:['car_horn-1'],
+  carcrash:['car_crash-1','car_crash-2'],
+  skid:['tire_skid-4'],
+  latch:['metalLatch'],
+  slam:['impactMetal_heavy_000','impactMetal_heavy_001','impactMetal_heavy_002'],
+  punch:['impactPunch_heavy_000','impactPunch_heavy_001','impactPunch_heavy_002'],
+  soft:['impactSoft_heavy_000','impactSoft_heavy_001','impactSoft_heavy_002'],
+  plank:['impactPlank_medium_000','impactPlank_medium_001','impactPlank_medium_002'],
+  shot:['gunshot-1','gunshot-2','gunshot-3','gunshot-4'],
+  reload:['reload-1','reload-2','reload-3','reload-4'],
+  whoosh:['whoosh-2','whoosh-4','whoosh-5'],
+  slice:['knifeSlice','knifeSlice2'],
+  woodchop:['wood_chop-2','wood_chop-3','wood_chop-4','wood_chop-5'],
+  hammer:['hammer-1','hammer-2','hammer-3','hammer-4','hammer-5'],
+  eat:['eat-1','eat-2','eat-3','eat-4','eat-5'],
+  drink:['drink-2','drink-3','drink-4','drink-5'],
+  zip:['zipper-1'],
+  cloth:['cloth1','cloth2','cloth3','cloth4'],
+  leather:['handleSmallLeather','handleSmallLeather2'],
+  heart:['heartbeat-1'],
+  arrow:['arrow-1'],
+  gen:['generator-2'],
+  heli:['helicopter-1','helicopter-3'],
   stepgrass:seq(5,0).map(i=>'footstep_grass_00'+i),stephard:seq(5,0).map(i=>'footstep_concrete_00'+i),stepwood:seq(5,0).map(i=>'footstep_wood_00'+i),stepdirt:seq(5,0).map(i=>'footstep_carpet_00'+i)};
-const LOOPED=['forest','wood','wind','drizzle','downpour','stream','fire','cricket'];
+const LOOPED=['forest','wood','wind','drizzle','downpour','stream','fire','cricket','skid','gen','heli'];
+const CUT={shot:.6,zip:.55,arrow:.9,carhorn:.6};        // only the start of these is wanted
 // cut the silence at both ends, level to the same peak, and for a loop fade the end into the start
-function tidy(b,looped){const d=b.getChannelData(0),sr=b.sampleRate;let a=0,z=d.length-1,pk=0;for(const v of d)pk=Math.max(pk,Math.abs(v));if(!pk)return null;
-  while(a<z&&Math.abs(d[a])<pk*.01)a++;while(z>a&&Math.abs(d[z])<pk*.01)z--;const X=looped?Math.min(sr*.6|0,(z-a)/4|0):0,n=z-a+1-X,o=ac.createBuffer(1,n,sr),e=o.getChannelData(0),k=.8/pk;
-  for(let i=0;i<n;i++)e[i]=d[a+i]*k;for(let i=0;i<X;i++){const q=i/X*Math.PI/2;e[i]=e[i]*Math.sin(q)+d[a+n+i]*k*Math.cos(q)}return o}
+function tidy(b,looped,cut){const d=b.getChannelData(0),sr=b.sampleRate;let a=0,z=d.length-1,pk=0;for(const v of d)pk=Math.max(pk,Math.abs(v));if(!pk)return null;
+  while(a<z&&Math.abs(d[a])<pk*.01)a++;while(z>a&&Math.abs(d[z])<pk*.01)z--;if(cut)z=Math.min(z,a+(sr*cut|0));const X=looped?Math.min(sr*.6|0,(z-a)/4|0):0,n=z-a+1-X,o=ac.createBuffer(1,n,sr),e=o.getChannelData(0),k=.8/pk;
+  for(let i=0;i<n;i++)e[i]=d[a+i]*k;for(let i=0;i<X;i++){const q=i/X*Math.PI/2;e[i]=e[i]*Math.sin(q)+d[a+n+i]*k*Math.cos(q)}if(cut){const F=Math.min(n,sr*.15|0);for(let i=0;i<F;i++)e[n-1-i]*=i/F}return o}
 let recAsked=false;
 function loadRecs(){if(recAsked||!ready4()||location.protocol==='file:')return;recAsked=true;
-  for(const[k,L]of Object.entries(RECSETS))Promise.all(L.map(f=>fetch('sounds/'+f+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>ac.decodeAudioData(a)).then(b=>tidy(b,LOOPED.includes(k))).catch(()=>null)))
+  for(const[k,L]of Object.entries(RECSETS))Promise.all(L.map(f=>fetch('sounds/'+f+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>ac.decodeAudioData(a)).then(b=>tidy(b,LOOPED.includes(k),CUT[k])).catch(()=>null)))
     .then(a=>{a=a.filter(Boolean);if(a.length)REC[k]=a})}
 const pickRec=a=>a[Math.random()*a.length|0];
 function playRec(out,t,b,v,rate=1){const s=ac.createBufferSource();s.buffer=b;s.playbackRate.value=rate;s.connect(gainN(v,out));s.start(t)}
-// let recording k take the place of the made sound name, at loudness v. tune: how much the pitch may wander
+// let recording k take the place of the made sound name, at loudness v. tune: how much the pitch may wander.
+// mix: also play the made sound at this loudness. rate: play faster or slower. pitch: the number given to sfx is a pitch, not a loudness
 function useRec(name,k,v,o={}){const made=SFX[name],opt={...(made?made[0]:{ref:4,max:60}),...o.opt},tune=o.tune??.06;
-  SFX[name]=[opt,(q,t,e)=>{const a=REC[k];if(a)playRec(q,t,pickRec(a),v*(typeof e==='number'&&!o.flat?e:1),rand(1-tune,1+tune));else made?.[1](q,t,e)}]}
+  SFX[name]=[opt,(q,t,e)=>{const a=REC[k];if(!a)return made?.[1](q,t,e);const n=typeof e==='number'&&!o.flat?e:1;
+    playRec(q,t+(o.at||0),pickRec(a),v*(o.pitch?1:n),rand(1-tune,1+tune)*(o.rate||1)*(o.pitch?n:1));if(o.mix)made?.[1](gainN(o.mix,q),t,e)}]}
+// a second recording on top
+function addRec(name,k,v,o={}){const S=SFX[name],f=S[1];SFX[name]=[S[0],(q,t,e)=>{f(q,t,e);if(REC[k])playRec(q,t+(o.at||0),pickRec(REC[k]),v,rand(.9,1.1)*(o.rate||1))}]}
+// zombies: the number is how high this one's voice is
+const zed={pitch:1,tune:.14};
+useRec('groan','moan',.5,zed);useRec('snarl','moan',.75,{...zed,rate:1.3});useRec('lunge','roar',.55,{...zed,rate:1.35});
+useRec('die','moan',.6,{...zed,rate:.8});addRec('die','squish',.35,{at:.3});addRec('die','soft',.4,{at:.6,rate:.8});
+useRec('roar','roar',.85,{rate:.72,tune:.08,flat:1});useRec('gurgle','moan',.5,{rate:.75,flat:1,mix:.5});useRec('muffled','moan',.55,{rate:.7,flat:1});
+useRec('scream','shriek',.9,{tune:.1,flat:1,mix:.25});
+// cars
+useRec('starter','carstart',.6,{flat:1,opt:{len:3}});useRec('horn','carhorn',.55,{flat:1,tune:.01});{const f=SFX.horn[1];SFX.horn=[SFX.horn[0],(q,t,big)=>{const a=REC.carhorn;a?playRec(q,t,a[0],.55,big?.72:1):f(q,t,big)}]}
+useRec('crash','carcrash',.8,{mix:.45});useRec('bump','soft',.7,{mix:.35});addRec('bump','slam',.18,{rate:.7});
+useRec('cardoor','latch',.4,{flat:1});addRec('cardoor','doorshut',.6,{at:.16,rate:.85});
+// guns: the recording over the made bang, so each gun keeps its own weight
+for(const[n,rate]of[['pistol',1.15],['smg',1.3],['rifle',1],['shotgun',.72],['hunt',.8]])useRec(n,'shot',.55,{mix:.6,rate,tune:.04,flat:1});
+useRec('magout','reload',.4,{flat:1});useRec('magin','reload',.5,{at:.05,flat:1,rate:.9});useRec('bow','arrow',.5,{flat:1,mix:.4});
+// hits and work
+useRec('swing','whoosh',.35,{pitch:1});useRec('cut','slice',.45,{flat:1,mix:.5});addRec('cut','squish',.45);useRec('flesh','squish',.55,{flat:1,mix:.4});
+useRec('head','squish',.6,{flat:1,rate:.8});addRec('head','punch',.35);useRec('thud','punch',.7,{flat:1,mix:.3});
+useRec('chop','woodchop',.65,{flat:1,mix:.3});useRec('hammer','hammer',.5,{flat:1});for(const at of[.19,.38])addRec('hammer','hammer',.45,{at});
+addRec('bash','plank',.55,{rate:.8});addRec('broke','plank',.7,{rate:.7});addRec('broke','plank',.5,{at:.12});addRec('land','soft',.25);
+// body and backpack
+useRec('eat','eat',.5,{flat:1});useRec('drink','drink',.5,{flat:1});useRec('bagopen','zip',.25,{flat:1});useRec('bagshut','zip',.2,{flat:1,rate:1.35});
+useRec('wear','cloth',.5,{pitch:0,flat:1});useRec('pickup','leather',.4,{flat:1});addRec('search','cloth',.35,{at:.1});addRec('search','cloth',.3,{at:.6});
+useRec('beat','heart',.5,{flat:1});
 useRec('bird','bird',.16,{opt:{len:3,ref:12}});useRec('crow','crow',.4,{tune:.12});useRec('owl','owl',.3,{opt:{len:5},flat:1});
 useRec('dooropen','dooropen',.5,{flat:1});useRec('doorshut','doorshut',.65,{flat:1});
 useRec('stepgrass','stepgrass',.34,{tune:.1});useRec('stepdirt','stepdirt',.42,{tune:.1});useRec('stephard','stephard',.34,{tune:.1});useRec('stepwood','stepwood',.4,{tune:.1});
