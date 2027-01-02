@@ -6,8 +6,8 @@ const around={solid:0,small:0,spots:[],shrooms:[]};          // what was placed,
 
 // far: the same again for everything beyond MID, with its own seed so that nothing inside moves
 function buildAround({scene,mat,at,tint},far=false){
-  const EDGE=far?HALF:MID,R=rng(far?7117:4242),pick=a=>a[R()*a.length|0],Q=Math.PI/2,CELL2=60,cells=new Map();
-  const TILE=70,tiles=new Map(),note=(x,z,k)=>{const i=Math.floor(x/TILE),j=Math.floor(z/TILE),n=i+','+j;let t=tiles.get(n);if(!t)tiles.set(n,t={x:(i+.5)*TILE,z:(j+.5)*TILE,big:new Notes(),small:new Notes()});t[k].M=null;return t[k]};
+  const EDGE=far?HALF:MID,R=rng(far?7117:4242),pick=a=>a[R()*a.length|0],Q=Math.PI/2,CELL2=60,cells=new Map(),nowhere=new Notes();
+  const TILE=70,tiles=new Map(),note=(x,z,k)=>{if(rectD(x,z,...DUG)<1.5&&z<-700.4){nowhere.M=null;return nowhere}const i=Math.floor(x/TILE),j=Math.floor(z/TILE),n=i+','+j;let t=tiles.get(n);if(!t)tiles.set(n,t={x:(i+.5)*TILE,z:(j+.5)*TILE,big:new Notes(),small:new Notes()});t[k].M=null;return t[k]};
   if(far)at=(x,z)=>note(x,z,'big');
   const small=(x,z)=>{if(far){around.small++;return note(x,z,'small')}const i=Math.floor(x/CELL2),j=Math.floor(z/CELL2),k=i+','+j;let c=cells.get(k);if(!c){cells.set(k,c=new BigBuild());c.cx=(i+.5)*CELL2;c.cz=(j+.5)*CELL2}c.M=null;around.small++;return c};
   const keep=[...dwellings.map(h=>[h.x-h.w/2-6,h.x+h.w/2+6,h.z-h.d/2-6,h.z+h.d/2+6]),[-52,2,168,210],[195,235,75,115],[-240,-200,110,150],[100,140,-260,-220],   // houses, and the trading post and bandit camps

@@ -33,16 +33,16 @@ else:
     import soundfile as sf
     from scipy.signal import butter,sosfilt
     W=pathlib.Path(sys.argv[2]);R=np.random.default_rng(4);bp=lambda a,lo,hi,o=3:sosfilt(butter(o,[lo,hi],'band',fs=SR,output='sos'),a);nz=lambda n:R.standard_normal(n);Z=lambda s:np.zeros(int(SR*s))
-    TUNE={'':.85,'ref4':1.07}      # Jonas deeper and Tess lighter, so that nobody mixes them up
-    def voice(id,v=None):
-        a=sf.read(W/(id+'.wav'))[0];k=TUNE.get(v)
+    TUNE={'':.85,'ref4':1.07}      # Jonas deeper and Tess lighter, so that nobody mixes them up. p in a line: its own pitch
+    def voice(id,v=None,p=None):
+        a=sf.read(W/(id+'.wav'))[0];k=p or TUNE.get(v)
         if k:a=np.frombuffer(subprocess.run(['ffmpeg','-loglevel','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-af',f'rubberband=pitch={k}:pitchq=quality:formant=shifted','-f','f32le','-'],input=a.astype('f4').tobytes(),capture_output=True,check=True).stdout,'f4')
         i=np.nonzero(np.abs(a)>.02)[0];a=a[max(0,i[0]-400):i[-1]+2500];return a/np.sqrt(np.mean(a[np.abs(a)>.03]**2))*.13
     click=lambda:nz(1440)*np.exp(-np.arange(1440)/260)*.5
     def tone(f,d,g=.12):t=np.arange(int(SR*d))/SR;return g*np.sin(6.283*f*t)*np.minimum(1,np.minimum(t,d-t)*60)
     ids=iter([j[0] for j in jobs()]);b=b'';out={}
     for id,o in L.items():
-        fx=o.get('fx','');S=[voice(next(ids),o['v']) for _ in o['t']];lead={'radio':np.concatenate([tone(880,.22),Z(.1),tone(880,.22),Z(.5)]),'tape':Z(.9),'walk':Z(.45)}.get(fx,Z(.02));gap={'radio':.75,'tape':.95,'walk':.6}.get(fx,0);a=[lead];at=[];t=len(lead)
+        fx=o.get('fx','');S=[voice(next(ids),o['v'],o.get('p')) for _ in o['t']];lead={'radio':np.concatenate([tone(880,.22),Z(.1),tone(880,.22),Z(.5)]),'tape':Z(.9),'walk':Z(.45)}.get(fx,Z(.02));gap={'radio':.75,'tape':.95,'walk':.6}.get(fx,0);a=[lead];at=[];t=len(lead)
         for s in S:at.append(round(t/SR,2));a+=[s,Z(gap)];t+=len(s)+int(SR*gap)
         s=np.concatenate(a);n=len(s);T=np.arange(n)/SR
         if fx=='radio':

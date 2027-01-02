@@ -7,7 +7,8 @@ const rectD=(x,z,a,b,c,d)=>Math.hypot(Math.max(a-x,0,x-b),Math.max(c-z,0,z-d));
 const FLAT=[[-76,76,-28,28],[-26,26,-80,80],[-160,160,-6,6],[-6,6,-160,160],[70,120,-115,-65],[90,100,-66,0],[-122,-68,-100,-52],[-97,-93,-54,0],[-94,-76,76,94]];
 function height(x,z){const d=x<-210&&z<10?deckAt(x,z):null;return d?d.y:ground(x,z)}
 const HUTY=5.75;      // level ground under the hut by the radio mast (storyplaces.js)
-function ground(x,z){return x>72&&x<82&&z>203&&z<212?lerp(HUTY,wildGround(x,z),smooth(rectD(x,z,73,80,204,211))):wildGround(x,z)}
+const DUG=[-594,-570,-726,-699];let dug=false;      // Shelter Nine goes into the hill here: level ground for its rooms, once everything else is planted. The hill over it is drawn in shelter.js
+function ground(x,z){return x>72&&x<82&&z>203&&z<212?lerp(HUTY,wildGround(x,z),smooth(rectD(x,z,73,80,204,211))):dug&&x>-599&&x<-565&&z>-731&&z<-698?wildGround(x,z)*smooth((rectD(x,z,...DUG)-2.9)/1.7):wildGround(x,z)}
 function wildGround(x,z){
   let d=1e9;for(const f of FLAT)d=Math.min(d,rectD(x,z,...f));
   const hills=Math.max(0,3+3*Math.sin(x*.045+1)*Math.cos(z*.038)+1.6*Math.sin(x*.09+z*.07));
@@ -526,7 +527,8 @@ function buildWorld(scene,mat){
   buildUppers(K);                                 // the floors above in the flats, the hotel, the school and the police station: newer still
   // three more cars for events.js, kept behind the edge of the map until something happens. Newest of all cars, so last in the list; they have no box
   for(const[i,c]of['#7a8f9a','#8c5a3a','#5f6f52'].entries())carSpots.push({x:HALF-4,z:-60+i*9,ry:0,c,truck:false,ev:1});
-  boxes.push(...lateBoxes);                       // sinks, ovens, bins and containers: newest of all
+  boxes.push(...lateBoxes);                       // sinks, ovens, bins and containers
+  {const n=lateBoxes.length;buildShelter(K);boxes.push(...lateBoxes.slice(n))}      // missions 5 to 8 (shelter.js): newest of all
   for(const q of loot)push(q,.3,q.y??height(q.x,q.z));      // floor finds never lie inside furniture
   buildEdge({scene});                             // the mountains round the edge. After everything that could be in their way
   closePockets();

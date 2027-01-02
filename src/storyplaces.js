@@ -10,7 +10,7 @@ function buildStory(K){
   const{at,tint}=K,Q=Math.PI/2,k=outKit(K),{rect,put,hit,wall,cab,locker,med,J,F,indoors,spot,lamp}=k,{bld}=outBuildings(K,k,pieces.add),iw='#a9aba2',io={T:.24,trim:'#6a6d68',bare:1},dk='#2b2f30';
   // ---- the bunker. It looks like a concrete box somebody heaped earth over ----
   const H=3.2;
-  bld(BUNK.x,BUNK.z,BUNK.w,BUNK.d,'s',{col:'#8b8d86',H,floor:'#85877f',fo:{tiles:1},bare:1,trim:'#74776f',T:.4,ops:{f:[[11,13,'d',2.5]]}},(w,d)=>{
+  bld(BUNK.x,BUNK.z,BUNK.w,BUNK.d,'s',{col:'#8b8d86',H,floor:'#85877f',fo:{tiles:1},bare:1,trim:'#74776f',T:.4,ops:{f:[[11,13,'d',2.5]],b:[[11,13,'d']]}},(w,d)=>{
     wall(false,8.5,.5,11.5,H,iw,[[8,10,'d']],io);wall(false,15.5,.5,11.5,H,iw,[[8,10,'d']],io);wall(true,6.5,8.5,15.5,H,iw,[[11,13,'d']],io);wall(true,6.5,15.5,23.5,H,iw,[[19,21,'d']],io);wall(true,2.5,15.5,18.5,H,iw,[[16,17,'d']],io);wall(false,18.5,.5,2.5,H,iw,[],io);
     k.sign(14.7,d+.02,1.95,0,'SHELTER 9',2.1,.34,'#c9c3ae','#2f5d46');k.sign(9.3,d+.02,1.95,0,'HALDEN INSTITUTE',1.7,.3,'#2f5d46','#efece0');
     // a yellow and black sill, and pipes that go nowhere
@@ -32,18 +32,15 @@ function buildStory(K){
       J.blood(5.2,7.3,1.2);J.blood(7.2,9,.8);J.litter(1.5,8,2,10.5,16);
       // the store: cases that never went out
       const box4=(u,v,n,ry=0)=>put(u,v,ry,.9,.6,.42*n,b=>{for(let i=0;i<n;i++){b.box((hash(u,i)-.5)*.05,.21+i*.42,0,.9,.4,.6,i%2?'#4c6355':'#546d5e');for(const s of[-1,1])b.box(s*.28,.21+i*.42,.302,.05,.1,.02,'#8d9490');b.box(0,.25+i*.42,.302,.26,.12,.006,'#d9d4c2')}});
-      box4(9.3,1,3);box4(10.3,1,2);box4(9.3,5.9,2,Math.PI);box4(14.8,5.9,3,Math.PI);J.worktop(12.4,1,0,2,.7);J.safe(14.5,.97,0);J.litter(9,15,1.5,6,8);
+      box4(9.3,1,3);box4(10.3,1,2);box4(9.3,5.9,2,Math.PI);box4(14.8,5.9,3,Math.PI);J.worktop(9.08,3.45,Q,2,.7);J.safe(14.5,.97,0);J.litter(9,15,1.5,6,8);
       // the office
-      J.desk(21.2,8.5,0,1.7);J.office(21.2,9.5,Math.PI);J.board(23.32,9.2,-Q,2.2,1.1,'#e6e4da','#7c2f24');cab(16.8,7,0,'wardrobe');J.plant(22.9,11);J.chair(18.2,10.9,Math.PI);J.litter(16,23,7,11,16);
+      J.desk(21.2,8.5,Math.PI,1.7);J.office(21.2,9.5,Math.PI);J.board(23.32,9.2,-Q,2.2,1.1,'#e6e4da','#7c2f24');cab(16.8,7,0,'wardrobe');J.plant(22.9,11);J.chair(18.2,10.9,Math.PI);J.litter(16,23,7,11,16);
       // where they slept
       J.bunk(22.9,1.75,0);J.bunk(21.2,1.75,0);J.table(18,5.4,0,1.3,.8,2);locker(22.6,6.03,Math.PI);J.toilet(17.85,.95,0);J.basin(16.1,.83,0);J.litter(16,23,3,6,10);J.blood(19.9,4,.8)});
     spot(13.2,4.6,'mil');spot(3.2,9.4,'med')});
   // earth over it, held back by two walls beside the door
   pieces.add(-582,-706,22,()=>{const b=at(-582,-705);if(!still){for(const s of[-1,1]){const x=s<0?BUNK.x-1.3:BUNK.x+BUNK.w+1.3;solidBox(x,-705.4,3.6,12.4,-1,2.4);solidBox(s<0?BUNK.x-2:BUNK.x+BUNK.w+2,-699.3,4.4,.5,-1,2)}return}
-    const X1=BUNK.x+BUNK.w,top=(x,z)=>{const e=Math.max(BUNK.x+.3-x,x-X1+.3,(BUNK.z+.5-z)*.9,0),y=H+.62+(vn(x*.5,z*.5)-.5)*.34-e*.92;return Math.max(height(x,z)-.12,y)},S=1.2;
-    for(let x=BUNK.x-4.8;x<X1+4.7;x+=S)for(let z=-716.4;z<-699.65;z+=S){const z1=Math.min(z+S,-699.45),p=(a,c)=>[a,top(a,c),c],A=p(x,z),B=p(x,z1),C=p(x+S,z),D=p(x+S,z1);b.add(tri([...A,...B,...C,...B,...D,...C]),ID,tint(hash(x,z)<.3?'#7c7a4a':'#76834a',.86+hash(z,x)*.26))}
-    for(const s of[-1,1]){b.M=mat4(s<0?BUNK.x+.1:X1-.1,0,-699.3,1,1,1,s*Q);b.extr([[0,-.3],[4.5,-.3],[4.5,.5],[0,H+.72]],.5,'#82847c');b.M=null}
-    for(let i=0;i<26;i++){const x=BUNK.x-3+hash(i,71)*(BUNK.w+6),z=-714+hash(i,72)*13.8,s=.12+hash(i,73)*.2;b.ball(x,top(x,z)+s*.2,z,s,tint('#858880',.8+hash(i,74)*.3),.7,1,1,i)}
+    const X1=BUNK.x+BUNK.w;for(const s of[-1,1]){b.M=mat4(s<0?BUNK.x+.1:X1-.1,0,-699.3,1,1,1,s*Q);b.extr([[0,-.3],[4.5,-.3],[4.5,.5],[0,H+.72]],.5,'#82847c');b.M=null}
     // a track that ends at the door, a bin and a light that is off
     b.M=mat4(-577.6,0,-698.2,1,1,1,.3);b.box(0,.42,0,.9,.8,.6,'#4c5a52');b.box(0,.85,0,.94,.07,.64,'#3c4842');b.M=null});
   pieces.add(-577.6,-698.2,2,()=>{if(!still)solidBox(-577.6,-698.2,.95,.75,0,.9)});

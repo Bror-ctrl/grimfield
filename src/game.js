@@ -205,7 +205,7 @@ let sendT=0,arrive=false;
 function netTick(now){
   if(mode==='menu'||mode==='solo'||now-sendT<62)return;sendT=now;net.check();lootTick();
   if(net.host){if(!net.conns.size)return;homeSend(now);areaShare(now);carNet(now);if(now>objT){objT=now+4000;net.event({k:'objs',d:[...drops.values()].map(d=>[d.id,d.it,r1(d.x),r1(d.z),r1(d.y)]),f:[...fires.values()].map(f=>[f.id,r1(f.x),r1(f.z),Math.round(f.t)]),t:[...traps.values()].map(t=>[t.id,r1(t.x),r1(t.z),r1(t.a),t.hp]),c:[...crates.values()].map(c=>[c.id,r1(c.x),r1(c.z),r1(c.age)]),o:[...opened],gn:broken.size,b:buildsNet()})}const t=performance.now(),p={},thin=(id,s)=>{let q=thinP.get(id);if(!q)thinP.set(id,q=new Thin());p[id]=q.pack(s,t)};thin(net.id,pack());for(const[id,m]of mates)if(m.raw)thin(id,m.raw);for(const id of thinP.keys())if(!p[id])thinP.delete(id);
-    net.world({t:'w',ox:packOx(),g:{t:r1(g.t),k:g.k},p,c:carRoll(),a:packAnimals(),d:packDogs(),jn:packJo(),...thinZeds(t)})}
+    net.world({t:'w',ox:packOx(),g:{t:r1(g.t),k:g.k},p,c:carRoll(),a:packAnimals(),d:packDogs(),jn:packJo(),q9:packQ9(),...thinZeds(t)})}
   else net.state(thinMe.pack(pack(),performance.now()));
 }
 
@@ -245,7 +245,7 @@ function objs(e){buildObjs(e);if(Number.isInteger(e.gn)&&e.gn!==broken.size)net.
 function clearObjs(){for(const id of[...crates.keys()])dropCrate(id);for(const id of[...drops.keys()])gone(drops,id,true);for(const id of[...fires.keys()])gone(fires,id)}
 const fireL=new THREE.PointLight(0xff9a45,0,13,1.5);scene.add(fireL);let crackT=0;
 function simFires(dt,now){let b=null,bd=60;for(const f of fires.values()){f.t-=dt*fireRate(f);if(f.t<=0&&net.host){gone(fires,f.id);objT=0;continue}const k=clamp(f.t/40,.35,1)*(f.lit??1)*(1+(f.flare||0)*.55)+.001;f.m.fl.forEach((c,i)=>{const w=now/1000*(7+i*2)+f.id+i*2;c.scale.set(k*(1+.15*Math.sin(w)),k*(1+.22*Math.sin(w*1.3)),k*(1+.15*Math.cos(w)));c.rotation.y=w*.4;c.position.x=Math.sin(w*.7)*.03});const d=Math.hypot(f.x-me.x,f.z-me.z);if(d<bd){bd=d;b=f}}
-  const lit=homePower()&&!lampOut()&&nightK>.25&&Math.hypot(hm.h.x-me.x,hm.h.z-me.z);lampM.glow.visible=nightK>.25&&homePower()&&!lampOut();
+  if(light9(now)&&!(b&&bd<9))return;const lit=homePower()&&!lampOut()&&nightK>.25&&Math.hypot(hm.h.x-me.x,hm.h.z-me.z);lampM.glow.visible=nightK>.25&&homePower()&&!lampOut();
   if(lit&&lit<Math.min(bd,45)&&!(b&&bd<9)){fireL.position.set(hm.h.x,2.3,hm.h.z);fireL.distance=8.5;fireL.intensity=1.25*(1+.03*Math.sin(now/90));return}fireL.distance=13;
   if(b){fireL.position.set(b.x,b.y+.9,b.z);fireL.intensity=(1.5+nightK*1.1)*clamp(b.t/40,.4,1)*(1+.1*Math.sin(now/70)+.08*Math.sin(now/43));if((crackT-=dt)<0&&bd<26){crackT=rand(.04,.25);sfx('crackle',b.x,b.y+.4,b.z)}if(bd<14&&Math.random()<dt*5)bit(b.x+rand(-.1,.1),b.y+.5,b.z+rand(-.1,.1),rand(-.3,.3),rand(2,3.6),rand(-.3,.3),.02,.6,cSpark)}else fireL.intensity=0}
 const cSpark=C('#ffb45a');
@@ -368,7 +368,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&e.target.type==='t
   if(e.code==='KeyB'&&me.st===0)pourFuel();
   if(e.code==='KeyO'&&me.st===0)openBook();
   if(e.code==='KeyQ'&&!e.repeat&&me.st===0&&!ui){if(me.rd)rdClose();else if(me.cv)leaveCover();else if(!closeNear()&&!me.aim)takeCover()}
-  if(e.code==='KeyF'&&me.st===0&&gasAct(acts.get(net.id)))gasKey();else if(e.code==='KeyF'&&me.st===0&&!near.mate&&!near.pat&&!joKey()&&!dogKey()&&!wildKey()){if(rdBusy()){if(CLUE[me.rd])rdClose()}else if(near.sty)useStory();else if(near.item)pick(near.item);else if(near.use&&!near.body&&!near.box)useHome();else if(near.gas)gasKey();else if(near.car)useCar();else if(near.trader)openTrade();else if(near.pump)pump();else if(near.fire)openBag();else if(near.rset)useRadio()}});
+  if(e.code==='KeyF'&&me.st===0&&gasAct(acts.get(net.id)))gasKey();else if(e.code==='KeyF'&&me.st===0&&!near.mate&&!near.pat&&!joKey()&&!dogKey()&&!wildKey()){if(rdBusy()){if(CLUE[me.rd]||pan9)rdClose()}else if(near.sty)useStory();else if(near.item)pick(near.item);else if(near.use&&!near.body&&!near.box)useHome();else if(near.gas)gasKey();else if(near.car)useCar();else if(near.trader)openTrade();else if(near.pump)pump();else if(near.fire)openBag();else if(near.rset)useRadio()}});
 addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>{keys.clear();fire=me.aim=false});
 addEventListener('mousemove',e=>{if(!playing||ui)return;const k=.0022*sens*(me.bino?.15:me.ads&&me.aim?sightSens():me.aim?.6:1);me.yaw-=clamp(e.movementX,-300,300)*k;me.pitch=clamp(me.pitch-clamp(e.movementY,-300,300)*k,-1.25,1.2)});
 addEventListener('mousedown',e=>{if(!playing||ui||e.target.closest?.('.card'))return;if(!nolock&&!document.pointerLockElement&&(hadLock||regrab)){try{$('c').requestPointerLock()?.catch?.(()=>{})}catch{}}wake();if(me.fi){if(e.button===0)strike();return}if(e.button===0){fire=true;fired=false}if(e.button===2)aimDown()});
@@ -445,7 +445,7 @@ function simMe(dt){
   if(me.st){me.lad=me.cv=null;me.ln=0;if(me.car<0)me.y=Math.max(standAt(me.x,me.z,me.y),me.y-9*dt);me.v=0;me.rv=null;me.use=null;searching=null;if(me.st===1&&![...mates.values()].some(m=>m.st===0))me.bleed=Math.min(me.bleed,5);const helped=me.st===1&&[...mates.values()].some(m=>m.rv===net.id);if(!helped)me.bleed-=dt;if(me.st===1&&me.bleed<=0)die();else if(me.st===2&&me.bleed<=0)fresh(!hm.h)}
   else{
     kdStep(dt);const on=k=>playing&&!ui&&!me.kd&&keys.has(k);if(!me.safe){live(dt);if(!me.st)bodyLive(dt)}if(me.st)return;let f=on('KeyW')+0-on('KeyS')||on('ArrowUp')-on('ArrowDown'),s=on('KeyD')-on('KeyA')||on('ArrowRight')-on('ArrowLeft');
-    const C=me.car>=0;if(C)me.cr=0;if(me.rv||searching||me.skin||me.bed||patT||dial||C)f=s=0;const l=Math.hypot(f,s),run=l&&f>=0&&!me.cr&&!lame()&&!me.aim&&!leanNow()&&!me.heal&&!me.use&&me.rd!=='jon'&&(on('ShiftLeft')||on('ShiftRight'))&&me.stam>(me.tired?25:0);me.tired=me.stam<1||(me.tired&&me.stam<25);
+    const C=me.car>=0;if(C)me.cr=0;if(me.rv||searching||me.skin||me.bed||patT||dial||pan9||C)f=s=0;const l=Math.hypot(f,s),run=l&&f>=0&&!me.cr&&!lame()&&!me.aim&&!leanNow()&&!me.heal&&!me.use&&me.rd!=='jon'&&(on('ShiftLeft')||on('ShiftRight'))&&me.stam>(me.tired?25:0);me.tired=me.stam<1||(me.tired&&me.stam<25);
     const sp=l?(run?(weak()?5.8:6.6):me.aim||me.heal||me.use||leanNow()?2.2:me.cr?2.3:4.1)*wade()*legK()*limpStep()*drunkPace()*(me.rd==='jon'?.5:1):0;if(l&&me.items.length>room()*.6)learn(2,dt*(run?.5:.3));me.stam=clamp(me.stam+(run?-15*stamCost():(l?11:18)*(weak()?.5:1)*stamGain())*dt,0,100);
     const wy=me.yaw+weave(),sy=Math.sin(wy),cy=Math.cos(wy),k=1-Math.exp(-(me.kd?me.y>standAt(me.x,me.z,me.y)+.08?.6:4.5:12)*dt);me.vx=lerp(me.vx||0,l?(sy*f-cy*s)/l*sp:0,k);me.vz=lerp(me.vz||0,l?(cy*f+sy*s)/l*sp:0,k);
     if(!C&&!me.kd)coverMove(dt,f,s,l);else me.ln=0;if(!C&&!ladMe(dt,f,on('ShiftLeft')||on('ShiftRight'),on('Space'))){const gy=standAt(me.x,me.z,me.y),y0=me.y;if(on('Space')&&me.rd!=='jon'&&me.y<=gy+.05&&me.stam>8&&!lame()){me.cr=0;me.vy=5.4;me.stam-=8}
@@ -594,7 +594,7 @@ let last=performance.now();
 function sim(dt){if(playing)me.safe=false;if(mode==='menu'||(mode==='solo'&&!playing))return;g.t+=dt;if(net.host){simZeds(dt);simAnimals(dt);simDogs(dt);simJonas(dt)}simMe(dt);oxTouch(dt);simThrows(dt);thrHud();simBuilds(dt)}
 function step(now){const dt=Math.min(.25,Math.max(0,(now-last)/1000));last=now;for(let r=dt;r>0;r-=.034)sim(Math.min(r,.034));simCars(dt);smashTick(dt);netTick(now);return dt}
 // hidden: nobody sees this tab, but a host's friends are still playing in it. Everything goes on except the drawing
-function frame(now,hidden){if(!hidden)requestAnimationFrame(frame);try{const dt=step(now);light(creator?10.5:mode==='menu'?18.6:hourOf(g.t),creator?creator.x:mode==='menu'?0:me.x,creator?creator.z:mode==='menu'?0:me.z);weatherLook(dt,now);view(dt,now);viceView();smokeTick(dt);sndTick(dt,now);simHatches(dt);simBodies(dt);simFeel(dt);if(mode!=='menu'&&(mode!=='solo'||playing)){simFires(dt,now);dropsT(dt);simDoors(dt);simCrates(dt,now)}explore(dt,now);simStory(dt,now);showShelves();outLook(dt,now);fly(now/1000);skyU.t.value=now/1000;eye.value.copy(cam.position);peaks.position.set(cam.position.x*.92,0,cam.position.z*.92);sky.position.copy(cam.position);(camY=cam.position.y,updatePlants(scene,cam.position.x,cam.position.z,dt));cullTrees(cam,scene.fog.far);if(!hidden)tune(dt);fx(dt);if(!hidden){shadowTurn();ren.render(scene,cam);sightDraw()}hud(dt,now);if(!hidden)fpsTick(now)}catch(e){console.error(e)}}
+function frame(now,hidden){if(!hidden)requestAnimationFrame(frame);try{const dt=step(now);light(creator?10.5:mode==='menu'?18.6:hourOf(g.t),creator?creator.x:mode==='menu'?0:me.x,creator?creator.z:mode==='menu'?0:me.z);weatherLook(dt,now);view(dt,now);viceView();smokeTick(dt);sndTick(dt,now);simHatches(dt);simBodies(dt);simFeel(dt);if(mode!=='menu'&&(mode!=='solo'||playing)){simFires(dt,now);dropsT(dt);simDoors(dt);simCrates(dt,now)}explore(dt,now);simStory(dt,now);simQuest2(dt);viewQuest2(dt,now);showShelves();outLook(dt,now);fly(now/1000);skyU.t.value=now/1000;eye.value.copy(cam.position);peaks.position.set(cam.position.x*.92,0,cam.position.z*.92);sky.position.copy(cam.position);(camY=cam.position.y,updatePlants(scene,cam.position.x,cam.position.z,dt));cullTrees(cam,scene.fog.far);if(!hidden)tune(dt);fx(dt);if(!hidden){shadowTurn();ren.render(scene,cam);sightDraw()}hud(dt,now);if(!hidden)fpsTick(now)}catch(e){console.error(e)}}
 try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),66)'])));w.onmessage=()=>{if(document.hidden)frame(performance.now(),true)}}catch{}
 // The saved worlds are read here, last, because reading them needs the cars, jobs and body code above
 // worlds from before homes existed only had a day count in the survivor's save
@@ -611,6 +611,8 @@ window.GF={feel:{hab:k=>hash(k,0)*6|0,CF,flies,moves1,shells,treeMove,builds,gon
 //#include radiodata.js
 //#include radio.js
 //#include jonas.js
+//#include quest2.js
+//#include tom.js
 //#include app.js
 makeIcons();drawSlots();
 // draw one of everything once, so nothing has to be prepared in the middle of a fight

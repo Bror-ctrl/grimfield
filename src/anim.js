@@ -438,7 +438,7 @@ function cookPose(m,s,t){kneel(m,s,t);m.head.rotation.x=.25;const ph=(t%1.3)/1.3
 function mapPose(m){hideArms(m);const o=prop(m,'map','map'),c=V(0,.27,.4),d=V(0,.72,-.7).normalize();setAt(o,c.x,c.y,c.z,d);m.head.rotation.set(.34,0,0);
   grab(m,'R',-.18,c.y-.02,c.z-.02,V(0,.7,.72));grab(m,'L',.18,c.y-.02,c.z-.02,V(0,.7,.72))}
 // on the edge of the bed, on the way in or out
-function bedSit(m,s,dt){const B=hm.h.bed,z=B.z+B.hd-.08;walk(m,0,dt);m.g.position.set(B.x+((s.c??net.slot)-1.5)*.18,floorAt(B.x,B.z+B.hd+.3),z);m.g.rotation.set(0,0,0,'YXZ');
+function bedSit(m,s,dt){const B=bedOf(s),z=B.z+B.hd-.08;walk(m,0,dt);m.g.position.set(B.x+((s.c??net.slot)-1.5)*.18,floorAt(B.x,B.z+B.hd+.3),z);m.g.rotation.set(0,0,0,'YXZ');
   for(const w of[...m.wm,...m.back])w.visible=false;m.hips.position.y=.74;m.LR.rotation.x=m.LL.rotation.x=-1.35;m.LRk.rotation.x=m.LLk.rotation.x=1.4;m.up.rotation.set(.14,0,0);m.head.rotation.set(.12,0,0);hand(m,'R',V(-.2,-.02,.16));hand(m,'L',V(.2,-.02,.16))}
 
 // ---------- one thing at a time: a short move for everything else I do ----------
@@ -509,11 +509,11 @@ function dress(m,s,dt){                       // pose for all survivors
   const W=stowing(m,s,a);if(W===s.w)a.md=s.md;
   m.wm.forEach((w,i)=>{w.visible=i===W&&!s.st;if(i!==s.w)return;if(w.visible&&w.at)w.at.forEach((q,k)=>{if(q)q.visible=!!((s.md??me.mods[me.w])>>k&1)});if(w.visible&&w.parts.irons)w.parts.irons.visible=!((s.md??me.mods[me.w])&18)});{const used={};for(const w of m.back){w.visible=w.i!==W&&!!(s.hv>>w.i&1)&&!used[w.sp];if(w.visible&&w.sp)used[w.sp]=1}}
   if(m.rag){if(s.st){for(const w of m.wm)w.visible=false;const h=m.rag.p[0],dx=s.x-h.x,dz=s.z-h.z,d=Math.hypot(dx,dz);if(d>.8){const k=(d>4?1:Math.min(1,dt*3))*(d-.75)/d;for(const p of m.rag.p){p.x+=dx*k;p.z+=dz*k;p.o.x+=dx*k;p.o.z+=dz*k}m.rag.sleep=false;m.rag.still=0}m.rag.update(dt);return}m.rag=null;m.hips.position.set(0,.95,0);m.hips.rotation.set(0,0,0);walk(m,0,0);a.dur=0}
-  if(s.bed&&hm.h){m.g.visible=true;a.up0=.6;if((a.down=(a.down??0)+dt)<.6){bedSit(m,s,dt);return blend(m,'bedsit',dt)}walk(m,0,dt);m.g.position.set(hm.h.bed.x+.82,.86,hm.h.bed.z+((s.c??net.slot)-1.5)*.16);m.g.rotation.set(-Math.PI/2,Math.PI/2,0,'YXZ');for(const w of[...m.wm,...m.back])w.visible=false;m.up.rotation.x+=Math.sin(t*1.6)*.02;return blend(m,'bed',dt)}
+  if(s.bed&&bedOf(s)){m.g.visible=true;a.up0=.6;const bunk=bedOf(s).y;if((a.down=(a.down??0)+dt)<.6&&!bunk){bedSit(m,s,dt);return blend(m,'bedsit',dt)}walk(m,0,dt);const B=bedOf(s);if(B.y){m.g.position.set(B.x,B.y,B.z+.88+(1-smooth(clamp(a.down/.9,0,1)))*1.5);m.g.rotation.set(-Math.PI/2,0,0,'YXZ')}else{m.g.position.set(hm.h.bed.x+.82,.86,hm.h.bed.z+((s.c??net.slot)-1.5)*.16);m.g.rotation.set(-Math.PI/2,Math.PI/2,0,'YXZ')}for(const w of[...m.wm,...m.back])w.visible=false;m.up.rotation.x+=Math.sin(t*1.6)*.02;return blend(m,'bed',dt)}
   if(s.car>=0&&cars[s.car]&&!s.st&&sit(m,s,dt))return blend(m,'car'+s.car+s.seat,dt);
   if(s.st){m.g.updateMatrixWorld(true);const y=Math.random()*.8-.4+s.face;m.rag=new Ragdoll(m,-Math.sin(y)*1.4,-Math.cos(y)*1.4,false);return}m.g.visible=true;
   const car=s.car>=0?'car'+s.car+s.seat:'';
-  a.down=0;if(a.up0>0&&hm.h&&!s.st){a.up0-=dt;if(a.up0>0){bedSit(m,s,dt);return blend(m,'bedup',dt)}}
+  a.down=0;if(a.up0>0&&bedOf(s)&&!bedOf(s).y&&!s.st){a.up0-=dt;if(a.up0>0){bedSit(m,s,dt);return blend(m,'bedup',dt)}}
   {const q=job+(s.se?'s':'');if(a.q!==q){a.q=q;a.jt=0}a.jt+=dt}
   holdProp(m,'');noProps(m);m.uk=s===me?me.use?.k:s.uk;m.thr=s===me?thk:s.tk;
   if(job===1)a.wrapT=t;else if(a.wrapT&&t-a.wrapT>45)a.wrapT=0;if(job!==1)wrap_(m,a.wrapT&&!s.st?6:0);
@@ -555,7 +555,7 @@ function myJob(){
   if(me.use){const k=me.use.k;return me.use.cook?4:k==='splint'?11:k==='medkit'?1:k==='pills'||k==='pain'?3:ITEMS[k].food>(ITEMS[k].water||0)?2:3}
   if(fixT||claimT)return 5;if(patT)return 7;if(searching)return lootTall?6:0;
   const B=!me.st&&ui&&!ui.book&&ivThing();if(B){const q=ivXZ(B);lootTall=!B.rag&&(TALL.includes(B.k)||!!B.boot)&&!(B.fr?.h<1.1);me.face=Math.atan2(q.x-me.x,q.z-me.z);return lootTall?6:4}
-  const L=ui?.loot;if(L?.trade){me.face=Math.atan2(POST.stand.x-me.x,POST.stand.z-me.z);return 14}if(L?.box)lootTall=(TALL.includes(L.box.k)||!!L.box.boot)&&!(L.box.fr?.h<1.1);if(ui)return!L?8:L.bench?(L.cid===undefined?9:0):L.chest?(L.cid===undefined?12:0):L.radio?13:lootTall?6:4;
+  const L=ui?.loot;if(L?.trade){me.face=Math.atan2(POST.stand.x-me.x,POST.stand.z-me.z);return 14}if(L?.box)lootTall=(TALL.includes(L.box.k)||!!L.box.boot)&&!(L.box.fr?.h<1.1);if(ui)return!L?8:L.bench?(L.cid===undefined?9:0):L.chest?(L.cid===undefined||L.cid===-9?12:0):L.radio?13:lootTall?6:4;
   return 0}
 
 // ---------- zombies ----------

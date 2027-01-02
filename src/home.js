@@ -2,7 +2,7 @@
 const BOARD=60,DOORHP=120,OPMAX=o=>o.k==='d'?DOORHP+3*BOARD:3*BOARD;            // strength of one board, of a bare door, and the most an opening can take
 const hm={i:-1,h:null,items:[],cap:24,next:3,left:0,ver:0,job:null,offers:[],done:0,drop:0};                       // i: which house, next: the day of the next horde, left: horde zombies still to beat
 let wd={id:'',n:'',old:null},homeT=0,homeAt=0;
-const inHome=(x,z,m=0)=>!!hm.h&&(Math.abs(x-hm.h.x)<hm.h.w/2+m&&Math.abs(z-hm.h.z)<hm.h.d/2+m||inWing(hm.h,x,z,m));
+const inHome=(x,z,m=0)=>inBunk(x,z,m)||!!hm.h&&(Math.abs(x-hm.h.x)<hm.h.w/2+m&&Math.abs(z-hm.h.z)<hm.h.d/2+m||inWing(hm.h,x,z,m));
 const boardsOf=o=>clamp(Math.ceil((o.hp-(o.k==='d'?DOORHP:0))/BOARD),0,3);
 let nBoard=0,nLeaf=0;
 for(const h of homes){for(const o of h.ops){o.h=h;o.x=o.hor?o.c:o.f;o.z=o.hor?o.f:o.c;o.nx=o.hor?0:o.sg;o.nz=o.hor?o.sg:0;o.ax=o.hor?1:0;o.az=o.hor?0:1;o.bi=nBoard;nBoard+=o.k==='d'?6:3;
@@ -49,8 +49,8 @@ function hostHome(e,by){if(hostBody(e,by))return;if(e.k==='cont'){hostOpen(e);re
   if(e.k==='claim'){const h=homes[e.i];if(!h||hm.i===e.i||hordeOn.on)return;if([...zeds.values()].some(z=>z.st!==3&&!kind(z)&&(Math.abs(z.x-h.x)<h.w/2+1&&Math.abs(z.z-h.z)<h.d/2+1||inWing(h,z.x,z.z,1)))){tell('There is a zombie in the house',by);return}setHome(e.i);tell((by===net.id?name:mates.get(by)?.n||'A friend')+' chose a new home')}
   else if(e.k==='door'){if(!o||o.k!=='d'||o.hp<=0)return;if(o.open&&[...everyone().filter(p=>p.st<2),...[...zeds.values()].filter(z=>z.st!==3)].some(p=>Math.abs((p.x-o.x)*o.nx+(p.z-o.z)*o.nz)<.42&&Math.abs((p.x-o.x)*o.ax+(p.z-o.z)*o.az)<o.w/2+.1)){tell('Something is in the doorway',by);return}setOp(o,o.hp,!o.open);doorSnd(o)}
   else if(e.k==='fix'){if(!o||o.hp>OPMAX(o)-5){back('wood',1);return}setOp(o,Math.min(OPMAX(o),o.hp+BOARD),o.hp>0?o.open:false);chips(o,3);OPSND(o,'hammer')}
-  else if(e.k==='put'){const it=okItem(e.it);if(!it)return;const H=e.c===undefined?hm.h&&hm:cars[e.c];if(!H){by===net.id?receive(it,true):net.event({k:'got',it},by);return}carsT=0;const left=stow(it,H);if(left){const r={...it,n:left};by===net.id?receive(r,true):net.event({k:'got',it:r},by)}}
-  else if(e.k==='tk'){const H=e.c===undefined?hm:cars[e.c],it=H?.items[e.i];if(!it||it.k!==e.it)return;carsT=0;H.items.splice(e.i,1);by===net.id?receive(it,true):net.event({k:'got',it},by)}
+  else if(e.k==='put'){const it=okItem(e.it);if(!it)return;const H=e.c===undefined?hm.h&&hm:e.c===-9?(homeT=0,hm.bk):cars[e.c];if(!H){by===net.id?receive(it,true):net.event({k:'got',it},by);return}carsT=0;const left=stow(it,H);if(left){const r={...it,n:left};by===net.id?receive(r,true):net.event({k:'got',it:r},by)}}
+  else if(e.k==='tk'){const H=e.c===undefined?hm:e.c===-9?(homeT=0,hm.bk):cars[e.c],it=H?.items[e.i];if(!it||it.k!==e.it)return;carsT=0;H.items.splice(e.i,1);by===net.id?receive(it,true):net.event({k:'got',it},by)}
   else if(e.k==='big'){if(hm.cap>24||!hm.h){back('wood',6);back('scrap',3);return}hm.cap=48;tell('The storage chest is bigger now')}
   else if(['job','nojob','hand','opened'].includes(e.k)){hostJob(e,by);return}
   else if(e.k==='trap'){if(traps.size>=20){back('spikes',1);tell('There are already 20 spike barriers',by);return}showTrap(oid++,clamp(F(e.x),-LIM,LIM),clamp(F(e.z),-LIM,LIM),F(e.a),TRAPHP);objT=0;return}
@@ -85,8 +85,8 @@ function hordeNews(){const d=dayOf(g.t),h=hourOf(g.t),k=hm.left>0?'on':d===hm.ne
 
 // ---------- sleeping: when everyone is in bed, the night passes ----------
 let sleepT=0;
-function goBed(){const h=hourOf(g.t);if(me.bed){me.bed=false;return}if(h<20&&h>5.5){log('You can sleep from 20:00 to 05:30');return}if(hm.left||(dayOf(g.t)===hm.next&&h>12)){log('Nobody can sleep with a horde coming');return}if([...zeds.values()].some(z=>z.st!==3&&!kind(z)&&(z.st===1||z.st===2?Math.hypot(z.x-me.x,z.z-me.z)<25:inHome(z.x,z.z)))){log('Too dangerous. Zombies are near');return}me.bed=true;me.fl=0;me.aim=false}
-function simSleep(dt,pl){const a=pl.filter(p=>!p.safe);if(!a.length||a.some(p=>p.st||!p.bed)||hordeOn.on){sleepT=0;return}if((sleepT+=dt)<2.5)return;sleepT=0;const h=hourOf(g.t);g.t+=((h>12?24-h:-h)+7)*20;for(const z of zeds.values())if(z.st!==3&&!kind(z))zeds.delete(z.id);net.event({k:'morn'});morning()}
+function goBed(){const h=hourOf(g.t);if(me.bed){me.bed=false;return}if(h<20&&h>5.5){log('You can sleep from 20:00 to 05:30');return}if(!inBunk(me.x,me.z)&&(hm.left||dayOf(g.t)===hm.next&&h>12)){log('Nobody can sleep with a horde coming');return}if(!inBunk(me.x,me.z)&&[...zeds.values()].some(z=>z.st!==3&&!kind(z)&&(z.st===1||z.st===2?Math.hypot(z.x-me.x,z.z-me.z)<25:inHome(z.x,z.z)))){log('Too dangerous. Zombies are near');return}me.bed=true;me.fl=0;me.aim=false}
+function simSleep(dt,pl){const a=pl.filter(p=>!p.safe);if(!a.length||a.some(p=>p.st||!p.bed)||hordeOn.on&&!a.every(p=>inBunk(p.x,p.z))){sleepT=0;return}if((sleepT+=dt)<2.5)return;sleepT=0;const h=hourOf(g.t);g.t+=((h>12?24-h:-h)+7)*20;for(const z of zeds.values())if(z.st!==3&&!kind(z))zeds.delete(z.id);net.event({k:'morn'});morning()}
 function morning(){if(!me.bed)return;me.bed=false;me.food=Math.max(5,me.food-12);me.water=Math.max(5,me.water-15);me.hp=Math.min(100,me.hp+35);me.stam=100;slept();log('Good morning. You slept until 07:00')}
 
 // ---------- standing at something in the home ----------
@@ -99,7 +99,7 @@ function nearHome(){near.use=null;near.op=null;let bd=1.05;const H=hm.h;
     if(near.op?.k==='d'&&near.op.hp>0&&od<bd+.35){near.use={k:'door',h,d:od};bd=od}}
   nearGarage(bd)}
 function useHome(){const u=near.use;if(!u)return;if(u.k==='lad')useLad(u);else if(u.k==='gdoor')useGarage(u.g);else if(u.k==='gen'){gesture('cord');ask({k:'gsw'})}else if(u.k==='door'){gesture('door');ask({k:'door',i:near.oi})}else if(u.k==='bed'){if(u.h===hm.h)goBed()}else if(u.k==='bench')openBag({bench:1,n:'Workbench',items:[]});else if(u.k==='radio'&&!knows('call')){gesture('radio');dialOn()}else if(u.k==='radio'){ask({k:'job',i:-1});openBag({radio:1,n:'Radio',items:[]})}else if(u.k==='chest')openBag({chest:1,n:'Storage',items:[]})}
-function simHomeMe(dt,on,op0,oi0){if(me.bed){if(on('KeyW')||on('KeyA')||on('KeyS')||on('KeyD')||on('Space')||me.hurt>.5||!hm.h)me.bed=false;else return}
+function simHomeMe(dt,on,op0,oi0){if(me.bed){if(on('KeyW')||on('KeyA')||on('KeyS')||on('KeyD')||on('Space')||me.hurt>.5||!hm.h&&!inBunk(me.x,me.z))me.bed=false;else return}
   const u=near.use;if(u?.k==='bed'&&u.h!==hm.h&&on('KeyF')&&!near.item){claimT+=dt;if(claimT>(hm.h?3:1.5)){claimT=0;keys.delete('KeyF');if(hm.left)log('Not during a horde');else ask({k:'claim',i:homes.indexOf(u.h)})}}else claimT=0;
   const own=near.op,o=own||(near.use?.k==='gen'||near.bld?null:op0);if(o&&on('KeyB')&&o.hp<=OPMAX(o)-5&&count('wood')&&!me.use&&!me.heal){fixT+=dt;if(fixT>.8){fixT=0;lose('wood',1);ask({k:'fix',i:own?near.oi:oi0})}}else fixT=0}
 function homeTip(){const o=near.op,u=near.use,W=count('wood'),b=o?boardsOf(o):0,fix=!o?'':fixT?'Hammering '+Math.round(fixT/.8*100)+'%':o.hp>OPMAX(o)-5?(o.k==='d'?'This door is as strong as it gets':'Fully boarded up'):(W?'Hold B to ':'Find wood to ')+(o.k==='d'&&o.hp<=0?'rebuild the door':o.hp<(o.k==='d'?DOORHP:0)||o.hp%BOARD?'repair it':'nail up a board')+', '+b+' of 3 boards';
@@ -135,6 +135,6 @@ $('wfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)
 
 // ---------- the right half of the backpack screen for the chest and the workbench ----------
 function drawBench(L){if(L.trade)return drawTrade(L);const box=$('recs');box.hidden=!(L.bench||L.radio);$('lootg').hidden=!!(L.bench||L.radio);$('lall').hidden=!!(L.bench||L.chest||L.radio);if(L.radio)drawRadio(box);
-  if(L.chest){const H=L.cid===undefined?hm:cars[L.cid];$('lootn').textContent=L.n+', '+H.items.length+' of '+H.cap+' spaces used';$('lootg').replaceChildren(...Array.from({length:H.cap},(_,n)=>{const i=H.items[n];const tk=()=>(gesture('chest'),ask({k:'tk',i:n,it:i.k}));return i?ivGrab(slot(i,tk),{take:tk,img:i.k}):slot(i)}))}
+  if(L.chest){const H=L.cid===undefined?hm:L.cid===-9?hm.bk:cars[L.cid];$('lootn').textContent=L.n+', '+H.items.length+' of '+H.cap+' spaces used';$('lootg').replaceChildren(...Array.from({length:H.cap},(_,n)=>{const i=H.items[n];const tk=()=>(gesture('chest'),ask({k:'tk',i:n,it:i.k}));return i?ivGrab(slot(i,tk),{take:tk,img:i.k}):slot(i)}))}
   if(L.bench&&L.cid!==undefined)box.replaceChildren(...carRows(L));else if(L.bench)box.replaceChildren(...RECIPES.filter(r=>!r.big||hm.cap<48).map(r=>{const ok=Object.entries(r.need).every(([k,n])=>count(k)>=n),d=el('div','rec'),m=el('img');m.src=icons[r.big?'wood':r.k];m.alt='';const t=el('div');t.append(el('b','',r.big?r.t:cap1(r.n>1?ITEMS[r.k].n+'s, '+r.n:itemName(r.k,1))),el('span','',Object.entries(r.need).map(([k,n])=>count(k)+' of '+n+' '+(({wood:'wood',scrap:'scrap',cloth:'cloth'})[k]||ITEMS[k].n)).join(', ')));d.append(m,t,btn('Make',()=>{if(!Object.entries(r.need).every(([k,n])=>count(k)>=n))return;gesture('craft');for(const k in r.need)lose(k,r.need[k]);sfx('craft');if(r.big)ask({k:'big'});else receive({k:r.k,n:r.n},true);drawBag()},!ok));return d}))}
 const store1=(it,n)=>{const i=me.items.indexOf(it);if(i<0)return;it.n-=n;if(!it.n)me.items.splice(i,1);gesture('chest');bagDirty=true;sfx('drop');ask({k:'put',it:{k:it.k,n}});drawBag()};

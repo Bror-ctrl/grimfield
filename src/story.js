@@ -9,9 +9,11 @@ const STORYID=new Set([...Object.keys(CLUE),'call',...Object.keys(STEPS),...STAS
 const okStory=a=>[...new Set(Array.isArray(a)?a.slice(0,120).filter(i=>typeof i==='string'&&STORYID.has(i)):[])];
 const knows=id=>hm.sy.has(id),linesN=()=>TOWERS3.filter(t=>knows(t.id)).length;
 // which mission: 0 nobody has a home yet, 1 to 4, 5 after the case
-const chapter=()=>!knows('call')?hm.h?1:0:knows('jsafe')?knows('case')?5:4:knows('tape2')?3:knows('tape1')&&knows('finder')?2:1;
+const chapter=()=>!knows('call')?hm.h?1:0:knows('jsafe')?knows('case')?!knows('gpower')?5:!knows('dsig')?6:!knows('tkey')?7:knows('cure')?9:8:4:knows('tape2')?3:knows('tape1')&&knows('finder')?2:1;
 // reading, or holding something that needs both hands: F and the wheel do nothing else then
 const rdBusy=()=>!!me.rd&&me.rd!=='jon'&&CLUE[me.rd]?.kind!=='tape';
+// second half of the quest: only the host adds these, each after the one named here (quest2.js, tom.js)
+const PRE9={gcall:'case',gfuel:'gcall',gwarm:'gfuel',gpower:'gwarm',dsig:'gpower',okill:'call',tkey:'okill',nopen:'tkey',cure:'nopen',m1:'cure',m2:'cure',m3:'cure',m4:'cure',m5:'cure',m6:'cure'};
 const LEVER={x:401.28,z:579.9,ry:-Math.PI/2};
 
 // ---- sounds ----
@@ -43,11 +45,10 @@ function clueModel(c){const g=new THREE.Group(),k=c.kind;g.u={};
   return g}
 for(const c of Object.values(CLUE)){c.m=clueModel(c);c.m.visible=false;c.a=0;scene.add(c.m);c.y=height(c.x,c.z)+(c.h??floorAt(c.x,c.z)-height(c.x,c.z));c.m.position.set(c.x,c.y,c.z);c.m.rotation.y=c.ry}
 // the lever at the power station, the steel door of the shelter with its key pad and its light, the hut by the mast
-const leverM=new THREE.Group();leverM.add(STM(b=>{b.box(0,0,0,.62,.8,.16,'#5d686c');b.box(0,0,.083,.54,.72,.008,'#48535a');b.box(0,.05,.09,.06,.42,.01,'#1b1f22');b.box(0,-.3,.09,.44,.07,.006,'#c9a13a');for(const s of[-1,1])b.box(s*.2,.05,.09,.05,.3,.006,'#c9c3ae');
-  b.M=mat4(0,.05,.1,1,1,1,0,-.85);b.box(0,.02,.1,.05,.05,.2,'#8d9490');b.cyl(0,.02,.21,.03,.03,.26,'#b8392a',10,1,0,Math.PI/2);b.M=null}));leverM.position.set(LEVER.x,height(LEVER.x,LEVER.z)+1.4,LEVER.z);leverM.rotation.y=LEVER.ry;scene.add(leverM);
+const leverM=new THREE.Group();leverM.add(STM(b=>{b.box(0,0,0,.62,.8,.16,'#5d686c');b.box(0,0,.083,.54,.72,.008,'#48535a');b.box(0,.05,.09,.06,.42,.01,'#1b1f22');b.box(0,-.3,.09,.44,.07,.006,'#c9a13a');for(const s of[-1,1])b.box(s*.2,.05,.09,.05,.3,.006,'#c9c3ae');}));const levH=new THREE.Group();levH.position.set(0,.05,.1);levH.rotation.x=-.85;levH.add(STM(b=>{b.box(0,.02,.1,.05,.05,.2,'#8d9490');b.cyl(0,.02,.21,.03,.03,.26,'#b8392a',10,1,0,Math.PI/2)}));leverM.add(levH);leverM.position.set(LEVER.x,height(LEVER.x,LEVER.z)+1.4,LEVER.z);leverM.rotation.y=LEVER.ry;scene.add(leverM);
 {const s=signText('QUARRY LINE',.5,.07,'#c9a13a','#26201a');s.position.set(0,-.3,.095);leverM.add(s)}
 const glowM=(w,h,d,c)=>new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color:lin(c)}));
-{const l=glowM(.05,.05,.02,'#8a2a20');l.position.set(.2,.29,.09);leverM.add(l)}
+const levL=glowM(.05,.05,.02,'#8a2a20');levL.position.set(.2,.29,.09);leverM.add(levL);
 const bunkD=new THREE.Group(),BD=BUNK.door;bunkD.add(STM(b=>{b.box(0,1.26,0,2.14,2.5,.1,'#5f6a66');for(const s of[-1,1]){b.box(0,1.26,s*.055,1.9,2.26,.02,'#6c7873');for(const y of[.35,2.17])b.box(0,y,s*.072,1.8,.12,.02,'#4b5552');for(const x of[-.85,.85])b.box(x,1.26,s*.072,.12,1.8,.02,'#4b5552')}b.cyl(0,1.26,.1,.2,.2,.05,'#4b5552',14,1,Math.PI/2);for(let i=0;i<3;i++)b.box(0,1.26,.13,.36,.035,.03,'#8d9490',0,0,i*Math.PI/3)}));
 bunkD.position.set(BD.x,0,BD.z);scene.add(bunkD);BD.sol={x0:BD.x-1.07,x1:BD.x+1.07,z0:BD.z-.09,z1:BD.z+.09,y0:0,y1:2.6};solid(BD.sol);
 const readM=new THREE.Group(),READ={x:BD.x+1.45,z:-699.28};readM.add(STM(b=>{b.box(0,0,0,.2,.3,.08,'#33383a');for(let i=0;i<9;i++)b.box((i%3-1)*.045,.0-(i/3|0)*.045,.043,.032,.032,.008,'#8d9490');b.cyl(0,-.135,.042,.018,.018,.008,'#15191a',8,1,Math.PI/2)}));readM.position.set(READ.x,1.35,READ.z);scene.add(readM);
@@ -65,10 +66,10 @@ caseM.add(STM(b=>{b.bev(0,.07,0,.52,.13,.34,'#9aa3a5');b.box(0,.07,0,.53,.012,.3
 sboxM.position.set(SX,height(SX,SZ),SZ);sboxM.rotation.y=SR;scene.add(sboxM);
 
 // ---- what the group knows ----
-function canDo(id){if(!STORYID.has(id)||knows(id))return false;if(id==='call')return!!hm.h;if(id[1]==='_')return true;if(!knows('call'))return false;
+function canDo(id){if(!STORYID.has(id)||knows(id))return false;if(id==='call')return!!hm.h;if(id[1]==='_')return true;if(!knows('call'))return false;if(PRE9[id])return knows(PRE9[id]);
   if(/^b\d$/.test(id))return knows('finder');if(id==='jfound')return knows('tape2');if(id==='jsafe')return knows('jfound');if(id==='ckey')return knows('tape2')&&!knows('case');if(id==='case')return knows('tape2');return true}
 // the host hears {k:'sty',id}. What Jonas does is never asked for like this, the host sees it happen (jonas.js)
-function hostStory(e){const id=String(e.id||'');if(id[0]!=='j'&&canDo(id))addStory(id)}
+function hostStory(e){const id=String(e.id||'');if(id[0]!=='j'&&!PRE9[id]&&canDo(id))addStory(id)}
 function addStory(id){if(!canDo(id))return;hm.sy.add(id);homeT=0;if(id==='jsafe'&&!knows('case'))fillRaiders();onStory(id);tellNew()}
 // mission 4 needs somebody in the camp, also when it was emptied yesterday
 const RAID=1;
@@ -79,21 +80,23 @@ function takeStory(e,quiet){const L=okStory(e.sy),fresh_=L.filter(i=>!hm.sy.has(
 const storyPack=()=>({sy:[...hm.sy]});
 function loadStory(L){hm.sy=new Set(okStory(L));storySeen()}
 // what happens for everybody when something new is known
-function onStory(id){const c=CLUE[id];endK='';if(c){log(id==='finder'?'You have the signal finder. Take it up a tower':(c.ch?'In the notebook: ':'Somebody hid something: ')+c.n);sfx('pen')}
+function onStory(id){const c=CLUE[id];if(endK){endK='';endT=0}if(c){log(id==='finder'?'You have the signal finder. Take it up a tower':(c.ch?'In the notebook: ':'Somebody hid something: ')+c.n);sfx('pen')}
+  else if(PRE9[id])new9(id);
   else if(id[0]==='b'){sfx('pen');const n=linesN();log(n===1?'The line is on the map. A second one will cross it':n===2?'Two lines cross on the map. The truck is there somewhere':'Three lines on the map. Now it is almost exact')}
   else if(id==='ckey'){sfx('pen');log('You have the key to the strongbox')}else if(id==='case'){sfx('steellid',SX,1,SZ);log('You have Tess’s case')}
   else if(id==='jsafe'){endK=id;endT=performance.now()+7000;jobDoneSnd()}else if(id[1]==='_')log('You found what was hidden');if(nbOn)drawBook();mapDraw=0}
-let endK='';const endWords=()=>endK==='jsafe'?['Jonas is safe','He stays at the trading post. Go to him when you are hurt.']:['The valley heard you','Help is on the way. Grimfield is yours: play on as long as you like.'];
+let endK='';const endWords=()=>END9[endK]||(endK==='jsafe'?['Jonas is safe','He stays at the trading post. Go to him when you are hurt.']:['The valley heard you','Help is on the way. Grimfield is yours: play on as long as you like.']);
 
 // ---- voices. Calls come out of everybody's radio, tapes out of the recorder. The words stand on the screen, also when the sound can't be loaded ----
 // sayNow = {id, r: QREC[id], c: the recorder or null, t: seconds into it, src}. What is next waits in `say`
-const CALLS=[['call',()=>knows('call')],['j1',()=>knows('jsafe')&&!knows('case')],['j2',()=>knows('jsafe')&&knows('case')]];
+const CALLS=[['call',()=>knows('call')],['j1',()=>knows('jsafe')&&!knows('case')],['j2',()=>knows('jsafe')&&knows('case')],
+  ['j3',()=>knows('gcall')],['j4',()=>knows('gpower')],['h2',()=>knows('dsig')],['j5',()=>knows('dsig'),()=>knows('okill')],['j6',()=>knows('tkey')&&knows('dsig')],...['cure','m1','m2','m3','m4','m5','m6'].map(m=>[m,()=>knows(m)])];
 const played=new Set(),say=[],QVO={b:null,p:null,buf:new Map(),t:0};let sayNow=null;
 function recLoad(){if(QVO.b||QVO.p||QVO.t>performance.now()||!location.protocol.startsWith('http'))return QVO.p;return QVO.p=fetch('quest/say.bin?'+QUESTV).then(r=>r.ok?r.arrayBuffer():Promise.reject(Error('say.bin'))).then(b=>{QVO.b=b}).catch(()=>{QVO.p=null;QVO.t=performance.now()+2e4})}
 function recBuf(id){if(!ready4())return null;const q=QVO.buf.get(id);if(q)return q.b||null;if(!QVO.b){recLoad();return null}const o={b:null},[at,n]=QREC[id].b;QVO.buf.set(id,o);ac.decodeAudioData(QVO.b.slice(at,at+n)).then(b=>{o.b=b}).catch(()=>{});return null}
 const recOk=()=>!!QVO.b||!location.protocol.startsWith('http')||QVO.t>performance.now();
 const subC=el('div','');subC.id='sub';subC.hidden=true;subC.append(el('b',''),el('span',''));
-function tellNew(){for(const[id,ok]of CALLS)if(!played.has(id)&&ok()){played.add(id);say.push({id,r:QREC[id],c:null,wait:id==='call'?.5:6})}}
+function tellNew(){for(const[id,ok,skip]of CALLS)if(!played.has(id)&&ok()){played.add(id);if(!skip?.()&&QREC[id])say.push({id,r:QREC[id],c:null,wait:id==='call'||id==='cure'?.5:id==='h2'?3:6})}}
 function storySeen(){played.clear();say.length=0;sayStop();rdClose(true);for(const[id,ok]of CALLS)if(ok()||id==='j1'&&knows('case'))played.add(id);sboxA=knows('case')?1:0;if(nbOn)drawBook()}
 function sayStop(){if(sayNow?.L)sayNow.L.cut=1;sayNow=null;subC.hidden=true}
 function playTape(c){for(let i=say.length-1;i>=0;i--)if(say[i].c)say.splice(i,1);if(sayNow&&!sayNow.c)say.unshift({...sayNow,L:null,wait:1.5,t:Math.max(0,sayNow.t-2)});sayStop();say.unshift({id:c.id,r:QREC[c.id],c,wait:.3,t:0})}
@@ -127,7 +130,7 @@ let dial=null;
 const dialAt=()=>{let h=7;for(const c of String(wd.id))h=(h*31+c.charCodeAt(0))%9973;const f=6.05+h/9973*1.1,up=f>6.6?-1:1;return{f,morse:f+up*.37,tune:f+up*.68}},dialNear=(f,q)=>Math.exp(-(((f-q)/.03)**2));
 function dialOn(){const r=hm.h?.radio;if(!r||dial)return;dial={f:6.6+(Math.random()<.5?-.62:.62),ok:0,t:0,v:0,...(()=>{const a=dialAt();return{at:a}})()};me.rd='sw';sfx('radio');recLoad();dialC.hidden=false;txt(dialC.p,'Turn with the mouse wheel or A and D, slowly with Shift. Q: step back')}
 function dialOff(){dial=null;dialC.hidden=true;if(me.rd==='sw')me.rd=0}
-function dialWheel(e){if(!dial)return false;if(e.deltaY&&!dial.done)dial.f=clamp(dial.f+(e.deltaY>0?-1:1)*(keys.has('ShiftLeft')?.002:.008),DLO,DHI);return true}
+function dialWheel(e){if(pan9Wheel(e))return true;if(!dial)return false;if(e.deltaY&&!dial.done)dial.f=clamp(dial.f+(e.deltaY>0?-1:1)*(keys.has('ShiftLeft')?.002:.008),DLO,DHI);return true}
 function dialTick(dt,now){if(!dial)return;const D=dial,r=hm.h?.radio;if(!r||me.st||me.hurt>.6||ui||me.car>=0||Math.hypot(r.x-me.x,r.z-me.z)>2.6||knows('call')&&!D.done)return rdClose();D.t+=dt;faceTo(r);
   const dir=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);D.v=dir&&playing?Math.min(D.v+dt*.25,.24):.03;if(dir&&playing&&!D.done)D.f=clamp(D.f+dir*dt*(keys.has('ShiftLeft')||keys.has('ShiftRight')?.025:D.v),DLO,DHI);
   const real=D.at.f+Math.sin(D.t*.9)*.011*Math.min(1,D.ok),s=D.done?1:dialNear(D.f,real),m=dialNear(D.f,D.at.morse),q=dialNear(D.f,D.at.tune);
@@ -162,10 +165,10 @@ const boxPoint=()=>{const T=boxTool();if(!T)return null;const c=Math.cos(SR),s=M
 const styAt=()=>{const L=[];for(const c of Object.values(CLUE))if(Math.abs(c.x-me.x)<3&&Math.abs(c.z-me.z)<3&&Math.abs(c.y-me.y)<2&&c.m.visible)L.push({c,x:c.x,z:c.z,r:1.45});
   // looking straight at the radio is enough: in some houses a sofa or the door stands so close that it could not be reached otherwise
   if(hm.h?.radio)L.push({k:knows('call')?'radio':'tune',x:hm.h.radio.x,z:hm.h.radio.z,r:1.7,f:knows('call')?.93:0});
-  if(knows('call'))L.push({k:'pad',x:READ.x,z:READ.z+.1,r:1.5});L.push({k:'lever',x:LEVER.x-.2,z:LEVER.z,r:1.1});if(!knows('case'))L.push({k:'case',x:SBF[0],z:SBF[1],r:1.5});
+  if(!knows('nopen')&&knows('call'))L.push({k:'pad',x:READ.x,z:READ.z+.1,r:1.5});near9(L);L.push({k:'lever',x:LEVER.x-.2,z:LEVER.z,r:1.1});if(!knows('case'))L.push({k:'case',x:SBF[0],z:SBF[1],r:1.5});
   if(knows('finder')){const t=towerAt3();if(t&&!knows(t.id))L.push({k:'sf',t,x:me.x+Math.sin(me.yaw)*.9,z:me.z+Math.cos(me.yaw)*.9,r:2})}return L};
 function storyNear(){near.sty=null;if(me.car>=0||ui||me.lad)return false;let b=null,bs=9;const s=Math.sin(me.yaw),c=Math.cos(me.yaw);
-  for(const o of styAt()){const dx=o.x-me.x,dz=o.z-me.z,d=Math.hypot(dx,dz);if(d>o.r||walled(me.x,me.z,o.x,o.z))continue;const f=d<.3?1:(dx*s+dz*c)/d,q=o.k==='sf'?5:d*.5+(1-f)*4,on1=styT&&o.k==='case';if(f<(o.f||.25)&&d>.45&&!on1)continue;act1('sty',o.c?o.c.id:o.k,d,{sty:o},o.x,o.c?o.c.y+.25:me.y+(o.k==='case'?.5:1.1),o.z);if(o.k==='radio'||o.k==='tune')actL[actL.length-1].same='radio';if(on1){b=o;break}if(q<bs){bs=q;b=o}}
+  for(const o of styAt()){const dx=o.x-me.x,dz=o.z-me.z,d=Math.hypot(dx,dz);if(d>o.r||walled(me.x,me.z,o.x,o.z))continue;const f=d<.3?1:(dx*s+dz*c)/d,q=o.k==='sf'?5:d*.5+(1-f)*4,on1=styT&&o.k==='case';if(f<(o.f||.25)&&d>.45&&!on1)continue;act1('sty',o.c?o.c.id:o.q?'q9'+o.q:o.k,d,{sty:o},o.x,o.c?o.c.y+.25:me.y+(o.y??(o.k==='case'?.5:1.1)),o.z);if(o.k==='radio'||o.k==='tune')actL[actL.length-1].same='radio';if(on1){b=o;break}if(q<bs){bs=q;b=o}}
   near.sty=b;return!!b}
 function storyHold(dt,on){const b=near.sty,T=b?.k==='case'?boxTool():null;if(T&&on('KeyF')&&canDo('case')){const e=1-Math.exp(-dt*9),X=SX+Math.sin(SR)*.72,Z=SZ+Math.cos(SR)*.72;faceTo(b);me.x+=(X-me.x)*e;me.z+=(Z-me.z)*e;styT+=dt;const q={x:SX,y:me.y,z:SZ};if(T.how===0)prying(q,dt);if(T.how===2)picking(q,dt);if(styT>T.t){styT=0;keys.delete('KeyF');askStory('case')}}else styT=0}
 const askStory=id=>ask({k:'sty',id});
@@ -174,12 +177,12 @@ function useStory(){const b=near.sty;if(!b)return false;if(b.k!=='sf')faceTo(b);
     gesture(c.kind==='tape'?'press':'pick');sfx(c.kind==='tape'?'tapego':c.kind==='finder'?'swap':'page',c.x,c.y,c.z);if(me.rd===c.id&&c.kind==='tape'){rdClose();say.length=0;sayStop()}else if(c.kind!=='finder')rdOpen(c);return true}
   if(b.k==='radio'){near.use={k:'radio',h:hm.h,d:0};useHome()}
   else if(b.k==='tune'){gesture('radio');dialOn()}else if(b.k==='sf')finOn(b.t);
-  else if(b.k==='pad'){gesture('press');sfx('denied',READ.x,1.3,READ.z);log(knows('case')?'The key pad is dark. The shelter needs power first':'A key pad without light, and a door that is locked from the inside out')}
-  else if(b.k==='lever')log('The line to the quarry. No reason to touch it yet');
+  else if(b.k==='q9')b.use();else if(b.k==='pad')doorUse()
+  else if(b.k==='lever')levUse9();
   else if(b.k==='case'&&!boxTool()){gesture('press');sfx('dry');log('Locked. You need the key, a screwdriver or a crowbar')}return true}
 function storyTip(){if(rdBusy())return'\u00a0';const b=near.sty;if(!b)return'';
   if(b.c){const c=b.c,w={note:'F: read the paper',log:'F: read the book',tape:me.rd===c.id?'F: stop the tape':'F: play the tape',finder:'F: take the signal finder'}[c.kind];return w+(knows(c.id)&&me.rd!==c.id?' again':'')}
-  if(b.k==='tune')return'F: search for the voice on the radio';if(b.k==='radio')return'F: use the radio';if(b.k==='sf')return'F: hold up the signal finder';if(b.k==='pad')return'F: try the key pad';if(b.k==='lever')return'F: look at the lever';
+  if(b.k==='q9')return b.tip();if(b.k==='tune')return'F: search for the voice on the radio';if(b.k==='radio')return'F: use the radio';if(b.k==='sf')return'F: hold up the signal finder';if(b.k==='pad')return knows('tkey')&&knows('gpower')&&knows('case')?'F: turn the key':'F: try the key pad';if(b.k==='lever')return knows('gpower')?'QUARRY LINE: on':'F: pull the lever QUARRY LINE';
   const T=boxTool();return!canDo('case')||!T?'F: try the strongbox':styT?(T.how===1?'Unlocking ':T.how===2?'Picking the lock ':'Forcing the lid ')+Math.round(styT/T.t*100)+'%':T.say}
 
 // ---- what to do now ----
@@ -189,14 +192,14 @@ const goal=()=>{const ch=chapter(),T=s=>['Mission '+ch+': '+MISN[ch],s];
   if(ch===2){const n=linesN(),L=TOWERS3.filter(t=>!knows(t.id)).map(t=>t.n);return T(!n?'Take the signal finder up a tower: in Grimfield, at Hollow Lake or in Southgate. Friends can take one each':n===1?'Get a second line, from '+L.join(' or '):n===2?'The lines cross in the forest in the south. Search there, or get the third line from '+L[0]:'Find the truck in the forest, where the lines cross')}
   if(ch===3)return T(!knows('jfound')?'Find Jonas in the flats in Harrow. Look for a white sheet with a red cross in a window':joGoal());
   if(ch===4)return T(!knows('ckey')?'Get Tess’s case out of the strongbox in the raiders’ camp. Fight, pick the lock in the dark, or make one of them talk':'You have the key. Open the strongbox in the raiders’ camp');
-  return T('You have the code for the door. Jonas is finding out how to get power to the shelter, and will call you')};
+  return ch===9?['Shelter Nine',goal9(ch)]:T(goal9(ch))};
 // rings on the map: somewhere in here. Where in the ring differs, so the middle is not the answer
 function storyRings(){const R=[],ch=chapter(),ring=(x,z,r,n,c='#9fd0e6',off=.6)=>{const a=hash(x,z)*6.28,d=r*off*hash(z,x);R.push({x:x+Math.cos(a)*d,z:z+Math.sin(a)*d,r,n,c})};
   for(const[id,x,z]of STASH)if(knows('s_'+id)&&!knows('x_'+id))ring(x,z,22,'Something hidden','#d9a8e6');if(!knows('call'))return R;
   ring(BD.x,BD.z,20,'Shelter Nine','#8fd0a0',0);if(ch===1)ring(21,-17,16,'Police station','#9fd0e6',0);
   if(ch===2){for(const t of TOWERS3)if(!knows(t.id))ring(t.x,t.z,9,'Tower','#9fd0e6',0);const n=linesN();if(n>1)ring(TRUCK.x,TRUCK.z,n===2?55:20,'The truck')}
   if(ch===3){if(!knows('jfound'))ring(-650,600,60,'Jonas, somewhere in the flats','#9fd0e6',.3);else{const j=hm.jn;if(j)ring(j.x,j.z,8,'Jonas','#9fd0e6',0);ring(POST.x,POST.z,20,'Trading post','#9fd0e6',0)}}
-  if(ch===4)knows('ckey')?ring(SX,SZ,7,'Strongbox','#9fd0e6',0):ring(CAMPS[RAID].x,CAMPS[RAID].z,24,'Tess’s case','#9fd0e6',.2);return R}
+  if(ch===4)knows('ckey')?ring(SX,SZ,7,'Strongbox','#9fd0e6',0):ring(CAMPS[RAID].x,CAMPS[RAID].z,24,'Tess’s case','#9fd0e6',.2);rings9(ring,ch);return R}
 function drawRings(q,X,k,u,text){if(!knows('tape2'))for(const[i,t]of TOWERS3.entries())if(knows(t.id)){const a=truckA(t)+(hash(i,5)-.5)*.03,l=900;q.setLineDash([10*u,6*u]);for(const[w,c]of[[5,'#141815'],[2.6,'#9fd0e6']]){q.beginPath();q.moveTo(X(t.x),X(t.z));q.lineTo(X(t.x+Math.sin(a)*l),X(t.z+Math.cos(a)*l));q.lineWidth=w*u;q.strokeStyle=c;q.stroke()}q.setLineDash([])}
   for(const o of storyRings()){q.beginPath();q.arc(X(o.x),X(o.z),Math.max(o.r*k,9*u),0,7);q.fillStyle=o.c+'2e';q.fill();q.lineWidth=5*u;q.strokeStyle='#141815';q.stroke();q.lineWidth=2.6*u;q.strokeStyle=o.c;q.stroke();text(o.n,X(o.x),X(o.z)-Math.max(o.r*k,9*u)-9*u,14,o.c)}}
 
@@ -205,8 +208,8 @@ const nbC=el('section','card');nbC.id='nb';nbC.hidden=true;document.body.append(
 function drawBook(){const nav=el('nav'),art=el('article'),gl=goal(),ch=chapter(),top=nbC.firstChild?.scrollTop||0,P=new Map(),head=s=>nav.append(el('h4','',s));
   const row=(id,n,at,t,rec)=>{P.set(id,[n,at,t,rec]);const b=btn(n+(rec?' \u25B8':''),()=>{nbSel=id;sfx('page');drawBook()});b.dataset.id=id;nav.append(b)};
   nav.append(el('h2','','Notebook'));{const d=el('div','now');d.append(el('b','',gl[0]),el('span','',gl[1]));nav.append(d)}
-  const M=[[1,['call','tape1','finder']],[2,['b1','b2','b3','tape2']],[3,['jfound','jsafe']],[4,['j1','ckey','case','j2']]];
-  for(const[m,L]of M){const got=L.filter(id=>id[0]==='j'&&id[1]>='0'&&id[1]<='9'?CALLS.find(c=>c[0]===id)[1]()||id==='j1'&&knows('case'):knows(id));if(!got.length)continue;head('Mission '+m+': '+MISN[m]);for(const id of got)QREC[id]?.n?row(id,QREC[id].n,QREC[id].at,QREC[id].t,1):row(id,STEPS[id][1],'What we know',STEPS[id][2])}
+  const M=[[1,['call','tape1','finder']],[2,['b1','b2','b3','tape2']],[3,['jfound','jsafe']],[4,['j1','ckey','case','j2']],[5,['j3','gpower']],[6,['j4','dsig','h2']],[7,['j5','tape3','okill','tkey']],[8,['j6','nopen','cure','m1','m2','m3','m4','m5','m6']]];
+  for(const[m,L]of M){const got=L.filter(id=>{const c=CALLS.find(c=>c[0]===id);return c?QREC[id]&&c[1]()||id==='j1'&&knows('case'):knows(id)});if(!got.length)continue;head('Mission '+m+': '+MISN[m]);for(const id of got)QREC[id]?.n?row(id,QREC[id].n,QREC[id].at,QREC[id].t,1):row(id,STEPS[id][1],'What we know',STEPS[id][2])}
   const sd=CLUES.filter(q=>!q[1]&&knows(q[0]));head('Other people');if(!sd.length)nav.append(el('p','','People hid things before they left. Look for notes.'));
   for(const q of sd){const got=knows('x_'+q[0].slice(2));row(q[0],q[7]+(got?' \u2713':''),q[8]+(got?'. We found it.':'. Not found yet. There is a ring on the map.'),q[9])}
   if(!P.has(nbSel))nbSel=[...hm.sy].reverse().find(i=>P.has(i))||'now';for(const b of nav.querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.id===nbSel);
@@ -218,7 +221,7 @@ function shutBook(){if(!nbOn)return;nbOn=false;nbC.hidden=true;if(me.rd==='nb')m
 
 // ---- how reading looks. Returns a name for blend() ----
 GEST.press=.7;
-function readPose(m,id,t){if(id==='sf'){hideArms(m);const o=prop(m,'finder','finder'),sw=Math.sin(t*1.1)*.03;o.position.set(-.06+sw,.36+Math.sin(t*1.7)*.008,.42);const G=m.g.position,y=m.g.rotation.y,w=ray(G.x,G.y+1.35,G.z,Math.sin(y),0,Math.cos(y),1.15,false)<1.12?1:0;m.fw=lerp(m.fw??w,w,.12);o.rotation.set(-.04-m.fw*1.35,sw*1.6,.05);o.position.z-=m.fw*.08;m.head.rotation.set(-.02,sw,0);m.up.rotation.x-=.05;grab(m,'R',-.07+sw,.285,.32,V(0,.95,-.2).normalize());grab(m,'L',.04+sw,.33,.44,V(-.9,.3,0).normalize());return'sf'}if(id==='jon')return joCarry(m);if(id==='sw')return'';const kind=id==='nb'?'nb':CLUE[id]?.kind;if(!kind||kind==='tape'||kind==='card')return'';hideArms(m);
+function readPose(m,id,t){if(id==='sf'){hideArms(m);const o=prop(m,'finder','finder'),sw=Math.sin(t*1.1)*.03;o.position.set(-.06+sw,.36+Math.sin(t*1.7)*.008,.42);const G=m.g.position,y=m.g.rotation.y,w=ray(G.x,G.y+1.35,G.z,Math.sin(y),0,Math.cos(y),1.15,false)<1.12?1:0;m.fw=lerp(m.fw??w,w,.12);o.rotation.set(-.04-m.fw*1.35,sw*1.6,.05);o.position.z-=m.fw*.08;m.head.rotation.set(-.02,sw,0);m.up.rotation.x-=.05;grab(m,'R',-.07+sw,.285,.32,V(0,.95,-.2).normalize());grab(m,'L',.04+sw,.33,.44,V(-.9,.3,0).normalize());return'sf'}if(id==='jon')return joCarry(m);if(PAN9.has(id))return pose9(m,id,t);if(id==='sw')return'';const kind=id==='nb'?'nb':CLUE[id]?.kind;if(!kind||kind==='tape'||kind==='card')return'';hideArms(m);
   const bk=kind==='nb'?'nbook':kind==='log'?'lbook':'';
   const o=bk?prop(m,bk,bk):prop(m,'paper','paper'),c=V(0,.28+Math.sin(t*1.3)*.004,.38),w=bk?.165:.1;setAt(o,c.x,c.y,c.z,V(0,.72,-.7).normalize());m.head.rotation.set(.32,0,Math.sin(t*.7)*.03);grab(m,'R',-w,c.y-.03,c.z-.03,V(0,.7,.72));grab(m,'L',w,c.y-.03,c.z-.03,V(0,.7,.72));return kind}
 function storyGesture(m,k,p){const e=pulse(0,.35,.6,1,p);hideArms(m);
@@ -242,7 +245,7 @@ function simStory(dt,now){if(!sitM){sitM=tessModel();scene.add(sitM.g);const a=T
   if(nbOn&&(me.st||me.hurt>.8))closeBag();
   // the voices are fetched before they are needed
   if(!QVO.b&&(hm.h?.radio&&Math.hypot(me.x-hm.h.radio.x,me.z-hm.h.radio.z)<12||knows('call')))recLoad();
-  for(const id of['tape1','tape2'])if(Math.hypot(CLUE[id].x-me.x,CLUE[id].z-me.z)<14)recBuf(id);
+  for(const id of['tape1','tape2','tape3'])if(Math.hypot(CLUE[id].x-me.x,CLUE[id].z-me.z)<14)recBuf(id);
   dialTick(dt,now);finTick(dt);talk(dt);if(subC.m!==mapOn){subC.m=mapOn;subC.style.width=mapOn?'20vw':''}subC.style.left=mapOn?'88%':readC.hidden?'50%':'72%';
   {const T=styT&&near.sty?.k==='case'?boxTool():null,to=knows('case')?1:T?lockGive(T.how,styT/T.t,mine.m?.a?.lk===0?me.pull||0:0):0;sboxA=knows('case')?Math.min(1,sboxA+dt*1.6):to;const e=smooth(sboxA);sboxL.rotation.x=-e*1.95;caseM.visible=!knows('case')}
   // the radio at home calls until somebody listens

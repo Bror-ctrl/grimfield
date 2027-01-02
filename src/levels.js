@@ -11,7 +11,7 @@ const loftKey=(x,z)=>gi(z)*GN+gi(x);
 function loft(o){if(still)return;lofts.push(o);const r=o.r||0,a=o.r?o.x-r:o.x0,b=o.r?o.x+r:o.x1,c=o.r?o.z-r:o.z0,d=o.r?o.z+r:o.z1;
   for(let i=gi(a);i<=gi(b);i++)for(let j=gi(c);j<=gi(d);j++){const k=j*GN+i;loftGrid.has(k)?loftGrid.get(k).push(o):loftGrid.set(k,[o])}}
 function loftAt(x,z,foot,step=.5){const L=loftGrid.get(loftKey(x,z));if(!L)return -1e9;let y=-1e9;
-  for(const o of L){if(o.r?Math.hypot(x-o.x,z-o.z)>o.r:x<o.x0||x>o.x1||z<o.z0||z>o.z1)continue;const h=o.ax?o.y+(o.Y-o.y)*(o.ax==='x'?(x-o.x0)/(o.x1-o.x0):(z-o.z0)/(o.z1-o.z0)):o.y;if(h<=foot+step&&h>y)y=h}
+  for(const o of L){if(o.r?Math.hypot(x-o.x,z-o.z)>o.r:x<o.x0||x>o.x1||z<o.z0||z>o.z1)continue;const h=o.hill?hillTop(x,z):o.ax?o.y+(o.Y-o.y)*(o.ax==='x'?(x-o.x0)/(o.x1-o.x0):(z-o.z0)/(o.z1-o.z0)):o.y;if(h<=foot+step&&h>y)y=h}
   return y}
 const standAt=(x,z,foot)=>Math.max(height(x,z),loftAt(x,z,foot));
 const upAt=p=>p.y>height(p.x,p.z)+1.2;                                         // above the ground floor

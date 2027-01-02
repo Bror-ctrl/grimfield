@@ -3,11 +3,12 @@
 // Every clue: [id, mission, kind, x, z, height over the ground (null: on the floor), turn, title, where it was found, lines]
 // kinds: note, log (a book), tape (a recorder that plays), finder (the group takes it). Lines of a tape that is spoken come from QREC.
 // Side stories have mission 0. New clues can be added anywhere: worlds save the ids, never the order
-const MISN=['','Calling all shelters','Three towers','The medic','Tess’s case','Light in the valley'];
+const MISN=['','Calling all shelters','Three towers','The medic','Tess’s case','Light in the valley','The dish','Tom Hask','Shelter Nine'];
 const CLUES=[
  ['tape1',1,'tape',21.1,-16.85,.9,-.2,'Tess’s first tape','The police station in Grimfield',null],
  ['finder',1,'finder',21.72,-16.85,.9,.5,'The signal finder','The police station in Grimfield',null],
  ['tape2',2,'tape',TRUCK.x+Math.sin(TRUCK.a+.62)*3.1,TRUCK.z+Math.cos(TRUCK.a+.62)*3.1,null,TRUCK.a+1.2,'Tess’s second tape','The wrecked truck in the forest',null],
+ ['tape3',7,'tape',CAB9T[0],CAB9T[1],.9,CAB9T[2],'Tom’s tape','The cabin by the quarry',null],
  // ---- other people: every one of them hid something ----
  ['s_ranger',0,'note',-84.3,89.75,null,.3,'Note on the porch','The ranger cabin',
   ['Ben, I have gone down to the road to meet you. If we miss each other: I put the good things where your mother would never look.','Behind the house, close to the wall, right by the vegetables she hates.']],
@@ -45,4 +46,9 @@ const STEPS={
  jfound:[3,'Jonas Reed',['We found the medic in the flats in Harrow, on the third floor. He is alive, but the wound in his leg is infected.']],
  jsafe:[3,'Jonas is safe',['We brought him to the trading post. He has a radio there, and he looks after anybody who comes in hurt.']],
  ckey:[4,'The key to the strongbox',['The raiders keep what they steal in a strongbox in their camp. This is the key to it.']],
- case:[4,'Tess’s case',['A grey case with the Halden tree on the lid. On the card inside: the code for the door, 4 1 7 9. Under it, in Tess’s writing, a password.']]};
+ case:[4,'Tess’s case',['A grey case with the Halden tree on the lid. On the card inside: the code for the door, 4 1 7 9. Under it, in Tess’s writing, a password.']],
+ gpower:[5,'Light in the valley',['The big generator at the power station runs. The power goes to Shelter Nine and to the crane in the quarry.']],
+ dsig:[6,'The dish',['We turned the dish on the radio mast until the needle stood still. The Institute can hear us now.']],
+ okill:[7,'Tom Hask',['The big one in the quarry was Tom. He can rest now.']],
+ tkey:[7,'The key to Shelter Nine',['It hung round his neck on a chain, all this time.']],
+ nopen:[8,'Shelter Nine is open',['A heavy door, an air lock and clean air. The dead can not get in. There are beds, a kitchen, a workshop, a store and a radio room.']]};

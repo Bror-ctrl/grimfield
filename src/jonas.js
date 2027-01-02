@@ -2,7 +2,7 @@
 // Included after radio.js. hm.jn is him, or null. The host decides, everybody draws him. s, what he is doing:
 // wait: sits hurt in the flat. ready: sits, has had his medicine. help: an arm over the shoulders of player `by`. stand: waits on his good leg.
 // down: needs to be helped up, he never dies. car: in seat `seat` of car `car`. walk: to his bench at the post. safe: stays there and treats people.
-const JST=['wait','ready','help','stand','down','car','walk','safe'],JRUN=['help','stand','down','car'];
+const JST=['wait','ready','help','stand','down','car','walk','safe','guard','home'],JRUN=['help','stand','down','car'];
 const JHOME=(()=>{const U=UPPERS[JFLAT.b],x=U.x+JFLAT.v,z=U.z+U.d-JFLAT.u,y=U.H+.43+(JFLAT.i-1)*FLOORH;return{x,z,y,yaw:-Math.PI/2,door:{x:U.x+U.w+2,z:U.z+U.d/2},hall:k=>({x:U.x+9.1+k*.37,z:U.z+U.d/2+(k%2?.5:-.5),y:k<2?.13:U.H+.43})}})();
 hm.jn=null;let jModel=null,jSay=null,jHold=0,jCare=0,jCareT=0;const jQ=[];
 const joNew=(s,o)=>({s,x:JHOME.x,y:JHOME.y,z:JHOME.z,yaw:JHOME.yaw,v:0,by:'',hp:100,car:-1,seat:0,sa:1.57,hit:0,bark:0,cry:0,jaw:0,...o});
@@ -14,13 +14,13 @@ const joWho=J=>J.by===net.id?me:mates.get(J.by);
 // ---- saved with the world ----
 const packJn=()=>{const J=hm.jn;return J?[JRUN.includes(J.s)?'stand':J.s==='walk'?'safe':J.s,r1(J.x),r1(J.y),r1(J.z),Math.round(J.hp)]:0};
 const okJn=a=>Array.isArray(a)&&JST.includes(a[0])?[a[0],clampN(a[1],-LIM,LIM,0),clampN(a[2],-5,60,0),clampN(a[3],-LIM,LIM,0),clampN(a[4],1,100,100)]:0;
-function loadJn(a){hm.jn=null;jQ.length=0;jSay=null;if(!knows('tape2'))return;if(knows('jsafe')||a&&a[0]==='safe'){hm.jn=joSafe();return}hm.jn=joNew('wait');if(a&&a[0]==='ready')hm.jn.s='ready';if(a&&a[0]==='stand')Object.assign(hm.jn,{s:'stand',x:a[1],y:standAt(a[1],a[3],a[2]),z:a[3],hp:Math.max(40,a[4])})}
+function loadJn(a){hm.jn=null;jQ.length=0;jSay=null;if(!knows('tape2'))return;if(knows('jsafe')||a&&a[0]==='safe'){const w=joWant();hm.jn=w==='home'?joAtHome():w==='guard'?joAtPit():joSafe();return}hm.jn=joNew('wait');if(a&&a[0]==='ready')hm.jn.s='ready';if(a&&a[0]==='stand')Object.assign(hm.jn,{s:'stand',x:a[1],y:standAt(a[1],a[3],a[2]),z:a[3],hp:Math.max(40,a[4])})}
 
 // ---- what he says ----
 function joSay(id,t=0,q=false){if(t){jQ.push({id,at:g.t+t});return}if(!q)jQ.length=0;net.event({k:'jsay',id});joHear(id)}
 function joHear(id){if(!Object.hasOwn(QREC,id)||!id.startsWith('j_')||!hm.jn)return;jSay={id,t:0}}
 function joVoice(dt){const S=jSay,J=hm.jn;if(!S||!J){if(joVoice.sub){joVoice.sub=0;if(!sayNow)subC.hidden=true}return}
-  S.t+=dt;const d=Math.hypot(J.x-me.x,J.z-me.z);clipOut('jonas',S.id,S.t,J.s==='safe'||J.s==='ready'||J.s==='wait'&&knows('jfound')?.9:1.1,d<1.2?undefined:J.x,J.z,/_h\d$/.test(S.id)?14:4,/_h\d$/.test(S.id)?90:45);
+  S.t+=dt;const d=Math.hypot(J.x-me.x,J.z-me.z);clipOut('jonas',S.id,S.t,J.s==='safe'||J.s==='home'||J.s==='ready'||J.s==='wait'&&knows('jfound')?.9:1.1,d<1.2?undefined:J.x,J.z,/_h\d$/.test(S.id)?14:4,/_h\d$/.test(S.id)?90:45);
   const show=!sayNow&&d<(/_h\d$/.test(S.id)?60:26)&&S.t<QREC[S.id].d;if(show){joVoice.sub=1;subC.hidden=false;txt(subC.firstChild,knows('jfound')?'Jonas':'Somebody above you');txt(subC.lastChild,QREC[S.id].t[0])}else if(joVoice.sub){joVoice.sub=0;if(!sayNow)subC.hidden=true}
   if(S.t>QREC[S.id].d+.15)jSay=null}
 
@@ -37,7 +37,7 @@ function joWalk(J){J.s='walk';J.by='';J.wt=0;J.path=null;if(!knows('jsafe')){add
 function simJonas(dt){if(!net.host)return;if(!knows('tape2')){hm.jn=null;return}if(!hm.jn)loadJn(0);
   const J=hm.jn,pl=everyone().filter(p=>!p.safe);for(let i=0;i<jQ.length;i++)if(g.t>jQ[i].at){joSay(jQ.splice(i,1)[0].id,0,true);break}
   if(!pl.length)return;const P0=pl.reduce((a,b)=>Math.hypot(b.x-J.x,b.z-J.z)<Math.hypot(a.x-J.x,a.z-J.z)?b:a),n=Math.hypot(P0.x-J.x,P0.z-J.z);
-  if(J.s==='safe'||n>260&&J.s!=='help')return;
+  if(joOk(J.s)||n>260&&J.s!=='help')return;
   if(J.s==='walk'){J.wt+=dt;const X=JPOST.x,Z=JPOST.z-.75,d=Math.hypot(X-J.x,Z-J.z);if(d<.35||J.wt>30){Object.assign(J,joSafe());return}const[mx,mz]=steer(J,X,Z,dt),v=1.35,a=Math.atan2(mx,mz);J.yaw=turn(J.yaw,a,dt*5);J.x+=mx*v*dt;J.z+=mz*v*dt;push(J,.28,J.y);J.y=standAt(J.x,J.z,J.y);J.v=v;return}
   if(J.s==='wait'||J.s==='ready'){
     if(!knows('jfound')){if(n<4.6&&Math.abs(P0.y-J.y)<1.4&&sight(P0.x,P0.y+1.5,P0.z,J.x,J.y+.8,J.z)){addStory('jfound');joSay('j_hey');joSay('j_who',2.9);joSay('j_tess',7.2);joSay('j_need',10.6)}
@@ -73,7 +73,7 @@ function hostJo(e,from){const J=hm.jn,P=everyone().find(p=>p.id===from);if(!J||!
   if(e.a==='med'&&J.s==='wait'&&knows('jfound')){J.s='ready';joSay('j_med');joSay('j_go',4);homeT=0}
   else if(e.a==='take'&&(J.s==='ready'||J.s==='stand'||J.s==='car'&&!(P.car>=0))){if(J.s==='car'){const c=cars[J.car];if(c&&Math.hypot(c.vx,c.vz)>1)return;joOut(J)}if(!J.raid&&Math.hypot(J.x-JHOME.x,J.z-JHOME.z)<4&&J.y>3){J.raid=g.t;J.wave=g.t+1.5;jQ.length=0;J.bark=g.t+9}J.s='help';J.by=from;J.sa=1.57}
   else if(e.a==='up'&&J.s==='down'){J.s='stand';J.hp=50;J.hit=g.t;J.bark=g.t+10;joSay('j_d2')}
-  else if(e.a==='care'&&J.s==='safe'&&/^j_p[123]$/.test(e.id))joSay(e.id)}
+  else if(e.a==='care'&&joOk(J.s)&&/^j_p[123]$/.test(e.id))joSay(e.id)}
 // a raider who gave up tells where the key is, and hands it over
 {const was=tellsB;tellsB=function(z,p){if(z.cp!==RAID||!knows('tape2')||knows('case'))return was(z,p);if(knows('ckey'))return sayB(z,'I gave you the key. The strongbox stands behind the red tent');sayB(z,one(['The grey case? It\'s in the strongbox, behind the red tent. Here, take the key. Just let me go','Ok, ok! The thing with the tree on it. Strongbox, behind the red tent. This is the key']));addStory('ckey')}}
 
@@ -86,7 +86,7 @@ function takeJo(a){if(!Array.isArray(a)||!JST[a[0]]){hm.jn=null;return}const s=J
 const joMed=()=>['pills','medkit'].find(k=>count(k))||(me.band||count('band')?'band':'');
 const joLet=()=>{if(me.rd==='jon')me.rd=0;const J=hm.jn;if(J&&J.by===net.id){if(!net.host){J.by='';J.s='stand';J.hold=performance.now()+400}askJo({a:'let'})}};
 function joAct(J){const d=Math.hypot(J.x-me.x,J.z-me.z);if(J.s==='help')return J.by===net.id?'let':'';if(me.car>=0||me.rd||Math.abs(J.y-me.y)>1.6||d>(J.s==='car'?2.3:1.9)||!sight(me.x,me.y+1.5,me.z,J.x,J.y+.8,J.z))return'';if(d>.5&&((J.x-me.x)*Math.sin(me.yaw)+(J.z-me.z)*Math.cos(me.yaw))/d<.3)return'';
-  if(J.s==='car'){const c=cars[J.car];return c&&Math.hypot(c.vx,c.vz)<1?'take':''}return{wait:knows('jfound')?'med':'',ready:'take',stand:'take',down:'up',safe:'care'}[J.s]||''}
+  if(J.s==='car'){const c=cars[J.car];return c&&Math.hypot(c.vx,c.vz)<1?'take':''}return{wait:knows('jfound')?'med':'',ready:'take',stand:'take',down:'up',safe:'care',guard:'care',home:'care'}[J.s]||''}
 {const was=buildNear;buildNear=function(){was();near.jon=null;const J=hm.jn,a=J&&!me.st?joAct(J):'';
   if(me.rd==='jon'){for(const k of ACTK)if(k!=='car'&&k!=='use')near[k]=null;if(near.use&&!/door/.test(near.use.k))near.use=null;if(!near.use)near.op=null;actL=actL.filter(c=>c.k==='car'&&(!c.f.part||c.f.part==='door')||c.k==='use'&&/door/.test(c.f.use?.k));if(near.car&&near.part&&near.part!=='door')near.part='door'}
   if(!a)return;act1('jon','',Math.hypot(J.x-me.x,J.z-me.z),{jon:{a}},J.x,J.y+(J.s==='stand'||J.s==='help'?1.5:.9),J.z);if(a!=='let'||!near.use&&!near.car){near.jon={a};if(a!=='let'&&J.s!=='car')near.item=near.box=near.body=near.sty=null}}}
@@ -96,13 +96,13 @@ function joKey(){const q=near.jon,J=hm.jn;if(!q||!J)return false;if(q.a!=='let')
   else if(q.a==='take'){gesture('give');askJo({a:'take'})}else if(q.a==='let')joLet();
   else if(q.a==='care'&&!jCare){const hurt_=me.hp<95||me.cut||me.sick;if(hurt_&&jCareT>g.t){log('Jonas has to boil his bandages first. Come back in a while');return true}askJo({a:'care',id:hurt_?'j_p1':'j_p3'});if(hurt_)jCare=3}return true}
 function joHold(dt){const q=near.jon;if(q?.a==='up'&&playing&&keys.has('KeyF')){if(!jHold)gesture('dogband');jHold+=dt;if(jHold>2.4){jHold=0;keys.delete('KeyF');askJo({a:'up'})}}else{if(jHold&&me.gk==='dogband')gesture('');jHold=0}
-  if(jCare){const J=hm.jn;if(!J||J.s!=='safe'||Math.hypot(J.x-me.x,J.z-me.z)>2.8||me.st){jCare=0;return}if((jCare-=dt)<=0){jCare=0;jCareT=g.t+240;me.hp=Math.min(100,me.hp+55);me.cut=0;if(me.sick)cure('pills');log('Jonas has looked after your wounds');askJo({a:'care',id:'j_p2'})}}}
+  if(jCare){const J=hm.jn;if(!J||!joOk(J.s)||Math.hypot(J.x-me.x,J.z-me.z)>2.8||me.st){jCare=0;return}if((jCare-=dt)<=0){jCare=0;jCareT=g.t+240;me.hp=Math.min(100,me.hp+55);me.cut=0;if(me.sick)cure('pills');log('Jonas has looked after your wounds');askJo({a:'care',id:'j_p2'})}}}
 const joGoal=()=>{const J=hm.jn,w=J&&joWho(J);return!J?'Find Jonas':J.s==='wait'?'Jonas needs medicine: antibiotics, a first aid kit or a bandage':J.s==='ready'?'Help Jonas out of the building. The dead will hear you, so have a car ready':J.s==='down'?'Jonas is down. Help him up':J.s==='car'?'Drive Jonas to the trading post':J.s==='help'?(w===me?'Walk Jonas to a car, and drive him to the trading post':(w?.n||'Your friend')+' has Jonas. Keep the dead away from them'):'Help Jonas on to the trading post'};
 
 // ---- how it looks ----
 // the one who holds him: an arm round his back, the other hand on his wrist
 function joCarry(m){const J=hm.jn,b=clamp(((J?.sa??1.57)-1.57)/1.2,0,1);hideArms(m);hand(m,'L',V(lerp(.46,.2,b),lerp(.02,.0,b),lerp(-.1,-.34,b)));hand(m,'R',V(lerp(-.2,-.18,b),.34,lerp(.2,.17,b)));m.up.rotation.z+=.05*(1-b);m.up.rotation.x+=.07;return'jon'}
-function joModel(){const a=LOOKF.map(()=>0);a[LI.hair]=4;a[LI.hairc]=2;a[LI.beard]=4;a[LI.extra]=1;a[LI.top]=1;a[LI.topc]=5;a[LI.pants]=1;a[LI.pantc]=2;a[LI.skin]=1;const o=lookBody(a,null);delete o.pack;delete o.strap;delete o.gear;o.shirt='#c9cdc4';o.pants='#3c4650';const m=human(o);m.wm=WEP.map(()=>noGun);m.back=[];
+function joModel(){const a=LOOKF.map(()=>0);a[LI.hair]=4;a[LI.hairc]=2;a[LI.beard]=4;a[LI.extra]=1;a[LI.top]=1;a[LI.topc]=5;a[LI.pants]=1;a[LI.pantc]=2;a[LI.skin]=1;const o=lookBody(a,null);delete o.pack;delete o.strap;delete o.gear;o.shirt='#c9cdc4';o.pants='#3c4650';const m=human(o);m.wm=WEP.map(()=>noGun);m.up.add(m.wm[8]=weaponModel(8));m.wm[8].visible=false;m.back=[];
   const A=(par,f)=>{const b=new Build();f(b);const q=new THREE.Mesh(b.geo(),MAT);q.castShadow=true;par.add(q)};
   A(m.L,b=>{b.cyl(0,-.13,0,.072,.07,.1,'#e6e2d6',10);b.box(.071,-.13,0,.01,.07,.022,'#a8281e');b.box(.071,-.13,0,.01,.022,.07,'#a8281e')});A(m.LL,b=>{b.cyl(0,-.2,.012,.1,.093,.16,'#dcd6c6',10);b.box(.01,-.2,.098,.07,.08,.014,'#7a1e18')});scene.add(m.g);return m}
 const joFloor=(m,k,t)=>{hideArms(m);m.hips.position.set(0,.13,-.02);m.hips.rotation.set(-.16,0,0);m.up.rotation.set(.12+Math.sin(t*1.5)*.02,0,.02);m.head.rotation.set(.22-k*.3,Math.sin(t*.5)*.12,0);m.LR.rotation.set(-1.95,0,-.1);m.LRk.rotation.set(1.35,0,0);m.LL.rotation.set(-1.45,0,.14);m.LLk.rotation.set(.1,0,0);hand(m,'R',V(-.26,-.2,.34));hand(m,'L',V(.17,-.16,.3))};
@@ -114,14 +114,14 @@ function joView(dt){const J=hm.jn;if(!J||mode==='menu'){if(jModel)jModel.m.g.vis
   if(!net.host){const P=J.s==='help'&&joWho(J);if(P)joBeside(J,P,dt);else if(J.s==='car'){const p=cars[J.car]&&seatAt(cars[J.car],J.seat);if(p){J.x=p.x;J.y=p.y-.5;J.z=p.z;J.yaw=cars[J.car].yaw}}else if(J.tx!==undefined){const k=1-Math.exp(-dt*11);J.x=lerp(J.x,J.tx,k);J.y=lerp(J.y,J.ty,k);J.z=lerp(J.z,J.tz,k);J.yaw=turn(J.yaw,J.tyaw,dt*9)}}
   joVoice(dt);const near_=Math.hypot(J.x-cam.position.x,J.z-cam.position.z)<110;if(!near_){if(jModel)jModel.m.g.visible=false;return}
   if(!jModel)jModel={m:joModel(),s:{id:'jonas',sh:0,ml:0,w:0,md:0,hv:0,re:0,pitch:0,c:5,act:false,cr:0,cd:0,gn:0,gk:''}};const{m,s}=jModel,t=performance.now()/1000,sit_=J.s==='wait'||J.s==='ready',down=J.s==='down';m.g.visible=true;
-  Object.assign(s,{x:J.x,y:J.y,z:J.z,tx:J.x,tz:J.z,face:J.yaw,v:sit_||J.s==='safe'||J.s==='stand'?0:J.v,hp:J.hp,st:down?1:0,car:J.s==='car'?J.car:-1,seat:J.seat,limp:J.s==='help'||J.s==='stand'||J.s==='walk'?1:0});
+  Object.assign(s,{x:J.x,y:J.y,z:J.z,tx:J.x,tz:J.z,face:J.yaw,v:sit_||joOk(J.s)||J.s==='stand'?0:J.v,w:J.s==='guard'?8:0,cr:J.s==='guard'?1:0,sh:J.sh||0,act:J.s==='guard'&&performance.now()-(J.at9||-1e9)<4000,hp:J.hp,st:down?1:0,car:J.s==='car'?J.car:-1,seat:J.seat,limp:J.s==='help'||J.s==='stand'||J.s==='walk'?1:0});
   if(J.s==='safe')s.y=J.y=standAt(J.x,J.z,0);
-  m.care=lerp(m.care||0,J.s==='safe'&&jSay?.id==='j_p1'?1:0,1-Math.exp(-dt*5));const d=Math.hypot(me.x-J.x,me.z-J.z);m.lk=lerp(m.lk||0,d<7?1:0,1-Math.exp(-dt*3));
-  onTop(m,()=>{if(m.rag)return;if(sit_)joFloor(m,m.lk,t);else if(J.s==='safe')joBench(m,t,m.care);
+  m.care=lerp(m.care||0,(J.s==='safe'||J.s==='home')&&jSay?.id==='j_p1'?1:0,1-Math.exp(-dt*5));const d=Math.hypot(me.x-J.x,me.z-J.z);m.lk=lerp(m.lk||0,d<7?1:0,1-Math.exp(-dt*3));
+  onTop(m,()=>{if(m.rag)return;if(sit_)joFloor(m,m.lk,t);else if(J.s==='safe'||J.s==='home')joBench(m,t,m.care);
     else if(J.s==='help'){const b=clamp((J.sa-1.57)/1.2,0,1);hideArms(m);hand(m,'R',V(lerp(-.56,-.16,b),lerp(.4,.38,b),lerp(.13,.42,b)));hand(m,'L',V(.19,-.24,.1));m.up.rotation.z-=.09*(1-b);m.up.rotation.x+=.1;m.head.rotation.x+=.08}
     else if(J.s==='stand'){hideArms(m);hand(m,'L',V(.2,-.3,.13));hand(m,'R',V(-.27,-.28,.06));m.up.rotation.x+=.14}
     if(d<7&&J.s!=='help'&&J.s!=='car'&&!m.rag)m.head.rotation.y=clamp(wrap(Math.atan2(me.x-J.x,me.z-J.z)-J.yaw),-.9,.9)*m.lk});
-  if(J.s==='safe')dressAt(m,s,dt);else dress(m,s,dt);onTop(m);
+  if(J.s==='safe'||J.s==='home')dressAt(m,s,dt);else dress(m,s,dt);onTop(m);
   if(J.s==='help'&&J.by===net.id&&Math.hypot(J.x-cam.position.x,J.y+1.5-cam.position.y,J.z-cam.position.z)<.8)m.g.visible=false;      // in a narrow place the camera comes too close to him
-  if(knows('jfound')&&!(J.s==='help'&&J.by===net.id)&&d<30&&d>1)tag('jonas',J.x,J.y+(down?.7:sit_?1.25:J.s==='safe'?1.6:2.1),J.z,'Jonas',down?'#ff8a6a':'#9fd0e6')}
+  if(knows('jfound')&&!(J.s==='help'&&J.by===net.id)&&d<30&&d>1)tag('jonas',J.x,J.y+(down?.7:sit_?1.25:J.s==='safe'||J.s==='home'?1.6:J.s==='guard'?1.5:2.1),J.z,'Jonas',down?'#ff8a6a':'#9fd0e6')}
 setTimeout(()=>Object.assign(GF,{jonas:{get J(){return hm.jn},set J(v){hm.jn=v},JHOME,JPOST,joNew,joSay,askJo,hostJo,joKey,joTip,joGoal,loadJn,packJn,joSeat,joBeside,get m(){return jModel?.m},get said(){return jSay},Q:jQ}}),0);

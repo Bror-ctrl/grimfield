@@ -56,5 +56,80 @@
 "j_a1":{"v":"","t":["We made it. I honestly didn't think we would. Thank you."]},
 "j_p1":{"v":"","t":["Let me see that. Hold still."]},
 "j_p2":{"v":"","t":["There. You'll live. Try not to get bitten."]},
-"j_p3":{"v":"","t":["You look fine to me. Come back when you don't."]}
+"j_p3":{"v":"","t":["You look fine to me. Come back when you don't."]},
+"j3":{"who":"Jonas Reed, on the radio","v":"","fx":"walk","at":"Jonas’s radio","n":"Jonas: the power station","t":[
+ "Jonas here. Are you awake? I know how we get power to that shelter.",
+ "There is a power station in the south east. It has an emergency generator. A big one.",
+ "Bring two cans of fuel. Fill it up, start it, and keep all three needles in the green until it runs by itself.",
+ "Then pull the lever that says quarry line. That line goes all the way to the shelter.",
+ "One more thing. It is loud. Everything dead for a mile around will come and look. So bring friends, or bring bullets."]},
+"j_g1":{"v":"","fx":"walk","t":["I can hear that engine all the way over here. And so can they."]},
+"j_g2":{"v":"","fx":"walk","ex":0.9,"t":["Halfway! Keep the needles in the green!"]},
+"j_g3":{"v":"","fx":"walk","ex":0.9,"t":["It runs by itself now! Go and pull that lever!"]},
+"j4":{"who":"Jonas Reed, on the radio","v":"","fx":"walk","at":"Jonas’s radio","n":"Jonas: the dish","t":[
+ "You did it! The whole quarry has light!",
+ "So the shelter is awake. But it is deaf. It can not hear the Institute, because nobody has turned the dish.",
+ "The dish sits on the radio mast, south of Grimfield. One of you climbs up and turns it. Somebody else stands in the hut below, and reads the meter.",
+ "If you are alone, there is a small meter at the top. And please, don't look down."]},
+"h2":{"who":"Dr. Maren Holt, Halden Institute","v":"ref2","fx":"radio","at":"The radio","n":"Dr. Holt: who has the key","t":[
+ "Shelter Nine? Shelter Nine, I can hear you! This is Doctor Holt.",
+ "You are not Tess. Are you? I see. I am so sorry.",
+ "Then listen to me. The door needs three things. Power, the code, and a key. And Tom Hask has the key.",
+ "Tom called us from the quarry, two nights after the crash. He had been bitten. He asked us not to tell the others.",
+ "He said that he left a tape for whoever comes. In the small cabin by the quarry. Please be careful. Halden Institute, out."]},
+"j5":{"who":"Jonas Reed, on the radio","v":"","fx":"walk","at":"Jonas’s radio","n":"Jonas: I am coming with you","t":[
+ "He was bitten? So that is why he walked away. That stupid, brave man.",
+ "I am not going to sit here while you do this. I have found a rifle, and somebody who will drive me. Not me. Don't worry.",
+ "I will be at the cabin by the quarry, with a bag full of bandages. Come and find me there."]},
+"tape3":{"who":"Tom Hask","v":"ref7","fx":"tape","at":"The cabin by the quarry","n":"Tom’s tape","p":0.84,"t":[
+ "My name is Tom Hask. I look after the door of Shelter Nine.",
+ "I was bitten the night we hit that tree. I felt it, and I said nothing. And when they slept, I left.",
+ "I am a big man. If I turn near people, then those people die. So I have come to the quarry, where there is nobody.",
+ "I have tied a work bell around my neck. When you hear it, that is me coming. So run.",
+ "The key hangs on the same chain. You will have to take it from me. Don't feel bad about it.",
+ "I worked here for twenty years. When the bell rang, I came. Maybe I still will. So ring the other bell, and drop the crane on my head. There are charges in the blue box, too.",
+ "And then open that door. It is a good door. I oiled it myself."]},
+"j_o1":{"v":"","t":["There he is. Oh, Tom."]},
+"j_o2":{"v":"","ex":0.95,"t":["Let him run at you, and then jump aside! Make him hit the rocks!"]},
+"j_o3":{"v":"","ex":0.95,"t":["He is on his knees! Shoot the sores on his back!"]},
+"j_o4":{"v":"","ex":0.95,"t":["The crane! Ring the bell, and get him under it!"]},
+"j_o5":{"v":"","ex":0.95,"t":["The chain broke! Use the charges! The blue box!"]},
+"j_o6":{"v":"","t":["It is over, Tom. You can rest now."]},
+"j_o7":{"v":"","ex":0.9,"t":["Come here if you are hurt! I have bandages!"]},
+"j6":{"who":"Jonas Reed, on the radio","v":"","fx":"walk","at":"Jonas’s radio","n":"Jonas: the door","t":[
+ "You have the key. Then there is only the door left.",
+ "Turn the key, and type the code. Four. One. Seven. Nine.",
+ "I will come after you when it is open. I want to see it too."]},
+"v_in":{"v":"ref4","p":1.16,"fx":"walk","who":"Shelter Nine","t":["Air lock closed. Cleaning the air."]},
+"v_ok":{"v":"ref4","p":1.16,"fx":"walk","who":"Shelter Nine","t":["The air is clean. Welcome to Shelter Nine."]},
+"j_b1":{"v":"","t":["Beds. Real beds! I want the one at the bottom."]},
+"j_b2":{"v":"","t":["So this is it. I thought Tess had made this place up, to keep us walking."]},
+"j_b3":{"v":"","t":["The computer is in the radio room. And I have the password here."]},
+"j_pw":{"v":"","t":["Tess wrote it the night before we drove. It says: Jonas can not drive. All in one word. Go on. Type it in."]},
+"cure":{"who":"Dr. Maren Holt, Halden Institute","v":"ref2","fx":"radio","at":"The computer in Shelter Nine","n":"The recording","t":[
+ "To everybody in Shelter Nine. This is Maren Holt. I have waited a long time to record this.",
+ "It works. The cure works. Eleven people here had been bitten. This morning, all eleven had breakfast.",
+ "It can not bring back the ones who are gone. But nobody else has to turn.",
+ "We make it as fast as we can, and we send it to every shelter that answers. You answered. So it is on its way to you.",
+ "Until then, keep the door shut, and keep the light on. And if somebody knocks and says please, let them in.",
+ "You did this. You, and Jonas, and Tess, and Tom. Hold on. Halden Institute, out."]},
+"m1":{"who":"Dr. Maren Holt, Halden Institute","v":"ref2","fx":"radio","at":"The radio room","n":"Dr. Holt: two hundred doses","t":[
+ "Shelter Nine, this is Holt. Two hundred doses are packed and ready.",
+ "The roads are bad, so it will take some time. Do you have coffee down there? We ran out. Halden Institute, out."]},
+"m2":{"who":"Shelter Four","v":"","fx":"radio","at":"The radio room","n":"Shelter Four: hello","p":1.08,"t":[
+ "Hello, Nine! This is Shelter Four, up on the coast. We are six people and one cat.",
+ "We saw your light come on, on the board. We cheered so loud that the cat left. It came back. Shelter Four, out."]},
+"m3":{"who":"Dr. Maren Holt, Halden Institute","v":"ref2","fx":"radio","at":"The radio room","n":"Dr. Holt: the first truck","t":[
+ "This is Holt. The first truck reached Shelter Two today.",
+ "A boy of nine got the first dose. He cried about the needle. His mother cried about everything else. Halden Institute, out."]},
+"m4":{"who":"Shelter Seven","v":"ref7","fx":"radio","at":"The radio room","n":"Shelter Seven: a good door","p":1.12,"t":[
+ "Nine, this is Seven. We had forty of them at the door last night.",
+ "Nobody got in. I made pancakes while they knocked. These are good doors. Shelter Seven, out."]},
+"m5":{"who":"Dr. Maren Holt, Halden Institute","v":"ref2","fx":"radio","at":"The radio room","n":"Dr. Holt: a bridge is gone","t":[
+ "Shelter Nine, this is Holt. I have bad news and good news.",
+ "A bridge is gone, so the truck has to go the long way round. The good news is that the driver has never hit a tree.",
+ "Hold on a little longer. Halden Institute, out."]},
+"m6":{"who":"Shelter Four","v":"","fx":"radio","at":"The radio room","n":"Shelter Four: it was here","p":1.08,"t":[
+ "Nine! It was here! The truck was here, and everybody got it. Even the man who is afraid of needles. That was me.",
+ "My arm hurts, and I am the happiest man alive. They are on the road again. To you! Shelter Four, out."]}
 }
