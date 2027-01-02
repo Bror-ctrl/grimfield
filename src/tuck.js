@@ -21,7 +21,7 @@ function wallTuck(m,s,dt){
   if(!m||!m.g.visible||s.bed||s.car>=0||s.up||m.overCar){return}   // overCar: hands meant to be inside a car (caranim.js)
   const x=m.g.position.x,z=m.g.position.z;
   if(Math.hypot(x-cam.position.x,z-cam.position.z)>35||!wallNear(x,z,m.g.position.y)){m.tk=0;return}
-  const i=m.wm?m.wm.findIndex(w=>w.visible):-1,w=i<0?null:m.wm[i];
+  const i=m.wm?m.wm.findIndex(w=>w?.visible):-1,w=i<0?null:m.wm[i];
   let k=Math.max(poke(m,w),(m.tk||0)-dt*4);if(k<.01){m.tk=0;return}
   fold(m,w,i,k);if(k<1&&poke(m,w)>.15){fold(m,w,i,(1-k)*.7);k+=(1-k)*.7}
   m.tk=k}

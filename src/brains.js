@@ -103,7 +103,7 @@ function moveTo(z,spot,then,tm=6){if(!spot){z.m=then;z.tm=.6;return false}z.go=s
 function calmBandit(z,T,c,dt){
   if(z.m!=='post'&&z.m!=='stroll'){z.m='post';z.tm=rand(.5,2);z.go=null;z.path=null;z.heard=0;z.role=0;z.look=z.yaw}
   if(z.m==='stroll'){z.st=1;if(walkTo(z,z.wx,z.wz,T.idle*1.25,dt)||z.tm<0){z.m='post';z.tm=rand(3,8);z.look=Math.atan2(z.x-c.x,z.z-c.z)}return}
-  z.st=0;z.yaw=turn(z.yaw,z.look+Math.sin(z.tm*.9+z.id)*.9,dt*2);
+  z.st=0;z.yaw=turn(z.yaw,(z.look??=z.yaw)+Math.sin(z.tm*.9+z.id)*.9,dt*2);
   if(z.tm<0){let x,y;if(z.slot%3!==2){z.beat=((z.beat??z.slot*3)+1)%8;const a=z.beat/8*6.283;x=c.x+Math.sin(a)*13;y=c.z+Math.cos(a)*13;if(!inFree(x,y))[x,y]=campSpot(c)}else[x,y]=campSpot(c);z.wx=x;z.wz=y;z.m='stroll';z.tm=13;z.path=null}}
 // bandits do not mind the dead until they come close
 function shootDead(z,T,dt,range){let q=null,bd=range;for(const o of zeds.values())if(o.st!==3&&foeW(z,o)){const d=Math.hypot(o.x-z.x,o.z-z.z);if(d<bd&&sight(z.x,z.y+1.45,z.z,o.x,o.y+1.2,o.z)){bd=d;q=o}}
@@ -128,7 +128,7 @@ function simBandit(z,T,dt,up){
   const p=up.find(q=>q.id===z.tg);
   if(!p||!z.al){z.tg=null;z.lx=undefined;z.sees=false;z.react=0;                    // nobody about
     if(shootDead(z,T,dt,z.cp>=100?20:14))return void(z.y=height(z.x,z.z));
-    if(z.mag<T.mag){if(z.m!=='load')set(z,'load',WEP[T.w].re+.4);z.st=5;if(z.tm<0){z.mag=T.mag;z.m='post';z.tm=1}}
+    if(z.mag<T.mag){if(z.m!=='load')set(z,'load',WEP[T.w].re+.4);z.st=5;if(z.tm<0){z.mag=T.mag;z.m='post';z.tm=1;z.look=z.yaw}}
     else if(z.cp>=100)calmW(z,T,c,dt);else calmBandit(z,T,c,dt);z.y=height(z.x,z.z);return}
   if(z.lx===undefined){z.lx=p.x;z.lz=p.z}
   const t=z.sees?p:{x:z.lx,z:z.lz,y:height(z.lx,z.lz),cr:0},tEye={x:t.x,y:t.y+eyeH(t),z:t.z},toT=()=>Math.atan2(t.x-z.x,t.z-z.z),face=()=>z.yaw=turn(z.yaw,toT(),dt*8);
