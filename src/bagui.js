@@ -96,7 +96,7 @@ function ivActs(it){const A=el('div','acts'),d=ITEMS[it.k],k=it.k,f=nearFire(),h
   if(d.food||d.water)A.append(btn(d.food>(d.water||0)?'Eat':'Drink',()=>startUse(k),me.use));gearActs(A,k,it);
   if(d.mod)for(let w=1;w<NW;w++)if(me.have[w]&&fits(w,d.mod)&&!(me.mods[w]&d.mod))A.append(btn('Fit to the '+WEP[w].n.toLowerCase().replace('smg','SMG'),()=>{lose(k,1);fitPart(w,d.mod);gesture('mod');sfx('wrench');drawBag()}));
   if(d.build)A.append(btn('Set it up in front of you',()=>{closeBag();placeBuild(k)}));if(k==='spikes')A.append(btn('Place in front of you',()=>{closeBag();placeSpikes()}));
-  if(k==='band')A.append(btn('Use',()=>{if(canBand()&&!me.heal)me.heal=2,log('Bandaging')},!canBand()));bodyActs(A,k,it);sharpActs(A,k);
+  if(k==='band')A.append(btn('Use',()=>{if(canBand()&&!me.heal)me.heal=2,log('Bandaging')},!canBand()));bodyActs(A,k,it);sharpActs(A,k);gardenActs(A,k);
   if(d.cook)A.append(btn(hot?(k==='dirty'?'Boil':'Heat'):k==='dirty'?'Boil (needs a campfire)':'Heat (needs a campfire)',()=>startUse(k,true),!hot||me.use));
   const m=[...A.querySelectorAll('button')].find(b=>!b.disabled);if(m)m.classList.add('main');
   const c=ivTop();if(c)A.append(btn('Put in the '+c.n[0].toLowerCase()+c.n.slice(1),()=>ivPut(it,c.id)));
