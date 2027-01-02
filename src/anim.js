@@ -16,7 +16,7 @@ function legTo(m,S,x,y,z){const H=m['L'+S],K=m['L'+S+'k'];_lv.set(x,y,z).sub(m.h
 // the ground under each foot, seen from where I stand: one foot higher on a slope, a kerb or a step. The body itself glides up and down steps
 function underfoot(m,s,a,dt){const g=m.g.position,G=m.gh??=[0,0,0],y=g.y;
   if(a.gy!==undefined&&dt&&!a.air&&Math.abs(y-a.gy)<.55&&a.key!==undefined){a.gs=(a.gs||0)+clamp(a.gy-y,-.55,.55);if(Math.abs(y-a.gy)<.045+dt*1.5)a.gs-=a.gy-y}else a.gs=0;a.gy=y;
-  a.gs=clamp(a.gs*Math.exp(-dt*13),-.4,.4);g.y=y+a.gs;
+  a.gs=clamp(a.gs*Math.exp(-dt*10),-.4,.4);g.y=y+a.gs;
   const near=!a.air&&m.ft&&Math.hypot(s.x-cam.position.x,s.z-cam.position.z)<40,k=1-Math.exp(-dt*18),S=Math.sin(s.face),C=Math.cos(s.face);
   for(let i=0;i<2;i++){const o=m.ft?.[i],h=near?floorAt(s.x+o.x*C+o.z*S,s.z-o.x*S+o.z*C,y+.25)-g.y:0;G[i]=lerp(G[i],Math.abs(h)<.42?h:0,k)}
   const t=near&&Math.abs(y-height(s.x,s.z))<.12?Math.atan2(height(s.x+S*.3,s.z+C*.3)-height(s.x-S*.3,s.z-C*.3),.6):0;G[2]=lerp(G[2],clamp(t,-.5,.5),k)}
@@ -43,7 +43,8 @@ function walk(m,v,dt,limp=0,rel=0,low=0){           // legs, hips and loose arm 
   const yaw=c*(.09+run*.06)*go*(1-low*.3),roll=Math.cos((p-D/2)*TAU)*.045*go*(1-run*.3),lean=((.02+run*.13)*k+low*.2)*(back?.4:1);
   const hx=sway*Math.cos(T)+.012*still*(1-low),hz=-sway*Math.sin(T)-.03*low-.02*jog*Math.cos(T);let hy=lerp(lerp(lerp(.94,.908,jog),.968,still),lerp(.67,.59,still),low)+mid*bob-limp*go*.05*Math.max(0,-s);
   m.hips.rotation.set(lean,yaw+T-.16*low*still,lerp(-roll,.02*(1-low),still));
-  for(let i=0;i<2;i++){const o=F[i];const h=(i?1:-1)*.1,dx=o.x-hx-h*Math.cos(yaw+T),dz=o.z-hz+h*Math.sin(yaw+T);hy=softMin(hy,o.y+.022+o.up*go*.6+Math.sqrt(Math.max(.05,LEGMAX*LEGMAX-dx*dx-dz*dz)))}
+  // a foot on its way down a kerb reaches for it, it does not pull the whole body down with it
+  for(let i=0;i<2;i++){const o=F[i];const h=(i?1:-1)*.1,dx=o.x-hx-h*Math.cos(yaw+T),dz=o.z-hz+h*Math.sin(yaw+T);hy=softMin(hy,o.y+.022+o.up*go*.6-Math.min(0,m.gh?.[i]||0)*go*.5+Math.sqrt(Math.max(.05,LEGMAX*LEGMAX-dx*dx-dz*dz)))}
   m.hips.position.set(hx,hy,hz);legTo(m,'R',F[0].x,F[0].y,F[0].z);legTo(m,'L',F[1].x,F[1].y,F[1].z);
   // the chest turns against the hips and the head stays level
   const up=m.up.rotation,hd=m.head.rotation;
@@ -109,7 +110,7 @@ function blend(m,key,dt,fast=false){
   smoothPose(m,a,fresh,dt,fast,a.big&&fresh?10:0,!a.air&&!/^(car|bed)/.test(key));if(m.wm)smoothGun(m,a,fresh,dt,fast,!/^(car|bed)/.test(key)&&!m.rag&&!(a.rise>0));
   if(a.dur&&(a.bt+=dt)<a.dur){const o=a.from,k=smooth(a.bt/a.dur);
     if(a.big&&o.gp.distanceTo(m.g.position)<6){m.g.position.lerpVectors(o.gp,_bp.copy(m.g.position),k);m.g.position.y+=Math.sin(k*Math.PI)*.2;m.g.quaternion.copy(_bq.copy(o.gq).slerp(m.g.quaternion,k))}}else a.dur=0;
-  copyPose(a.last,m)}
+  copyPose(a.last,m);if(m.pj?.on&&m!==SV.vm)punchPose(m,dt,/^w/.test(key)&&!m.wm.some(w=>w?.visible),!a.air&&!/^(car|bed|rise)/.test(key))}
 // for moves that place me somewhere else themselves, such as getting into a car: what is left of the old pose is seen from the new place
 function poseInto(m,key,dt){const a=m.a,L=a.last,fresh=a.key!==undefined&&a.key!==key,g=m.g;footing(m);
   if(L&&(L.gp.distanceTo(g.position)>.5||turnBetween(L.gq,g.quaternion)>.6)){_bq.copy(g.quaternion).invert();L.h.applyQuaternion(L.gq).add(L.gp).sub(g.position).applyQuaternion(_bq);L.q[0].premultiply(L.gq).premultiply(_bq);if(L.h.distanceTo(m.hips.position)>1.3)L.h.copy(m.hips.position)}
@@ -493,7 +494,7 @@ function fistPose(m,s){
 
 function dress(m,s,dt){                       // pose for all survivors
   const a=m.a??={x:s.x,z:s.z,rel:0,air:0,land:0,shot:9,sh:s.sh,ml:s.ml,n:0,rt:0,flinch:0,hp:s.hp,draw:0,w:s.w,idle:0,cr:s.cr?1:0,y:s.y,vy:0},v=s.st?0:s.v,t=performance.now()/1000,job=s===me?me.job:s.job|0;
-  if(s.sh!==a.sh){if(s.sh>a.sh){a.shot=0;a.case=1;a.draw=0}a.sh=s.sh}if(s.ml!==a.ml){a.ml=s.ml;a.n++;const fx=Math.sin(s.face),fz=Math.cos(s.face);a.chop=s.w===AXE&&plants.trees.find(t=>{const dx=t.x-s.x,dz=t.z-s.z,d=Math.hypot(dx,dz);return d<2.3&&(dx*fx+dz*fz)/d>.6});if(a.chop&&m!==SV.vm)chopped(a.chop,s)}if(s.w!==a.w){a.wo=a.draw>STOW?a.wo:a.w;a.w=s.w;a.draw=m===SV.vm||s.st||s.car>=0?STOW:1;a.rt=0}if(s.hp<a.hp-3)a.flinch=1;a.hp=s.hp;
+  if(s.sh!==a.sh){if(s.sh>a.sh){a.shot=0;a.case=1;a.draw=0}a.sh=s.sh}if(s.ml!==a.ml){a.ml=s.ml;a.n++;const fx=Math.sin(s.face),fz=Math.cos(s.face);a.chop=s.w===AXE&&plants.trees.find(t=>{const dx=t.x-s.x,dz=t.z-s.z,d=Math.hypot(dx,dz);return d<2.3&&(dx*fx+dz*fz)/d>.6});if(a.chop&&m!==SV.vm)chopped(a.chop,s)}if(s.w!==a.w){a.wo=a.draw>STOW?a.wo:a.w;a.w=s.w;a.draw=m===SV.vm||s.st||s.car>=0?STOW:1;a.rt=0}if(s.hp<a.hp-3)a.flinch=1;a.hp=s.hp;if(s.hj&&m!==SV.vm){const n=m.pn;punchSeen(m,s.hj,1);if(m.pn!==n)a.flinch=0}
   a.shot+=dt;a.draw=Math.max(0,a.draw-dt*3);a.flinch=Math.max(0,a.flinch-dt*4);a.land=Math.max(0,a.land-dt*4.5);
   const dx=s.x-a.x,dz=s.z-a.z,d=Math.hypot(dx,dz);if(d>1e-4&&d<2)a.rel=wrap(a.rel+wrap(Math.atan2(dx,dz)-s.face-a.rel)*Math.min(1,dt*14));a.x=s.x;a.z=s.z;
   a.cr+=((s.cr?1:0)-a.cr)*(1-Math.exp(-dt*11));if(dt>0){const vy=Math.abs(s.y-a.y)<1?(s.y-a.y)/dt:0;a.vy+=(clamp(vy,-7,7)-a.vy)*(1-Math.exp(-dt*12))}a.y=s.y;
@@ -554,7 +555,8 @@ function myJob(){
 
 // ---------- zombies ----------
 // the dead are smoothed like the living, only looser
-function zedPose(m,z,dt,now){zedMove(m,z,dt,now);footing(m);const a=m.a??={},k=z.st+(z.t===4||noLegs(z)?'c':'');smoothPose(m,a,a.key!==undefined&&a.key!==k,dt,false,0,z.st!==4);a.key=k;copyPose(a.last,m)}
+function zedPose(m,z,dt,now){zedMove(m,z,dt,now);footing(m);const a=m.a??={},k=z.st+(z.t===4||noLegs(z)?'c':'');smoothPose(m,a,a.key!==undefined&&a.key!==k,dt,false,0,z.st!==4);a.key=k;copyPose(a.last,m);
+  const down=isDown(z),c=z.t===4||noLegs(z);if(!down)punchSeen(m,z,z.t===2?.45:c?.7:1);punchPose(m,dt,!c,!c&&!down&&z.st!==4)}
 function zedMove(m,z,dt,now){
   const id=z.id,low=z.t===4;z.hit=Math.max(0,(z.hit||0)-dt*3.2);const crawl=low||noLegs(z);
   walk(m,z.v,dt,z.t===0?[.45,.1,.75][id%3]:0);if(!crawl)turnStep(m,z.yaw,z.v,dt);const s=Math.sin(now/420+id),c2=Math.cos(now/560+id*2),ph=m.ph,mv=Math.min(1,z.v);

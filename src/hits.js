@@ -9,7 +9,7 @@ const isDown=z=>z.hu===3||!!z.rd&&hitAge(z)<downFor(z);
 const noLegs=z=>((z.wd||0)&12)===12;
 const lameK=z=>noLegs(z)?TYPES[z.t].gun?.08:.3:(z.wd||0)&12?.55:1;
 function hitWith(z,d,kx,kz,kind,part){
-  const T=TYPES[z.t],now=performance.now();if(!kind)return;
+  const T=TYPES[z.t],now=performance.now();if(!kind)return;punched(z,kx,kz,kind,part,d);
   if((kind===8||kind===9)&&d>=30&&!part&&Math.random()<.5)part=4+(Math.random()<.5);
   let lost=0;if(!T.low&&part>1){z.ld??={};z.ld[part]=(z.ld[part]||0)+d;const b=1<<(part-2);if(!((z.wd||0)&b)&&z.ld[part]>=Math.max(20,T.hp*.3)){z.wd=(z.wd||0)|b;lost=b}}
   if(isDown(z))return;
@@ -23,6 +23,44 @@ function hitWith(z,d,kx,kz,kind,part){
     if(dir){rd=dir<0?1:2;z.poise=0}}
   z.rn=(z.rn||0)%999+1;z.rk=kind;z.rp=part;z.rd=rd;z.r0=now;if(rd)z.safe=now+downFor(z)*1000+2000;
 }
+// ---- the punch of a shot: what is hit is knocked the way the bullet goes, and springs back. It is laid over the finished pose, so nothing softens it.
+// One number says it all, and travels: the way it pushes (64 steps round) times 10, plus how hard (1 to 9)
+const PUNCH=[0,.88,1.3,1.35,.5,.7,1,.5,1.5,1.4],punchPow=(kind,d)=>PUNCH[kind]*(kind<4?.55+Math.min(d,90)/110:1),
+  punchCode=(kx,kz,pow)=>((Math.round(Math.atan2(kx,kz)/TAU*64)+64)%64)*10+clamp(Math.round(pow*4.5),1,9);
+// what hits within the same moment (the pellets of one shell) counts as one punch
+function punched(o,kx,kz,kind,part,d){const l=Math.hypot(kx,kz);if(!kind||l<.01)return;const t=performance.now(),f=o.pf&&t-o.pf.t<25?o.pf:o.pf={x:0,z:0,t},p=punchPow(kind,d)*(kind===3&&d<45?.5:1);
+  f.x+=kx/l*p;f.z+=kz/l*p;const c=punchCode(f.x,f.z,Math.min(2,Math.hypot(f.x,f.z)));o.pn=o.pn?o.pn%999+1:1;o.pc=c;o.pp=part|0;o.pt0=t}
+// springs: 0-2 chest, 3-5 head, 6 and 7 hips aside and back, 8 knees, 9 and 10 right and left arm flung out, 11 and 12 right and left leg, 13 both arms forward
+const SPR=[[170,14],[150,13],[150,13],[210,13],[170,13],[190,13],[95,11],[95,11],[120,13],[120,12],[120,12],[110,13],[110,13],[120,12]],PLIM=[.75,.8,.5,.8,.7,.6,.17,.2,.16,1.1,1.1,.9,.9,.8],PEAK=SPR.map(([k,c])=>{const w=Math.sqrt(k),z=c/2/w,r=Math.sqrt(1-z*z);return w*Math.exp(z/r*Math.acos(z))});
+function punch(m,code,part,size=1,soft=1){
+  const J=m.pj??={x:new Float32Array(14),v:new Float32Array(14),n:0,step:9,on:0},w=(code/10|0)/64*TAU-m.g.rotation.y,p=code%10/4.5*size,f=Math.cos(w),s=Math.sin(w),side=part===2||part===4?1:part===3||part===5?-1:(J.n++&1)?1:-1,add=(i,a)=>{J.v[i]+=a*p*PEAK[i]};
+  J.on=1;const hd=part===1,arm=part===2||part===3,leg=part>3,c=hd?.55:leg?.3:arm?.7:1;
+  add(0,f*.55*c);add(2,-s*.42*c);add(1,-side*f*(arm?.62:leg?.12:.26));                      // the chest goes with the bullet, and the shoulder that was hit turns away
+  add(3,hd?f*.95:-f*.2);add(5,hd?-s*.6:s*.16);add(4,hd?side*.45:side*f*.22);              // hit in the head it is thrown back; otherwise the head stays behind a moment
+  add(6,s*.085*(hd?.6:1));add(7,f*.095*(hd?.6:1));add(8,(leg?.11:.03)*soft);
+  add(9,part===3?1.1:.55);add(10,part===2?1.1:.55);add(13,f<0?-.5:.45);if(leg)add(side>0?12:11,.6);
+  if(p>.62&&J.step>.55){J.step=0;J.sx=s*Math.min(1.4,p);J.sz=f*Math.min(1.4,p);J.sf=leg?(side>0?0:1):Math.abs(s)>.5?(s>0?1:0):J.n&1}}      // and a foot goes back to catch the weight
+const _pq=new THREE.Quaternion(),_pr=new THREE.Quaternion(),_ps=new THREE.Quaternion(),_pe=new THREE.Euler(),_pa=[new THREE.Vector3(),new THREE.Vector3()],_pc=[0,0].map(()=>({h:new THREE.Quaternion(),k:new THREE.Quaternion(),f:new THREE.Quaternion(),h0:new THREE.Quaternion(),k0:new THREE.Quaternion()}));
+function punchPose(m,dt,free,legs){
+  const J=m.pj;if(!J?.on)return;const{x,v}=J;let most=0;
+  for(let t=Math.min(dt,.1);t>1e-5;t-=.008){const h=Math.min(t,.008);for(let i=0;i<14;i++){v[i]+=(-SPR[i][0]*x[i]-SPR[i][1]*v[i])*h;x[i]+=v[i]*h}}
+  J.step+=dt;for(let i=0;i<14;i++)most=Math.max(most,Math.abs(x[i])/PLIM[i],Math.abs(v[i])/PLIM[i]/20);if(most<.006&&J.step>.7){J.on=0;x.fill(0);v.fill(0);return}
+  const o=i=>PLIM[i]*Math.tanh(x[i]/PLIM[i]),add=(b,X,Y,Z)=>{b.quaternion.premultiply(_pq.setFromEuler(_pe.set(X,Y,Z)))};
+  add(m.up,o(0),o(1),o(2));add(m.head,o(3),o(4),o(5));
+  if(free){const b=Math.max(0,o(13)),c=o(13);add(m.R,c*.7,0,-Math.abs(o(9))*.8);add(m.L,c*.7,0,Math.abs(o(10))*.8);m.Re.rotation.x-=b*.5+Math.abs(o(9))*.35;m.Le.rotation.x-=b*.5+Math.abs(o(10))*.35}
+  if(!legs||_lv.set(0,1,0).applyQuaternion(m.hips.quaternion).y<.75)return;
+  // the hips are pushed, the feet stay where they stand, and one steps back and in again
+  const H=m.hips,F=m.ft,at=(S,to)=>{const q=_ps.copy(H.quaternion).multiply(m[S].quaternion);to.set(0,-THI,0).applyQuaternion(q);const ky=to.y;to.add(_lv.set(0,-ANK,0).applyQuaternion(q.multiply(m[S+'k'].quaternion))).add(_lv.copy(m[S].position).applyQuaternion(H.quaternion)).add(H.position);return ky+_lv.copy(m[S].position).applyQuaternion(H.quaternion).y+H.position.y};
+  let low=9;for(let i=0;i<2;i++){const S=i?'LL':'LR',c=_pc[i];low=Math.min(low,at(S,_pa[i]));c.h.copy(m[S].quaternion);c.k.copy(m[S+'k'].quaternion);c.f.copy(H.quaternion).multiply(c.h).multiply(c.k).multiply(m[S+'f'].quaternion);legTo(m,i?'L':'R',_pa[i].x,_pa[i].y,_pa[i].z);c.h0.copy(m[S].quaternion);c.k0.copy(m[S+'k'].quaternion)}
+  const k=ease(.14,.28,low),q=J.step/.62,st=q<1?pulse(0,.38,.58,1,q)*(1-(m.go||0))*k:0,up=q<1?(Math.max(0,Math.sin(clamp(q/.38,0,1)*Math.PI))+Math.max(0,Math.sin(clamp((q-.58)/.42,0,1)*Math.PI))*.6)*.06*(1-(m.go||0))*k:0;
+  H.position.x+=(o(6)+(st?J.sx*st*.07:0))*k;H.position.z+=(o(7)+(st?J.sz*st*.08:0))*k;H.position.y-=Math.abs(o(8))*k+st*.025;
+  for(let i=0;i<2;i++){const S=i?'LL':'LR',c=_pc[i],a=_pa[i],g=o(i?12:11)*k;if(st||up)if(i===J.sf){a.x+=J.sx*.15*st;a.z+=J.sz*.2*st;a.y+=up}
+    a.y+=Math.abs(g)*.1;a.z-=Math.abs(g)*.16;legTo(m,i?'L':'R',a.x,a.y,a.z);m[S].quaternion.multiply(c.h0.invert()).multiply(c.h);m[S+'k'].quaternion.multiply(c.k0.invert()).multiply(c.k);
+    _pr.copy(H.quaternion).multiply(m[S].quaternion).multiply(m[S+'k'].quaternion).invert();m[S+'f'].quaternion.copy(_pr.multiply(c.f))}}
+// a new punch since the last picture? What I hit myself is shown at once, before the host has answered
+function punchSeen(m,z,size){
+  const L=z.lo;if(L&&L.pn!==m.ln){m.ln=L.pn;m.lt=performance.now();punch(m,L.pc,L.pp,size)}
+  if(z.pn!==m.pn){const first=m.pn===undefined&&!(performance.now()-(z.pt0||0)<300);m.pn=z.pn;if(z.pn&&!first&&!(performance.now()-(m.lt||-1e9)<450))punch(m,z.pc,z.pp,size)}}
 // ---- poses ----
 const LIE_BACK={y:.17,hz:0,hx:-1.52,up:[-.05,0,0],head:[-.15,.3,0],R:[-.2,0,-1.1],L:[-.5,0,1.25],Re:-.3,Le:-.6,LR:[-.15,0,-.16],LL:[-.45,0,.2],LRk:.15,LLk:.7},
   SIT_UP={y:.2,hz:0,hx:-.35,up:[.55,.2,0],head:[.25,0,0],R:[.7,0,-.5],L:[-.9,0,.25],Re:-.2,Le:-.6,LR:[-1.25,0,-.15],LL:[-1.7,0,.15],LRk:.5,LLk:1.9},
@@ -77,8 +115,8 @@ function hitPose(m,z,gun){
     onGround(m);
     if(a>.4&&m.thud!==z.rn){m.thud=z.rn;if(a<.7)sfx('thud',z.x,z.y+.2,z.z,{v:.5})}
     return}
-  if(z.rd||a>.5)return;
-  const e=(a<.07?a/.07:1-ease(.07,.5,a))*[0,.75,1.3,1.4,1,1.15,1.1,1.1,1,1][z.rk]*(z.t===2?.45:1),side=z.rn%2?1:-1,p=z.rp,g=p===2||p===4?1:-1;
+  if(z.rd||a>.5||z.rk<4)return;      // a bullet: see punch()
+  const e=(a<.07?a/.07:1-ease(.07,.5,a))*[1,1.15,1.1,1.1,1,1][z.rk-4]*(z.t===2?.45:1),side=z.rn%2?1:-1,p=z.rp,g=p===2||p===4?1:-1;
   if(p===1){m.head.rotation.x-=e*.85;m.head.rotation.z+=side*e*.3;m.up.rotation.x-=e*.18}
   else if(p===2||p===3){const S=g>0?m.L:m.R;S.rotation.x+=e*.8;S.rotation.z+=g*e*.9;m.up.rotation.y+=g*e*.5}
   else if(p>3){const L=g>0?m.LL:m.LR,K=g>0?m.LLk:m.LRk;L.rotation.x+=e*.45;K.rotation.x+=e*1.1;m.hips.position.y-=e*.13;m.up.rotation.z+=g*e*.25;m.up.rotation.x+=e*.25}

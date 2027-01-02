@@ -86,13 +86,14 @@ function simTouch(dt){if((nudgeT-=dt)<0){nudgeT=.34;for(const s of people())if(s
 
 // ---------- the camera ----------
 // It only moves sideways, up and down, and rolls: the middle of the picture stays where the shot goes.
-const CF={on:(save('cam')??(matchMedia('(prefers-reduced-motion: reduce)').matches?'0':'1'))==='1',y:0,vy:0,r:0,vr:0,x:0,vx:0,b:0,vb:0,air:0,fall:0,sh:0,hurt:0,hs:0,fov:0};
+const CF={on:(save('cam')??(matchMedia('(prefers-reduced-motion: reduce)').matches?'0':'1'))==='1',y:0,vy:0,r:0,vr:0,x:0,vx:0,b:0,vb:0,air:0,fall:0,sh:0,hurt:0,hj:0,hs:0,fov:0};
 function camHit(x,y,r,b=0){CF.vx+=x;CF.vy+=y;CF.vr+=r;CF.vb+=b}
 const spring1=(p,v,k,c,dt)=>{CF[v]+=(-k*CF[p]-c*CF[v])*dt;CF[p]+=CF[v]*dt};
 function camFeel(dt){
   const ground=me.y<=standAt(me.x,me.z,me.y)+.06;if(!ground){CF.air=1;CF.fall=Math.min(CF.fall,me.vy)}else if(CF.air){if(CF.fall<-2&&!me.st)camHit(0,clamp(CF.fall*.16,-1.5,0),0);CF.air=0;CF.fall=0}
   if(me.sh!==CF.sh){if(me.sh>CF.sh)camHit(0,KICK[me.w]*.05,rand(-1,1)*KICK[me.w]*.045,KICK[me.w]*.32);CF.sh=me.sh}
-  if(me.hurt>CF.hurt+.3){let z=null,bd=3;for(const q of zeds.values()){const d=Math.hypot(q.x-me.x,q.z-me.z);if(q.st===2&&d<bd){bd=d;z=q}}const s=z?Math.sign(Math.sin(me.yaw-Math.atan2(z.x-me.x,z.z-me.z)))||1:Math.random()<.5?1:-1;camHit(s*.5,-.35,s*.55,.25)}CF.hurt=me.hurt;
+  if((me.hj.pn|0)!==CF.hj){CF.hj=me.hj.pn|0;if(CF.hj){const w=(me.hj.pc/10|0)/64*TAU-me.yaw,p=Math.min(1.5,me.hj.pc%10/4)*(me.car>=0?.5:1);camHit(Math.sin(w)*.95*p,-.5*p,(Math.sin(w)||.2)*.95*p,-Math.cos(w)*.75*p)}}      // knocked the way the shot went
+  else if(me.hurt>CF.hurt+.3){let z=null,bd=3;for(const q of zeds.values()){const d=Math.hypot(q.x-me.x,q.z-me.z);if(q.st===2&&d<bd){bd=d;z=q}}const s=z?Math.sign(Math.sin(me.yaw-Math.atan2(z.x-me.x,z.z-me.z)))||1:Math.random()<.5?1:-1;camHit(s*.5,-.35,s*.55,.25)}CF.hurt=me.hurt;
   for(let t=Math.min(dt,.1);t>0;t-=.012){const h=Math.min(t,.012);spring1('y','vy',190,17,h);spring1('x','vx',190,17,h);spring1('r','vr',170,15,h);spring1('b','vb',210,20,h)}
   if(!CF.on||me.st||me.bino||SV.k>.9)return;
   const G=mine.m?.gait,ph=mine.m?.ph||0,air=mine.m?.a?.air||0,k=ease(.4,3.5,me.v)*(1-air)*(me.aim?.4:1),run=G?.run||0,bx=Math.sin(ph)*(.009+run*.016)*k,by=Math.cos(ph*2)*(.011+run*.02)*k;
