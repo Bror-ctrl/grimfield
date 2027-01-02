@@ -33,7 +33,7 @@ function hostBody(e,by){const back=k=>{const it=okItem({k,n:1});by===net.id?rece
 let powT=0,powAt=0,powW='',gridWas=null,heliWas=false,callT=0;
 function simPower(dt){                        // only the host: fuel, and zombies that follow the noise
   if(powW!==wd.id){powW=wd.id;powAt=g.t}const el=Math.max(0,g.t-powAt);powAt=g.t;
-  if(genOn()){hm.gen.f-=el;if(hm.gen.f<=0){hm.gen.f=0;hm.gen.on=0;homeT=0;tell('The generator ran out of fuel')}}
+  if(genOn()){hm.gen.f-=el*genLoad();if(hm.gen.f<=0){hm.gen.f=0;hm.gen.on=0;homeT=0;tell('The generator ran out of fuel')}}
   if((powT-=dt)>0)return;powT=3;const s=genOn()&&genSpot(hm.h);if(s)for(const z of zeds.values())if(z.st===0&&!z.tg){const d=Math.hypot(s.x-z.x,s.z-z.z);if(d<60&&d>5&&Math.random()<.6){z.wa=Math.atan2(s.x-z.x,s.z-z.z);z.wt=rand(3,5)}}
   const H=heliAt(g.t);if(!H)return;const out=everyone().filter(p=>p.st===0&&!p.safe&&!roofAt(p.x,p.z,p.y)&&Math.hypot(p.x-H.x,p.z-H.z)<75);if(!out.length)return;
   for(const z of zeds.values())if(z.st===0&&!z.tg)for(const p of out)if(Math.hypot(p.x-z.x,p.z-z.z)<60){z.tg=p.id;z.al=12;break}
@@ -104,7 +104,7 @@ function patHold(dt,on){const old=patOld;patOld=near.pat?.id;
 function bodyEvent(e,from){if(e.k!=='cure'||!['band','splint','pills'].includes(e.w))return;if(e.to===net.id){if(me.st===0){cure(e.w);log((mates.get(from)?.n||'A friend')+' treated you')}}else if(net.host)net.event(e,e.to)}
 const bodyPack=()=>({cd:(me.warm<30?1024:0)|(me.cut?1:0)|(me.leg&&!me.spl?2:0)|(me.sick?4:0)|(lame()?8|(me.limp<0?512:0):0)|viceBits(),wr:WSLOT.map(s=>me.wear[s]),wl:me.wlk|0});
 function mateBody(m,s){m.cd=F(s.cd)|0;m.limp=m.cd&8?m.cd&512?-1:1:0;const w=okWears((_,i)=>s.wr?.[i]),k=WSLOT.map(s=>w[s]).join();m.wear=w;if(k===(m.m.wk||WSLOT.map(()=>'').join()))return;scene.remove(m.m.g);m.m.skin.skeleton.dispose();m.m=outfit(m.c,w,m.lk);m.m.wk=k}
-const genHours=()=>{const h=hm.gen.f/20;return h<1?'almost no fuel':Math.round(h)+' h of fuel'};
+const genHours=()=>{const h=hm.gen.f/20/genLoad();return h<1?'almost no fuel':Math.round(h)+' h of fuel'};
 const bodyTip=()=>{const w=needs(near.pat);return patT?'Treating '+near.pat.n+' '+Math.round(patT/1.8*100)+'%':'Hold F to '+{band:'bandage ',splint:'put a splint on ',pills:'give antibiotics to '}[w]+near.pat.n};
 const selfTip=()=>me.cut&&me.band?'H: bandage the wound':me.leg&&!me.spl&&count('splint')?'Your leg is broken. Use a splint':'';
 const genTip=()=>(hm.gen.on?'F: stop the generator, ':'F: start the generator, ')+genHours()+(count('fuel')&&hm.gen.f<=TANK-CAN/4?'. B: pour in a fuel can':'');

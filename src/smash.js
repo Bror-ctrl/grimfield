@@ -125,10 +125,10 @@ function knockCar(c,I,dt){const K=c.K,s=Math.sin(c.yaw),k=Math.cos(c.yaw),truck=
 // a grenade does the same to light things close by
 {const boom=explode;explode=o=>{boom(o);if(net.host&&o.y-height(o.x,o.z)<2)for(const S of knocksNear(o.x,o.z,4.5)){const d=Math.hypot(S.x-o.x,S.z-o.z);if(!S.down&&S.K.e<=26&&d<4.2)knockDown([S],Math.atan2(S.x-o.x,S.z-o.z),15-d*2.5)}}}
 // fences players put up: the host knows how much they can take
-function ramBuilt(c){const v=Math.hypot(c.vx,c.vz);if(v<4||(c.rb||0)>performance.now())return;const s=Math.sin(c.yaw),k=Math.cos(c.yaw);for(const b of builds.values()){if(b.k!=='f'||!b.sol||b.sol.off||Math.hypot(b.x-c.x,b.z-c.z)>c.K.half+2)continue;
+function ramBuilt(c){const v=Math.hypot(c.vx,c.vz);if(v<4||(c.rb||0)>performance.now())return;const s=Math.sin(c.yaw),k=Math.cos(c.yaw);for(const b of builds.values()){if(!BUILD[b.k].thin||!b.sol||b.sol.off||Math.hypot(b.x-c.x,b.z-c.z)>c.K.half+2)continue;
     if(!c.K.rings.some(t=>{const x=c.x+s*t,z=c.z+k*t;return Math.hypot(x-clamp(x,b.sol.x0,b.sol.x1),z-clamp(z,b.sol.z0,b.sol.z1))<c.K.W/2+.08}))continue;
     c.rb=performance.now()+120;const e={k:'ramb',i:b.id,v:r1(v)},m=c.K.half>2.5?.9:.72;if(v>6||c.K.half>2.5){b.sol.off=true;setTimeout(()=>{if(builds.has(b.id))b.sol.off=false},900);c.vx*=m;c.vz*=m;me.jolt=.5;sfx('wirefall',b.x,b.y+.6,b.z)}net.host?hostRam(e):net.event(e);return}}
-function hostRam(e){const b=builds.get(e.i);if(b&&b.k==='f')buildHit(b,clamp(F(e.v),0,22)>=6?999:40)}
+function hostRam(e){const b=builds.get(e.i);if(b&&BUILD[b.k].thin)buildHit(b,clamp(F(e.v),0,22)>=6?999:40)}
 {const ev=net.on.event;net.on.event=(from,e)=>{if(e?.k==='ramb'){const c=cars.find(c=>c.seats[0]===from),b=builds.get(e.i);if(net.host&&c&&b&&Math.hypot(c.x-b.x,c.z-b.z)<14)hostRam(e);return}ev(from,e)}}
 
 // ---- every frame ----
