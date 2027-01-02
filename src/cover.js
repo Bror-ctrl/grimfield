@@ -3,11 +3,11 @@
 // me.cv is the cover I am in: {nx,nz: straight out from it, top: how high it is, s: which way along it I face}. Q takes it and lets go.
 // Both are sent to friends (`ln`, `cv`), and the host uses them for what bandits can see and hit.
 const LEAN=.42,COVR=.345,LOWC=1.56,LEANS={q:0,t:0,k:''};
-const shotH=s=>lerp(1.47,1.05,s===me?clamp((1.62-(me.eyeC??1.62))/.4,0,1):s.cr?1:0);
+const shotH=s=>lerp(1.47,1.05,s===me?clamp((1.62-(me.eyeC??1.62))/.4,0,1):s.cr?1:0)-(s===me?clamp((1.22-(me.eyeC??1.62))/.6,0,1):s.pr?1:0)*.74;
 const lookYaw=s=>s===me?me.yaw:s.tf??s.face??0;
 // how far my head and gun are moved to the side, in the world
 const leanX=s=>-Math.cos(lookYaw(s))*(s.ln||0)*LEAN,leanZ=s=>Math.sin(lookYaw(s))*(s.ln||0)*LEAN;
-const canLean=()=>!me.st&&me.car<0&&!me.lad&&!me.fi&&!me.bed&&!me.bino&&!rdBusy()&&me.rd!=='jon'&&!doing()&&!ui;
+const canLean=()=>!me.st&&!me.vl&&!me.pr&&me.car<0&&!me.lad&&!me.fi&&!me.bed&&!me.bino&&!rdBusy()&&me.rd!=='jon'&&!doing()&&!ui;
 
 // ---- keys. Q and E lean for as long as they are held, aiming or not. F uses things (Bror: the same keys as DayZ).
 // A quick tap of Q still closes what is open, or takes and leaves cover. A tap of E says once where its old job went
@@ -38,7 +38,7 @@ function hugAt(x,z,y,n,far,past,face){let b=null,bs=1e9;
 const coverHold=(x,z)=>hugAt(x,z,me.y,me.cv,.7,0);
 function takeCover(){
   if(me.cv){leaveCover();return true}
-  if(me.st||me.car>=0||me.lad||me.bed||me.fi||me.y>standAt(me.x,me.z,me.y)+.1)return false;
+  if(me.st||me.vl||me.pr||me.car>=0||me.lad||me.bed||me.fi||me.y>standAt(me.x,me.z,me.y)+.1)return false;
   const q=hugAt(me.x,me.z,me.y,null,.95,.1,me.yaw);if(!q)return false;
   const tx=q.nz,tz=-q.nx;let s=Math.sin(me.yaw)*tx+Math.cos(me.yaw)*tz>=0?1:-1;
   me.cv={nx:q.nx,nz:q.nz,top:q.o.y1-me.y,car:q.o.car,s,out:0,ln:0,up:0,go:0,t:0,was:0};for(const k of[s,-s]){let e=0;while(e<2.4&&coverHold(me.x+tx*k*e,me.z+tz*k*e))e+=.3;if(e<2.4){me.cv.s=k;break}}      // facing the nearest end of it

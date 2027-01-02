@@ -14,7 +14,7 @@ const NIL=new Nil(),pieces=[],MAKE=VIEW+95,DROP=VIEW+230;
 class Notes extends Nil{constructor(){super();this.L=[];this.M=null}play(b){const was=knocking;for(const[k,M,a,S]of this.L){knocking=S;b.M=M;b[k](...a)}knocking=was;b.M=null}}
 for(const k of['add','loft','extr','bev','box','cyl','ball','roof'])Notes.prototype[k]=function(...a){this.L.push([k,this.M,a,knocking]);return this};
 function buildOutland(K){
-  const{scene,mat,at,tree}=K,LISTS=[boxes,loot,homes,lamps,carSpots,decks,dwellings,pumps,crates0,stacked,panes,fixtures,lateBoxes];
+  const{scene,mat,at,tree}=K,LISTS=[boxes,loot,homes,lamps,carSpots,decks,dwellings,pumps,crates0,stacked,panes,fixtures,planked,lateBoxes];
   // r: how far from x,z the piece reaches
   const piece=(x,z,r,fn)=>{const p={x,z,r,fn,g:null,rooms:null,homesBefore:dwellings.length};part=NIL;NIL.late=[];NIL.rooms=null;const n=boxes.length,l=lateBoxes.length;fn();part=null;for(let i=n;i<boxes.length;i++)boxes[i].far=45;for(const q of lateBoxes.slice(l))q.far??=45;pieces.push(p)};
   // while a piece is drawn, dwellings is as long as it was the first time: house() may pick colours by it
@@ -69,7 +69,8 @@ function outKit(K){
     const deco=(p,r)=>{if(r-p>1.5&&H>2.8&&!o.bare)dress(hor,f,p,r,T,o.T===.16?0:f<1?1:-1,col)};
     let p=a0;for(const[s,e,k,top]of[...ops].sort((a,b)=>a[0]-b[0])){fill(p,s,0,H);deco(p,s);const win='wgb'.includes(k),hi=top||(k==='g'?2.7:win?2.2:2.35),lo=k==='g'?.5:win?1:0;fill(s,e,hi,H);if(lo)fill(s,e,0,lo);if(win&&LV&&!still){no(s,e,lo,hi);cols[cols.length-1].thin=1}      // nobody falls out of a window; bullets and eyes go through
       for(const v of[s,e])bar(v-.06,v+.06,lo,hi,trim,T+.1);bar(s-.06,e+.06,hi,hi+.1,trim,T+.1);if(lo)bar(s-.08,e+.08,lo-.06,lo+.03,trim,T+.18);
-      if(k==='w'){bar((s+e)/2-.025,(s+e)/2+.025,lo,hi,trim,.07);bar(s,e,1.56,1.61,trim,.07);h1();glass(s,e,lo,hi,h1()<.12)}
+      if(k==='w'){const wb=()=>{bar((s+e)/2-.025,(s+e)/2+.025,lo,hi,trim,.07);bar(s,e,1.56,1.61,trim,.07)},[wx,wz]=P(hor?(s+e)/2:f,hor?f:(s+e)/2);LV?wb():knock('w',wx,wz,wb);h1();glass(s,e,lo,hi,h1()<.12)}
+      if(k==='b'&&!LV&&!still){const[x,z]=P(hor?(s+e)/2:f,hor?f:(s+e)/2);planked.push([x,z,e-s])}
       if(k==='b')for(let i=0;i<3;i++)bar(s-.12,e+.12,1.1+i*.37,1.29+i*.37,tn('#77583a',.8+h1()*.35),T+.1);
       if(k==='g'){const m=Math.max(1,Math.round((e-s)/1.8));for(let i=1;i<m;i++)bar(s+(e-s)*i/m-.03,s+(e-s)*i/m+.03,lo,hi,trim,.08);for(let i=0;i<m;i++)glass(s+(e-s)*i/m,s+(e-s)*(i+1)/m,lo,hi,h1()<.2)}
       p=e}

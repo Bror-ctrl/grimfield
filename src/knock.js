@@ -10,7 +10,7 @@ const KNOCK={
   c:{n:'chain-link fence',e:20,min:4,how:'fall',of:'wire'},z:{n:'barbed wire fence',e:34,min:5.5,how:'fall',of:'wire'},g:{n:'crash barrier',e:80,min:11,how:'fall',of:'metal'},
   l:{n:'lamp post',e:50,min:7.5,how:'fall',of:'metal'},s:{n:'sign',e:7,min:2.8,how:'fall',of:'metal'},e:{n:'board',e:12,min:3.5,how:'fall',of:'wood'},m:{n:'post',e:3,min:2,how:'fall',of:'wood'},
   n:{n:'bench',e:12,min:3.5,how:'fly',of:'wood'},t:{n:'bin',e:4,min:2,how:'fly',of:'metal'},p:{n:'cone',e:.4,min:.8,how:'fly',of:'soft'},h:{n:'hydrant',e:24,min:5.5,how:'fly',of:'metal'},
-  o:{n:'toilet',e:26,min:5,how:'fall',of:'soft'},u:{n:'shelter',e:45,min:8,how:'parts',of:'glass'},y:{n:'frame',e:9,min:3,how:'fly',of:'metal'}};
+  o:{n:'toilet',e:26,min:5,how:'fall',of:'soft'},u:{n:'shelter',e:45,min:8,how:'parts',of:'glass'},y:{n:'frame',e:9,min:3,how:'fly',of:'metal'},w:{n:'window bars',e:3,min:2,how:'parts',of:'wood'}};
 const knocks=new Map(),knockGrid=new Map(),KCELL=16,knockDue=new Set(),downs=new Map();      // downs: what lies on the ground, key -> which way and how hard (smash.js)
 const kcell=v=>Math.floor(v/KCELL);
 // o.tag: tells two things on the same spot apart. o.soft: how far it reaches when nothing about it is solid
@@ -22,7 +22,7 @@ function knockGeo(G,marks){for(const m of marks){if(m.w===undefined||m.w===m.v)c
   const all=new Set(marks.map(m=>m.S));G.addEventListener('dispose',()=>{for(const S of all){S.geos.delete(G);S.orig?.delete(G)}})}
 function knockSign(m){if(knocking){m.knock=knocking;knocking.late.push(m);if(knocking.down)knockDue.add(knocking)}}
 // every thing by where it stands, for what drives by. Once, when the whole world is built
-function knockSort(){for(const S of knocks.values()){if(!S.sol.length&&!S.soft)continue;S.y=height(S.x,S.z);let a=S.x-S.soft,b=S.x+S.soft,c=S.z-S.soft,d=S.z+S.soft;
+function knockSort(){for(const S of knocks.values()){S.y=height(S.x,S.z);if(!S.sol.length&&!S.soft)continue;let a=S.x-S.soft,b=S.x+S.soft,c=S.z-S.soft,d=S.z+S.soft;
   for(const o of S.sol){a=Math.min(a,o.r?o.x-o.r:o.x0);b=Math.max(b,o.r?o.x+o.r:o.x1);c=Math.min(c,o.r?o.z-o.r:o.z0);d=Math.max(d,o.r?o.z+o.r:o.z1)}
   for(let i=kcell(a);i<=kcell(b);i++)for(let j=kcell(c);j<=kcell(d);j++){const k=i+','+j,L=knockGrid.get(k);L?L.push(S):knockGrid.set(k,[S])}}}
 function knocksNear(x,z,r){const L=[];for(let i=kcell(x-r);i<=kcell(x+r);i++)for(let j=kcell(z-r);j<=kcell(z+r);j++)for(const S of knockGrid.get(i+','+j)||[])if(!L.includes(S))L.push(S);return L}
