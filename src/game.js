@@ -626,6 +626,7 @@ window.GF={pick,receive,packT:{lookBody,ownSet},wheels:{wrecks,carBy,nearWreck,u
 //#include people.js
 //#include survival.js
 //#include lively.js
+//#include memory.js
 //#include app.js
 // The saved worlds are read here, after every included file, because reading them needs code from all of them
 // worlds from before homes existed only had a day count in the survivor's save
