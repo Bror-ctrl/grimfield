@@ -51,6 +51,7 @@ function light(hour,x,z){
 }
 
 //#include sound.js
+//#include samples.js
 //#include gear.js
 //#include throwables.js
 //#include locks.js

@@ -167,7 +167,7 @@ function engine(dt){if(!ready4())return;const L=cars.filter(c=>c.on).map(c=>[Mat
     const mine=c.i===me.car;put(e,mine?.2+rev*.1:.28+rev*.12,mine?undefined:c.x,c.z,7,110)}}
 
 // rain on the ground, or drumming on the roof (body.js calls this every frame)
-function rainSound(v,inside){if(v<.02)return;const L=loop('rain',(L,g)=>{L.a=filtN('lowpass',3200,0,g);src(L,L.a,'noise');L.hi=gainN(.35,g);const h=filtN('highpass',4500,0,L.hi);src(L,h,'noise')});if(!L)return;glide(L.a.frequency,inside?550:3200,.3);glide(L.hi.gain,inside?0:.3,.3);put(L,v*(inside?.2:.11))}
+function rainSound(v,inside){if(v<.02)return;const L=loop('rain',(L,g)=>{L.a=filtN('lowpass',3200,0,g);src(L,L.a,'noise');L.hi=gainN(.35,g);const h=filtN('highpass',4500,0,L.hi);src(L,h,'noise')});if(!L)return;glide(L.a.frequency,inside?550:3200,.3);glide(L.hi.gain,inside?0:.3,.3);put(L,v*(inside?.2:.11)*(REC.drizzle?.35:1))}
 function genSound(x,z){const L=loop('gen',(L,g)=>{const lp=filtN('lowpass',420,2,g);L.am=gainN(.6,lp);src(L,L.am,'sawtooth',56);src(L,L.am,'square',29);const lg=gainN(.5);lg.connect(L.am.gain);src(L,lg,'square',11);const n=gainN(.5,g),b=filtN('bandpass',1500,1.5,n);src(L,b,'noise')});if(L)put(L,.38,x,z,4,55)}
 function heliSound(x,y,z){const L=loop('heli',(L,g)=>{L.am=gainN(.55,g);const lp=filtN('lowpass',240,1,L.am);const n=gainN(2.6,lp);src(L,n,'noise');src(L,lp,'sawtooth',46);const lg=gainN(.5);lg.connect(L.am.gain);src(L,lg,'sawtooth',10.5);const w=gainN(.04,g),b=filtN('bandpass',2600,8,w);src(L,b,'noise')});if(L)put(L,.75,x,z,40,340)}
 function planeSound(x,z){const L=loop('plane',(L,g)=>{const lp=filtN('lowpass',340,1,g);L.a=src(L,lp,'sawtooth',63);L.b=src(L,lp,'sawtooth',65.5);const n=gainN(.8,g),b=filtN('lowpass',500,0,n);src(L,b,'noise')});if(!L)return;const d=Math.hypot(x-me.x,z-me.z,72);put(L,.3,x,z,90,700);glide(L.a.frequency,d>220?59:64,.6)}
@@ -210,17 +210,17 @@ function selfSounds(dt){
 // wind, birds, crickets, owls, water and far-off voices
 function ambience(dt,now){const H=hourOf(g.t),night=nightK,inside=indoors(me.x,me.z)||me.car>=0,gust=.6+.4*vn(now/3700,4.2),rain=rainV;
   const W=loop('wind',(L,g)=>{L.a=filtN('lowpass',450,.5,g);src(L,L.a,'noise');L.wh=gainN(0,g);const b=filtN('bandpass',900,9,L.wh);src(L,b,'noise');L.b=b});
-  if(W){glide(W.a.frequency,(inside?220:300)+gust*320,.8);glide(W.wh.gain,!inside&&night>.5?Math.max(0,vn(now/5200,9)-.55)*.5:0,1.5);glide(W.b.frequency,700+vn(now/2600,2)*500,1);put(W,(inside?.025:.05)*gust+fogAt(g.t)*.015+rain*.03)}
-  if(typeof lakeD==='function'){const d=lakeD(me.x,me.z);if(d<40){const L=loop('lake',(L,g)=>{L.a=filtN('bandpass',550,.7,g);src(L,L.a,'noise')});if(L){glide(L.a.frequency,400+vn(now/900,7)*400,.3);put(L,.09*(1-Math.max(0,d)/40)*(.5+vn(now/1300,3)))}}}
+  if(W){glide(W.a.frequency,(inside?220:300)+gust*320,.8);glide(W.wh.gain,!inside&&night>.5?Math.max(0,vn(now/5200,9)-.55)*.5:0,1.5);glide(W.b.frequency,700+vn(now/2600,2)*500,1);put(W,((inside?.025:.05)*gust+fogAt(g.t)*.015+rain*.03)*(REC.wind?.4:1))}
+  if(typeof lakeD==='function'){const d=lakeD(me.x,me.z);if(d<40){const L=loop('lake',(L,g)=>{L.a=filtN('bandpass',550,.7,g);src(L,L.a,'noise')});if(L){glide(L.a.frequency,400+vn(now/900,7)*400,.3);put(L,.09*(1-Math.max(0,d)/40)*(.5+vn(now/1300,3))*(REC.lap?.25:1))}}}
   const around=(name,lo,hi,h,o)=>{const a=rand(0,6.283),d=rand(lo,hi),x=me.x+Math.cos(a)*d,z=me.z+Math.sin(a)*d;sfx(name,x,height(x,z)+h,z,o)},quiet=inside?{v:.4}:{};
   if((sm.bird-=dt)<0){const day=H>5&&H<20&&night<.5&&rain<.2,dawn=H>5&&H<9;sm.bird=day?rand(1,dawn?2.5:7):rand(.7,2.4);
-    if(day)Math.random()<.07?around('crow',30,80,10,quiet):around('bird',10,40,rand(3,9),quiet);else if(night>.5&&rain<.1)Math.random()<.04?around('owl',30,70,7,quiet):around('cricket',6,22,.2,quiet)}
+    if(day)Math.random()<.07?around('crow',30,80,10,quiet):around('bird',10,40,rand(3,9),quiet);else if(night>.5&&rain<.1)Math.random()<.04?around('owl',30,70,7,quiet):REC.cricket||around('cricket',6,22,.2,quiet)}
   if((sm.moan-=dt)<0){sm.moan=rand(14,34)*(night>.5?.6:1.4);around('groan',35,50,1.5,{v:night>.5?1.5:1,e:rand(.8,1.1),max:90,ref:9})}
-  if(rain>.6&&(sm.thunder-=dt)<0){sm.thunder=rand(25,70);sfx('thunder',undefined,0,0,{v:inside?.35:.7})}
+  if(rain>.6&&(sm.thunder-=dt)<0){sm.thunder=rand(25,70);sfx('thunder',undefined,0,0,{v:inside?.35:.7});if(REC.thunder)playRec(master,ac.currentTime+.4,REC.thunder[0],inside?.18:.45,rand(.75,1.1))}
   if(inside&&rain>.25&&!me.bed&&Math.random()<dt*2)around('drip',2,6,2,{})}
 function sndTick(dt,now){if(!ready4())return;dropLoops(now);
   if(mode==='menu'||(mode==='solo'&&!playing)||!(dt>0)){for(const L of loops.values())L.used=Math.min(L.used,now-400);sm.ui=null;sm.zed=new WeakMap();sm.mate.clear();sm.car=[];sm.st=0;sm.re=0;sm.heal=0;return}
-  zombieSounds(dt);mateSounds(dt);carSounds();selfSounds(dt);ambience(dt,now)}
+  zombieSounds(dt);mateSounds(dt);carSounds();selfSounds(dt);ambience(dt,now);recAmbience(dt)}
 // a small click under every button
 addEventListener('click',e=>{if(e.target.closest?.('button')){wake();sfx('ui')}},true);
 window.GFS={SFX,sfx,wake,get ac(){return ac},get out(){return sndOut},loops,get voices(){return voices.length}};
