@@ -1,46 +1,59 @@
 // ---------- cars that show what they have been through: dents, bare metal, loose bumpers, cracked glass, bullet holes, smoke and fire ----------
-// c.dm holds six places with two bits each, 0 (whole) to 3 (wrecked): front left, front right, left side, right side, back left, back right. +x is left.
+// c.dm holds fourteen places with two bits each, 0 (whole) to 3 (wrecked): front left, middle, right; back left, middle, right; then four along the left side,
+// front to back, and four along the right. Above them two bits say where the windscreen is cracked (right, middle, left). +x is left.
 // The PC that keeps the car's condition (driver, or host without a driver) changes it, and it travels and is saved with the rest of the car.
 // Windows and headlights are in `broken` (reactions.js). Everything you see is worked out from those numbers, so all PCs show the same car.
-const DZ={FL:0,FR:1,L:2,R:3,BL:4,BR:5},dentAt=(c,z)=>c.dm>>z*2&3,withDent=(dm,z,v)=>dm&~(3<<z*2)|v<<z*2;
+const dentAt=(c,z)=>c.dm>>z*2&3,withDent=(dm,z,v)=>dm&~(3<<z*2)|v<<z*2,crackAt=c=>c.dm>>28&3;
 const lampGone=(c,s)=>broken.has('f'+c.i+'.'+s),carGlassGone=c=>{for(let j=0;j<12;j++)if(broken.has('c'+c.i+'.'+j))return true;return lampGone(c,0)||lampGone(c,1)};
 const carWorn=c=>c.dm>0||carGlassGone(c);
 const ownsCar=c=>drives(c)||net.host&&!c.seats[0];
-// which places a blow at [lx,lz] on the car reaches
-function dentZones(c,lx,lz){const e=c.K.half-.65,m=Math.abs(lx)<.32;if(lz>e)return m?[0,1]:[lx>0?0:1];if(lz<-e)return m?[4,5]:[lx>0?4:5];return[lx>0?2:3]}
+// the middle of each place, and which way it faces
+const dentSides=K=>K.half>2.5?[2.5,1.6,-.4,-2]:[1.5,.25,-.75,-1.7],spotCache=new Map();
+function dentSpots(c){const K=c.K,w=K.W/2,x=w*.7;if(!spotCache.has(K))spotCache.set(K,[...[x,0,-x].map(v=>[v,K.half,0,1]),...[x,0,-x].map(v=>[v,-K.half,0,-1]),...[1,-1].flatMap(s=>dentSides(K).map(z=>[s*w,z,s,0]))]);return spotCache.get(K)}
+// the one place a blow at [lx,lz] on the car lands on. dir: which way the thing it hit lies, if that is known
+function dentZone(c,lx,lz,dir){let b=0,bd=1e9;dentSpots(c).forEach(([x,z,nx,nz],i)=>{const d=Math.hypot(x-lx,z-lz)+(dir?(1-(nx*dir[0]+nz*dir[1]))*.8:0);if(d<bd){bd=d;b=i}});return b}
+// a crash can reach several places: those near the contact, facing it, that really have something solid in front of them. A pole dents one, a wall the whole front
+function crashZones(c,lx,lz,dir){const s=Math.sin(c.yaw),k=Math.cos(c.yaw),q={},L=[];carFree(c.i,()=>dentSpots(c).forEach(([x,z,nx,nz],i)=>{if(Math.hypot(x-lx,z-lz)>.95||nx*dir[0]+nz*dir[1]<.5)return;const u=x+nx*.05,v=z+nz*.05,X=q.x=c.x+k*u+s*v,Z=q.z=c.z-s*u+k*v;push(q,.24,floorAt(X,Z));if(Math.hypot(q.x-X,q.z-Z)>.01)L.push(i)}));return L.length?L:[dentZone(c,lx,lz,dir)]}
 // harder blows go straight to a deeper dent, lighter ones add up to `cap` at most
-function dent(c,lx,lz,want,cap){if(!ownsCar(c))return;let dm=c.dm;for(const z of dentZones(c,lx,lz)){const v=dentAt(c,z);dm=withDent(dm,z,Math.max(v,want>v?want:Math.min(cap,v+1)))}if(dm!==c.dm){c.dm=dm;if(!drives(c))carsT=Math.min(carsT,performance.now()+300)}}
+function dent(c,Z,want,cap){if(!ownsCar(c))return;let dm=c.dm;for(const z of Z){const v=dentAt(c,z);dm=withDent(dm,z,Math.max(v,want>v?want:Math.min(cap,v+1)))}putDm(c,dm)}
+function putDm(c,dm){if(dm===c.dm)return;c.dm=dm;if(!drives(c))carsT=Math.min(carsT,performance.now()+300)}
 // the windows: doors in seat order, then the windscreen, and for a car the back window and the two small ones behind
-const paneNo=(c,w)=>c.m.doors.length+w,breakPane=(c,j)=>smash('c'+c.i+'.'+j,net.id);
-function sidePane(c,lx,lz){const r=lx>0?0:1;return c.K.half>2.5?(lz>1.1?r:-1):Math.abs(lz)>1.3?-1:lz>-.35?r:r+2}
-function crashDent(c,v,at){const[lx,lz]=at,Z=dentZones(c,lx,lz),want=v<6?1:v<11?2:3;dent(c,lx,lz,want,v<6?1:3);
-  if(Z[0]<2){for(const z of Z)if(dentAt(c,z)>1)smash('f'+c.i+'.'+(z?0:1),net.id);if(v>13)breakPane(c,paneNo(c,0))}
-  else if(Z[0]>3){if(v>8&&c.K.half<2.5)breakPane(c,paneNo(c,1))}
-  else if(v>7){const j=sidePane(c,lx,lz);if(j>=0)breakPane(c,j)}
+const breakPane=(c,j)=>smash('c'+c.i+'.'+j,net.id),lampOf=(c,z)=>{if((z===0||z===2)&&dentAt(c,z)>1)smash('f'+c.i+'.'+(z?0:1),net.id)};
+function sidePane(c,lx,lz){const r=lx>0?0:1;return c.K.half>2.5?(lz>1.1?r:-1):Math.abs(lz)>1.25?-1:lz>-.35?r:r+2}
+// something lands on the windscreen: it cracks there, and breaks the second time
+function hitScreen(c,lx){const j=c.m.doors.length;if(broken.has('c'+c.i+'.'+j))return;if(crackAt(c)){putDm(c,c.dm&~(3<<28));breakPane(c,j)}else putDm(c,c.dm|(lx<-.25?1:lx>.25?3:2)<<28)}
+const blow=v=>v<6?[1,1]:v<11?[2,3]:[3,3];
+function crashDent(c,v,at){const[lx,lz,...dir]=at,Z=crashZones(c,lx,lz,dir);dent(c,Z,...blow(v));
+  for(const z of Z){lampOf(c,z);if(z>5&&v>7){const j=sidePane(c,lx,lz);if(j>=0)breakPane(c,j)}}
   // what was hit, if that was a parked car, is dented too
   const s=Math.sin(c.yaw),k=Math.cos(c.yaw),x=c.x+k*lx+s*lz,z=c.z-s*lx+k*lz;
   for(const o of cars){if(o===c||o.seats[0]||Math.hypot(o.x-x,o.z-z)>o.K.half+.6)continue;const q=carNear(o,x,z);if(Math.hypot(q.x-x,q.z-z)<.6)askCar({k:'cardent',c:o.i,x:r1(q.lx),z:r1(q.lz),v:r1(Math.min(v,20))})}}
-function hostDent(c,e,P){if(c.seats[0]||Math.hypot(P.x-c.x,P.z-c.z)>12)return;const v=clamp(F(e.v),0,20);if(v<3.5)return;const x=clamp(F(e.x),-c.K.W/2,c.K.W/2),z=clamp(F(e.z),-c.K.half,c.K.half);dent(c,x,z,v<6?1:v<11?2:3,v<6?1:3);c.hp=Math.max(0,c.hp-(v-3)*1.2);carsT=0}
-// the dead: fists leave shallow dents and sooner or later a window, a brute goes all the way
-function beatDent(c,lx,lz,e){if(Math.random()>.28+.5*e)return;const Z=dentZones(c,lx,lz);dent(c,lx,lz,1,e>.9?3:2);
-  if(dentAt(c,Z[0])&&Math.random()<.35+.4*e){if(Z[0]===2||Z[0]===3){const j=sidePane(c,lx,lz);if(j>=0)breakPane(c,j)}else if(Z[0]<2){if(dentAt(c,Z[0])>1)Math.random()<.5?smash('f'+c.i+'.'+(Z[0]?0:1),net.id):breakPane(c,paneNo(c,0))}else if(c.K.half<2.5)breakPane(c,paneNo(c,1))}}
-function ramDent(c,lx,lz,big,v){if(Math.random()<(big?.9:.2+v*.012))dent(c,clamp(lx,-.8,.8),Math.sign(lz)*c.K.half,1,big?3:2);if(lz>0&&v>12&&Math.random()<(big?.6:.12))breakPane(c,paneNo(c,0))}
+function hostDent(c,e,P){if(c.seats[0]||Math.hypot(P.x-c.x,P.z-c.z)>12)return;const v=clamp(F(e.v),0,20);if(v<3.5)return;const Z=dentZone(c,clamp(F(e.x),-c.K.W/2,c.K.W/2),clamp(F(e.z),-c.K.half,c.K.half));dent(c,[Z],...blow(v));lampOf(c,Z);c.hp=Math.max(0,c.hp-(v-3)*1.2);carsT=0}
+// the dead: fists leave shallow dents and sooner or later the window or lamp in front of them, a brute goes all the way
+function beatDent(c,lx,lz,e){if(Math.random()>.28+.5*e)return;const z=dentZone(c,lx,lz),had=dentAt(c,z);dent(c,[z],1,e>.9?3:2);
+  if(had&&Math.random()<.35+.4*e){if(z>5){const j=sidePane(c,lx,lz);if(j>=0)breakPane(c,j)}else lampOf(c,z)}}
+function ramDent(c,lx,lz,big,v){const z=dentZone(c,clamp(lx,-.8,.8),Math.sign(lz)*c.K.half);if(Math.random()<(big?.9:.2+v*.012)){dent(c,[z],1,big?3:2);lampOf(c,z)}
+  if(lz>0&&v>11&&Math.random()<(big?.6:.14))hitScreen(c,lx)}      // thrown over the bonnet
 // each repair of the engine beats out the worst dents as well. At 100% the windows, lamps and bumpers are new
-function mendDents(c){const top=Math.ceil((100-c.hp)/25);for(let z=0;z<6;z++)c.dm=withDent(c.dm,z,Math.min(top,dentAt(c,z)));
-  if(c.hp>=100&&carGlassGone(c)){for(const k of[...broken])if(k.startsWith('c'+c.i+'.')||k.startsWith('f'+c.i+'.'))broken.delete(k);reactVer++;net.event({k:'brkl',l:allBroken()})}}
+function mendDents(c){const top=Math.ceil((100-c.hp)/25);for(let z=0;z<14;z++)c.dm=withDent(c.dm,z,Math.min(top,dentAt(c,z)));if(c.hp<100)return;c.dm=0;
+  if(carGlassGone(c)){for(const k of[...broken])if(k.startsWith('c'+c.i+'.')||k.startsWith('f'+c.i+'.'))broken.delete(k);reactVer++;net.event({k:'brkl',l:allBroken()})}}
 const DENT_TELL='Repairs take out dents too. At 100% it gets new windows and lamps';
 
 // ---------- the shape ----------
 const DENTD={front:[0,.055,.14,.25],side:[0,.03,.065,.1],back:[0,.04,.09,.15]},st01=(a,b,v)=>smooth(clamp((v-a)/(b-a),0,1));
 // how far a point of the body has moved, and how badly the metal is scraped there. Parts that touch move together, because it only depends on the place
-function dentField(c){const K=c.K,T=K.half>2.5,W=K.W/2,h=K.half,L=Array.from({length:6},(_,z)=>dentAt(c,z)),tf=T?.62:1,q=c.i*1.7,belt=T?1.5:.93,z0=h-.52;
-  const f=L.slice(0,2).map(v=>DENTD.front[v]*tf),s=L.slice(2,4).map(v=>DENTD.side[v]),b=L.slice(4).map(v=>DENTD.back[v]*(T?.7:1));
-  return(x,y,z,o)=>{const l=st01(-.4,.4,x),F=lerp(f[1],f[0],l),B=lerp(b[1],b[0],l),n=Math.sin(x*6.1+q)*Math.sin(y*8.3+q*2)+Math.sin(z*7.7+x*4.2+q*3)*.8,n2=Math.sin(x*15.3+z*11+q)*Math.sin(y*17+z*13.1);let dx=0,dy=0,dz=0,w=0;
+function dentField(c){const K=c.K,T=K.half>2.5,W=K.W/2,h=K.half,L=Array.from({length:14},(_,z)=>dentAt(c,z)),tf=T?.62:1,q=c.i*1.7,belt=T?1.5:.93,z0=h-.52;
+  const f=L.slice(0,3).map(v=>DENTD.front[v]*tf),s=L.slice(6).map(v=>DENTD.side[v]),b=L.slice(3,6).map(v=>DENTD.back[v]*(T?.7:1));
+  const zs=dentSides(K),Lg=s.slice(0,4),Rg=s.slice(4),anyF=f.some(Boolean),anyB=b.some(Boolean),anyS=[Lg.some(Boolean),Rg.some(Boolean)];
+  // a side dent is deepest in the middle of its place and gone before it reaches the middle of the next. Over a wheel only the metal above it gives way
+  const along=(S,z)=>{let v=0;for(let i=0;i<4;i++)if(S[i]){const g=z>zs[i]?(i?zs[i-1]-zs[i]:.9):i<3?zs[i]-zs[i+1]:.9;v=Math.max(v,S[i]*st01(Math.min(1.1,g),.25*Math.min(1.1,g),Math.abs(z-zs[i])))}return v};
+  const clearW=(y,z)=>{let v=1;for(const w of K.wz)v=Math.min(v,Math.max(st01(K.rr+.08,K.rr+.26,Math.abs(z-w)),st01(K.rr*2+.02,K.rr*2+.12,y)));return v};
+  return(x,y,z,o)=>{const l=st01(.1,.5,x),r=st01(.1,.5,-x),F=anyF?f[0]*l+f[2]*r+f[1]*(1-l-r):0,B=anyB?b[0]*l+b[2]*r+b[1]*(1-l-r):0,n=Math.sin(x*6.1+q)*Math.sin(y*8.3+q*2)+Math.sin(z*7.7+x*4.2+q*3)*.8,n2=Math.sin(x*15.3+z*11+q)*Math.sin(y*17+z*13.1);let dx=0,dy=0,dz=0,w=0;
     if(F&&z>h-1.5){const a=st01(z0,h-.05,z);dz-=F*a*(1+.22*n);dx-=Math.sign(x)*Math.abs(x)/W*F*a*.35;dy-=F*a*.12*n;
       // the bonnet folds up in the middle
-      const u=clamp((z-(h-1.34))/1.3,0,1),up=st01(T?1.42:.78,T?1.5:.86,y)*(1-Math.min(1,Math.abs(x/W))**4);dy+=F*Math.sin(u*Math.PI)**2*(.62+.3*n+.16*n2)*up;w=Math.max(w,F/.25/tf*Math.max(a,up*Math.sin(u*Math.PI)*.8))}
+      const len=.45+.85*Math.min(1,F/.25/tf),u=clamp((z-(h-.04-len))/len,0,1),up=st01(T?1.42:.78,T?1.5:.86,y)*(1-Math.min(1,Math.abs(x/W))**4);dy+=F*Math.sin(u*Math.PI)**2*(.62+.3*n+.16*n2)*up;w=Math.max(w,F/.25/tf*Math.max(a,up*Math.sin(u*Math.PI)*.8))}
     if(B&&z<-h+1&&y<belt+.1){const a=st01(-h+.62,-h+.05,z);dz+=B*a*(1+.2*n);dy+=B*a*.25*n;dx-=Math.sign(x)*B*a*.25;w=Math.max(w,a*B/.15)}
-    const S=x>0?s[0]:s[1];if(S&&Math.abs(x)>W*.7&&y<belt){const a=st01(W*.72,W*.9,Math.abs(x))*st01(belt,belt-.24,y)*st01(.3,.5,y)*st01(-h+.95,-h+1.5,z)*st01(h-1.1,h-1.6,z);dx-=Math.sign(x)*S*a*(.75+.4*n+.14*n2);dy+=S*a*.18*n2;w=Math.max(w,a*S/.1)}
+    const S=anyS[x>0?0:1]&&Math.abs(x)>W*.7&&y<belt?along(x>0?Lg:Rg,z):0;if(S){const a=st01(W*.72,W*.9,Math.abs(x))*st01(belt,belt-.24,y)*st01(.3,.5,y)*clearW(y,z);dx-=Math.sign(x)*S*a*(.75+.4*n+.14*n2);dy+=S*a*.18*n2;w=Math.max(w,a*S/.1)}
     o[0]=dx;o[1]=dy;o[2]=dz;o[3]=w;return o}}
 const _df=[0,0,0,0];
 // the triangles of a part, the big ones cut up where the metal bends. Two neighbours cut a shared edge at the same place
@@ -56,7 +69,7 @@ function fineGeo(g,D){const P=g.attributes.position.array,N=g.attributes.normal?
 const METAL=lin('#77746e'),RUST=lin('#54341f'),SOOT=lin('#0e0d0c'),DARK=lin('#161513');
 function bendMesh(c,m,D,burnt){const g0=m.whole??=m.geometry;if(m.geometry!==g0)m.geometry.dispose();if(!c.dm&&!burnt&&!lampGone(c,0)&&!lampGone(c,1)){m.geometry=g0;return}
   const f=fineGeo(g0,D),p=new Float32Array(f.p),n=new Float32Array(f.n),k=new Float32Array(f.c),K=c.K,T=K.half>2.5,W=K.W/2,lamp=m.material!==CMAT,mir=T?W+.04:W*.9+.035,my=T?1.5:.94;
-  for(let i=0;i<p.length;i+=9){let w=0,moved=false;const x=(f.p[i]+f.p[i+3]+f.p[i+6])/3,y=(f.p[i+1]+f.p[i+4]+f.p[i+7])/3,z=(f.p[i+2]+f.p[i+5]+f.p[i+8])/3,side=x>0?2:3;
+  for(let i=0;i<p.length;i+=9){let w=0,moved=false;const x=(f.p[i]+f.p[i+3]+f.p[i+6])/3,y=(f.p[i+1]+f.p[i+4]+f.p[i+7])/3,z=(f.p[i+2]+f.p[i+5]+f.p[i+8])/3,side=x>0?7:11;
     // a mirror on a badly hit side is torn off
     if(m.door&&Math.abs(x)>mir&&y>my&&z>.4&&dentAt(c,side)>1){for(let j=0;j<9;j+=3){p[i+j]=Math.sign(x)*(mir-.03);p[i+j+1]=y;p[i+j+2]=z}continue}
     for(let j=0;j<9;j+=3){const o=D(f.p[i+j],f.p[i+j+1],f.p[i+j+2],_df);if(o[0]||o[1]||o[2]){p[i+j]+=o[0];p[i+j+1]+=o[1];p[i+j+2]+=o[2];moved=true}w+=o[3]/3}
@@ -67,7 +80,7 @@ function bendMesh(c,m,D,burnt){const g0=m.whole??=m.geometry;if(m.geometry!==g0)
       if(h<w*.75*near1)mix_(h<w*.3*near1?RUST:METAL,.3+.4*hash(i,c.i));else mix_(DARK,w*.3*hash(c.i,i))}
     // dead lamps: the glass is gone and the hole is dark
     const ax=Math.abs(x),s=x>0?1:0;if(z>K.front-.2&&Math.abs(ax-K.lx)<.19&&Math.abs(y-K.ly)<.13&&lampGone(c,s))mix_(DARK,.92);
-    if(z<-h0(K)&&dentAt(c,x>0?4:5)>1&&ax>W*.5&&Math.abs(y-(T?.86:.74))<.08)mix_(DARK,.8);
+    if(z<-h0(K)&&dentAt(c,x>0?3:5)>1&&ax>W*.5&&Math.abs(y-(T?.86:.74))<.08)mix_(DARK,.8);
     if(burnt){const u=st01(K.half-1.6,K.half-1,z)*st01(T?1.2:.62,T?1.5:.84,y);if(u>0)mix_(SOOT,u*(.55+.4*hash(i+5,c.i)))}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(n,3));g.setAttribute('color',new THREE.BufferAttribute(k,3));m.geometry=g}
 const h0=K=>K.half-.06;
@@ -82,20 +95,20 @@ function carShape(c){const key=shapeKey(c);if(c.shape===key)return;
   const D=dentField(c),m=c.m,T=c.K.half>2.5,h=c.K.half;for(const o of bendParts(c))bendMesh(c,o,D,key&1);
   // things that keep their shape but give way
   const at=(o,dz)=>{const q=o.home??=o.position.clone(),d=D(q.x,q.y,q.z+dz,_df);o.position.set(q.x+d[0],q.y+d[1]*.3,q.z+d[2])};at(m.batt,T?.1:.12);at(m.dead,T?.1:.12);
-  const back=Math.max(DENTD.back[dentAt(c,4)],DENTD.back[dentAt(c,5)])*(T?.7:1),k=back/(h-1.2);m.cargo.scale.z=1-k;m.cargo.position.z=-1.2*k;m.hoodCut=D(0,T?1.47:.77,h-.14,_df)[2];
+  const back=Math.max(...[3,4,5].map(z=>DENTD.back[dentAt(c,z)]))*(T?.7:1),k=back/(h-1.2);m.cargo.scale.z=1-k;m.cargo.position.z=-1.2*k;m.hoodCut=D(0,T?1.47:.77,h-.14,_df)[2];
   // a bumper hangs from its good end, and is gone when both ends are
-  m.bumps.forEach((b,i)=>{const l=dentAt(c,i?4:0),r=dentAt(c,i?5:1);b.visible=!(l>2&&r>2);const s=l>2?1:r>2?-1:0,y=.45,x=-s*.8;b.rotation.z=-s*.15;b.position.set(x-(x*Math.cos(b.rotation.z)-y*Math.sin(b.rotation.z)),y-(x*Math.sin(b.rotation.z)+y*Math.cos(b.rotation.z)),s?(i?-.05:.05):0)});
-  m.sig.brake.children[1].visible=dentAt(c,4)<2;m.sig.brake.children[0].visible=dentAt(c,5)<2;
+  m.bumps.forEach((b,i)=>{const l=dentAt(c,i?3:0),r=dentAt(c,i?5:2);b.visible=!(l>2&&r>2);const s=l>2?1:r>2?-1:0,y=.45,x=-s*.8;b.rotation.z=-s*.15;b.position.set(x-(x*Math.cos(b.rotation.z)-y*Math.sin(b.rotation.z)),y-(x*Math.sin(b.rotation.z)+y*Math.cos(b.rotation.z)),s?(i?-.05:.05):0)});
+  m.sig.brake.children[1].visible=dentAt(c,3)<2;m.sig.brake.children[0].visible=dentAt(c,5)<2;
   if(c.holes)for(const q of c.holes.values())q.fit(D);glassLook(c)}
 // ---------- glass ----------
 const inQuad=(Q,u,v)=>{const[a,b,d,e]=Q,X=i=>lerp(lerp(a[i],b[i],u),lerp(e[i],d[i],u),v);return[X(0),X(1),X(2)]};
-function starGeo(Q){const p=[],cx=.3,cy=.5,A=[];for(let i=0;i<11;i++){const a=i*.571+hash(i,3)*.35,R=.22+hash(i,5)*.34;A.push([a,R]);let u=cx,v=cy;for(let k=1;k<=3;k++){const t=a+(hash(i,k)-.5)*.3,U=clamp(u+Math.cos(t)*R/3*.8,.01,.99),V_=clamp(v+Math.sin(t)*R/3*1.5,.01,.99);strip(u,v,U,V_);u=U;v=V_}}
+function starGeo(Q,cx){const p=[],cy=.5,A=[];for(let i=0;i<11;i++){const a=i*.571+hash(i,3)*.35,R=.22+hash(i,5)*.34;A.push([a,R]);let u=cx,v=cy;for(let k=1;k<=3;k++){const t=a+(hash(i,k)-.5)*.3,U=clamp(u+Math.cos(t)*R/3*.8,.01,.99),V_=clamp(v+Math.sin(t)*R/3*1.5,.01,.99);strip(u,v,U,V_);u=U;v=V_}}
   function strip(u0,v0,u1,v1){const l=Math.hypot(u1-u0,(v1-v0)*.5)||1,ox=-(v1-v0)*.5/l*.0032,oy=(u1-u0)/l*.0065,a=inQuad(Q,u0-ox,v0-oy),b=inQuad(Q,u1-ox,v1-oy),d=inQuad(Q,u1+ox,v1+oy),e=inQuad(Q,u0+ox,v0+oy);p.push(...a,...b,...d,...a,...d,...e)}
   for(const r of[.045,.1,.17])for(let i=0;i<11;i++){const[a]=A[i],[b]=A[(i+1)%11],P=t=>[cx+Math.cos(t)*r*.8,clamp(cy+Math.sin(t)*r*1.5,.01,.99)];if(hash(i,r*99)<.75)strip(...P(a),...P(b))}
   const g=tri(p);g.computeVertexNormals();return g}
 const jagGeo=Qs=>{const p=[];for(const Q of Qs)for(const[x,y]of jag)p.push(...inQuad(Q,x+.5,y+.5));const g=tri(p);g.computeVertexNormals();return g};
 function glassLook(c){const G=carGlassOf(c);G.forEach((m,j)=>{const out=broken.has('c'+c.i+'.'+j);m.visible=!out;if(out&&!m.jag){m.jag=new THREE.Mesh(jagGeo(m.quads),jagM);m.jag.renderOrder=2;m.parent.add(m.jag)}if(m.jag)m.jag.visible=out;
-    if(j===c.m.doors.length){const cr=!out&&Math.max(dentAt(c,0),dentAt(c,1))>1;if(cr&&!m.star){m.star=new THREE.Mesh(starGeo(m.quads[0]),jagM);m.star.position.set(0,.005,.009);m.star.renderOrder=3;m.parent.add(m.star)}if(m.star)m.star.visible=cr}})}
+    if(j===c.m.doors.length){const cr=out?0:crackAt(c);if(cr&&m.starAt!==cr){m.starAt=cr;const G2=starGeo(m.quads[0],[0,.24,.5,.76][cr]);if(m.star){m.star.geometry.dispose();m.star.geometry=G2}else m.star=new THREE.Mesh(G2,jagM);m.star.position.set(0,.005,.009);m.star.renderOrder=3;m.parent.add(m.star)}if(m.star)m.star.visible=cr>0}})}
 // ---------- bullet holes: each PC's own, like the marks on walls ----------
 const HOLES=14,_hr=new THREE.Raycaster(),_hv=new THREE.Vector3(),_hinv=new THREE.Matrix4(),_hz=new THREE.Vector3(0,0,1);
 // one small mesh for each part that was hit, so the holes in a door swing with it
