@@ -7,8 +7,8 @@ function buildScatter({inYard,free,block,blocked,roadGap,taken,tint}){
   // Everything here is only written down when the game starts: what it is and where. The shapes are made when somebody comes near (pieces in
   // outland.js) and thrown away again, so the whole countryside costs very little memory.
   const Q=Math.PI/2,TILE=56,tiles=new Map();
-  const note=(k,x,z,ry,fn)=>{const i=Math.floor(x/TILE),j=Math.floor(z/TILE),n=i+','+j;let t=tiles.get(n);if(!t)tiles.set(n,t={x:(i+.5)*TILE,z:(j+.5)*TILE,big:[],small:[]});t[k].push([x,height(x,z),z,ry,fn])};
-  const play=(b,L)=>{for(const[x,y,z,ry,fn]of L){b.M=mat4(x,y,z,1,1,1,ry);fn(b);b.M=null}};
+  const note=(k,x,z,ry,fn)=>{const i=Math.floor(x/TILE),j=Math.floor(z/TILE),n=i+','+j;let t=tiles.get(n);if(!t)tiles.set(n,t={x:(i+.5)*TILE,z:(j+.5)*TILE,big:[],small:[]});t[k].push([x,height(x,z),z,ry,fn,knocking])};
+  const play=(b,L)=>{const was=knocking;for(const[x,y,z,ry,fn,S]of L){knocking=S;b.M=mat4(x,y,z,1,1,1,ry);fn(b);b.M=null}knocking=was};
   const tiny=(x,z,ry,fn)=>{note('small',x,z,ry,fn);scatter.small++};
   const big=(x,z,ry,fn)=>{note('big',x,z,ry,fn);scatter.big++};
   const dry=(x,z)=>!deepWater(x,z)&&lakeD(x,z)>1.5&&Math.max(Math.abs(x),Math.abs(z))<HALF-16;
@@ -39,14 +39,14 @@ function buildScatter({inYard,free,block,blocked,roadGap,taken,tint}){
     else if(k<.035)stones(x,z,h);else if(k<.07&&bare(x,z,1))tiny(x,z,h*6,b=>{for(let i=0;i<26;i++){const X=(hash(i,x)-.5)*2.2,Z=(hash(z,i)-.5)*2.2,H=.14+hash(i,3)*.2;b.box(X,H/2,Z,.012,H,.012,'#5f7434');b.box(X,H,Z,.07,.018,.07,pick(h,['#e0c050','#e6e4f0','#b65a5a','#8a7ac0','#e8923a']),i)}})}
 
   // ================= the roadsides =================
-  const plate=(x,z,ry,kind,h)=>{if(!free(x,z,.25,{verge:.5}))return;big(x,z,ry,b=>{b.cyl(0,1.05,0,.04,.04,2.1,'#8d928c',6);
+  const plate=(x,z,ry,kind,h)=>{if(!free(x,z,.25,{verge:.5}))return;knock('s',x,z,()=>{big(x,z,ry,b=>{b.cyl(0,1.05,0,.04,.04,2.1,'#8d928c',6);
       if(kind==='speed'){b.cyl(0,2.3,.04,.38,.38,.03,'#b8352c',14,1,Q);b.cyl(0,2.3,.062,.29,.29,.014,'#ecebe2',14,1,Q);const n=pick(h,['50','80','30']);for(let i=0;i<2;i++){const X=-.09+i*.18;if(n[i]==='0'){for(const e of[-.045,.045])b.box(X+e,2.3,.075,.028,.2,.006,'#1d1f20');for(const e of[-.09,.09])b.box(X,2.3+e,.075,.09,.028,.006,'#1d1f20')}else{b.box(X,2.39,.075,.11,.028,.006,'#1d1f20');b.box(X,2.3,.075,.11,.028,.006,'#1d1f20');b.box(X,2.21,.075,.11,.028,.006,'#1d1f20');b.box(X-(n[i]==='5'?.045:-.045),2.345,.075,.028,.09,.006,'#1d1f20');b.box(X+.045,2.255,.075,.028,.09,.006,'#1d1f20')}}}
       else if(kind==='bend'){b.box(0,2.3,.04,.62,.62,.03,'#e0a828',0,0,Q/2);const d=h<.5?1:-1;b.box(-.06*d,2.18,.06,.08,.24,.008,'#1d1f20');b.box(.01*d,2.36,.06,.08,.22,.008,'#1d1f20',0,0,-.75*d);b.box(.1*d,2.43,.062,.14,.14,.006,'#1d1f20',0,0,Q/2)}
       else{b.box(0,2.25,.04,.34,.48,.03,'#2f5d46');b.box(0,2.34,.058,.2,.03,.006,'#ecebe2');b.box(0,2.18,.058,.08,.12,.006,'#ecebe2')}
-      b.box(0,2.3,.02,.3,.3,.015,'#5a6064')});block(x,z,.12,2.6);scatter.signs++};
-  const railSeg=(x,z,ry)=>{if(!free(x,z,.5,{verge:.4,gap:0}))return false;const c=Math.cos(ry),s=Math.sin(ry),y=height(x,z),pitch=Math.atan2(height(x-s*1.5,z-c*1.5)-height(x+s*1.5,z+c*1.5),3);big(x,z,ry,b=>{b.M=mat4(x,y,z,1,1,1,ry,pitch);
+      b.box(0,2.3,.02,.3,.3,.015,'#5a6064')});block(x,z,.12,2.6)});scatter.signs++};
+  const railSeg=(x,z,ry)=>{if(!free(x,z,.5,{verge:.4,gap:0}))return false;const c=Math.cos(ry),s=Math.sin(ry),y=height(x,z),pitch=Math.atan2(height(x-s*1.5,z-c*1.5)-height(x+s*1.5,z+c*1.5),3);knock('g',x,z,()=>{big(x,z,ry,b=>{b.M=mat4(x,y,z,1,1,1,ry,pitch);
     for(const e of[-.75,.75])b.box(0,.38,e,.09,.76,.12,'#6d7270');b.box(0,.62,0,.05,.26,3.04,'#b7bcb8');for(const h of[.55,.69])b.box(.032,h,0,.02,.05,3.04,'#d5d9d4')});
-    for(let t=-1.25;t<=1.3;t+=.5)solid({x:x+s*t,z:z+c*t,r:.14,y0:y-.5,y1:y+.8,fence:1});scatter.rails++;return true};
+    for(let t=-1.25;t<=1.3;t+=.5)solid({x:x+s*t,z:z+c*t,r:.14,y0:y-.5,y1:y+.8,fence:1})},{n:ry+Q});scatter.rails++;return true};
   const rubbish=(x,z,h)=>tiny(x,z,h*6,b=>{for(let i=0;i<5;i++){const X=(hash(i,x)-.5)*1.8,Z=(hash(z,i)-.5)*1.8,k=(hash(i,h)*5)|0;
     if(k===0)b.cyl(X,.035,Z,.033,.033,.12,pick(hash(i,2),['#b8352c','#3f6a88','#c9c6ba']),7,1,Q,0,i);else if(k===1){b.cyl(X,.04,Z,.04,.04,.2,'#4f7a5a',6,1,Q,0,i*2);b.cyl(X+Math.sin(i*2)*.13,.04,Z+Math.cos(i*2)*.13,.015,.015,.07,'#4f7a5a',5,1,Q,0,i*2)}
     else if(k===2)b.box(X,.012,Z,.3,.01,.22,'#d6d2c4',i,.04);else if(k===3)b.bev(X,.07,Z,.24,.14,.18,'#b08d5c',i*1.3);else b.ball(X,.05,Z,.09,'#d9d9d2',.5,1,0,i)}});
@@ -62,10 +62,10 @@ function buildScatter({inYard,free,block,blocked,roadGap,taken,tint}){
       if(d-lastLitter>23){const s=hash(d,7)<.5?1:-1,[x,z]=side(i,s*(hw+.8+hash(i,3)*1.6));if(bare(x,z,.2))rubbish(x,z,hash(x,z));lastLitter=d}}}
 
   // ================= the village streets =================
-  const seat=(x,z,ry)=>{if(!free(x,z,.9,{verge:.5}))return;big(x,z,ry,b=>{for(const s of[-1,1]){b.box(s*.75,.22,0,.07,.44,.46,'#33393b');b.box(s*.75,.68,-.22,.06,.5,.06,'#33393b',0,-.16)}for(let i=0;i<3;i++)b.box(0,.46,-.14+i*.15,1.7,.04,.12,'#7d5a3c');for(let i=0;i<2;i++)b.box(0,.68+i*.18,-.22-i*.028,1.7,.13,.035,'#7d5a3c',0,-.16)});block(x,z,.55,.9)};
-  const bin=(x,z,h)=>{if(!free(x,z,.35,{verge:.5}))return;const over=h<.25;big(x,z,h*6,b=>{if(over){b.cyl(0,.25,0,.24,.21,.7,'#3f5a4a',10,1,Q);for(let i=0;i<8;i++)b.ball((hash(i,x)-.5)*.6,.05,.45+hash(i,z)*.8,.08,pick(hash(i,3),['#d6d2c4','#b08d5c','#8a2f28']),.6,1,0,i)}else{b.cyl(0,.45,0,.26,.23,.9,'#3f5a4a',10);b.cyl(0,.94,0,.28,.28,.07,'#33393b',10)}});block(x,z,.28,.9)};
-  const plug=(x,z)=>{if(!free(x,z,.25,{verge:.5}))return;big(x,z,0,b=>{b.cyl(0,.32,0,.13,.15,.64,'#b8352c',9);b.cyl(0,.68,0,.04,.15,.12,'#b8352c',9);b.cyl(0,.44,0,.06,.06,.4,'#a8302a',8,1,0,Q);b.cyl(0,.03,0,.2,.2,.06,'#8a2f28',10)});block(x,z,.17,.72)};
-  const news=(x,z,ry,h)=>{if(!free(x,z,.35,{verge:.5}))return;big(x,z,ry,b=>{b.box(0,.62,0,.46,.72,.4,pick(h,['#2f5d8f','#b8352c','#c9a13a']));b.box(0,.74,.205,.34,.34,.012,'#d9d6c8');for(const s of[-1,1])b.box(s*.17,.13,0,.06,.26,.3,'#33393b')});block(x,z,.3,.98)};
+  const seat=(x,z,ry)=>{if(!free(x,z,.9,{verge:.5}))return;knock('n',x,z,()=>{big(x,z,ry,b=>{for(const s of[-1,1]){b.box(s*.75,.22,0,.07,.44,.46,'#33393b');b.box(s*.75,.68,-.22,.06,.5,.06,'#33393b',0,-.16)}for(let i=0;i<3;i++)b.box(0,.46,-.14+i*.15,1.7,.04,.12,'#7d5a3c');for(let i=0;i<2;i++)b.box(0,.68+i*.18,-.22-i*.028,1.7,.13,.035,'#7d5a3c',0,-.16)});block(x,z,.55,.9)})};
+  const bin=(x,z,h)=>{if(!free(x,z,.35,{verge:.5}))return;const over=h<.25;knock('t',x,z,()=>{big(x,z,h*6,b=>{if(over){b.cyl(0,.25,0,.24,.21,.7,'#3f5a4a',10,1,Q);for(let i=0;i<8;i++)b.ball((hash(i,x)-.5)*.6,.05,.45+hash(i,z)*.8,.08,pick(hash(i,3),['#d6d2c4','#b08d5c','#8a2f28']),.6,1,0,i)}else{b.cyl(0,.45,0,.26,.23,.9,'#3f5a4a',10);b.cyl(0,.94,0,.28,.28,.07,'#33393b',10)}});block(x,z,.28,.9)})};
+  const plug=(x,z)=>{if(!free(x,z,.25,{verge:.5}))return;knock('h',x,z,()=>{big(x,z,0,b=>{b.cyl(0,.32,0,.13,.15,.64,'#b8352c',9);b.cyl(0,.68,0,.04,.15,.12,'#b8352c',9);b.cyl(0,.44,0,.06,.06,.4,'#a8302a',8,1,0,Q);b.cyl(0,.03,0,.2,.2,.06,'#8a2f28',10)});block(x,z,.17,.72)})};
+  const news=(x,z,ry,h)=>{if(!free(x,z,.35,{verge:.5}))return;knock('t',x,z,()=>{big(x,z,ry,b=>{b.box(0,.62,0,.46,.72,.4,pick(h,['#2f5d8f','#b8352c','#c9a13a']));b.box(0,.74,.205,.34,.34,.012,'#d9d6c8');for(const s of[-1,1])b.box(s*.17,.13,0,.06,.26,.3,'#33393b')});block(x,z,.3,.98)})};
   for(const name of['Millbrook','Elmsworth','Southgate','Route 9 Diner','Pinewood trailer park','Sunset Motel','Trading post']){const p=PLACES.find(q=>q.n===name);if(!p)continue;let n=0;
     for(const road of ROADS){if(road.own||road.dirt||road.old)continue;const P=road.pts;let d=0;for(let i=1;i<P.length;i++){const[ax,az]=P[i-1],[bx,bz]=P[i],l=Math.hypot(bx-ax,bz-az)||1;d+=l;if(d<9||Math.hypot(bx-p.x,bz-p.z)>p.r+15)continue;d=0;
         const s=n%2?1:-1,o=road.hw+1.5,x=bx+(bz-az)/l*s*o,z=bz-(bx-ax)/l*s*o,ry=Math.atan2(-(bz-az)*s,(bx-ax)*s),h=hash(x,z);n++;
@@ -85,7 +85,7 @@ function buildScatter({inYard,free,block,blocked,roadGap,taken,tint}){
   for(const[name,f]of[['North highway',.45],['Southeast road',.5],['City highway',.62],['Northeast road',.4]]){const road=ROADS.find(q=>q.n===name),P=road.pts,i=Math.round(f*P.length),[ax,az]=P[i-1],[bx,bz]=P[i+1],ry=Math.atan2(bx-ax,bz-az),c=Math.cos(ry),s=Math.sin(ry),
       W=(u,v)=>[P[i][0]+c*u+s*v,P[i][1]-s*u+c*v],ok=(u,v,r)=>{const[x,z]=W(u,v);return!blocked(x,z,r)&&!taken(carSpots,x,z,3.5)&&!taken(loot,x,z,r+.4)};
     for(const u of[road.hw-.6,road.hw-2.6,road.hw+1.4])if(ok(u,0,.9)){const[x,z]=W(u,0);big(x,z,ry,b=>barrier(b,0,0));for(const e of[-.6,0,.6]){const[X,Z]=W(u+e,0);block(X,Z,.34,.9)}}
-    for(let k=0;k<5;k++){const[x,z]=W(road.hw-3.6-k*.12,-2-k*2.2);if(ok(road.hw-3.6-k*.12,-2-k*2.2,.2))big(x,z,0,b=>{b.box(0,.02,0,.34,.04,.34,'#26282a');b.cyl(0,.3,0,.03,.14,.54,'#d4682a',8);b.cyl(0,.34,0,.075,.09,.09,'#e6e4da',8)})}
+    for(let k=0;k<5;k++){const[x,z]=W(road.hw-3.6-k*.12,-2-k*2.2);if(ok(road.hw-3.6-k*.12,-2-k*2.2,.2))knock('p',x,z,()=>big(x,z,0,b=>{b.box(0,.02,0,.34,.04,.34,'#26282a');b.cyl(0,.3,0,.03,.14,.54,'#d4682a',8);b.cyl(0,.34,0,.075,.09,.09,'#e6e4da',8)}),{soft:.2})}
     for(let k=0;k<2;k++){const u=road.hw+2+k*.2,v=-2.4+k*4;if(ok(u,v,.9)){const[x,z]=W(u,v);big(x,z,ry+Q,b=>{for(let r=0;r<3;r++)for(let j=0;j<4-r;j++)b.bev(-.9+j*.55+r*.27,.13+r*.22,0,.52,.22,.34,'#b5a47e',hash(j,r)*.2)});for(const e of[-.6,0,.6]){const[X,Z]=W(u,v+e);block(X,Z,.3,.7)}}}
     const[x,z]=W(road.hw+1.6,-10);plate(x,z,ry+Math.PI,'mark',0);const[X,Z]=W(road.hw-1.5,3);for(let k=0;k<6;k++)rubbish(X+(hash(k,x)-.5)*4,Z+(hash(z,k)-.5)*5,hash(k,X));scatter.scenes++}
   // crashed and dropped bicycles

@@ -11,8 +11,8 @@
 class Nil extends Build{add(){return this}loft(){return this}extr(){return this}bev(){return this}box(){return this}cyl(){return this}ball(){return this}roof(){return this}}
 const NIL=new Nil(),pieces=[],MAKE=VIEW+95,DROP=VIEW+230;
 // a notebook that can be used like a Build: it writes down what is drawn, and play() draws it when it is needed. For things whose place is found by trial, so they can't be worked out twice
-class Notes extends Nil{constructor(){super();this.L=[];this.M=null}play(b){for(const[k,M,a]of this.L){b.M=M;b[k](...a)}b.M=null}}
-for(const k of['add','loft','extr','bev','box','cyl','ball','roof'])Notes.prototype[k]=function(...a){this.L.push([k,this.M,a]);return this};
+class Notes extends Nil{constructor(){super();this.L=[];this.M=null}play(b){const was=knocking;for(const[k,M,a,S]of this.L){knocking=S;b.M=M;b[k](...a)}knocking=was;b.M=null}}
+for(const k of['add','loft','extr','bev','box','cyl','ball','roof'])Notes.prototype[k]=function(...a){this.L.push([k,this.M,a,knocking]);return this};
 function buildOutland(K){
   const{scene,mat,at,tree}=K,LISTS=[boxes,loot,homes,lamps,carSpots,decks,dwellings,pumps,crates0,stacked,panes];
   // r: how far from x,z the piece reaches
@@ -20,7 +20,7 @@ function buildOutland(K){
   // while a piece is drawn, dwellings is as long as it was the first time: house() may pick colours by it
   pieces.make=p=>{const later=p.homesBefore===undefined?[]:dwellings.splice(p.homesBefore),n=LISTS.map(l=>l.length),b=new BigBuild(),m0=plants.trees.length;b.late=[];b.inner=new BigBuild();b.inner.late=b.late;b.glass=new BigBuild();part=b;still=true;try{p.fn()}finally{part=null;still=false;LISTS.forEach((l,i)=>l.length=n[i]);dwellings.push(...later)}
     const g=p.g=new THREE.Group();g.matrixAutoUpdate=false;const put=(q,shadow,M)=>{if(!q.p.length)return null;const m=packMesh(q,shadow,M);g.add(m);return m};put(b,!p.fl);p.rooms=put(b.inner,false);p.glass=put(b.glass,false,packed.glass);for(const m of b.late){m.frustumCulled=true;g.add(m)}scene.add(g)};
-  pieces.drop=p=>{p.g.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.material&&m.material!==mat&&m.material!==packed.mat&&m.material!==packed.glass){m.material.map?.dispose();m.material.dispose()}});scene.remove(p.g);p.g=p.rooms=p.glass=null};
+  pieces.drop=p=>{p.g.traverse(m=>{if(m.knock)m.knock.late.splice(m.knock.late.indexOf(m),1);if(m.geometry)m.geometry.dispose();if(m.material&&m.material!==mat&&m.material!==packed.mat&&m.material!==packed.glass){m.material.map?.dispose();m.material.dispose()}});scene.remove(p.g);p.g=p.rooms=p.glass=null};
   pieces.add=piece;          // for what is laid out later (yards.js)
   const k=outKit(K);
   for(const r of ROADS)if(r.out&&!r.dirt)for(let i=0;i<r.pts.length-1;i+=20){const e=Math.min(i+20,r.pts.length-1),[a,b]=r.pts[i],[c,d]=r.pts[e];piece((a+c)/2,(b+d)/2,Math.hypot(a-c,b-d)/2+5,()=>{if(still)layRoads(at,r,i,e)})}
