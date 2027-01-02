@@ -27,6 +27,7 @@ const SP={
   c0:['The scrapper camp. There\'s still a few of them left','The scrapper camp. Only one left there, last I heard'],
   c1:['The raider camp. There\'s still a few of them left','The raider camp. Only one left there, last I heard'],
   c2:['The raider stronghold. The leader is there, and the leader won\'t give up. Don\'t even ask','The raider stronghold. Only one left there, last I heard'],
+  c3:['The airfield gang. There\'s still a few of them left','The airfield gang. Only one left there, last I heard'],
   solo:['I hate this shift','If it rains tonight, I\'m quitting','One more week of beans. One more week','I should have stayed in the city','Cold. Always so cold','Nothing out there. Just trees. And more trees','My turn to cook tomorrow. They\'ll be sorry','What was that song again? No. It\'s gone'],
   talk:[
    ['Anything?','Nothing. Same as the last four hours'],
