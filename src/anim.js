@@ -136,11 +136,13 @@ function gunPose(m,s,dt,v){
   m.up.rotation.x=lerp(m.up.rotation.x,.05-m.hips.rotation.x*.9-p*.7,q)-kick*.07;m.up.rotation.y=lerp(m.up.rotation.y+.12,pis?0:.42,q);m.head.rotation.y=lerp(-.1,pis?0:-.38,q)*(1-up);m.head.rotation.x=lerp(m.head.rotation.x,-p*.25,q)+up*.22;
   const yaw=pis?lerp(.25,0,q):lerp(.95+run*.2,-.42,q),pt=pis?lerp(.95,-p*.25,q):lerp(.36-run*.6-m.a.cr*.42,-p*.28,q);
   w.position.set(pis?lerp(-.07,-.03,q):lerp(-.1,-.09,q),(pis?lerp(.2,.43,q):lerp(.27+run*.04+m.a.cr*.04,.4,q))-draw*.16,(pis?lerp(.3,.46,q):lerp(.17,.2,q))-kick*.05);
+  if(a.cvk>0){const c=a.cvk*(1-q);w.position.lerp(_wq.set(-.08,pis?.24:.16,pis?.27:.25),c)}      // in cover the gun is held upright in front of the chest
   w.position.y=lerp(w.position.y,pis?.3:.28,up);w.position.z=lerp(w.position.z,pis?.32:.22,up);
-  const eye=a.eye=(a.eye||0)+((s.ads&&!s.re?1:0)-(a.eye||0))*(1-Math.exp(-dt*12));
+  const cvk=(a.cvk||0)*(1-q)*(1-up);const eye=a.eye=(a.eye||0)+((s.ads&&!s.re?1:0)-(a.eye||0))*(1-Math.exp(-dt*12));
   // the weapon rides with the step when it is not being aimed
   const G0=m.gait,loose=(1-q*.85)*(1-up)*G0.k;w.position.y+=G0.c2*(.008+G0.run*.022)*loose;w.position.x+=G0.s*(.008+G0.run*.022)*loose;w.position.z+=G0.s*.012*loose;
   w.rotation.set(lerp(pt,pis?-.2:-.05,up)-kick*.11+draw*.7+G0.c2*G0.run*.07*loose,lerp(yaw,pis?.15:-.3,up),(pis?0:lerp(.25,0,q))+(i===6?0:up*.55),'YXZ');
+  if(cvk>0){w.rotation.x=lerp(w.rotation.x,-1.2,cvk);w.rotation.y=lerp(w.rotation.y,.25,cvk);w.rotation.z=lerp(w.rotation.z,0,cvk)}
   // long guns and the bow: stand bladed, with the butt in the right shoulder (the bow hand drawn to the cheek)
   const sh=pis?0:q*(1-up);
   if(sh>0){const bow=i===6,psi=bow?.8:.62,L=BUTT[i],el=p*.28,sx=Math.sin(psi),sz=Math.cos(psi),push=L-kick*.04;
@@ -148,7 +150,7 @@ function gunPose(m,s,dt,v){
     w.rotation.x=lerp(w.rotation.x,-el-kick*.11+draw*.7,sh);w.rotation.y=lerp(w.rotation.y,psi,sh);w.rotation.z=lerp(w.rotation.z,bow?.25*(1-eye):0,sh);
     m.up.rotation.y=lerp(m.up.rotation.y,-psi,sh);m.head.rotation.y=lerp(m.head.rotation.y,psi*.95,sh)}
   // down the sights: the gun up to the eye, the head down to meet it
-  w.position.y+=eye*(pis?.15:0);m.head.rotation.z+=eye*(pis?0:.42);m.head.rotation.x+=eye*(pis?.02:.24);w.updateMatrix();
+  a.cu=lerp(a.cu||0,s.cu||0,1-Math.exp(-dt*12));w.position.y+=eye*(pis?.15:0)+a.cu*q;m.head.rotation.z+=eye*(pis?0:.42);m.head.rotation.x+=eye*(pis?.02:.24);w.updateMatrix();
   const G=GRIP[i];let gr=G[0],gl=G[1];const ql=pis?HOLD.LP:HOLD.L;
   if(i===6){const pull=q*(a.shot<.3?0:1);gr=[0,0,lerp(.15,.02,pull)];if(a.shot<.18)gr=[0,.02,-.04]}
   if(i===2&&!s.re){const pp=pulse(.16,.3,.34,.5,a.shot)*.1;gl=[G[1][0],G[1][1],G[1][2]-pp];setPart(w,'pump','z',-pp)}else if(i===2)setPart(w,'pump','z',0);
@@ -500,7 +502,7 @@ function dress(m,s,dt){                       // pose for all survivors
   a.cr+=((s.cr?1:0)-a.cr)*(1-Math.exp(-dt*11));if(dt>0){const vy=Math.abs(s.y-a.y)<1?(s.y-a.y)/dt:0;a.vy+=(clamp(vy,-7,7)-a.vy)*(1-Math.exp(-dt*12))}a.y=s.y;
   const stand=!s.st&&!s.bed&&!(s.car>=0),high=stand&&!(s===me?me.lad:s.ld)&&s.y-standAt(s.x,s.z,s.y)>.14;if(!high&&a.air>.5)a.land=1;a.air=high?Math.min(1,a.air+dt*8):Math.max(0,a.air-dt*9);
   if(m.rag&&!s.st)riseFrom(m,s,a);
-  if(!m.rag||!s.st){m.g.position.set(s.x,stand?Math.max(s.y,floorAt(s.x,s.z)):s.y,s.z);m.g.rotation.set(0,s.face,0,'YXZ');if(stand&&m!==SV.vm)underfoot(m,s,a,dt);else if(m.gh)m.gh.fill(0);walk(m,v*(1-a.air),dt,0,a.rel,a.cr);if(s.limp&&!s.st&&!(s.car>=0)&&!s.bed)limpPose(m,s.limp,v*(1-a.air),true);if(stand&&!a.air){turnStep(m,s.face,v,dt);leanPose(m,s,a,dt)}else m.ty=s.face}
+  if(!m.rag||!s.st){m.g.position.set(s.x,stand?Math.max(s.y,floorAt(s.x,s.z)):s.y,s.z);m.g.rotation.set(0,s.face,0,'YXZ');if(stand&&m!==SV.vm)underfoot(m,s,a,dt);else if(m.gh)m.gh.fill(0);walk(m,v*(1-a.air),dt,0,a.rel,a.cr);if(s.limp&&!s.st&&!(s.car>=0)&&!s.bed)limpPose(m,s.limp,v*(1-a.air),true);if(stand&&!a.air){turnStep(m,s.face,v,dt);leanPose(m,s,a,dt);cornerPose(m,s,a,dt)}else m.ty=s.face}
   cigTick(m,s,dt);
   if(typeof carAct==='function'&&carAct(m,s,dt))return blend(m,'caract',dt);
   const W=stowing(m,s,a);if(W===s.w)a.md=s.md;
@@ -537,7 +539,7 @@ function dress(m,s,dt){                       // pose for all survivors
   m.hold+=((s.act||s.re?1:0)-m.hold)*(1-Math.exp(-dt*13));
   const S=W===s.w?s:Object.assign(Object.create(s),{w:W,md:a.md,re:0,reN:0,swing:0}),dr=a.draw;a.draw=car?0:drawK(a);
   if(!WEP[W].melee){gunPose(m,S,dt,v);if(car)sitTurn(m,S)}else if(W)meleePose(m,S);else fistPose(m,S);
-  a.draw=dr;shellOut(m,s,a);
+  a.draw=dr;coverHand(m,s,a);shellOut(m,s,a);
   if(!car){stowReach(m,s,a,W);tailPose(m,s,a,t,v,dt);dragPose(m,s,a);if(a.rise>0){risePose(m,s,a,v,dt);return blend(m,'rise',dt)}}
   blend(m,car+'w'+s.w,dt,s.swing>0||a.shot<.3)}
 // what my hands are busy with, so friends can see it too: 1 bandage, 2 eat, 3 drink, 4 crouch at a fire, 5 hammer, 6 search a cupboard,

@@ -127,7 +127,7 @@ function simWander(dt,pl,up){
       if(!fight)w.hurt=0;if(!w.feud)walkW(w,L,pl);return}
     // ---- friendly, or acting friendly
     if(w.ang&&g.t-w.angAt>60)w.ang=0;
-    let q=null,qd=26;for(const p of up)if(!(p.car>=0&&p.v>2)){const e=Math.hypot(p.x-A.x,p.z-A.z);if(e<qd&&(w.go!=='walk'||sight(A.x,A.y+1.6,A.z,p.x,p.y+eyeH(p),p.z))){qd=e;q=p}}
+    let q=null,qd=26;for(const p of up)if(!(p.car>=0&&p.v>2)){const e=Math.hypot(p.x-A.x,p.z-A.z);if(e<qd&&(w.go!=='walk'||seeP(A.x,A.y+1.6,A.z,p))){qd=e;q=p}}
     if(w.feud){w.who=null;return}
     if(w.go==='held'){heldW(w,L,pl,st,danger);return}if(w.point||L.some(z=>z.hu===3)&&!(w.flee>g.t)&&w.go!=='guard'&&w.go!=='rob')return;      // nobody walks on or chats while one of them is bleeding
 
@@ -177,7 +177,7 @@ function calmW(z,T,w,dt){
   const a=Math.atan2(X-A.x,Z-A.z),o=n%2?-1:1,x=A.x-Math.sin(a)*(1+n*.9)+Math.cos(a)*o*.9,y=A.z-Math.cos(a)*(1+n*.9)-Math.sin(a)*o*.9,d=Math.hypot(x-z.x,y-z.z);to(x,y,d>7?4.8:d>2.5?3.1:2.3,.6)}
 // someone with a bat, an axe or a machete: runs up and swings
 function meleeW(z,T,w,dt,up){
-  let b=null,bd=z.al?45:nightK>.5?16:28,zi=0;if((z.lk=(z.lk||0)-dt)<0){z.lk=.25;z.sees=false;for(const p of up){const d=Math.hypot(p.x-z.x,p.z-z.z);if(d<bd*(z.al?1:seenK(p)*(p.cr?.55:1))&&sight(z.x,z.y+1.6,z.z,p.x,p.y+eyeH(p),p.z)){bd=d;b=p}}
+  let b=null,bd=z.al?45:nightK>.5?16:28,zi=0;if((z.lk=(z.lk||0)-dt)<0){z.lk=.25;z.sees=false;for(const p of up){const d=Math.hypot(p.x-z.x,p.z-z.z);if(d<bd*(z.al?1:seenK(p)*(p.cr?.55:1))&&seeP(z.x,z.y+1.6,z.z,p)){bd=d;b=p}}
     if(b){if(!z.al)z.react=.8;z.sees=true;z.al=9;z.tg=b.id;z.lx=b.x;z.lz=b.z;for(const o of mates_(z))if(!o.al){o.al=9;o.tg=b.id;o.lx=b.x;o.lz=b.z;o.react=.9}}}
   const p=z.al>0?up.find(q=>q.id===z.tg):null;let t=null;
   if(p){if(z.sees){z.lx=p.x;z.lz=p.z}t=z.sees?p:{x:z.lx??p.x,y:z.y,z:z.lz??p.z,gone:1}}else z.al=0;

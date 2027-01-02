@@ -35,11 +35,11 @@ function sightView(dt){
   if(me.ads&&(!me.aim||!hasSights()||me.st||driving())){me.ads=false;me.aim=false}
   if(me.ads&&me.v>.5&&me.car<0&&(keys.has('ShiftLeft')||keys.has('ShiftRight'))){me.ads=false;me.aim=false}   // off to run
   const want=sightsOn();SV.k=clamp(SV.k+(want?dt*4.5:-dt*5.5),0,1);
-  if(!SV.k||!mine.m||me.st){SV.k=0;hideSelf(false);if(SV.vm)SV.vm.g.visible=false;if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}$('cross').style.visibility='';return}
+  if(!SV.k||!mine.m||me.st||!SIGHT[me.w]){SV.k=0;hideSelf(false);if(SV.vm)SV.vm.g.visible=false;if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}$('cross').style.visibility='';return}
   const k=smooth(SV.k),W=me.w;
   // the eye: above the feet on foot, at the survivor's head in a car
-  let eyeP;if(me.car>=0){mine.m.g.updateMatrixWorld(true);eyeP=mine.m.head.getWorldPosition(_sp).clone();eyeP.y+=.14}else eyeP=v3(me.x,me.y+(me.crh??1.62),me.z);
-  cam.position.lerp(eyeP,k);cam.rotation.set(me.pitch,me.yaw+Math.PI,0);
+  let eyeP;if(me.car>=0){mine.m.g.updateMatrixWorld(true);eyeP=mine.m.head.getWorldPosition(_sp).clone();eyeP.y+=.14}else eyeP=v3(me.x+leanX(me),me.y+(me.crh??1.62)-Math.abs(me.ln||0)*.05,me.z+leanZ(me));
+  cam.position.lerp(eyeP,k);cam.rotation.set(me.pitch,me.yaw+Math.PI,-(me.ln||0)*.07*k);
   // breathing and the sway of walking: the whole view moves, so the sights still show where the shot goes
   SV.t+=dt;const T=SV.t,amp=(.0016+Math.min(me.v,2.5)*.0022)*(me.cr?.55:1)*(1-level(0)*.05)*(sightOpt()==='scope'?.6:1)*k*swayK();
   cam.rotation.x+=(Math.sin(T*1.7)+Math.sin(T*(me.v>.5?9:3.1))*.45)*amp;cam.rotation.y+=(Math.sin(T*1.1)+Math.sin(T*(me.v>.5?4.5:2.3))*.4)*amp;
