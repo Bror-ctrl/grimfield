@@ -135,15 +135,15 @@ const EVMAKE={
   pass(pl){const p=one(pl),c=takeCar(pl);if(!c||p.car>=0||(roadAt(p.x,p.z)?.d??99)>38)return false;const m=wayNear(p.x,p.z);for(let k=0;k<12;k++){const i=Math.random()*wayN.length|0,[x,z]=wayN[i],d=nearD(pl,x,z);if(d<185||d>255||!awayOk(x,z))continue;const j=farNode(p.x,p.z,300),I=j<0?[]:wayIdx(i,j);if(!I.includes(m))continue;
       const W=carWay(I);if(W.length<70||!W.some(q=>Math.hypot(q[0]-p.x,q[1]-p.z)<45))continue;const a=W[1],b=W[3];if(!unseen(pl,...a))continue;parkCar(c,{x:a[0],z:a[1],yaw:Math.atan2(b[0]-a[0],b[1]-a[1])});c.npc={i:3,stop:0,back:0,tries:0,way:W};
       evGroup({k:'pass',st:'drive',c:c.i},...a,Array.from({length:1+(Math.random()*3|0)},()=>person(...a,clubT())));const w=wander[WN];w.mem.forEach((q,j)=>{const z=wanderIn(w,WN,j,...a);if(z)boardCar(z,c,j)});return true}return false}};
-function evDrop(){const w=wander[WN];if(w)for(const m of w.mem){const z=zeds.get(m.z);if(z&&z.st!==3)zeds.delete(z.id)}if(wander.length>WN)wander.length=WN;const c=ev&&cars[ev.c];if(c&&c.q.ev){for(let n=0;n<c.seats.length;n++)if(c.seats[n]?.[0]==='@')c.seats[n]=null;if(!c.kept&&!c.seats.some(Boolean))stowCar(c)}evT=g.t+(!ev||ev.met?rand(480,840):rand(100,220));ev=null}      // one that nobody came near does not count
+function evDrop(){const w=wander[WN];if(w)for(const m of w.mem){const z=zeds.get(m.z);if(z&&z.st!==3)zeds.delete(z.id)}if(wander.length>WN)wander.length=WN;const c=ev&&cars[ev.c];if(c&&c.q.ev){for(let n=0;n<c.seats.length;n++)if(c.seats[n]?.[0]==='@')c.seats[n]=null;if(!c.kept&&!c.seats.some(Boolean))stowCar(c)}evT=g.t+(!ev||ev.met?rand(1300,2100):rand(420,720));ev=null}      // one that nobody came near does not count
 function evReset(){if(wander.length>WN)wander.length=WN;ev=null;evT=0;evLast='';evWho.clear();heliGone();heliDay=0}
 
 // ---- every quarter of a second ----
-const simWanderE=simWander;simWander=function(dt,pl,up){simWanderE(dt,pl,up);if(!evT)evT=g.t+rand(260,420);
+const simWanderE=simWander;simWander=function(dt,pl,up){simWanderE(dt,pl,up);if(!evT)evT=g.t+rand(540,900);
   for(const p of pl){const q=evWho.get(p.id);if(!q)evWho.set(p.id,{x:p.x,z:p.z,t:g.t});else if(g.t-q.t>12){const dx=p.x-q.x,dz=p.z-q.z,l=Math.hypot(dx,dz);Object.assign(q,{x:p.x,z:p.z,t:g.t,d:l>18?[dx/l,dz/l]:null})}}
   for(const c of evCars()){const id=c.seats.find(s=>s&&s[0]!=='@');if(id){c.kept=1;c.usedAt=g.t}else if(!c.kept&&!stowed(c)&&ev?.c!==c.i&&!c.seats.some(Boolean)&&nearD(pl,c.x,c.z)>200)stowCar(c)}
   heliSim(pl);
-  if(ev||g.t<evT||hordeOn.on||!pl.some(p=>!p.st&&!p.safe)||wander.length<WN)return;evT=g.t+6;      // no place for it: try again soon
+  if(ev||g.t<evT||g.t<calmTill-400||hordeOn.on||!pl.some(p=>!p.st&&!p.safe)||wander.length<WN)return;evT=g.t+6;      // no place for it: try again soon
   const night=nightK>.5,W={strand:30,hurt:17,lead:16,hunted:13,camp:night?26:7,pass:night?6:17};delete W[evLast];let r=Math.random()*Object.values(W).reduce((a,b)=>a+b),k='strand';for(const q in W)if((r-=W[q])<0){k=q;break}
   if(EVMAKE[k](pl))evLast=k};
 // called for the group from simWander. True: nothing else decides for them now
@@ -152,7 +152,7 @@ function evTick(w,st,pl,up,all){const E=w.ev;if(w.mem.every(m=>m.dead)){const c=
   if(E.over&&!L.length&&!w.team||!L.length&&g.t>E.until&&near>WFAR-15){evDrop();return true}if(E.over)return false;
   if(E.st==='drive')return driveTick(w,E,L,pl);
   if(!E.wait||g.t>E.wait){const j=w.mem.findIndex(m=>!m.dead&&!m.z);if(j>=0){const m=w.mem[j],d=nearD(pl,m.px,m.pz);if(d<WFAR-15&&(d>75||d>12&&unseen(pl,m.px,m.pz,80))){const z=wanderIn(w,WN,j,m.px,m.pz);if(z){if(m.hu){z.hu=3;z.hp=m.hp=Math.min(z.hp,E.trap?90:30);z.bl=g.t+1e6;z.helpT=1e9;z.nd=0}if(m.hid)z.e={x:m.px,z:m.pz,r:.6,st:6,at:[E.x,E.z]}}}}}
-  if(near<45)E.met=1;if(!L.length){if(!E.met&&near>340)evDrop();return true}w.x=L[0].x;w.z=L[0].z;
+  if(near<45){E.met=1;metSome(700)}if(!L.length){if(!E.met&&near>340)evDrop();return true}w.x=L[0].x;w.z=L[0].z;
   if(w.mood==='foe'){if(!E.sprung)E.sprung=1;for(const z of L)z.e=null;if(E.k!=='heli')E.out=1;return false}
   if(w.go!=='ev'){if(w.go!=='walk')return false;      // they guard, rob, talk or have their hands up
     if(E.k==='heli'&&g.t<E.until||E.sprung&&cars[E.c]&&L.some(z=>!z.hu)){w.go='ev';w.q=[];if(E.k!=='heli')toCar(w,E)}else{evOver(w);return false}}
@@ -171,9 +171,15 @@ function thank(w,z,id,t=1.2){const c=ctx(w,z,id);if(!c)return;trust(w,id,3);fame
 
 // ---- getting into the car and away ----
 function toCar(w,E){E.st='board';E.boardT=g.t+70;for(const z of livingW(w))z.e=null}
+// close to where they should stand, but something or somebody is in the way: after a few seconds that is close enough
+const nearLong=(z,d,r)=>{if(d>r)z.nlT=0;else if(!z.nlT)z.nlT=g.t;return d<=r&&g.t-z.nlT>6};
+// until the driver is in, the others wait a few steps out from their doors: there has to be a way round the car
+const offDoor=(c,q,k=1.9)=>{const d=Math.hypot(q[0]-c.x,q[1]-c.z)||1;return[q[0]+(q[0]-c.x)/d*k,q[1]+(q[1]-c.z)/d*k]};
 function boardTick(w,E,L){const c=cars[E.c],A=L.filter(z=>z.hu!==3);if(!c||!A.length||c.seats.some(s=>s&&s[0]!=='@')||g.t>E.boardT||!ready(c)){for(const z of L)if(z.ride)getOut(z);if(c)c.kept=1;return evOver(w)}
-  if(isOpen(caLid(c))){const z=A[0],q=carSpot(c,'shuthood');z.e={x:q.x,z:q.z,v:2.6,r:.5,snap:1,face:q.face};if(E.shut){if(g.t>E.shut){setOpen(caLid(c),false);z.e=null}}else if(Math.hypot(z.x-q.x,z.z-q.z)<.3){npcDoes(z,'shuthood',c);E.shut=g.t+.35}return}
-  let n=0;for(const z of A){if(z.ride){n++;continue}const s=A.indexOf(z);if(s>=c.seats.length)continue;if(c.seats[s]){continue}const q=exitSpot(c,s)||[c.x,c.z],d=Math.hypot(z.x-q[0],z.z-q[1]);z.e={x:q[0],z:q[1],v:E.sprung?4.6:2.8,r:.5,snap:1,face:c.yaw+(c.K.seats[s][0]>0?-1.57:1.57)};if(d<.35&&(!s||npcD(c)))boardCar(z,c,s)}
+  if(isOpen(caLid(c))){const z=A[0],q=carSpot(c,'shuthood');z.e={x:q.x,z:q.z,v:2.6,r:.5,snap:1,face:q.face};
+    // the others go to their doors, so that nobody stands in the way of the one at the hood
+    A.forEach((o,s)=>{if(!s||o.ride||!c.K.seats[s])return;const q=exitSpot(c,s);if(!q)return;const[x,z]=offDoor(c,q);o.e={x,z,v:2.4,r:.6}});if(E.shut){if(g.t>E.shut){setOpen(caLid(c),false);z.e=null}}else if(Math.hypot(z.x-q.x,z.z-q.z)<.3||nearLong(z,Math.hypot(z.x-q.x,z.z-q.z),3)){z.nlT=0;npcDoes(z,'shuthood',c);E.shut=g.t+.35}return}
+  let n=0;for(const z of A){if(z.ride){n++;continue}const s=A.indexOf(z);if(s>=c.seats.length)continue;if(c.seats[s]){continue}const q=exitSpot(c,s)||[c.x,c.z],d=Math.hypot(z.x-q[0],z.z-q[1]);z.e={x:q[0],z:q[1],v:E.sprung?4.6:2.8,r:.5,snap:1,face:c.yaw+(c.K.seats[s][0]>0?-1.57:1.57)};if(s&&!npcD(c)){const[x,y]=offDoor(c,q);Object.assign(z.e,{x,z:y,snap:0});z.nlT=0;continue}if(d<.35||nearLong(z,d,s?2.2:3.2))boardCar(z,c,s)}
   if(n>=Math.min(A.length,c.seats.length)){if(!E.go)E.go=g.t+1.6;else if(g.t>E.go){E.st='drive';c.npc.wait=0;E.driveAt=g.t}}}
 function driveTick(w,E,L,pl){const c=cars[E.c],d=c?nearD(pl,c.x,c.z):1e9,z=c&&zeds.get(+(c.seats[0]||'@0').slice(1)),D=c?.npc;w.x=c?.x??w.x;w.z=c?.z??w.z;
   const coming=E.k==='pass'&&!E.beep&&g.t-E.at<80;if(d>(coming?310:225)||!coming&&d>165&&unseen(pl,c.x,c.z)||!L.length){if(!L.length&&c)c.kept=1;evDrop();return true}
