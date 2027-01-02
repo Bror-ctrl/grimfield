@@ -2,7 +2,7 @@
 // What is broken is a set of short keys. The host keeps it, says when something breaks, and it is saved with the world.
 // Marks, prints and bent grass are each PC's own and are never sent.
 const broken=new Set(),BROKEN_MAX=1600;
-const okKey=k=>typeof k==='string'&&/^(w-?\d{1,5}_-?\d{1,5}|u-?\d{1,5}_-?\d{1,5}\.\d{1,3}|l-?\d{1,5}_-?\d{1,5}|t-?\d{1,5}_-?\d{1,5}\.-?\d{1,3}|c\d{1,3}\.\d{1,2}|g-?\d{1,5}_-?\d{1,5}\.\d|f\d{1,3}\.[01]|r\d{1,3}|v-?\d{1,5}_-?\d{1,5}\.\d|h)$/.test(k);
+const okKey=k=>typeof k==='string'&&/^(w-?\d{1,5}_-?\d{1,5}|u-?\d{1,5}_-?\d{1,5}\.\d{1,3}|l-?\d{1,5}_-?\d{1,5}|t-?\d{1,5}_-?\d{1,5}\.-?\d{1,3}|c\d{1,3}\.\d{1,2}|g-?\d{1,5}_-?\d{1,5}\.\d|f\d{1,3}\.[01]|r\d{1,3}|v-?\d{1,5}_-?\d{1,5}\.\d|k-?\d{1,5}_-?\d{1,5}|h)$/.test(k);
 function okBroken(a){return Array.isArray(a)?[...a.filter(okKey).slice(0,BROKEN_MAX),...a.filter(okDown).slice(0,DOWN_MAX)]:[]}      // what cars knocked down (smash.js) is in the same list
 let reactVer=1,drawnVer=0,lampBack=0;
 function reactLoad(a){broken.clear();const L=okBroken(a);for(const k of L)if(okKey(k))broken.add(k);downLoad(L.filter(k=>!okKey(k)));lampBack=0;reactVer++}

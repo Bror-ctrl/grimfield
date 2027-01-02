@@ -14,7 +14,7 @@ const NIL=new Nil(),pieces=[],MAKE=VIEW+95,DROP=VIEW+230;
 class Notes extends Nil{constructor(){super();this.L=[];this.M=null}play(b){const was=knocking;for(const[k,M,a,S]of this.L){knocking=S;b.M=M;b[k](...a)}knocking=was;b.M=null}}
 for(const k of['add','loft','extr','bev','box','cyl','ball','roof'])Notes.prototype[k]=function(...a){this.L.push([k,this.M,a,knocking]);return this};
 function buildOutland(K){
-  const{scene,mat,at,tree}=K,LISTS=[boxes,loot,homes,lamps,carSpots,decks,dwellings,pumps,crates0,stacked,panes,fixtures,lateBoxes];
+  const{scene,mat,at,tree}=K,LISTS=[boxes,loot,homes,lamps,carSpots,decks,dwellings,pumps,crates0,stacked,panes,fixtures,lateBoxes,taps];
   // r: how far from x,z the piece reaches
   const piece=(x,z,r,fn)=>{const p={x,z,r,fn,g:null,rooms:null,homesBefore:dwellings.length};part=NIL;NIL.late=[];NIL.rooms=null;const n=boxes.length,l=lateBoxes.length;fn();part=null;for(let i=n;i<boxes.length;i++)boxes[i].far=45;for(const q of lateBoxes.slice(l))q.far??=45;pieces.push(p)};
   // while a piece is drawn, dwellings is as long as it was the first time: house() may pick colours by it
@@ -132,7 +132,7 @@ function outKit(K){
   const counter=(u,v,ry,w=1.14)=>{cab(u,v,ry,'cupboard',w,.62,.86,pick(['#7d5c3c','#8a8f86','#9a8a6a']));put(u,v,ry,0,0,0,b=>b.box(0,.89,0,w+.05,.06,.67,'#a59b86'))};
   const locker=(u,v,ry)=>cab(u,v,ry,'locker',1.42,.5,1.9,pick(['#5c6862','#55636e','#6d6a5a']),true),med=(u,v,ry)=>cab(u,v,ry,'medbox',1.2,.5,1.9,'#c9d2d0',true);
   const J={
-    sink:(u,v,ry)=>put(u,v,ry,1,.62,.86,(b,x,z)=>{const M=b.M;hollow(b,x,F+LV,z,A()+ry,1,.62,.86,'#8a8f86');b.M=M;lateBox(x,F+LV,z,A()+ry,1,.62,.84,'#777c74','undersink');b.box(0,.89,0,1.02,.06,.66,'#b7bab3');b.box(0,.925,.03,.56,.012,.4,'#6d7376');b.box(0,1.05,-.22,.035,.26,.035,'#9aa0a0');b.box(0,1.17,-.12,.035,.035,.22,'#9aa0a0');}),
+    sink:(u,v,ry)=>put(u,v,ry,1,.62,.86,(b,x,z)=>{const M=b.M;hollow(b,x,F+LV,z,A()+ry,1,.62,.86,'#8a8f86');b.M=M;lateBox(x,F+LV,z,A()+ry,1,.62,.84,'#777c74','undersink');b.box(0,.89,0,1.02,.06,.66,'#b7bab3');b.box(0,.925,.03,.56,.012,.4,'#6d7376');b.box(0,1.05,-.22,.035,.26,.035,'#9aa0a0');b.box(0,1.17,-.12,.035,.035,.22,'#9aa0a0');taps.push({x,y:F+LV,z,ry:A()+ry,r:.67,h:.931,sp:[1.15,-.03],kn:[1.199,-.22]})}),
     stove:(u,v,ry)=>put(u,v,ry,.66,.62,.9,(b,x,z)=>{const a=A()+ry;ovenIn(b,.22,.66,.44,.62,'#c9c6ba');b.box(0,.87,0,.66,.05,.62,'#c9c6ba');lateBox(x,F+LV+.22,z,a,.5,.62,.44,'#22282a','oven','oven',{rack:[{x,y:F+LV+.22+.2,z,len:.42,ax:Math.abs(Math.sin(a))>.7?'z':'x'}]});b.box(0,.91,0,.66,.03,.62,'#2c2f30');for(const s of[-1,1])for(const t of[-1,1])b.cyl(s*.16,.93,t*.14,.09,.09,.02,'#4a4f50',10);b.box(0,1.03,-.28,.66,.2,.05,'#c9c6ba')}),
     table:(u,v,ry,w=1.3,d=.8,chairs=2)=>{put(u,v,ry,w,d,.75,b=>{b.box(0,.73,0,w,.05,d,'#8a6a48');for(const s of[-1,1])for(const t of[-1,1])b.box(s*(w/2-.07),.36,t*(d/2-.07),.06,.72,.06,wood)});for(let i=0;i<chairs;i++){const s=i%2?-1:1,a=chairs>2?(i<2?-1:1)*w*.24:0;J.chair(u+(ry?s*(d/2+.28):a),v+(ry?a:s*(d/2+.28)),ry?s>0?-Q:Q:s>0?Math.PI:0)}},
     chair:(u,v,ry,c='#6d4c30')=>put(u,v,ry,.42,.42,.5,b=>{b.box(0,.45,0,.42,.05,.42,c);b.box(0,.74,-.19,.42,.46,.04,c);for(const s of[-1,1])for(const t of[-1,1])b.box(s*.17,.22,t*.17,.04,.44,.04,c)}),
@@ -143,7 +143,7 @@ function outKit(K){
     low:(u,v,ry,w=1)=>put(u,v,ry,w,.55,.42,b=>{b.box(0,.39,0,w,.05,.55,'#7a5a3c');for(const s of[-1,1])for(const t of[-1,1])b.box(s*(w/2-.06),.18,t*.21,.05,.37,.05,wood);b.box(-.2,.42,.05,.24,.012,.3,'#a8443a',.3)}),
     tv:(u,v,ry)=>put(u,v,ry,1.1,.48,1,b=>{b.box(0,.22,0,1.1,.4,.44,'#4d3a2b');b.box(0,.75,-.05,.9,.54,.07,dark);b.box(0,.75,-.012,.83,.47,.008,'#131a1d');b.box(0,.46,-.05,.3,.05,.2,dark)}),
     toilet:(u,v,ry)=>put(u,v,ry,.42,.68,.8,b=>{b.loft([[0,.13,.18,0],[.25,.14,.2,.02],[.4,.2,.27,.06]],'#dcdcd4',10);b.cyl(0,.42,.06,.2,.2,.03,'#eceae2',12,1.3);b.box(0,.6,-.25,.4,.4,.18,'#dcdcd4');b.box(0,.815,-.25,.43,.03,.21,'#eceae2')}),
-    basin:(u,v,ry)=>put(u,v,ry,.55,.42,.85,b=>{b.box(0,.4,-.06,.14,.8,.16,'#dcdcd4');b.bev(0,.82,0,.56,.16,.42,'#e6e4da');b.box(0,.905,.03,.38,.006,.24,'#b4b9b6');b.box(0,.98,-.15,.03,.14,.03,'#9aa0a0');b.box(0,1.55,-.2,.5,.65,.02,'#8fa3a8')}),
+    basin:(u,v,ry)=>put(u,v,ry,.55,.42,.85,(b,x,z)=>{taps.push({x,y:F+LV,z,ry:A()+ry,r:.55,h:.908,sp:[1.015,-.065],kn:[1.06,-.15],br:.13});b.box(0,1.03,-.1,.028,.028,.1,'#9aa0a0');b.box(0,.4,-.06,.14,.8,.16,'#dcdcd4');b.bev(0,.82,0,.56,.16,.42,'#e6e4da');b.box(0,.905,.03,.38,.006,.24,'#b4b9b6');b.box(0,.98,-.15,.03,.14,.03,'#9aa0a0');b.box(0,1.55,-.2,.5,.65,.02,'#8fa3a8')}),
     tub:(u,v,ry)=>put(u,v,ry,1.65,.72,.55,b=>{b.box(0,.06,0,1.65,.12,.72,'#dcdcd4');for(const s of[-1,1]){b.box(0,.3,s*.32,1.65,.5,.08,'#dcdcd4');b.box(s*.785,.3,0,.08,.5,.6,'#dcdcd4')}b.box(0,.14,0,1.5,.03,.56,'#8f9a92');b.cyl(-.72,.68,0,.02,.02,.22,'#9aa0a0',6)}),
     stall:(u,v,ry)=>{J.toilet(u,v-.0,ry);},
     // a toilet between two thin partitions, open at the front. ry as for a toilet
