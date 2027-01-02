@@ -50,7 +50,7 @@ function crash(c,v){if(v<3.5||(c.ct||0)>performance.now())return;c.ct=performanc
   if(v>10&&!me.safe){hurt((v-9)*3);if(v>16&&typeof breakLeg==='function'&&Math.random()<.35)breakLeg()}if(c.hp<=5)log('The engine is broken. Repair it with scrap metal')}
 const cGlass=C('#b9c8cc'),cSmoke=C('#55585a'),cDust=C('#8d7a5a');
 function ram(c){                              // zombies in the way
-  const K=c.K,s=Math.sin(c.yaw),k=Math.cos(c.yaw),v=Math.hypot(c.vx,c.vz),now=performance.now();if(v<3.2)return;
+  const K=c.K,s=Math.sin(c.yaw),k=Math.cos(c.yaw),v=Math.hypot(c.vx,c.vz),now=performance.now();if(v<3.2)return;if(!npcD(c))dogRam(c,s,k,v,now);
   for(const z of zeds.values()){if(z.st===3||(z.rt||0)>now||rides(z)||npcD(c)&&TYPES[z.t].own)continue;const dx=z.x-c.x,dz=z.z-c.z;if(Math.abs(dx)+Math.abs(dz)>K.half+2.6)continue;const lz=dx*s+dz*k,lx=dx*k-dz*s;if(Math.abs(lz)>K.half+.35+v*.03||Math.abs(lx)>K.W/2+.28)continue;if((lz>0)!==(c.vx*s+c.vz*k>0)&&Math.abs(lz)>.6)continue;
     z.rt=now+450;const big=TYPES[z.t].hp>=200,e={k:'hit',i:z.id,d:Math.min(200,Math.round(v*9.5)),x:r1(c.vx*.45+k*Math.sign(lx)*1.5),z:r1(c.vz*.45-s*Math.sign(lx)*1.5),h:0,w:9};net.host?hitZed(e.i,e.d,e.x,e.z,npcD(c)?'bandit':net.id,0,9):net.event(e);
     const m=big?.62:K.half>2.5?.96:.9;c.vx*=m;c.vz*=m;c.hp=Math.max(0,c.hp-(big?5:1.1));ramDent(c,lx,lz,big,v);sfx('bump',z.x,z.y+1,z.z);blood(z.x,z.y+.9,z.z,10)}}
