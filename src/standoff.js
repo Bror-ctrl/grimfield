@@ -6,7 +6,7 @@ Object.assign(WS,{
   eek:{warm:'Whoa! Easy. We can talk about this',grumpy:'Get that thing out of my face',nervous:'Oh no. Oh no. Please don\'t!',joker:'Ha... ha. Not funny. Put it down',quiet:'...Don\'t','old hand':'Think about what you\'re doing'},
   pal:['Hey! It\'s [us|me]! Watch where you point that','Very funny. Put it down','Do I look dead to you? Lower it'],
   last:['Lower it. I won\'t ask again','You put yours down first. Now!','Last chance. Drop it or we shoot'],plead:['What do you want? Just say it!','Please. Nobody has to get hurt','Is it food? Is that what you want?'],
-  phew:['Don\'t ever do that again','Ok. Ok... What was that about?','My heart. Don\'t do that'],offer:['Ok! Take what you want. Just don\'t shoot','We\'ll do what you say. Please'],offer1:['Ok! Take what you want. Just don\'t shoot','I\'ll do what you say. Please'],
+  back0:['This is not worth it. [We\'re|I\'m] leaving','[We\'re|I\'m] leaving. Don\'t follow [us|me]'],phew:['Don\'t ever do that again','Ok. Ok... What was that about?','My heart. Don\'t do that'],offer:['Ok! Take what you want. Just don\'t shoot','We\'ll do what you say. Please'],offer1:['Ok! Take what you want. Just don\'t shoot','I\'ll do what you say. Please'],
   hands:['Ok! Hands are up!','Don\'t shoot! Look, hands up','Alright, alright! Easy'],knees:['Ok... on my knees. See?','Fine. Just stay calm'],armsd:['Putting it down. Slowly. See?','Ok! It\'s on the ground. Don\'t shoot','Fine. Take it'],noarms:['There\'s nothing left to drop','We have no weapons. Look'],
   loot:['That\'s everything. I swear','Take it. I hope you choke on it','Here. That was our food for the week','It\'s yours. Just let us go'],loot1:['That\'s everything. I swear','Take it. I hope you choke on it','Here. That was my food for the week'],noloot:['You already took everything','There is nothing left. Look at me'],
   no:['No. You\'ll have to shoot me','Not a chance','You first','Do you really want to find out?'],nofoe:['Come and take it!','Ha! You drop yours!','In your dreams'],fists:['With what? Your fists?','You don\'t even have a weapon'],bolt:['Run!','Go, go, go!'],
@@ -43,7 +43,7 @@ function pointW(w,L,all,st,danger){w.ptd??=new Map();let hit=null;if(!danger)for
   if(gone||danger||P.off>2.2){w.point=null;for(const z of A)if(z.hu===1)z.hu=0;if(!gone&&!danger){soonW(w,.3,one(A),one(WS.phew));if(P.lvl)trust(w,P.id,-1);if(c.K.v<0){if(w.team)teamEnd(w,300);else leaveW(w,300)}}return}
   const brave=A.filter(z=>!z.meek&&!TYPES[z.t].hand);
   if(!P.lvl&&P.t>(P.pal?7:3)){P.lvl=1;trust(w,P.id,-1);sayW(w,brave[0]||one(A),one(brave.length?WS.last:WS.plead))}
-  else if(P.lvl&&P.t>(P.pal?15:9)){if(w.team)teamEnd(w,300);if(brave.length)anger(w,P.id,one(WS.angry),.3);else{sayW(w,A[0],one(A.length<2?WS.offer1:WS.offer));yieldTo(w,P.id)}}}
+  else if(P.lvl&&P.t>(P.pal?15:9)){if(w.team)teamEnd(w,300);if(brave.length&&Math.random()<.45){w.point=null;for(const z of A)z.hu=0;sayW(w,brave[0],plur(one(WS.back0),A.length<2));leaveW(w,400);return}if(brave.length)anger(w,P.id,one(WS.angry),.3);else{sayW(w,A[0],one(A.length<2?WS.offer1:WS.offer));yieldTo(w,P.id)}}}
 // those who do not put their hands up look back at you, and the brave ones aim too
 function pointPose(z,w,dt){const P=w.point,p=P&&everyone().find(q=>q.id===P.id);if(!p)return false;const a=Math.atan2(p.x-z.x,p.z-z.z);z.mv=0;if(Math.hypot(p.x-z.x,p.z-z.z)<4.5){z.st=1;walkTo(z,z.x-Math.sin(a)*3,z.z-Math.cos(a)*3,1.1,dt,a)}else z.yaw=turn(z.yaw,a,dt*6);if(P.lvl&&!z.meek&&!TYPES[z.t].hand)z.st=4;return true}
 
