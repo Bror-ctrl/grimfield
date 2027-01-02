@@ -4,11 +4,12 @@
 // ---- paths on the 1 m grid, for going to a place (chasing someone in sight still uses the flow field) ----
 const PW=72,PN=PW*PW,pCost=new Float32Array(PN),pFrom=new Int32Array(PN),pMark=new Uint32Array(PN),pDone=new Uint32Array(PN),heapI=new Int32Array(PN*8),heapK=new Float32Array(PN*8);
 const NEAR8=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.41],[1,-1,1.41],[-1,1,1.41],[-1,-1,1.41]];
-let pStamp=0,heapN=0,pBudget=0,pBig=false;      // pBig: a path for somebody too wide for doors
+let pStamp=0,heapN=0,pBudget=0,pBig=false,pHome=false;      // pBig: a path for somebody too wide for doors
 function heapPush(i,k){let c=heapN++;while(c){const p=c-1>>1;if(heapK[p]<=k)break;heapI[c]=heapI[p];heapK[c]=heapK[p];c=p}heapI[c]=i;heapK[c]=k}
 function heapPop(){const out=heapI[0],i=heapI[--heapN],k=heapK[heapN];let c=0;for(;;){let d=c*2+1;if(d>=heapN)break;if(d+1<heapN&&heapK[d+1]<heapK[d])d++;if(heapK[d]>=k)break;heapI[c]=heapI[d];heapK[c]=heapK[d];c=d}heapI[c]=i;heapK[c]=k;return out}
 const gateAt=(x,z)=>x<-HALF||z<-HALF||x>=HALF||z>=HALF?0:gate[(Math.floor(z)+HALF)*HALF*2+Math.floor(x)+HALF];
-function cellCost(x,z){const G=gateAt(x,z);if(G){const c=gateC[G-1];if(c)return 1+c}else if(Math.abs(x)>LIM||Math.abs(z)>LIM||!inFree(x,z))return -1;return pBig&&(G||!inFree(x+.8,z)||!inFree(x-.8,z)||!inFree(x,z+.8)||!inFree(x,z-.8))?-1:1}
+function cellCost(x,z){const G=gateAt(x,z);if(G&&pHome)return hm.h?.ops[G-1].k==='d'?2:-1;      // people who live here use the door
+  if(G){const c=gateC[G-1];if(c)return 1+c}else if(Math.abs(x)>LIM||Math.abs(z)>LIM||!inFree(x,z))return -1;return pBig&&(G||!inFree(x+.8,z)||!inFree(x-.8,z)||!inFree(x,z+.8)||!inFree(x,z-.8))?-1:1}
 function clearWalk(x,z,X,Z){const d=Math.hypot(X-x,Z-z),n=Math.ceil(d/.4),sx=-(Z-z)/(d||1)*.28,sz=(X-x)/(d||1)*.28;
   for(let i=1;i<=n;i++){const a=x+(X-x)*i/n,b=z+(Z-z)*i/n;for(const s of[-1,1]){const u=a+sx*s,v=b+sz*s;if(!inFree(u,v)||gateAt(u,v))return false}}return true}
 function findPath(x,z,X,Z){                  // A*. A far goal gives the way to the closest cell inside the window
@@ -58,7 +59,7 @@ function zedThink(z,T,dt,up,near,nd,gunmen){
         const first=!p||!z.grace;if(!p||near===p||nd<Math.hypot(p.x-z.x,p.z-z.z)-3)z.tg=near.id;p=up.find(q=>q.id===z.tg);
         if(p===near){z.sees=true;z.al=Math.max(z.al,9);z.grace=2.5;z.lx=p.x;z.lz=p.z;z.srch=0;z.lost=0;z.bt=0;
           if(first)for(const o of zeds.values())if(o!==z&&o.st===0&&!o.al&&!TYPES[o.t].gun&&Math.hypot(o.x-z.x,o.z-z.z)<10){o.tg=p.id;o.al=o.pal=7;o.lx=p.x;o.lz=p.z;o.srch=0}}}}        // the ones beside it notice too
-    if(!z.sees&&!z.al&&gunmen.length){let b=null,bd=nightK>.5?22:18;for(const q of gunmen){const d=Math.hypot(q.x-z.x,q.z-z.z);if(d<bd&&ray(z.x,z.y+1.5,z.z,(q.x-z.x)/(d||1),0,(q.z-z.z)/(d||1),d,false)>=d-.1){bd=d;b=q}}if(b)z.bt=b.id}}
+    if(!z.sees&&!z.al&&gunmen.length){let b=null,bd=nightK>.5?22:18;for(const q of gunmen){const d=Math.hypot(q.x-z.x,q.z-z.z);if(d<bd&&!(q.cp===RCP&&(q.hu||d>6&&inHome(q.x,q.z)))&&ray(z.x,z.y+1.5,z.z,(q.x-z.x)/(d||1),0,(q.z-z.z)/(d||1),d,false)>=d-.1){bd=d;b=q}}if(b)z.bt=b.id}}
   if(z.h&&near){z.tg=near.id;p=near;z.grace=1}                           // the horde always knows
   if(z.al>20&&p)z.grace=1;                                              // and so do those sent after someone
   if((z.sees||z.grace)&&p){z.lx=p.x;z.lz=p.z;z.ly=p.y}
@@ -76,10 +77,10 @@ function zedSeek(z,T,dt){
   return{x:z.sx,z:z.sz,y:z.y,v:Math.max(T.idle,T.v*.4)}}
 // someone from a roaming group stands closer than the player it is after: take them instead
 function biteNear(z,p){const dp=Math.hypot(p.x-z.x,p.z-z.z);let b=zeds.get(z.bt);if(!b||b.st===3||!TYPES[b.t].own||rides(b))b=null;let bd=b?Math.hypot(b.x-z.x,b.z-z.z):1e9;
-  if(bd>5)for(const q of zeds.values())if(TYPES[q.t].own&&q.st!==3&&!rides(q)){const d=Math.hypot(q.x-z.x,q.z-z.z);if(d<5&&d<bd){bd=d;b=q}}if(!b||bd>dp-.8)return false;z.bt=b.id;return true}
+  if(bd>5)for(const q of zeds.values())if(TYPES[q.t].own&&q.st!==3&&!rides(q)&&!(q.cp===RCP&&q.hu)){const d=Math.hypot(q.x-z.x,q.z-z.z);if(d<5&&d<bd){bd=d;b=q}}if(!b||bd>dp-.8)return false;z.bt=b.id;return true}
 // the dead fall on bandits too
-function zedBite(z,T,dt){const b=zeds.get(z.bt);if(!b||b.st===3||!TYPES[b.t].gun||rides(b)){z.bt=0;return null}const d=Math.hypot(b.x-z.x,b.z-z.z);if(d>(z.sw?60:42)){z.bt=z.sw=0;return null}
-  if(d<1.4*T.s){z.yaw=turn(z.yaw,Math.atan2(b.x-z.x,b.z-z.z),dt*8);if(z.st!==2&&!z.at){z.st=2;z.at=1.15;z.done=1;z.op=null;hitZed(b.id,TYPES[b.t].own?17:12,(b.x-z.x)*.4,(b.z-z.z)*.4,'zed')}return{v:0}}
+function zedBite(z,T,dt){const b=zeds.get(z.bt);if(!b||b.st===3||!TYPES[b.t].gun||rides(b)||b.cp===RCP&&b.hu){z.bt=0;return null}const d=Math.hypot(b.x-z.x,b.z-z.z);if(d>(z.sw?60:42)){z.bt=z.sw=0;return null}
+  if(d<1.4*T.s&&!(b.cp===RCP&&inHome(b.x,b.z)!==inHome(z.x,z.z))){z.yaw=turn(z.yaw,Math.atan2(b.x-z.x,b.z-z.z),dt*8);if(z.st!==2&&!z.at){z.st=2;z.at=1.15;z.done=1;z.op=null;hitZed(b.id,TYPES[b.t].own?17:12,(b.x-z.x)*.4,(b.z-z.z)*.4,'zed')}return{v:0}}
   return{x:b.x,z:b.z,v:T.v*.9}}
 // chasers that are close spread out a little, so that a group comes from several sides
 function flank(z,p){const d=Math.hypot(p.x-z.x,p.z-z.z);if(d<2.5||d>12)return null;const s=((z.id%5)-2)*.28*Math.min(1,(d-2.5)/3);if(!s)return null;

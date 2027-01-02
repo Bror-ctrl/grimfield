@@ -4534,7 +4534,7 @@ function planeModel(){const b=new Build();b.loft([[-7,.25,.3,.5],[-4,.7,.8,.2],[
 </script>
 <script>
 // Network: the host's browser runs the world; friends connect straight to it with a room code (WebRTC through PeerJS).
-const PROTO=51,PFX='grimfield-'+PROTO+'-';
+const PROTO=52,PFX='grimfield-'+PROTO+'-';
 // What is said about somebody sixteen times a second is mostly the same as before (name, clothes, face), so only what changed is sent. A message can get
 // lost: what changed is repeated for KEEP ms, and all of it is sent now and then. '~' marks a message that only holds changes
 const KEEP=600,WHOLE=1400;
@@ -5996,14 +5996,14 @@ Object.assign(MORE_MODELS,{
   fencekit:b=>{for(const s of[-1,1])b.box(s*.15,0,0,.03,.3,.03,'#6d7468');for(let i=0;i<5;i++)b.box(0,-.1+i*.05,0,.3,.008,.008,'#a9adab');for(let i=0;i<4;i++)b.box(-.09+i*.06,0,0,.008,.24,.008,'#a9adab');return b},
   alarm:b=>{b.box(0,0,0,.035,.3,.035,'#55402c');b.cyl(0,.14,.04,.025,.065,.08,'#b8382a',10);b.cyl(0,.19,.04,.012,.012,.025,'#c3c7c4',8);b.box(0,.02,.03,.09,.07,.03,'#8a8f90');return b}});
 Object.assign(SFX,{alarm:[{ref:10,max:110,echo:.5,len:1.1},(q,t)=>{for(let i=0;i<6;i++)os(q,t+i*.16,.3,.14,i%2?1050:1400,{type:'square',lp:3500})}]});
-function buildMesh(k){const b=new Build(),B=BUILD[k];
+function buildMesh(k){if(k==='m')return bedMesh();const b=new Build(),B=BUILD[k];
   if(k==='w'){for(let i=0;i<8;i++){const x=-.875+i*.25,s=.92+((i*37)%5)*.035;b.box(x,B.h/2,0,.235,B.h,.07,i%3===1?'#9c7a55':'#b08e64');b.box(x,B.h*s-.02,0,.23,.06,.072,'#b08e64')}for(const y of[.45,1.65])b.box(0,y,.06,1.96,.13,.05,'#6d5238');for(const x of[-.95,.95])b.box(x,B.h/2,-.06,.09,B.h,.06,'#4a3626');b.box(0,1.05,.065,2.2,.1,.04,'#6d5238',0,0,.55)}
   else if(k==='f'){for(const x of[-.97,0,.97])b.cyl(x,B.h/2,0,.035,.035,B.h,'#6d7468',6);for(let i=0;i<6;i++)b.box(0,.15+i*.23,0,1.96,.014,.014,'#a9adab');for(let i=0;i<15;i++)b.box(-.875+i*.125,B.h/2,0,.01,B.h-.12,.01,'#8b9092')}
   else{b.cyl(0,.5,0,.03,.04,1,'#55402c',7);b.cyl(0,1.04,0,.05,.13,.14,'#b8382a',12);b.cyl(0,1.13,0,.025,.025,.05,'#c3c7c4',8);b.box(0,.8,.05,.15,.12,.06,'#8a8f90');b.box(0,.8,.083,.03,.03,.01,'#c8402c')}
   const m=mesh(b);m.castShadow=m.receiveShadow=true;return m}
 const foot=(k,x,z,r)=>{const B=BUILD[k],w=r&1?B.T:B.L,d=r&1?B.L:B.T;return{x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2}};
-function addBuild(id,k,x,z,r,hp){const B=BUILD[k];if(!B||builds.size>=BMAX)return;r&=1;const f=foot(k,x,z,r),y=Math.min(height(f.x0,f.z0),height(f.x1,f.z1)),m=buildMesh(k);m.position.set(x,y,z);m.rotation.y=r?Math.PI/2:0;scene.add(m);
-  const b={id,k,x,z,r,y,hp:clamp(hp,1,B.hp),m,bd:1,ring:0,sol:null};if(k!=='a'){b.sol={...f,y0:y,y1:y+B.h,thin:k==='f',built:1};solid(b.sol)}builds.set(id,b);raiseBuild(b);return b}
+function addBuild(id,k,x,z,r,hp){const B=BUILD[k];if(!B||builds.size>=BMAX)return;r&=1;const f=foot(k,x,z,r),y=Math.min(height(f.x0,f.z0),height(f.x1,f.z1)),m=buildMesh(k);m.position.set(x,k==='m'?floorAt(x,z):y,z);m.rotation.y=r?Math.PI/2:0;scene.add(m);
+  const b={id,k,x,z,r,y,hp:clamp(hp,1,B.hp),m,bd:1,ring:0,sol:null};if(k!=='a'&&k!=='m'){b.sol={...f,y0:y,y1:y+B.h,thin:k==='f',built:1};solid(b.sol)}builds.set(id,b);raiseBuild(b);return b}
 function gone1(id){const b=builds.get(id);if(!b)return;lowerBuild(b);if(b.sol){for(const c of grid){const i=c.indexOf(b.sol);if(i>=0)c.splice(i,1)}const i=cols.indexOf(b.sol);if(i>=0)cols.splice(i,1)}marks.delete('alarm'+id);builds.delete(id)}
 function clearBuilds(){for(const id of[...builds.keys()])gone1(id);nearB=null}
 // is there room for one here. Nothing may stand in a doorway
@@ -6012,11 +6012,11 @@ function roomFor(k,x,z,r){const f=foot(k,x,z,r),B=BUILD[k];if(Math.abs(x)>LIM-2|
   for(let i=gi(f.x0);i<=gi(f.x1);i++)for(let j=gi(f.z0);j<=gi(f.z1);j++)for(const o of grid[j*GN+i])if(!o.off&&!o.built&&o.y0<y+B.h-.1&&o.y1>y+.3&&(o.r?Math.hypot(Math.max(f.x0-o.x,0,o.x-f.x1),Math.max(f.z0-o.z,0,o.z-f.z1))<o.r:over(o,.03)))return false;
   for(const b of builds.values())if(over(foot(b.k,b.x,b.z,b.r),.2)||b.x===x&&b.z===z)return false;
   const near=(p,m)=>Math.hypot(Math.max(f.x0-p.x,0,p.x-f.x1),Math.max(f.z0-p.z,0,p.z-f.z1))<m;
-  if(k==='a')return true;
+  if(k==='a')return true;if(k==='m'&&!inHome(x,z))return false;
   for(const D of dwellings){if(Math.abs(D.x-x)>D.w||Math.abs(D.z-z)>D.d+3)continue;for(const o of D.ops)if(o.k==='d'&&near({x:o.side==='w'?D.x-D.w/2:o.side==='e'?D.x+D.w/2:D.x+o.c,z:o.side==='n'?D.z-D.d/2:o.side==='s'?D.z+D.d/2:D.z+o.c},1.2))return false;for(const o of D.doors||[])if(near(o,.9))return false}
   return!everyone().some(p=>p.st<2&&near(p,.45))&&![...zeds.values()].some(z=>z.st!==3&&near(z,.4))}
 function placeBuild(kit){const k=ITEMS[kit]?.build;if(!k||me.st||me.car>=0||!count(kit)||tooHigh())return;const q=Math.round(me.yaw/(Math.PI/2)),r=q&1,x=Math.round((me.x+Math.sin(q*Math.PI/2)*1.4)*2)/2,z=Math.round((me.z+Math.cos(q*Math.PI/2)*1.4)*2)/2;
-  if(builds.size>=BMAX){log('There is no room for more than '+BMAX+' of these');return}if(!roomFor(k,x,z,r)){log('No room for it here');return}lose(kit,1);gesture('build');sfx('place');askBuild({k:'bput',t:k,x,z,r})}
+  if(builds.size>=BMAX){log('There is no room for more than '+BMAX+' of these');return}if(!roomFor(k,x,z,r)){log(k==='m'&&!inHome(x,z)?'A bedroll has to lie inside your home':'No room for it here');return}lose(kit,1);gesture('build');sfx('place');askBuild({k:'bput',t:k,x,z,r})}
 const askBuild=e=>net.host?hostBuild(e,net.id):net.event(e);
 function hostBuild(e,by){const back=(k,n)=>{const it=okItem({k,n});if(it)by===net.id?receive(it,true):net.event({k:'got',it},by)};
   if(e.k==='bput'){const B=BUILD[e.t],x=F(e.x),z=F(e.z);if(!B)return;if(!roomFor(e.t,x,z,e.r&1)){back(B.kit,1);tell('No room for it here',by);return}addBuild(bid++,e.t,x,z,e.r&1,B.hp)}
@@ -6727,10 +6727,10 @@ function stow(it,H=hm){const d=ITEMS[it.k],mx=d.max||1;let n=it.n;if(!d.w)for(co
 function tell(s,to){if(!to||to===net.id)log(s);if(to!==net.id)net.event({k:'say',s},to)}
 const doorSnd=o=>sfx(o.open?'dooropen':'doorshut',o.x,1.2,o.z);
 // the whole home in one message; friends also keep it as their copy of the world
-function homeMsg(){return{k:'home',w:wd.id,n:wd.n,i:hm.i,h:hm.h?hm.h.ops.map(o=>Math.round(o.hp)):[],o:hm.h?hm.h.ops.map(o=>o.open?1:0):[],it:hm.items,cap:hm.cap,nx:hm.next,l:hordeOn.on?Math.max(1,hm.left):0,tm:r1(g.t),j:hm.job,of:hm.offers,jd:hm.done,wn:hm.won?1:0,g:genPack(),...storyPack()}}
+function homeMsg(){return{k:'home',w:wd.id,n:wd.n,i:hm.i,h:hm.h?hm.h.ops.map(o=>Math.round(o.hp)):[],o:hm.h?hm.h.ops.map(o=>o.open?1:0):[],it:hm.items,cap:hm.cap,nx:hm.next,l:hordeOn.on?Math.max(1,hm.left):0,tm:r1(g.t),j:hm.job,of:hm.offers,jd:hm.done,wn:hm.won?1:0,rs:packRes(),g:genPack(),...storyPack()}}
 function homeSend(now){if(now<homeT||now<homeAt+220)return;homeT=now+4000;homeAt=now;net.event(homeMsg())}
 function takeHome(e,quiet){const i=Number.isInteger(e.i)&&homes[e.i]?e.i:-1;if(i!==hm.i)setHome(i);if(hm.h)hm.h.ops.forEach((o,n)=>{const hp=clamp(F(e.h?.[n]),0,OPMAX(o)),op=!!e.o?.[n]&&hp>0;if(hp===o.hp&&op===o.open)return;const was=o.hp,wo=o.open;setOp(o,hp,op);if(quiet)return;if(hp!==was){OPSND(o,hp<=0?'broke':hp>was?'hammer':'bash');chips(o,hp<=0?12:3);if(hp<=0)log(o.k==='d'?'A door was broken down':'A window is open')}else if(op!==wo)doorSnd(o)});
-  hm.cap=e.cap===48?48:24;hm.items=okItems(e.it,hm.cap);hm.next=clamp(F(e.nx)|0,0,1e5);hm.left=clamp(F(e.l)|0,0,999);takeJob(e);hm.won=!!e.wn;if(hm.won&&count('radiopart'))lose('radiopart',9);hm.gen=okGen(e.g);takeStory(e,quiet);bagDirty=true}
+  hm.cap=e.cap===48?48:24;hm.items=okItems(e.it,hm.cap);hm.next=clamp(F(e.nx)|0,0,1e5);hm.left=clamp(F(e.l)|0,0,999);takeJob(e);hm.won=!!e.wn;resNet=okRes(e.rs);if(hm.won&&count('radiopart'))lose('radiopart',9);hm.gen=okGen(e.g);takeStory(e,quiet);bagDirty=true}
 net.home=e=>{const id=String(e.w||'').slice(0,20);if(id&&wd.id!==id){wd={id,n:clean(e.n),old:null};const o=worlds().find(w=>w.id===id);if(o&&o.t>F(e.tm)+30)keepNewer(o);takeHome(e,true);return}takeHome(e)};
 
 // ---------- spike barriers ----------
@@ -6743,7 +6743,7 @@ function onSpikes(z,dt){for(const t of traps.values()){const dx=z.x-t.x,dz=z.z-t
 // ---------- hordes: every third night, with a warning in the morning ----------
 const hordeOn={on:false,todo:0,t:0,a:0,day:0};
 function simHorde(dt,up){const d=dayOf(g.t),h=hourOf(g.t),O=hordeOn;
-  if(!O.on){if(d>hm.next)hm.next=d;if(d===hm.next&&h>=22&&up.length){Object.assign(O,{on:true,todo:Math.min(26,5+up.length*3+Math.floor(d/3)*2),t:0,a:rand(0,6.28),day:d});hm.left=O.todo;homeT=0}return}
+  if(!O.on){if(d>hm.next)hm.next=d;if(d===hm.next&&h>=22&&up.length){Object.assign(O,{on:true,todo:Math.min(26,5+up.length*3+Math.floor(d/3)*2)+countR(),t:0,a:rand(0,6.28),day:d});hm.left=O.todo;homeT=0}return}
   let alive=0;for(const z of zeds.values())if(z.h&&z.st!==3)alive++;const left=O.todo+alive;if(left!==hm.left){hm.left=left;homeT=0}
   if(!left||(h>5.5&&h<20)){O.on=false;hm.left=0;hm.next=O.day+3;for(const z of zeds.values())z.h=0;homeT=0;return}
   if((O.t-=dt)<0&&O.todo>0&&alive<16&&up.length){O.t=rand(.5,1.9);if(Math.random()<.12)O.a=rand(0,6.28);const p=up[Math.random()*up.length|0];for(let j=0;j<30;j++){const a=O.a+rand(-.5,.5)*(1+j*.2),r=rand(30,38),x=p.x+Math.sin(a)*r,z=p.z+Math.cos(a)*r;if(Math.abs(x)>LIM-10||Math.abs(z)>LIM-10||!inFree(x,z)||inHome(x,z,2)||up.some(q=>Math.hypot(q.x-x,q.z-z)<26))continue;addZed(x,z,pickType(x,z));zeds.get(zid-1).h=1;O.todo--;break}}}
@@ -6779,16 +6779,16 @@ function simDoors(dt){if(hm.h)for(const o of hm.h.ops)if(o.k==='d'){const w=o.op
 
 // ---------- saved worlds. Everyone who plays in a world keeps a copy, so any of you can continue it ----------
 const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),v=>v.toString(36)).join('').slice(0,12);
-function okWorld(o){if(!o||typeof o!=='object'||o.v!==1||!/^[a-z0-9]{3,20}$/.test(o.id))return null;const A=a=>Array.isArray(a)?a:[],h=o.h&&homes[o.h.i]?o.h:null;return{v:1,id:o.id,pt:okWander(o.pt),dg:okDogsW(o.dg),wr:okFame(o.wr),n:clean(o.n),t:clampN(o.t,0,1e7,0),at:clampN(o.at,0,1e14,0),nx:clampN(o.nx,0,1e5,0)|0,od:(Array.isArray(o.od)?o.od:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<1e5).slice(0,300),
+function okWorld(o){if(!o||typeof o!=='object'||o.v!==1||!/^[a-z0-9]{3,20}$/.test(o.id))return null;const A=a=>Array.isArray(a)?a:[],h=o.h&&homes[o.h.i]?o.h:null;return{v:1,id:o.id,pt:okWander(o.pt),rs:okRes(o.rs),dg:okDogsW(o.dg),wr:okFame(o.wr),n:clean(o.n),t:clampN(o.t,0,1e7,0),at:clampN(o.at,0,1e14,0),nx:clampN(o.nx,0,1e5,0)|0,od:(Array.isArray(o.od)?o.od:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<1e5).slice(0,300),
     h:h&&{i:h.i,h:A(h.h).slice(0,12).map(F),o:A(h.o).slice(0,12).map(v=>v?1:0)},jb:okJob(o.jb),jd:clampN(o.jd,0,9999,0)|0,won:o.won?1:0,sy:okStory(o.sy),jn:okJn(o.jn),dt:clampN(o.dt,0,1e7,0),it:okItems(o.it,48),cap:o.cap===48?48:24,gen:Array.isArray(o.gen)?[o.gen[0]?1:0,clampN(o.gen[1],0,TANK,0)]:null,tr:A(o.tr).slice(0,20).filter(Array.isArray).map(a=>a.slice(0,4).map(F)),dr:A(o.dr).slice(0,70).filter(Array.isArray).map(a=>[okItem(a[0]),F(a[1]),F(a[2]),F(a[3])]).filter(a=>a[0]),cr:okCars(o.cr),bk:okBroken(o.bk),zc:okAreas(o.zc),bx:okBx(o.bx),bd:okBuilds(o.bd)}}
 function worlds(){try{return(JSON.parse(save('worlds')||'[]')).map(okWorld).filter(Boolean).sort((a,b)=>b.at-a.at)}catch{return[]}}
 const putWorlds=L=>save('worlds',JSON.stringify(L.sort((a,b)=>b.at-a.at).slice(0,8)));
-function snapshot(){return{v:1,id:wd.id,n:wd.n,t:Math.round(g.t),at:Date.now(),nx:hm.next,h:hm.h&&{i:hm.i,h:hm.h.ops.map(o=>Math.round(o.hp)),o:hm.h.ops.map(o=>o.open?1:0)},jb:hm.job,jd:hm.done,won:hm.won?1:0,sy:[...hm.sy],jn:packJn(),dt:Math.round(hm.drop),it:hm.items,cap:hm.cap,gen:genPack(),od:[...opened].filter(Number.isInteger),bx:bxSave(),tr:[...traps.values()].map(t=>[r1(t.x),r1(t.z),r1(t.a),t.hp]),dr:[...drops.values()].map(d=>[d.it,r1(d.x),r1(d.z),r1(d.y)]),cr:carSave(),bk:allBroken(),zc:areaPack(),pt:packWander(),dg:packDogsW(),wr:packFame(),bd:buildsSave()}}
+function snapshot(){return{v:1,id:wd.id,n:wd.n,t:Math.round(g.t),at:Date.now(),nx:hm.next,h:hm.h&&{i:hm.i,h:hm.h.ops.map(o=>Math.round(o.hp)),o:hm.h.ops.map(o=>o.open?1:0)},jb:hm.job,jd:hm.done,won:hm.won?1:0,sy:[...hm.sy],jn:packJn(),dt:Math.round(hm.drop),it:hm.items,cap:hm.cap,gen:genPack(),od:[...opened].filter(Number.isInteger),bx:bxSave(),tr:[...traps.values()].map(t=>[r1(t.x),r1(t.z),r1(t.a),t.hp]),dr:[...drops.values()].map(d=>[d.it,r1(d.x),r1(d.z),r1(d.y)]),cr:carSave(),bk:allBroken(),zc:areaPack(),pt:packWander(),rs:packRes(),dg:packDogsW(),wr:packFame(),bd:buildsSave()}}
 function storeWorld(){if(!wd.id||(!net.host&&me.safe))return;putWorlds([snapshot(),...worlds().filter(w=>w.id!==wd.id)])}
 function keepNewer(o){const L=worlds().filter(w=>w.id!==o.id);putWorlds([...L,{...o,id:newId(),n:o.n}]);log('Your newer copy of this world was kept as well')}
 const opened=new Set();              // containers standing open
-function clearHome(){bxLoad();areaTake();opened.clear();reactLoad();resetCars();setHome(-1);clearBuilds();Object.assign(hm,{items:[],cap:24,next:3,left:0,job:null,offers:[],done:0,drop:0,gen:null,won:false});loadStory([]);hm.jn=null;resetCamps();resetWander();showBeacon();hordeOn.on=false;hordeKey='';me.bed=false;for(const id of[...traps.keys()])gone(traps,id)}
-function loadWorld(id){clearHome();const o=worlds().find(w=>w.id===id);wd={id:o?o.id:newId(),n:o?o.n:name};if(!o)return;bxLoad(o.bx);loadCars(o.cr);reactLoad(o.bk);g.t=o.t;areaTake(o.zc);loadWander(o.pt);loadDogs(o.dg);loadFame(o.wr);hm.next=Math.max(o.nx,0)||Math.max(3,dayOf(o.t)+2);hm.cap=o.cap;hm.gen=okGen(o.gen);hm.items=o.it.slice(0,o.cap);hm.job=o.jb;hm.done=o.jd;hm.won=!!o.won;loadStory(o.sy);loadJn(o.jn);hm.drop=o.dt;for(const i of o.od)opened.add(i);showBeacon();
+function clearHome(){bxLoad();areaTake();opened.clear();reactLoad();resetCars();setHome(-1);clearBuilds();Object.assign(hm,{items:[],cap:24,next:3,left:0,job:null,offers:[],done:0,drop:0,gen:null,won:false});loadStory([]);hm.jn=null;resetCamps();resetWander();loadRes(0);showBeacon();hordeOn.on=false;hordeKey='';me.bed=false;for(const id of[...traps.keys()])gone(traps,id)}
+function loadWorld(id){clearHome();const o=worlds().find(w=>w.id===id);wd={id:o?o.id:newId(),n:o?o.n:name};if(!o)return;bxLoad(o.bx);loadCars(o.cr);reactLoad(o.bk);g.t=o.t;areaTake(o.zc);loadWander(o.pt);loadRes(o.rs);loadDogs(o.dg);loadFame(o.wr);hm.next=Math.max(o.nx,0)||Math.max(3,dayOf(o.t)+2);hm.cap=o.cap;hm.gen=okGen(o.gen);hm.items=o.it.slice(0,o.cap);hm.job=o.jb;hm.done=o.jd;hm.won=!!o.won;loadStory(o.sy);loadJn(o.jn);hm.drop=o.dt;for(const i of o.od)opened.add(i);showBeacon();
   if(o.h){setHome(o.h.i);hm.h.ops.forEach((q,n)=>{setOp(q,clamp(F(o.h.h[n]),0,OPMAX(q)),!!o.h.o[n]);if(q.k==='d')q.a=q.open?q.ang+.2:0;drawOp(q)})}
   for(const t of o.tr)showTrap(oid++,...unwall(t[0],t[1],.3),t[2],clamp(t[3]|0,1,TRAPHP));for(const[it,x,z,y]of o.dr)showDrop(oid++,it,...(loftAt(x,z,y)>1?[x,z]:unwall(x,z,.3)),y);loadBuilds(o.bd)}
 const unwall=(x,z,r)=>{const q={x,z};if(dwellings.some(h=>Math.abs(x-h.x)<h.w/2&&Math.abs(z-h.z)<h.d/2||inWing(h,x,z)))push(q,r,height(x,z));return[q.x,q.z]};
@@ -8477,7 +8477,7 @@ function dress(m,s,dt){                       // pose for all survivors
   if(!car&&(s===me?me.lad:s.ld)){ladPose(m,s);return blend(m,'bedlad',dt)}
   if(!car&&(s===me?me.bino:s.bino)&&!s.rv&&!s.se&&!job){binoPose(m,s);return blend(m,'bino',dt)}
   if(!car&&s.fill&&!s.rv&&!s.se){fillPose(m,s,dt);return blend(m,'fill',dt)}
-  if(!car&&!s.rv&&job===4&&m.uk){hideArms(m);cookPose(m,s,t);return blend(m,'cook',dt)}
+  if(!car&&!s.rv&&job===4&&m.uk){hideArms(m);s.stv?stovePose(m,s,t):cookPose(m,s,t);return blend(m,s.stv?'stove':'cook',dt)}
   if(!car&&(s===me?mapOn:s.mp)&&!s.rv&&!s.se&&!job){mapPose(m);return blend(m,'map',dt)}
   if(!car&&s.rd&&!s.rv&&!s.se&&!job){const k=readPose(m,s.rd,t);if(k)return blend(m,'rd'+k,dt)}
   if(!car&&(s.rv||job===4||(s.se&&!job))){kneel(m,s,t);if(s.se&&a.jt<.45){const f=ease(.2,.45,a.jt);hand(m,'R',V(lerp(-.08,-.28,f),lerp(.1,.22,f),lerp(.5,.3,f)))}return blend(m,'kneel',dt)}
@@ -8810,7 +8810,7 @@ function simShells(dt){for(let i=0;i<SHELLN;i++){const o=shells[i];if(!o||o.rest
 // If they already overlap (someone stood up, climbed in, or the network was late) they slide apart instead of jumping.
 // Each player's own PC stops that player; the host stops the dead and the bandits.
 const crawls=o=>o.t!==undefined&&(TYPES[o.t].low||noLegs(o)),bodyR=o=>o.t===undefined?.35:o.t===2?.42:o.t===OX?OXR:.33;
-const standing=p=>!p.st&&!p.safe&&!p.bed&&!(p.car>=0),upright=z=>z.st!==3&&!z.cl&&!isDown(z)&&!rides(z);      // you can step over anyone lying down
+const standing=p=>!p.st&&!p.safe&&!p.bed&&!(p.car>=0),upright=z=>z.st!==3&&!z.cl&&!isDown(z)&&!rides(z)&&z.st!==7;      // you can step over anyone lying down
 const touchR=(e,o,far)=>Math.abs(e.y-o.y)>1.5||e.y-o.y>.5&&crawls(o)?0:bodyR(e)+bodyR(o)+(far?far(o):0);
 function apart(e,ox,oz,list,dt,r,far){     // e has just stepped from (ox,oz). Returns who was in the way
   let hit=null;const near=list.filter(o=>o!==e&&Math.abs(o.x-e.x)<1.6&&Math.abs(o.z-e.z)<1.6);if(!near.length)return null;
@@ -9423,11 +9423,12 @@ setTimeout(()=>Object.assign(GF,{story:{SDRV,snapshot,okWorld,loadWorld,CLUE,CLU
 // ---- paths on the 1 m grid, for going to a place (chasing someone in sight still uses the flow field) ----
 const PW=72,PN=PW*PW,pCost=new Float32Array(PN),pFrom=new Int32Array(PN),pMark=new Uint32Array(PN),pDone=new Uint32Array(PN),heapI=new Int32Array(PN*8),heapK=new Float32Array(PN*8);
 const NEAR8=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.41],[1,-1,1.41],[-1,1,1.41],[-1,-1,1.41]];
-let pStamp=0,heapN=0,pBudget=0,pBig=false;      // pBig: a path for somebody too wide for doors
+let pStamp=0,heapN=0,pBudget=0,pBig=false,pHome=false;      // pBig: a path for somebody too wide for doors
 function heapPush(i,k){let c=heapN++;while(c){const p=c-1>>1;if(heapK[p]<=k)break;heapI[c]=heapI[p];heapK[c]=heapK[p];c=p}heapI[c]=i;heapK[c]=k}
 function heapPop(){const out=heapI[0],i=heapI[--heapN],k=heapK[heapN];let c=0;for(;;){let d=c*2+1;if(d>=heapN)break;if(d+1<heapN&&heapK[d+1]<heapK[d])d++;if(heapK[d]>=k)break;heapI[c]=heapI[d];heapK[c]=heapK[d];c=d}heapI[c]=i;heapK[c]=k;return out}
 const gateAt=(x,z)=>x<-HALF||z<-HALF||x>=HALF||z>=HALF?0:gate[(Math.floor(z)+HALF)*HALF*2+Math.floor(x)+HALF];
-function cellCost(x,z){const G=gateAt(x,z);if(G){const c=gateC[G-1];if(c)return 1+c}else if(Math.abs(x)>LIM||Math.abs(z)>LIM||!inFree(x,z))return -1;return pBig&&(G||!inFree(x+.8,z)||!inFree(x-.8,z)||!inFree(x,z+.8)||!inFree(x,z-.8))?-1:1}
+function cellCost(x,z){const G=gateAt(x,z);if(G&&pHome)return hm.h?.ops[G-1].k==='d'?2:-1;      // people who live here use the door
+  if(G){const c=gateC[G-1];if(c)return 1+c}else if(Math.abs(x)>LIM||Math.abs(z)>LIM||!inFree(x,z))return -1;return pBig&&(G||!inFree(x+.8,z)||!inFree(x-.8,z)||!inFree(x,z+.8)||!inFree(x,z-.8))?-1:1}
 function clearWalk(x,z,X,Z){const d=Math.hypot(X-x,Z-z),n=Math.ceil(d/.4),sx=-(Z-z)/(d||1)*.28,sz=(X-x)/(d||1)*.28;
   for(let i=1;i<=n;i++){const a=x+(X-x)*i/n,b=z+(Z-z)*i/n;for(const s of[-1,1]){const u=a+sx*s,v=b+sz*s;if(!inFree(u,v)||gateAt(u,v))return false}}return true}
 function findPath(x,z,X,Z){                  // A*. A far goal gives the way to the closest cell inside the window
@@ -9477,7 +9478,7 @@ function zedThink(z,T,dt,up,near,nd,gunmen){
         const first=!p||!z.grace;if(!p||near===p||nd<Math.hypot(p.x-z.x,p.z-z.z)-3)z.tg=near.id;p=up.find(q=>q.id===z.tg);
         if(p===near){z.sees=true;z.al=Math.max(z.al,9);z.grace=2.5;z.lx=p.x;z.lz=p.z;z.srch=0;z.lost=0;z.bt=0;
           if(first)for(const o of zeds.values())if(o!==z&&o.st===0&&!o.al&&!TYPES[o.t].gun&&Math.hypot(o.x-z.x,o.z-z.z)<10){o.tg=p.id;o.al=o.pal=7;o.lx=p.x;o.lz=p.z;o.srch=0}}}}        // the ones beside it notice too
-    if(!z.sees&&!z.al&&gunmen.length){let b=null,bd=nightK>.5?22:18;for(const q of gunmen){const d=Math.hypot(q.x-z.x,q.z-z.z);if(d<bd&&ray(z.x,z.y+1.5,z.z,(q.x-z.x)/(d||1),0,(q.z-z.z)/(d||1),d,false)>=d-.1){bd=d;b=q}}if(b)z.bt=b.id}}
+    if(!z.sees&&!z.al&&gunmen.length){let b=null,bd=nightK>.5?22:18;for(const q of gunmen){const d=Math.hypot(q.x-z.x,q.z-z.z);if(d<bd&&!(q.cp===RCP&&(q.hu||d>6&&inHome(q.x,q.z)))&&ray(z.x,z.y+1.5,z.z,(q.x-z.x)/(d||1),0,(q.z-z.z)/(d||1),d,false)>=d-.1){bd=d;b=q}}if(b)z.bt=b.id}}
   if(z.h&&near){z.tg=near.id;p=near;z.grace=1}                           // the horde always knows
   if(z.al>20&&p)z.grace=1;                                              // and so do those sent after someone
   if((z.sees||z.grace)&&p){z.lx=p.x;z.lz=p.z;z.ly=p.y}
@@ -9495,10 +9496,10 @@ function zedSeek(z,T,dt){
   return{x:z.sx,z:z.sz,y:z.y,v:Math.max(T.idle,T.v*.4)}}
 // someone from a roaming group stands closer than the player it is after: take them instead
 function biteNear(z,p){const dp=Math.hypot(p.x-z.x,p.z-z.z);let b=zeds.get(z.bt);if(!b||b.st===3||!TYPES[b.t].own||rides(b))b=null;let bd=b?Math.hypot(b.x-z.x,b.z-z.z):1e9;
-  if(bd>5)for(const q of zeds.values())if(TYPES[q.t].own&&q.st!==3&&!rides(q)){const d=Math.hypot(q.x-z.x,q.z-z.z);if(d<5&&d<bd){bd=d;b=q}}if(!b||bd>dp-.8)return false;z.bt=b.id;return true}
+  if(bd>5)for(const q of zeds.values())if(TYPES[q.t].own&&q.st!==3&&!rides(q)&&!(q.cp===RCP&&q.hu)){const d=Math.hypot(q.x-z.x,q.z-z.z);if(d<5&&d<bd){bd=d;b=q}}if(!b||bd>dp-.8)return false;z.bt=b.id;return true}
 // the dead fall on bandits too
-function zedBite(z,T,dt){const b=zeds.get(z.bt);if(!b||b.st===3||!TYPES[b.t].gun||rides(b)){z.bt=0;return null}const d=Math.hypot(b.x-z.x,b.z-z.z);if(d>(z.sw?60:42)){z.bt=z.sw=0;return null}
-  if(d<1.4*T.s){z.yaw=turn(z.yaw,Math.atan2(b.x-z.x,b.z-z.z),dt*8);if(z.st!==2&&!z.at){z.st=2;z.at=1.15;z.done=1;z.op=null;hitZed(b.id,TYPES[b.t].own?17:12,(b.x-z.x)*.4,(b.z-z.z)*.4,'zed')}return{v:0}}
+function zedBite(z,T,dt){const b=zeds.get(z.bt);if(!b||b.st===3||!TYPES[b.t].gun||rides(b)||b.cp===RCP&&b.hu){z.bt=0;return null}const d=Math.hypot(b.x-z.x,b.z-z.z);if(d>(z.sw?60:42)){z.bt=z.sw=0;return null}
+  if(d<1.4*T.s&&!(b.cp===RCP&&inHome(b.x,b.z)!==inHome(z.x,z.z))){z.yaw=turn(z.yaw,Math.atan2(b.x-z.x,b.z-z.z),dt*8);if(z.st!==2&&!z.at){z.st=2;z.at=1.15;z.done=1;z.op=null;hitZed(b.id,TYPES[b.t].own?17:12,(b.x-z.x)*.4,(b.z-z.z)*.4,'zed')}return{v:0}}
   return{x:b.x,z:b.z,v:T.v*.9}}
 // chasers that are close spread out a little, so that a group comes from several sides
 function flank(z,p){const d=Math.hypot(p.x-z.x,p.z-z.z);if(d<2.5||d>12)return null;const s=((z.id%5)-2)*.28*Math.min(1,(d-2.5)/3);if(!s)return null;
@@ -9604,13 +9605,13 @@ const whoMemo=new Map();
 function whoIs(k){let q=whoMemo.get(k);if(q)return q;const R=rng(k*7919+13),r=n=>R()*n|0,a=LOOKF.map(f=>r(f[3].length));if(R()<.6||a[LI.extra]===6)a[LI.extra]=0;
   if(a[LI.body]){a[LI.beard]=0;a[LI.hair]=2+r(6)}if(a[LI.hairc]===9)a[LI.hairc]=r(9);whoMemo.set(k,q={n:WNAMES[k%WNAMES.length],lk:a});return q}
 const noGun=new THREE.Object3D();noGun.visible=false;noGun.parts={};
-function wanderModel(z){const m=playerModel(0,whoIs(z.k).wear,whoIs(z.k).lk),w=weaponModel(TYPES[z.t].w);m.wm=WEP.map(()=>noGun);m.back=[];m.up.add(w);m.wm[TYPES[z.t].w]=w;m.wt=TYPES[z.t].w;return m}
+function wanderModel(z){const np=noPack(z),o=np&&lookBody(whoIs(z.k).lk,whoIs(z.k).wear);if(o){delete o.pack;delete o.strap;delete o.gear}const m=o?human(o):playerModel(0,whoIs(z.k).wear,whoIs(z.k).lk),w=weaponModel(TYPES[z.t].w);m.wm=WEP.map(()=>noGun);m.back=[];m.up.add(w);m.wm[TYPES[z.t].w]=w;m.wt=TYPES[z.t].w;m.np=np;return m}
 function wanderPose(m,z,dt){const T=TYPES[z.t];if(m.wt!==T.w){m.up.remove(m.wm[m.wt]);m.wm[m.wt]=noGun;m.up.add(m.wm[T.w]=weaponModel(T.w));m.wt=T.w}const now=performance.now(),s=m.s??={id:'@'+z.id,st:0,sh:z.sh||0,ml:z.ml||0,re:0,hp:100,hv:0,md:0,car:-1,gn:z.gn||0,c:z.k%7};
   let pt=0;if(z.st===4&&!T.hand){let bd=60;for(const q of[me,...mates.values()]){const dx=q.x-z.x,dz=q.z-z.z,d=Math.hypot(dx,dz)||1;if(d<bd&&!q.st&&(dx*Math.sin(z.yaw)+dz*Math.cos(z.yaw))/d>.95){bd=d;pt=clamp(Math.atan2(q.y-z.y-.2,d),-.6,.6)}}}
   const busy=z.ju>now?z.jb:'';
   Object.assign(s,{x:z.x,y:z.y,z:z.z,face:z.yaw,v:z.v,w:T.w,sh:z.sh||0,ml:z.ml||0,swing:z.sw=Math.max(0,(z.sw||0)-dt*(WEP[T.w].sw||2.6)),re:z.st===5&&!T.hand?1:0,car:z.car??-1,seat:z.seat||0,tx:z.x,tz:z.z,act:z.st===4||z.st===2,cr:z.st===2||z.st===5||z.st===6||noLegs(z)?1:0,pitch:pt,gn:z.gn||0,gk:z.gk||'',
-    job:busy==='eat'?2:busy==='drink'?3:busy==='band'?1:0,uk:busy==='eat'?'beans':busy==='drink'?'water':null,mp:busy==='map',cd:busy==='smoke'?16:0});
-  const sits=rides(z);if(sits&&z.st!==4)s.w=0;onTop(m,()=>{if(sits||m.overCar)return;if(z.hu!==3)woundPose(m,z,true);hitPose(m,z,true);handsPose(m,z,dt)});if(!isDown(z)&&!sits)punchSeen(m,z,1);dress(m,s,dt);onTop(m);if(sits&&z.st!==4)m.wm[T.w].visible=false;z.hit=0}
+    job:busy==='eat'?2:busy==='drink'?3:busy==='band'?1:busy==='cook'?4:busy==='nail'?5:0,stv:busy==='cook'&&z.jst,uk:busy==='eat'?'beans':busy==='drink'?'water':busy==='cook'?z.juk:null,mp:busy==='map',cd:busy==='smoke'?16:0});
+  const sits=rides(z);if(sits&&z.st!==4)s.w=0;onTop(m,()=>{if(sits||m.overCar)return;if(z.hu!==3)woundPose(m,z,true);hitPose(m,z,true);handsPose(m,z,dt);sleepPose(m,z,dt)});if(!isDown(z)&&!sits)punchSeen(m,z,1);dress(m,s,dt);onTop(m);if(sits&&z.st!==4||m.zw>.15)m.wm[T.w].visible=false;z.hit=0}
 
 // ---- the way between places: along the roads ----
 const wayN=[],wayE=[];                    // points about 12 m apart, and which ones are joined
@@ -9626,7 +9627,7 @@ function wayTo(x,z,X,Z){
   return wayIdx(wayNear(x,z),wayNear(X,Z)).map(i=>[wayN[i][0],wayN[i][1]]).map(([x,z],i,A)=>{const p=A[Math.max(0,i-1)],q=A[Math.min(A.length-1,i+1)],l=Math.hypot(q[0]-p[0],q[1]-p[1])||1,X=x-(q[1]-p[1])/l*2.4,Z=z+(q[0]-p[0])/l*2.4;return inFree(X,Z)?[X,Z]:[x,z]})}      // they keep to one side
 
 // ---- groups ----
-let wander=[],wanT=0;
+let wander=[],wanT=0,resW=null;const RCP=100+WN+1;      // resW: those who live at your home (residents.js)
 const goalOk=p=>p.danger<3&&!/camp|stronghold|Trading/i.test(p.n)&&!CAMPS.some(c=>Math.hypot(c.x-p.x,c.z-p.z)<30);
 const nearD=(pl,x,z)=>pl.reduce((b,p)=>Math.min(b,Math.hypot(p.x-x,p.z-z)),1e9);
 function newWander(i,pl){const day=dayOf(g.t),others=wander.filter((w,j)=>w&&j!==i),good=others.filter(w=>w.mood==='friend'&&!w.fake&&w.style!=='rob').length,q=Math.random();
@@ -9642,7 +9643,7 @@ const resetWander=()=>{wander=[];fame.clear();killSeen.clear()};
 const packWander=()=>wander.slice(0,WN).map(w=>({m:w.mood==='foe'?1:0,f:w.fake?1:0,y:['open','wary','rob'].indexOf(w.style),d:w.need?[w.need.k,w.need.g[0]]:0,u:packKnow(w),x:Math.round(w.x),z:Math.round(w.z),b:Math.round(w.back),q:w.mem.map(m=>[m.k,m.t-W0,Math.round(m.hp),m.dead?1:0])}));
 const okWander=L=>(Array.isArray(L)?L:[]).slice(0,WN).map(w=>({m:w?.m?1:0,f:w?.f?1:0,y:clampN(w?.y,0,2,0)|0,d:(n=>n?[n.k,n.g[0]]:0)(okNeed(w?.d)),u:okKnow(w?.u),x:clampN(w?.x,-LIM,LIM,0),z:clampN(w?.z,-LIM,LIM,0),b:clampN(w?.b,0,1e7,0),q:(Array.isArray(w?.q)?w.q:[]).slice(0,4).filter(Array.isArray).map(m=>[clampN(m[0],1,1e6,1)|0,clampN(m[1],0,8,0)|0,clampN(m[2],1,100,100),m[3]?1:0])})).filter(w=>w.q.length);
 const loadWander=L=>{wander=okWander(L).map(w=>freshW({x:w.x,z:w.z,mood:w.m?'foe':'friend',fake:!!w.f,style:['open','wary','rob'][w.y],need:okNeed(w.d),know:loadKnow(w.u),back:w.b,mem:w.q.map(m=>({k:m[0],t:W0+m[1],hp:m[2],dead:m[3],z:0}))}))};
-const wanderOf=z=>wander[z.cp-100],campOf=z=>z.cp>=100?wanderOf(z):camps[z.cp],memOf=z=>wanderOf(z)?.mem[z.slot],livingW=w=>w.mem.map(m=>zeds.get(m.z)).filter(z=>z&&z.st!==3).sort((a,b)=>(a.hu===3)*2-rides(a)-(b.hu===3)*2+rides(b));
+const wanderOf=z=>z.cp===RCP?resW:wander[z.cp-100],campOf=z=>z.cp>=100?wanderOf(z):camps[z.cp],memOf=z=>wanderOf(z)?.mem[z.slot],livingW=w=>w.mem.map(m=>zeds.get(m.z)).filter(z=>z&&z.st!==3).sort((a,b)=>(a.hu===3)*2-rides(a)-(b.hu===3)*2+rides(b));
 const goal_=(t,L)=>L.reduce((b,p)=>Math.hypot(p.x-t.x,p.z-t.z)<Math.hypot(b.x-t.x,b.z-t.z)?p:b);
 function pickGoal(w,pl){const L=PLACES.filter(p=>goalOk(p)&&Math.hypot(p.x-w.x,p.z-w.z)>70);if(!L.length)return;let c=Array.from({length:5},()=>L[Math.random()*L.length|0]);
   const quiet=g.t<w.coolTo||w.mood==='foe'&&g.t<480;      // hostile ones do not come looking on the first day, and nobody comes straight back
@@ -9657,7 +9658,7 @@ const weEvent=e=>{net.event(e);wanderEvent(e)};
 const gestW=(z,k)=>{z.gt=g.t+Math.min(8,GEST[k]||0);weEvent({k:'wem',i:z.id,g:k})},doW=(z,b)=>weEvent({k:'wem',i:z.id,b});
 function wanderEvent(e){const z=zeds.get(e.i);if(!z||!TYPES[z.t].own)return;
   if(e.k==='wsay')hearSay('w'+z.id,whoIs(z.k).n,e.s,z);
-  else if(e.k==='wem'){if(Object.hasOwn(GEST,e.g)){z.gk=e.g;z.gn=(z.gn||0)+1}else if(['eat','drink','map','smoke','band'].includes(e.b)){z.jb=e.b;z.ju=performance.now()+({eat:5,drink:3,map:6,smoke:20,band:4}[e.b])*1e3}else if(e.b==='')z.ju=0,z.gk='',z.gn=(z.gn||0)+1}
+  else if(e.k==='wem'){if(Object.hasOwn(GEST,e.g)){z.gk=e.g;z.gn=(z.gn||0)+1}else if(['eat','drink','map','smoke','band','cook','nail'].includes(e.b)){z.jb=e.b;z.juk=own(e.u)?e.u:'beans';z.jst=!!e.s;z.ju=performance.now()+({eat:5,drink:3,map:6,smoke:20,band:4,cook:9,nail:30}[e.b])*1e3}else if(e.b==='')z.ju=0,z.gk='',z.gn=(z.gn||0)+1}
   else if(e.k==='wml'){z.ml=(z.ml||0)+1;z.sw=1;z.ju=0;sfx('swing',z.x,z.y+1.2,z.z);const T=TYPES[z.t];
     setTimeout(()=>{if(z.st===3||!zeds.has(z.id)||isDown(z))return;if(e.zi!==undefined){const q=zeds.get(e.zi);if(q&&q.st!==3&&Math.hypot(q.x-z.x,q.z-z.z)<2.7){blood(q.x,q.y+1.2,q.z,7);sfx('flesh',q.x,q.y+1.2,q.z);if(net.host)hitZed(q.id,TYPES[q.t].gun?T.dmg*1.6:WEP[T.w].d,(q.x-z.x)*2,(q.z-z.z)*2,'bandit',false,hitKind(T.w),0)}return}
       if(e.to===net.id&&!me.st&&!me.safe&&!(me.car>=0)&&Math.hypot(me.x-z.x,me.z-z.z)<2.3&&Math.abs(me.y-z.y)<1.5){blood(me.x,me.y+1.2,me.z,6);sfx('flesh',me.x,me.y+1.2,me.z);hurtBy(T.dmg,z,hitKind(T.w));if(!me.st&&!me.cut&&T.w!==5&&Math.random()<.2){me.cut=80;log('You are bleeding. Press H to use a bandage')}}},380)}}
@@ -9696,11 +9697,11 @@ function sawEmote(p,id,k){const z=nearW(p,24),w=z&&wanderOf(z);if(!w||w.mood==='
 // ---- a group's mind, four times a second ----
 const emoSeen=new Map();
 function simWander(dt,pl,up){
-  for(const w of wander)for(let i=0;i<w.q.length;i++){const q=w.q[i];if(g.t<q.at)continue;if(q.c&&(w.go!==q.c||w.ask||livingW(w).some(z=>z.al>0))){w.q.splice(i--,1);continue}w.q.splice(i--,1);const z=zeds.get(q.i);if(!z||z.st===3)continue;if(q.s)sayW(w,z,q.s);q.f?.()}
+  for(const w of resW?[...wander,resW]:wander)for(let i=0;i<w.q.length;i++){const q=w.q[i];if(g.t<q.at)continue;if(q.c&&(w.go!==q.c||w.ask||livingW(w).some(z=>z.al>0))){w.q.splice(i--,1);continue}w.q.splice(i--,1);const z=zeds.get(q.i);if(!z||z.st===3)continue;if(q.s)sayW(w,z,q.s);q.f?.()}
   if((wanT-=dt)>0)return;const st=.25-wanT;wanT=.25;
   for(let i=wander.length;i<WN;i++)newWander(i,pl);
   const all=[[net.id,me],...mates];for(const[id,p]of all){const n=p.gn||0,o=emoSeen.get(id);if(o!==undefined&&o!==n&&p.gk?.startsWith('em_')&&!p.st)sawEmote(p,id,p.gk);emoSeen.set(id,n)}
-  clashSim(st,pl);teamSim(st,pl);
+  clashSim(st,pl);teamSim(st,pl);resTick(st,pl);
   wander.forEach((w,i)=>{if(w.ev&&evTick(w,st,pl,up,all))return;
     if(w.mem.every(m=>m.dead)){if(!w.back)w.back=g.t+rand(700,1100);else if(g.t>w.back)newWander(i,pl);return}
     for(const m of w.mem){const z=zeds.get(m.z);if(z&&z.st!==3){m.hp=z.hp;if(!z.al&&z.hp<100&&!z.hurtT&&z.hu!==3)z.hp=Math.min(100,z.hp+st*.5)}else m.z=0}
@@ -9738,9 +9739,9 @@ function simWander(dt,pl,up){
     else{if(g.t>(w.nodT||0)&&!danger){const q=pl.find(p=>!p.st&&L.some(z=>Math.hypot(p.x-z.x,p.z-z.z)<6));if(q){w.nodT=g.t+rand(35,70);const z=L.slice().sort((a,b)=>Math.hypot(a.x-q.x,a.z-q.z)-Math.hypot(b.x-q.x,b.z-q.z))[0];sayW(w,z,one(WS.nod))}}walkW(w,L,pl)}})}
 // they talk among themselves as they go. The next line waits until the last one has been said
 Object.assign(WS,{chat:[['I miss real bread','Warm, with butter','Stop it. I\'m walking here'],['My boots are letting water in','Both of them?','Just the ones I\'m wearing'],['Which way are we going?','Forward','That\'s not a direction','It is today'],['Do you remember phones?','I remember mine ringing at dinner','I\'d answer it now'],['You\'re quiet today','Just tired','We\'ll stop soon'],['How much water have we got?','Enough for today','And tomorrow?','Ask me tomorrow'],['I could sleep for a week','You can have one night','Half a night','Done'],['What\'s the first thing you\'d do if this ended?','A bath','For how long?','Until somebody drags me out'],['Did you see that house back there?','The one with the swing?','Yeah. I didn\'t like how it was moving'],['I used to jog, you know','You?','Twice. I used to jog twice'],['If I get bitten, you can have my boots','I don\'t want your boots','You say that now'],['Tell me something good','We found water','Something better','We found it twice'],['Stop humming','I wasn\'t humming','You were. The same four notes'],['What was your job again?','I\'ve told you','Tell me again. It passes the time','No'],['It\'s getting colder','We need a roof before dark','And a fire','One thing at a time'],['My back is killing me','Swap bags?','Yours is heavier','That\'s why I asked'],['Do you still count the days?','I stopped at a hundred','Why a hundred?','Seemed rude to keep going'],['I saw a fox this morning','Did you try to eat it?','I said good morning','That\'s new'],['We should find a car','With fuel?','Now you\'re just being greedy'],['When we get somewhere safe, I\'m planting tomatoes','You killed a cactus once','That was a different world'],['Is it Sunday?','Could be','It feels like a Sunday','They all do'],['Keep your eyes on the trees','I am','The other trees too'],['I can\'t stop thinking about soup','What kind?','Any kind. I\'m not proud'],['Remember the man with the bicycle?','The one who wouldn\'t stop talking?','I hope he\'s alright','Me too. Quietly, somewhere else'],['You walk too fast','You walk too slow','Let\'s both be annoyed and keep moving'],['What do you think is over those mountains?','More of this','Or people with coffee','I\'m going with the coffee'],['How are the feet?','Don\'t ask','That good?'],['I had the dream again','The exam one?','Worse. Everything was normal','That one hurts'],['If we find chocolate, we share it','Of course','You answered too fast'],['Did you check that ammo?','Twice','Check it a third time','You check it'],['Somebody should write all this down','Who would read it?','Somebody who missed it','Lucky them']]});
-function chatW(w,L,pl){
+function chatW(w,L,pl,all=[...WS.chat,...WS.idle]){
   if(g.t<(w.banT||0))return;if(L.length<2||L.some(z=>z.al>0||z.hu)||w.q.length||!pl.some(p=>Math.hypot(p.x-L[0].x,p.z-L[0].z)<60)){w.banT=g.t+3;return}
-  w.told??=new Set();const all=[...WS.chat,...WS.idle],N=all.filter(c=>!w.told.has(c[0])),c=one(N.length?N:all),k=Math.random()*L.length|0;w.told.add(c[0]);let t=.2;
+  w.told??=new Set();const N=all.filter(c=>!w.told.has(c[0])),c=one(N.length?N:all),k=Math.random()*L.length|0;w.told.add(c[0]);let t=.2;
   c.forEach((s,i)=>{soonW(w,t,L[(k+i)%L.length],s);w.q[w.q.length-1].c=w.go;t+=1.1+s.length*.065});w.banT=g.t+t+rand(12,28)}
 // where the group is heading. At a place they rest: sit, eat, look at the map, talk
 function walkW(w,L,pl){
@@ -9789,7 +9790,7 @@ function meleeW(z,T,w,dt,up){
   z.st=1;walkTo(z,t.x,t.z,z.cdw>.5?T.v*.5:zi&&!p?3.4:T.v*(z.hp<35?.8:1),dt);return true}
 // who shoots at whom: the dead always, and bandits and these groups at each other. Friendly groups leave other survivors alone
 const foeW=(z,o)=>{if(!TYPES[o.t].gun)return true;if(o.hu&&o.cp<100)return false;if(z.cp===o.cp)return false;const a=z.cp>=100,b=o.cp>=100;if(!a&&!b)return false;if(a&&b)return!!wanderOf(z)?.foes?.has(o.id);return true};
-function simPerson(z,T,dt,up){const w=wanderOf(z);if(!w){zeds.delete(z.id);return}
+function simPerson(z,T,dt,up){const w=wanderOf(z);if(!w){zeds.delete(z.id);return}if(w.home)return simRes(z,T,dt,up);
   if(riding(z,w,T,dt))return;if(z.hu)return helpless(z,w,dt,up);if(z.shot&&w.mood==='foe'&&!w.feud&&up.some(p=>p.id===z.tg)&&givesUp(z,w))return;
   if(z.shot)helpedW(w,z.tg);
   if(z.shot&&w.mood==='friend'){z.shot=0;const id=z.tg;z.tg=null;z.al=0;if(up.some(p=>p.id===id)){if(g.t-w.angAt>.8||z.hp<45){w.ang++;w.angAt=g.t;trust(w,id,-2.5);if(w.go==='guard'||w.go==='rob')w.ang=2;if(w.ang>=2||z.hp<45)anger(w,id);else sayW(w,z,one(WS.warn))}}}
@@ -9803,7 +9804,7 @@ function wanderDied(z){const w=wanderOf(z),m=w?.mem[z.slot];if(!m||m.dead)return
 function wanderLoot(z,bag){if(z.gv&&!bag)return z.t===UN?[]:[{k:WPK[TYPES[z.t].w],n:1,mag:0}];const L=[],q=Math.random,T=TYPES[z.t],add=(k,n,p=1)=>{if(q()<p)L.push(ITEMS[k].w?{k,n:1,mag:0}:ITEMS[k].mg?{k,n:1,r:q()*ITEMS[k].mcap*.6|0}:{k,n})};
   add(['beans','bar','cereal','soup'][q()*4|0],1,.7);add('water',1,.6);add('band',1,.5);add('coin',3+(q()*12|0),.5);if(!bag&&T.w)add(WPK[T.w],1,T.hand?.6:.15);if(!T.hand){add(AMK[T.w],T.w===1||T.w===3?5+(q()*9|0):2+(q()*4|0),.8);if(ITEMS['mag'+T.w])add('mag'+T.w,1,.25)}return viceLoot(L,1)}
 // their names, like anyone else's
-function wanderTags(now){for(const z of zeds.values()){if(!TYPES[z.t].own||z.st===3)continue;const d=Math.hypot(z.x-me.x,z.z-me.z);if(d>30)continue;if(z.car>=0||z.st===6&&d>7){z.vis=false;continue}if(!(z.visT>now)){z.visT=now+300;const c=cam.position;z.vis=sight(c.x,c.y,c.z,z.x,z.y+1.6,z.z)}if(z.vis)tag('w'+z.id,z.x,z.y+(z.hu===3?.85:z.hu===2||z.gk==='em_sit'&&z.v<.1?1.55:z.hu===1?2.35:2.15),z.z,whoIs(z.k).n,teamIds.get(z.id)>now?'#a9e07a':'#fff')}}
+function wanderTags(now){for(const z of zeds.values()){if(!TYPES[z.t].own||z.st===3)continue;const d=Math.hypot(z.x-me.x,z.z-me.z);if(d>30)continue;if(z.car>=0||z.st===6&&d>7){z.vis=false;continue}if(!(z.visT>now)){z.visT=now+300;const c=cam.position;z.vis=sight(c.x,c.y,c.z,z.x,z.y+1.6,z.z)}if(z.vis)tag('w'+z.id,z.x,z.y+(z.hu===3||z.st===7?.85:z.hu===2||z.gk==='em_sit'&&z.v<.1?1.55:z.hu===1?2.35:2.15),z.z,whoIs(z.k).n+(z.hu===3?' (down)':''),teamIds.get(z.id)>now?'#a9e07a':'#fff')}}
 setTimeout(()=>Object.defineProperty(Object.assign(GF,{newWander,whoIs,wanderModel,wayN,wayE,wayTo,talkTo,heardChat,packWander,okWander,loadWander,livingW,anger,W0,gestAs:gestW,doAs:doW,sayAs:(z,s)=>sayW(wanderOf(z),z,s)}),'wander',{get:()=>wander}),0);
 
 // ---------- talking with other survivors: who they are, what they think of you, and everything there is to say ----------
@@ -10129,7 +10130,7 @@ function banditUp(z,up){let L=up;for(const w of wander)if(w.team&&w.foes?.size&&
 
 // ---- four times a second ----
 let teamT=0;
-function teamSim(st,pl){foesTick();if((teamT-=st)<0){teamT=3;if(wander.some(w=>w.team))teamSend()}
+function teamSim(st,pl){foesTick();if((teamT-=st)<0){teamT=3;if(resW||wander.some(w=>w.team))teamSend()}
   for(const w of wander){const T=w.team;if(!T)continue;const L=livingW(w),p=pl.find(p=>p.id===T.id);
     if(w.mood==='foe'||w.mem.every(m=>m.dead)){w.team=w.job=null;teamSend();continue}
     if(!p||p.st===2){if((T.gone=(T.gone||0)+st)>240)teamEnd(w);continue}T.gone=0;
@@ -10174,7 +10175,7 @@ function persuade(c,k){const{w,z,id,f}=c,P=PEACE[k];if(!P)return answer(w,z,one(
 
 // ---- what everyone sees: the names of people who are with a player are green ----
 const teamIds=new Map();
-function teamSend(){const e={k:'wtm',L:wander.filter(w=>w.team).flatMap(w=>livingW(w).map(z=>z.id))};net.event(e);teamTake(e)}
+function teamSend(){const e={k:'wtm',L:[...wander.filter(w=>w.team),...resW?[resW]:[]].flatMap(w=>livingW(w).map(z=>z.id))};net.event(e);teamTake(e)}
 function teamTake(e){teamIds.clear();for(const i of(Array.isArray(e.L)?e.L:[]).slice(0,16))teamIds.set(F(i),performance.now()+12e3)}
 setTimeout(()=>Object.assign(GF,{natW,teamUp,persuade,teamSim,campNear,camps,CAMPS,teamIds,PEACE}),0);
 
@@ -10279,8 +10280,8 @@ const anger0=anger;anger=function(w,id,line,t){if(w.mood==='foe')return;const A=
 
 // ---- wounded ----
 // called when a hit would have killed them. Many go down instead, and live if somebody helps in time
-function goesDown(z,by,hd,kind){const w=TYPES[z.t].own&&net.host&&wanderOf(z);if(!w||z.hu===3||z.hp<-45||kind===8||kind===9||hd&&Math.random()<.85||Math.random()<.35)return false;
-  z.hp=14;z.hu=3;z.nd=1;z.st=0;z.v=0;z.al=0;z.sees=false;z.care=0;z.by=by;z.bl=g.t+rand(75,115);z.tough=Math.random()<.3?g.t+rand(35,60):0;z.helpT=g.t+rand(7,12);layDown(w,z,1.2);soonW(w,.7,z,one(WS.hit));return true}
+function goesDown(z,by,hd,kind){const w=TYPES[z.t].own&&net.host&&wanderOf(z);if(!w||z.hu===3||z.hp<-45||kind===8||kind===9||!w.home&&(hd&&Math.random()<.85||Math.random()<.35))return false;
+  z.hp=14;z.hu=3;z.nd=1;z.st=0;z.v=0;z.al=0;z.sees=false;z.care=0;z.by=by;z.bl=g.t+rand(75,115);z.tough=!w.home&&Math.random()<.3?g.t+rand(35,60):0;z.helpT=g.t+rand(7,12);if(!w.home)layDown(w,z,1.2);soonW(w,.7,z,one(w.home?WS.rHelp:WS.hit));return true}
 const upAgain=(w,z,hp)=>{z.hu=w.go==='held'?1:0;z.hp=Math.max(z.hp,hp);z.wd=0;z.ld={};z.rd=0;z.m='post';z.tm=1;z.go=z.path=null;z.al=0};
 function aidDown(c){const z=c.L.filter(q=>q.hu===3).sort((a,b)=>Math.hypot(a.x-c.p.x,a.z-c.p.z)-Math.hypot(b.x-c.p.x,b.z-c.p.z))[0];if(!z)return false;const{w,id}=c;w.talk=g.t;trust(w,id,3);fameAdd(c.n,.6);z.bl=g.t+60;doW(z,'band');soonW(w,3,z,one(WS.saved),()=>{if(z.hu===3)upAgain(w,z,48)});return true}
 // badly hurt, alone or losing: throws it down and gives up
@@ -11443,7 +11444,7 @@ for(const[t,o]of[['ptk','pts'],['pts','ptk']])$(t).onclick=()=>{$(t).setAttribut
 // simMe() (game.js) fills actL with everything in reach and fills `near` with what F would do by itself. choose() then
 // leaves only one thing in `near`: what was scrolled to, or else that first guess. The hints and the F key only look at `near`.
 // An entry: {k: the field in near, id: stays the same from frame to frame, d: distance, f: what to put in near, at: [x,y,z]}
-const ACTK=['wild','mate','jon','pat','sty','item','body','box','bld','use','op','gas','car','trader','pump','fire','rset','dog'];       // the order the hint looks at them
+const ACTK=['wild','mate','aid','jon','pat','sty','item','body','box','bld','use','op','gas','car','trader','pump','fire','rset','dog'];       // the order the hint looks at them
 let actL=[],actId=null,actNow=-1,fightT=-1e9,scrollT=0;
 const act1=(k,id,d,f,x,y,z)=>actL.push({k,id:k+id,d,f,at:[x,y,z]});
 const actSet=c=>{for(const k of ACTK)near[k]=null;near.oi=near.part=null;Object.assign(near,c.f)};
@@ -11462,7 +11463,7 @@ const actList=()=>playing&&!ui&&actL.length>1&&actNow>=0&&!inFight();
 // true when the wheel was used here
 function actScroll(e){if(dialWheel(e))return true;if(!actList())return false;const t=performance.now();if(doing()||!e.deltaY||t-scrollT<60)return true;scrollT=t;actNow=(actNow+(e.deltaY>0?1:actL.length-1))%actL.length;actId=actL[actNow].id;actSet(actL[actNow]);return true}
 // what F does, in words
-const nearTip=()=>me.lad?ladTip():wildTip()?wildTip():near.mate?'Hold F to revive '+near.mate.n:near.jon?joTip():near.pat?bodyTip():storyTip()?storyTip():near.item?'F: take '+label(near.item.it):searching?'Searching '+Math.min(100,Math.round(searchT/searchNeed*100))+'%':near.body?'Hold F to search the body':near.box?(lockOf(near.box)?.say||'Hold F to search the '+boxName(near.box))+(isOpen(boxId(near.box))?'. Q: close it':''):nearB?buildTip():near.use||near.op?homeTip():near.gas?gasOffer(near.gas):near.car?carTip()+(nearOpen()?'. Q: close the '+nearOpen().name:''):near.trader?'F: trade':near.pump?(count('empty')?'F: fill your empty bottles':near.pump===LAKE?'F: drink from the lake':'F: drink from the pump'):near.fire?'F: cook at the campfire':near.rset?radioTip(near.rset):near.dog?dogTip():'';
+const nearTip=()=>me.lad?ladTip():wildTip()?wildTip():near.mate?'Hold F to revive '+near.mate.n:near.aid?aidTip():near.jon?joTip():near.pat?bodyTip():storyTip()?storyTip():near.item?'F: take '+label(near.item.it):searching?'Searching '+Math.min(100,Math.round(searchT/searchNeed*100))+'%':near.body?'Hold F to search the body':near.box?(lockOf(near.box)?.say||'Hold F to search the '+boxName(near.box))+(isOpen(boxId(near.box))?'. Q: close it':''):nearB?buildTip():near.use||near.op?homeTip():near.gas?gasOffer(near.gas):near.car?carTip()+(nearOpen()?'. Q: close the '+nearOpen().name:''):near.trader?'F: trade':near.pump?(count('empty')?'F: fill your empty bottles':near.pump===LAKE?'F: drink from the lake':'F: drink from the pump'):near.fire?'F: cook at the campfire':near.rset?radioTip(near.rset):near.dog?dogTip():'';
 // the lines of the list, in few words. At most five show, and the chosen one stays among them
 function actRows(){if(!actList()||doing())return null;const n=actL.length,N=Math.min(5,n),a=clamp(actNow-2,0,n-N),keep=nearB,R=[];
   for(let i=a;i<a+N;i++){actSet(actL[i]);nearB=near.bld;R.push(cap1(nearTip().replace(/^(F: |Hold [FB] to )/,'').split(/\. |, \d of /)[0]))}
@@ -11544,7 +11545,7 @@ function simPumps(dt){for(const q of pumpG){q.g.visible=Math.hypot(q.p.x-cam.pos
 // ---- the storage chest: the lid goes up for whoever looks in it. The radio: the dial turns ----
 let chestA=0,genWas=null;
 function simHome1(dt){if(!hm.h)return;const C=hm.h.chest,use=j=>p=>(p===me?me.job:p.job)===j;
-  const open=C&&people().some(p=>use(12)(p)&&Math.hypot(p.x-C.x,p.z-C.z)<3);chestA=clamp(chestA+(open?dt*2.8:-dt*2.4),0,1);chestM.lid.rotation.x=-lidEase(chestA)*1.15;chestM.tray.visible=chestA>.02;
+  const open=C&&people().some(p=>use(12)(p)&&Math.hypot(p.x-C.x,p.z-C.z)<3)||C&&[...zeds.values()].some(z=>z.gk==='pick'&&TYPES[z.t].own&&Math.hypot(z.x-C.x,z.z-C.z)<1.5);chestA=clamp(chestA+(open?dt*2.8:-dt*2.4),0,1);chestM.lid.rotation.x=-lidEase(chestA)*1.15;chestM.tray.visible=chestA>.02;
   const R=hm.h.radio;if(R&&people().some(p=>use(13)(p)&&Math.hypot(p.x-R.x,p.z-R.z)<3)){radioM.dial.rotation.y=Math.sin(performance.now()/420)*1.6;radioM.lit.visible=true}else radioM.lit.visible=false;
   const on=genOn();if(on!==genWas){if(genWas!==null&&feelOn()&&genM.visible){shakeIt(genM,on?2:1);if(on)for(let i=0;i<4;i++)smokePuff(genM.position.clone().add(v3(rand(-.1,.1),.6,rand(-.1,.1))),rand(-.3,.3),rand(.4,.8),rand(-.3,.3),.12,1.4,.35)}genWas=on}}
 // a door or lid swings up fast and comes to rest against its stop
@@ -12305,12 +12306,12 @@ function view(dt,now){
   if(mine.m){me.job=myJob();me.se=!!searching;me.lock=me.st?null:lockPoint(searching);me.act=me.aim||fire||me.cd>0||now-(me.lastShot||0)<1600;me.hv=me.have.reduce((s,h,i)=>s|(h?1<<i:0),0);dress(mine.m,me,dt);if(!me.st)wallTuck(mine.m,me,dt);if(me.aim)for(const w of mine.m.back)w.visible=false}
   for(const m of mates.values()){const k=1-Math.exp(-dt*13);m.x=lerp(m.x,m.tx,k);m.y=lerp(m.y,m.ty,k);m.z=lerp(m.z,m.tz,k);m.face=turn(m.face,m.tf,dt*12);m.swing=Math.max(0,m.swing-dt*(WEP[m.w]?.sw||2.6));dress(m.m,m,dt);if(!m.st)wallTuck(m.m,m,dt);
     if(m.fl&&!m.beam){m.beam=new THREE.Mesh(new THREE.ConeGeometry(2.2,9,10,1,true).rotateX(-Math.PI/2).translate(0,0,4.6),new THREE.MeshBasicMaterial({color:'#fff0c0',transparent:true,opacity:.1,depthWrite:false,side:THREE.DoubleSide,fog:false}));m.beam.position.set(0,.4,.25);m.m.up.add(m.beam)}if(m.beam){m.beam.visible=m.fl&&!m.st;if(m.beam.parent!==m.m.up)m.m.up.add(m.beam)}}
-  simOpen(dt);simGarages(dt);wildView(dt,now);dogView(dt);joView(dt);
+  simOpen(dt);simGarages(dt);wildView(dt,now);dogView(dt);joView(dt);aidHold(dt);resMarks(now);
   for(const[id,m]of models)if(!zeds.has(id)){{scene.remove(m.g);m.skin.skeleton.dispose();models.delete(id)}}
   for(const z of zeds.values()){
     if(!net.host&&z.tx!==undefined&&!rides(z)){const k=1-Math.exp(-dt*11);z.x=lerp(z.x,z.tx,k);z.z=lerp(z.z,z.tz,k);z.yaw=turn(z.yaw,z.tyaw,dt*9);z.y=standAt(z.x,z.z,z.ty||0)}
     z.up=lerp(z.up||0,z.st===4?.82:0,1-Math.exp(-dt*9));if(z.st===3){if(!corpses.has(z.id))fell(z);continue}
-    let m=models.get(z.id);if(!m){m=enemyModel(z);scene.add(m.g);models.set(z.id,m)}
+    let m=models.get(z.id);if(m&&m.np!==undefined&&m.np!==noPack(z)){scene.remove(m.g);m.skin?.skeleton?.dispose();m=null}if(!m){m=enemyModel(z);scene.add(m.g);models.set(z.id,m)}
     m.g.visible=Math.hypot(z.x-cam.position.x,z.z-cam.position.z)<Math.min(150,scene.fog.far);m.g.position.set(z.x,Math.max(z.y,floorAt(z.x,z.z))+z.up,z.z);m.g.rotation.set(z.up*.5,z.yaw,0,'YXZ');if(!m.g.visible)continue;
     TYPES[z.t].own?wanderPose(m,z,dt):TYPES[z.t].gun?banditPose(m,z,dt):zedPose(m,z,dt,now);if(!isDown(z)&&z.t!==OX)wallTuck(m,z,dt);
   }
@@ -14333,6 +14334,322 @@ function nearTom(A){if(!onPit(me.x,me.z,60)&&!hm.kp)return;const L=PITC.lever,B=
   if(hm.jn?.s==='guard')A('bag',BAGP[0],BAGP[1],1.5,()=>'F: take bandages and ammunition from Jonas’s bag',()=>{gesture('pick');sfx('swap');ask9({a:'bag',w:me.w})},{y:.4});
   if(K&&knows('okill'))A('key',K[0],K[1],1.8,()=>'F: take the key',()=>{gesture('pick');sfx('swap');ask9({a:'key'})},{y:.2,f:-1})}
 setTimeout(()=>Object.assign(GF,{tom:{hitZed,addThrow,addZed,get B(){return beast},set B(v){beast=v},isTom,tomHome,oxZ,oxAct,craneAt,hostTom,simTom,loadHits,joPlace,joAtPit,joAtHome,keyG,crG,get said(){return tomSaid}}}),0);
+
+// ---------- people who live at your home: they move in, have a job, eat from the chest, sleep on bedrolls and hold the windows when the dead come ----------
+// Included after tom.js. The host runs it. They are one more group like those in wanderers.js, but not in the list `wander`: resW, with z.cp RCP and w.go 'home'.
+// So talking, wounds, names and the network work as for everyone else, and quarrels, teams and events leave them alone.
+// One of them (resW.mem[i]): k, t, hp, dead, z as in wanderers.js, and job ('' they choose, 'guard', 'rest'), ate (day of the last meal), hun (days without food), b (their bedroll [x,z]), out (on their way out for good).
+// z.st 7: asleep. What they are doing just now is z.ac. A death is for good, but they always go down first (goesDown in standoff.js).
+const RMAX=4,RJOB=['','guard','rest','cook','fix','runf','rung'],RWEP=[1,8,2,3,5,14,10,7];      // RWEP: the weapon of type W0+i
+let resNet=0,resAt=-99,resMode='calm',resAlarm=-99,resPostT=0,resNews=new Set();
+Object.assign(WS,{
+  rYes:['Live with you? ...Yes. Yes, [we\'d|I\'d] like that. Lead the way','A real house, with a door? You don\'t have to ask twice. Show [us|me] the way','Ok. [We\'re|I\'m] tired of sleeping under trees. Let\'s go'],
+  rHome:['So this is home. It\'s nice. It has walls','I forgot what a house smells like','Which corner is mine?','It\'s perfect. Don\'t tell me about the roof'],
+  rLoner:['Four walls make me nervous. But thank you','That\'s kind. I do better on the move'],rEarly:['That\'s a big step. Let\'s get to know each other first','Maybe one day. [We|I] don\'t know you well enough yet'],
+  rGuard:['Ok. I\'ll keep my eyes open','On it. Nothing gets past me','Fine. But somebody bring me coffee'],rRest:['Finally. My feet are killing me','I won\'t say no to that','Ok. Wake me if something happens'],rAuto:['Ok. I\'ll find something useful to do','Leave it to me'],
+  rFine:['I\'m good. Really','Nothing. This is more than I had last week','Just keep the door shut, and I\'m happy'],rHun:['I\'m hungry. There\'s nothing to eat in the chest','Is there any food? The chest is empty','My stomach woke me up. We need food in the chest'],rHun2:['If there\'s no food tomorrow, I have to go','I can\'t stay here and starve. Please find something'],
+  rDry:['There\'s nothing to drink in the chest','We need clean water in the chest'],rBed:['I have nowhere to sleep. Can you make a bedroll?'],rGo:['I\'m sorry. I can\'t stay where there\'s no food. Take care','I have to find something to eat. Goodbye'],rGoBad:['I thought you were better than this. I\'m leaving','I\'m not staying with somebody who does that'],
+  rOut:['Are you serious? You want me to leave?'],rOut2:['Ok. I\'ll get my things. Good luck','Right. I understand. Stay alive'],
+  rHorde:['Everybody inside! Shut the doors!','Here we go. Pick a window','Lights low. Stay by the windows','They\'re coming. I can hear them'],rDone:['Is that all of them?','We\'re still here. We did it','Everyone in one piece?'],rHelp:['I\'m down! I need a bandage!','Help! I can\'t get up!','Over here! I\'m bleeding!'],
+  rAmmo:['I\'m out of ammo! Is there any in the chest?','Empty! I\'m using the bat!'],rLoad:['Found some ammo. Much better'],rWep:['For me? It\'s beautiful. Here, take my old one','Much better than mine. Thank you. Take this one'],rDead:n=>['No... '+n+'. No','We lost '+n+'. I can\'t believe it'],
+  rHey:['Hey','Welcome home','You\'re back. Good','All quiet here'],rAte:['That was good. Thank you','Cold beans again. I love cold beans','My compliments to whoever found this']});
+
+// ---- bedrolls: made at the workbench and laid out like a wall or an alarm ----
+Object.assign(ITEMS,{bedroll:{n:'bedroll',max:2,val:10,build:'m',t:'A place to sleep for somebody who lives with you. Lay it out on the floor at home.'}});
+RECIPES.splice(-1,0,{k:'bedroll',n:1,need:{cloth:4}});
+Object.assign(BUILD,{m:{kit:'bedroll',n:'bedroll',L:1.9,T:.72,h:.9,hp:60,mat:'cloth'}});
+MORE_MODELS.bedroll=b=>{b.cyl(0,0,0,.085,.085,.34,'#5d6b4a',12,0,0,Math.PI/2);for(const x of[-.09,.09])b.cyl(x,0,0,.09,.09,.025,'#3b2f22',12,0,0,Math.PI/2);return b};
+function bedMesh(){const b=new Build();b.box(0,.03,0,1.86,.05,.68,'#5d6b4a');b.box(0,.058,0,1.8,.012,.6,'#74835c');b.box(-.3,.068,0,1.16,.014,.64,'#7d4f3c');b.box(.26,.078,0,.1,.01,.64,'#a98a6a');b.box(.74,.085,0,.26,.07,.44,'#cfc7b2');const m=mesh(b);m.castShadow=m.receiveShadow=true;return m}
+const bedsR=()=>hm.h?[...builds.values()].filter(b=>b.k==='m'&&inHome(b.x,b.z,.2)):[];
+const bedYaw=b=>b.r?0:-Math.PI/2;      // the head goes on the pillow
+
+// ---- the list, in the world and in the save ----
+const liveR=()=>resW?resW.mem.filter(m=>!m.dead&&!m.out):[],memR=z=>resW?.mem[z.slot],nameR=m=>whoIs(m.k).n,countR=()=>liveR().length;
+const newRes=()=>freshW({x:hm.h?.x||0,z:hm.h?.z||0,mood:'friend',fake:false,style:'open',need:null,know:{},mem:[],home:1,go:'home',zT:1e9});
+const resW_=()=>{if(!resW){resW=newRes();resW.go='home'}return resW};
+const packRes=()=>net.host||mode==='menu'?resW&&countR()?{u:packKnow(resW),q:liveR().map(m=>[m.k,m.t-W0,Math.round(m.hp),RJOB.indexOf(m.job),m.ate,m.hun,m.b?r1(m.b[0]):0,m.b?r1(m.b[1]):0,...packTrip(m)])}:0:resNet;
+const okRes=o=>o&&Array.isArray(o.q)&&o.q.length?{u:okKnow(o.u),q:o.q.slice(0,RMAX).filter(Array.isArray).map(m=>[clampN(m[0],1,1e6,1)|0,clampN(m[1],0,8,0)|0,clampN(m[2],1,100,100),clampN(m[3],0,RJOB.length-1,0)|0,clampN(m[4],0,1e5,0)|0,clampN(m[5],0,9,0)|0,clampN(m[6],-LIM,LIM,0),clampN(m[7],-LIM,LIM,0),...okTrip(m)])}:0;
+function loadRes(o){resW=null;resNet=0;resMode='calm';resAlarm=-99;resNews.clear();o=okRes(o);if(!o)return;resW_().know=loadKnow(o.u);resW.go='home';resAt=g.t;
+  resW.mem=o.q.map(m=>({k:m[0],t:W0+m[1],hp:m[2],dead:0,z:0,job:RJOB[m[3]],ate:m[4],hun:m[5],b:m[6]||m[7]?[m[6],m[7]]:null,...loadTrip(m)}))}
+
+// ---- moving in ----
+const eats=i=>{const d=ITEMS[i.k];return d.food>9&&!d.ill&&!d.booze&&!d.raw},drinks=i=>{const d=ITEMS[i.k];return d.water>17&&!d.ill&&!d.booze&&!(d.food>17)};
+const inChest=f=>hm.items.reduce((n,i)=>n+(f(i)?i.n:0),0);
+function fromChest(k,n){let got=0;for(let i=hm.items.length-1;i>=0&&got<n;i--){const q=hm.items[i];if(q.k!==k)continue;const a=Math.min(n-got,q.n);q.n-=a;got+=a;if(!q.n)hm.items.splice(i,1)}if(got){hm.ver++;homeT=0;bagDirty=true}return got}
+TOPIC.live={say:'Come and live with us',ok:c=>!!hm.h&&calm(c)&&!c.w.home&&!c.w.mi&&!(c.w.ev&&!c.w.ev.over),re:/\b(live with|move in|stay with us|our (home|house|base)|my (home|house|base)|bo (hos|hjemme)|flytt\w* inn)\b/i,a:c=>{const w=c.w,n=w.mem.filter(m=>!m.dead).length,room=RMAX-countR(),beds=bedsR().length-countR();
+  if(!hm.h)return'Where? You don\'t have a house yet';if(w.fake){w.turn=Math.min(w.turn,25);c.then(()=>teamUp(c));return'A house? With things in it? Sure. Show us'}
+  if(c.K.v<6)return WS.rEarly;if(natW(w)==='loner'&&c.K.v<8.5)return WS.rLoner;if(room<n)return room<1?'You have a full house already':'You only have room for '+room+' more. We stay together';
+  if(beds<n)return'[We\'d|I\'d] like that. But where would [we|I] sleep? You need '+(n-Math.max(0,beds)===1?'one more bedroll':n-Math.max(0,beds)+' more bedrolls')+' on the floor';
+  if(inChest(eats)<n)return'[We\'d|I\'d] like that. But what would [we|I] eat? Put some food in the chest first';
+  c.then(()=>{teamUp(c);w.mi=1});return WS.rYes}};
+MENU.unshift('live');TYPED.unshift('live');
+function moveIn(w,pl){const id=w.team?.id,L=w.mem.filter(m=>!m.dead),R=resW_();if(!hm.h||countR()+L.length>RMAX)return false;let free=bedsR().length-countR();if(free<L.length){if(!w.miT||g.t>w.miT){w.miT=g.t+30;sayW(w,one(livingW(w)),'Where do we sleep? I don\'t see enough bedrolls')}return false}
+  for(const m of L){const z=zeds.get(m.z),q={k:m.k,t:m.t===UN?W0+4:m.t,hp:m.hp,dead:0,z:0,job:'',ate:dayOf(g.t),hun:0,b:null};let s=R.mem.findIndex(o=>(o.dead||o.out)&&!o.z);if(s<0)s=R.mem.length;R.mem[s]=q;
+    if(z&&z.st!==3){if(z.ju||z.gk)doW(z,'');Object.assign(z,{cp:RCP,slot:s,m:'post',go:null,path:null,al:0,tg:null,ac:null,t:q.t,mag:z.mag||TYPES[q.t].mag});q.z=z.id}m.dead=1;m.z=0;tell(nameR(q)+' lives with you now')}
+  for(const[n,k]of Object.entries(w.know||{}))if(!R.know[n]||R.know[n].v<k.v)R.know[n]={v:Math.max(k.v,6),met:k.met,asked:new Set()};
+  w.team=null;w.mi=0;w.q=[];w.back=g.t+rand(240,420);teamSend();const z=livingW(R).at(-1);if(z){soonW(R,1.2,z,one(WS.rHome));if(id)z.tk={id,t:g.t+5}}homeT=0;return true}
+function goOut(m,line){const z=zeds.get(m.z);m.out=1;if(z&&line)sayW(resW,z,line);if(z){z.ac=null;if(z.ju||z.gk)doW(z,'')}else{m.dead=1;m.z=0}tell(nameR(m)+' has left your home');homeT=0}
+
+// ---- places in the house ----
+const sideOf=(o,x,z)=>(x-o.x)*o.nx+(z-o.z)*o.nz,alongOf=(o,x,z)=>Math.abs((x-o.x)*o.ax+(z-o.z)*o.az);
+const clearAt=(x,z,r=.4)=>{const q={x,z};push(q,r,0);return Math.hypot(q.x-x,q.z-z)<.02};
+// where to stand to look out through o
+function postAt(o){if(o.rp)return o.rp;const room=roomOf(o.h);let b=null,bs=1e9;for(const d of[1.05,1.25,1.5,1.8,.8])for(const l of[0,.3,-.3,.6,-.6]){const x=o.x+o.ax*l-o.nx*d,z=o.z+o.az*l-o.nz*d,s=Math.abs(d-1.1)+Math.abs(l)*.7;if(s<bs&&room.has(Math.floor(x)+','+Math.floor(z))&&clearAt(x,z,.34)&&!walled(x,z,o.x-o.nx*.3,o.z-o.nz*.3)){bs=s;b=[x,z]}}return o.rp=b||landing(o,0)}
+function roomR(z){const R=[...roomOf(hm.h)],beds=bedsR();for(let i=0;i<40;i++){const[x,y]=one(R).split(',').map(v=>+v+.5);if(!clearAt(x,y,.46)||hm.h.ops.some(o=>o.k==='d'&&Math.hypot(o.x-x,o.z-y)<1.3)||beds.some(b=>Math.hypot(b.x-x,b.z-y)<1)||livingW(resW).some(q=>q!==z&&Math.hypot((q.ac?.x??q.x)-x,(q.ac?.z??q.z)-y)<1.1))continue;return[x,y]}return[z.x,z.z]}
+function yardR(near){const h=hm.h,d=h.ops.find(o=>o.k==='d');for(let i=0;i<50;i++){const a=rand(0,6.28),r=near?rand(1.5,4):0,x=near?d.x+d.nx*2.2+Math.sin(a)*r:h.x+Math.sin(a)*(h.w/2+rand(2,4.5)),z=near?d.z+d.nz*2.2+Math.cos(a)*r:h.z+Math.cos(a)*(h.d/2+rand(2,4.5));if(inFree(x,z)&&!inHome(x,z,.8)&&!deepWater(x,z)&&clearAt(x,z))return[x,z]}return[d.x+d.nx*2,d.z+d.nz*2]}
+// where somebody can stand and reach q: a chest, a stove. Always a place you can walk to
+function reachAt(q){let b=null,bs=1.9;for(const k of roomOf(hm.h)){const[a,c]=k.split(',').map(Number);if(Math.hypot(a+.5-q.x,c+.5-q.z)>2.4)continue;for(const u of[.25,.5,.75])for(const v of[.25,.5,.75]){const x=a+u,z=c+v,d=Math.hypot(x-q.x,z-q.z);if(d<bs&&clearAt(x,z,.34)&&!walled(x,z,q.x,q.z)){bs=d;b=[x,z]}}}return b}
+// what a room is called, for shouting
+function opName(o){const D=dwellings.find(q=>q.home===o.h),x=o.x-o.nx*.8,z=o.z-o.nz*.8,r=D?.rooms?.find(q=>x>q.r[0]&&x<q.r[1]&&z>q.r[2]&&z<q.r[3])?.k,n={living:'living room',bedroom:'bedroom',bath:'bathroom',kitchen:'kitchen'}[r];return(n?'the '+n+' ':'the ')+(o.k==='d'?'door':'window')}
+const deadR=(x,z,r)=>{let b=null;for(const o of zeds.values())if(!TYPES[o.t].gun&&o.st!==3){const d=Math.hypot(o.x-x,o.z-z);if(d<r){r=d;b=o}}return b};
+
+// ---- the household, four times a second ----
+function resTick(st,pl){
+  for(const w of wander)if(w.mi){const L=livingW(w),h=hm.h;if(!w.team||!h){w.mi=0;continue}if(L.length&&!L.some(rides)&&!L.some(z=>z.al>0||z.hu)&&Math.hypot(L[0].x-h.x,L[0].z-h.z)<Math.max(h.w,h.d)/2+6)moveIn(w,pl)}
+  const w=resW;if(!w)return;w.go='home';w.who=null;const h=hm.h,day=dayOf(g.t),hr=hourOf(g.t);
+  if(!h){for(const m of liveR())goOut(m,one(WS.rGo));return}
+  w.x=h.x;w.z=h.z;
+  // who is there
+  for(const m of w.mem){const z=zeds.get(m.z);if(z&&z.st!==3){m.hp=z.hp;m.dn=z.hu===3;m.mg=z.mag;if(!z.hu&&!z.al&&z.hp<100)z.hp=Math.min(100,z.hp+st*(z.st===7?.9:.35))}
+    else if(m.z){m.z=0;if(m.out)m.dead=1;if(m.tr)m.dn=0;else if(m.dn){m.dn=0;if(liveR().length>1||Math.random()<.5)m.hp=40;else{m.dead=1;tell(nameR(m)+' bled to death')}}}}
+  for(let i=0;i<w.mem.length;i++){const m=w.mem[i];if(m.dead||m.out||m.z||m.tr||nearD(pl,h.x,h.z)>WFAR-20)continue;const[x,z]=roomR({x:h.x,z:h.z});
+    if(g.t-resAt>4&&pl.some(p=>Math.hypot(p.x-x,p.z-z)<60&&sight(p.x,p.y+1.6,p.z,x,1.3,z)))continue;const id=zid;addZed(x,z,m.t);const q=zeds.get(id);Object.assign(q,{k:m.k,hp:m.hp,cp:RCP,slot:i,mag:m.mg??TYPES[m.t].mag,m:'post',tm:1,healed:0,gv:1});q.y=standAt(x,z,0);m.z=id}
+  tripTick(st,pl,day,hr);if(!liveR().length)return;
+  // every one of them keeps a bedroll
+  const beds=bedsR(),at=(m,b)=>m.b&&Math.hypot(m.b[0]-b.x,m.b[1]-b.z)<.3;for(const m of liveR())if(!beds.some(b=>at(m,b))){const b=beds.find(b=>!liveR().some(o=>at(o,b)));m.b=b?[b.x,b.z]:null}
+  // food, once a day
+  for(const m of liveR())if(m.ate<(hr>=12?day:day-1)){const was=m.hun;m.ate=hr>=12?day:day-1;if(m.tr)continue;const warm=(w.warm|0)>0,k=warm?'beansh':hm.items.find(i=>hotK.has(i.k)&&cooked.has(i.k))?.k??hm.items.filter(eats).sort((a,b)=>ITEMS[a.k].food-ITEMS[b.k].food)[0]?.k,d=hm.items.filter(drinks).sort((a,b)=>ITEMS[a.k].water-ITEMS[b.k].water)[0]?.k,z=zeds.get(m.z);
+      if(warm)w.warm--;else if(k){fromChest(k,1);if(hotK.has(k))w.warm=1}if(d){fromChest(d,1);if(ITEMS[d].left)stow({k:ITEMS[d].left,n:1})}m.hun=k?0:was+1;m.dry=!d;if(z&&k)z.meal=[warm?'':k,d];if(!k){tell(nameR(m)+' is hungry. There is no food in the chest');resNews.add(m.k)}if(m.hun>=3)goOut(m,one(WS.rGo))}
+  if(w.day!==day){if(w.day)for(const m of liveR()){const z=zeds.get(m.z);if(z&&!z.hu)z.hp=Math.min(100,z.hp+30);else if(!z)m.hp=Math.min(100,m.hp+40)}w.day=day}
+  const L=livingW(w).filter(z=>!memR(z)?.tr),near=pl.filter(p=>!p.st&&Math.hypot(p.x-h.x,p.z-h.z)<26);
+  for(const o of h.ops)if(o.k==='d'&&o.open&&o.rs&&g.t-o.rs>.8&&!L.some(z=>Math.hypot(z.x-o.x,z.z-o.z)<1.35)&&doorClear(o)){o.rs=0;doorR(o,false)}
+  if(!L.length)return;
+  // is there trouble
+  let n=0,inn=0;for(const o of zeds.values())if(!TYPES[o.t].gun&&o.st!==3){if(inHome(o.x,o.z))inn++;if((o.st===1||o.st===2||o.st===4||o.h||o.bt)&&inHome(o.x,o.z,13))n++}
+  if(hordeOn.on||day===hm.next&&hr>=21.5||inn||n>1)resAlarm=g.t;const was=resMode;resMode=g.t-resAlarm<(was==='alarm'?15:1)?'alarm':'calm';
+  if(resMode!==was){resPostT=0;for(const z of L)z.ac=null;w.q=[];const k=resMode==='alarm'?'hT':'dT';if(near.length&&!(w[k]>g.t)){w[k]=g.t+120;const up=L.filter(z=>!z.hu);if(up.length)soonW(w,.4,one(up),one(k==='hT'?WS.rHorde:WS.rDone))}}
+  w.foes=new Set();for(const o of wander)if(o.mood==='foe')for(const z of livingW(o))if(L.some(q=>Math.hypot(q.x-z.x,q.z-z.z)<30)){w.foes.add(z.id);for(const q of L)o.foes?.add(q.id)}
+  if(resMode==='alarm'&&(resPostT-=st)<0){resPostT=2;const A=L.filter(z=>!z.hu&&!memR(z).out),S=h.ops.map(o=>{let s=o.k==='d'?1.5:0;for(const q of zeds.values())if(!TYPES[q.t].gun&&q.st!==3){const d=Math.hypot(q.x-o.x-o.nx,q.z-o.z-o.nz);if(d<12)s+=d<3?4:1}return{o,s}}).sort((a,b)=>b.s-a.s);
+    for(const q of S){if(!A.length)break;const p=postAt(q.o);A.sort((a,b)=>Math.hypot(a.x-p[0],a.z-p[1])-(a.po===q.o?4:0)-Math.hypot(b.x-p[0],b.z-p[1])+(b.po===q.o?4:0));const z=A.shift();z.po=q.o}
+    const q=S.find(q=>[...zeds.values()].some(z=>z.op===q.o));if(q&&near.length&&!(w.cryT>g.t)){w.cryT=g.t+rand(14,24);sayW(w,one(L.filter(z=>!z.hu))||null,'They\'re at '+opName(q.o)+'!')}}
+  for(const z of L)if(z.hu===3&&!z.told){z.told=1;tell(nameR(memR(z))+' is down. Use a bandage before it is too late')}else if(!z.hu)z.told=0;
+  if(resMode==='alarm'||!near.length)return;
+  // what they say by themselves
+  const up=L.filter(z=>z.st!==7&&!z.hu);if(!up.length)return;
+  if(!(w.helloT>g.t)){const p=near.find(p=>inHome(p.x,p.z,2));if(p){const a=up.sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0];if(Math.hypot(a.x-p.x,a.z-p.z)<9){w.helloT=g.t+rand(170,300);sayW(w,a,one(WS.rHey));gestW(a,'em_wave')}}}
+  if(!(w.askT>g.t)){const m=liveR().find(m=>m.z&&(m.hun||m.dry||!m.b)&&up.some(z=>z.id===m.z));w.askT=g.t+rand(50,90);if(m)sayW(w,zeds.get(m.z),one(m.hun>1?WS.rHun2:m.hun?WS.rHun:!m.b?WS.rBed:WS.rDry))}
+  if(L.some(z=>z.tk))return;const A=up.find(a=>up.some(b=>b!==a&&Math.hypot(a.x-b.x,a.z-b.z)<6));if(A)chatW(w,up.filter(b=>Math.hypot(A.x-b.x,A.z-b.z)<6),near,RCHAT())}
+// not what people say to each other on the road
+let rChat=null;const RCHAT=()=>rChat??=[...WS.chat,...WS.idle].filter(c=>!/walk|road|which way|how far|trees|boots|behind us|back there|keep moving|stop soon|carry|lead|hill|car,/i.test(c.join(' ')));
+const doorClear=o=>![...everyone().filter(p=>p.st<2),...[...zeds.values()].filter(z=>z.st!==3)].some(p=>Math.abs(sideOf(o,p.x,p.z))<.6&&alongOf(o,p.x,p.z)<o.w/2+.3);
+function doorR(o,open){setOp(o,o.hp,open);doorSnd(o);hm.ver++;homeT=0;if(open)o.rs=g.t}
+
+// ---- one of them ----
+function walkR(z,x,y,v,dt,r=.5){const d=Math.hypot(x-z.x,y-z.z);if(d<r){z.v=0;return true}if(z.ju>performance.now()||z.gk&&z.gk!=='em_wave')doW(z,'');z.st=1;pHome=true;walkTo(z,x,y,v,dt);pHome=false;
+  for(const o of hm.h.ops)if(o.k==='d'&&o.hp>0&&!o.open&&alongOf(o,z.x,z.z)<o.w/2+.3){const s=sideOf(o,z.x,z.z);if(Math.abs(s)<1.15&&(Math.sin(z.yaw)*o.nx+Math.cos(z.yaw)*o.nz)*Math.sign(s)<-.4&&!(s<0&&resMode==='alarm'&&!memR(z).out))doorR(o,true)}return false}
+const faceR=(z,a,dt)=>{z.yaw=turn(z.yaw,a,dt*6)};
+function ammoR(z,T){const m=memR(z);if(T.hand){if(z.t!==m.t&&!TYPES[m.t].hand&&g.t>(z.amT||0)){z.amT=g.t+4;const q=TYPES[m.t],n=fromChest(AMK[q.w],q.mag);if(n){z.t=m.t;z.mag=n;sayW(resW,z,one(WS.rLoad))}}return}
+  if(z.m==='load'||z.mag>0&&(z.mag>=T.mag*.4||z.qT>g.t))return;const n=fromChest(AMK[T.w],T.mag-Math.max(0,z.mag));if(n){z.pay=Math.max(0,z.mag)+n;set(z,'load',WEP[T.w].re+.4)}else if(z.mag<=0){z.t=W0+4;z.m='post';z.amT=g.t+6;sayW(resW,z,one(WS.rAmmo))}else z.qT=g.t+10}
+// hits what is within reach, also through a window. Goes after one only if both are inside, or both outside
+function fightR(z,T,dt){const inn=inHome(z.x,z.z);let t=null,bd=inn?9:resMode==='alarm'?4:10;for(const o of zeds.values()){if(o.st===3||!foeW(z,o)||Math.abs(o.y-z.y)>1.5)continue;const d=Math.hypot(o.x-z.x,o.z-z.z);if(d<bd&&(d<2.1||inHome(o.x,o.z)===inn)&&(d<1.2||sight(z.x,z.y+1.45,z.z,o.x,o.y+1.2,o.z))){bd=d;t=o}}
+  z.cdw=(z.cdw||0)-dt;if(!t)return false;if(z.gk||z.ju>performance.now())doW(z,'');const a=Math.atan2(t.x-z.x,t.z-z.z);if(bd<2){z.st=4;z.v=0;faceR(z,a,dt*1.6);if(z.cdw<0&&!z.stg){z.cdw=.85;weEvent({k:'wml',i:z.id,zi:t.id})}return true}walkR(z,t.x,t.z,3.6,dt,.5);return true}
+function careR(z,dt){const D=livingW(resW).find(q=>q.hu===3);if(!D||Math.hypot(D.x-z.x,D.z-z.z)>25||deadR(D.x,D.z,5)||livingW(resW).some(q=>q!==z&&!q.hu&&Math.hypot(q.x-D.x,q.z-D.z)<Math.hypot(z.x-D.x,z.z-D.z)))return false;
+  if(walkR(z,D.x,D.z,4.2,dt,1.1)){faceR(z,Math.atan2(D.x-z.x,D.z-z.z),dt);z.st=2;if(!D.care){sayW(resW,z,one(WS.keep));doW(z,'band')}D.bl=Math.max(D.bl,g.t+6);if((D.care+=dt)>5){D.care=0;upAgain(resW,D,40)}}return true}
+// what to do next when nothing is wrong
+const awake=(m,h)=>m.job==='guard'?h<8||h>=14:h>=6&&h<22.5;
+function nextR(z,m){const h=hourOf(g.t);if(!awake(m,h)){const b=m.b&&bedsR().find(b=>Math.hypot(b.x-m.b[0],b.z-m.b[1])<.3),p=b?[b.x,b.z]:roomR(z);return{k:'sleep',x:p[0],z:p[1],yaw:b?bedYaw(b):z.yaw,t:1e9}}
+  if(z.meal){const c=hm.h.chest,q=z.meal;z.meal=null;const s=c&&reachAt(c);if(s)return{k:'meal',x:s[0],z:s[1],yaw:Math.atan2(c.x-s[0],c.z-s[1]),t:g.t+40,q,n:0}}
+  const c=cookNext(z,m)||fixNext(z,m);if(c)return c;
+  const job=m.job||(natW({mem:[m]})==='bold'&&!TYPES[m.t].hand&&!liveR().some(o=>o!==m&&o.job==='guard')&&h>7&&h<21?'guard':'rest');
+  if(job==='guard'&&Math.random()<(nightK>.5?.3:.85)){const p=yardR(false);return{k:'patrol',x:p[0],z:p[1],t:g.t+40}}
+  if(job==='guard'||Math.random()<.25){const o=one(hm.h.ops.filter(o=>o.k==='w'))||hm.h.ops[0],p=postAt(o);return{k:'look',x:p[0],z:p[1],yaw:Math.atan2(o.nx,o.nz),t:g.t+rand(20,40)}}
+  if(nightK<.4&&Math.random()<.35){const p=yardR(true);return{k:'yard',x:p[0],z:p[1],t:g.t+rand(25,50)}}
+  const p=roomR(z);return{k:'sit',x:p[0],z:p[1],t:g.t+rand(35,80)}}
+function calmR(z,T,m,dt){
+  if(z.tk){const p=everyone().find(q=>q.id===z.tk.id);if(!p||z.tk.t<g.t||Math.hypot(p.x-z.x,p.z-z.z)>12)z.tk=null;else{if(z.st===7)z.st=0;z.v=0;if(z.st!==7)z.st=0;if(z.gk!=='em_sit')faceR(z,Math.atan2(p.x-z.x,p.z-z.z),dt);return}}
+  if(!z.ac||g.t>z.ac.t||z.ac.k!=='sleep'&&!awake(m,hourOf(g.t))||z.ac.k==='sleep'&&awake(m,hourOf(g.t))||z.meal&&z.ac.k!=='sleep'&&z.ac.k!=='meal'){z.ac=nextR(z,m);z.path=null}
+  const A=z.ac;if(!A.in){if(A.k!=='sleep'||Math.hypot(A.x-z.x,A.z-z.z)>.6){if(!walkR(z,A.x,A.z,A.k==='patrol'?1.7:1.5,dt,A.k==='sleep'?.6:.5)){if((A.w=(A.w||0)+dt)>30)z.ac=null;return}}A.in=g.t;A.n=0;A.look=z.yaw;if(A.k==='patrol'||A.k==='yard')A.t=g.t+(A.k==='yard'?rand(25,45):rand(5,11))}
+  z.v=0;z.st=0;const e=g.t-A.in;
+  if(A.k==='sleep'){z.x+=(A.x-z.x)*Math.min(1,dt*5);z.z+=(A.z-z.z)*Math.min(1,dt*5);z.yaw=turn(z.yaw,A.yaw,dt*6);if(e>.5)z.st=7;return}
+  if(A.yaw!==undefined&&(A.k!=='meal'||A.n<2))faceR(z,A.yaw+(A.k==='look'?Math.sin(g.t*.4+z.id)*.5:0),dt);
+  if(A.k==='meal'){if(!A.n&&e>.4){A.n=1;gestW(z,'pick')}else if(A.n===1&&e>1.8){A.n=2;doW(z,'');const p=roomR(z);z.ac={k:'eat',x:p[0],z:p[1],t:g.t+45,q:A.q}}return}
+  if(A.k==='eat'){if(!A.n){A.n=1;gestW(z,'em_sit')}else if(A.n===1&&e>1.5){A.n=2;doW(z,'eat')}else if(A.n===2&&e>8){A.n=3;if(A.q[1])doW(z,'drink')}else if(A.n===3&&e>13){A.n=4;A.t=g.t+12;if(Math.random()<.6)sayW(resW,z,one(WS.rAte))}return}
+  if(workR(z,m,A,e,dt))return;
+  if(A.k==='sit'){if(!A.n){A.n=1;gestW(z,'em_sit')}return}
+  if(A.k==='yard'&&!A.n&&e>1){A.n=1;doW(z,one(['smoke','smoke','map','drink']))}
+  if(A.k==='patrol'||A.k==='yard')z.yaw=turn(z.yaw,A.look+Math.sin(g.t*.6+z.id)*1.1,dt*2)}
+function simRes(z,T,dt,up){const w=resW,m=memR(z);if(!m||!hm.h||m.z!==z.id){if(rides(z))stepOut(z,cars[z.car],z.seat);zeds.delete(z.id);return}
+  if(rides(z))return rideHome(z,m,T,dt);
+  if(z.hu)return helpless(z,w,dt,up);
+  if(z.shot){z.shot=0;const id=z.tg;z.tg=null;if(up.some(p=>p.id===id)&&g.t-w.angAt>.8){w.angAt=g.t;if(trust(w,id,-2).v<0)allOut(one(WS.rGoBad));else sayW(w,z,one(WS.warn))}}
+  const k=Math.exp(-7*dt);z.kx*=k;z.kz*=k;z.x+=z.kx*dt*.4;z.z+=z.kz*dt*.4;z.stg=Math.max(0,z.stg-dt);z.al=0;z.sees=false;z.tm-=dt;z.v=0;const fl=()=>{z.y=standAt(z.x,z.z,z.y)};if(isDown(z)){z.st=0;return fl()}
+  if(z.st===7)z.upT=g.t+1.2;if(z.st===7&&resMode==='alarm')z.st=0;if(z.st!==7&&z.upT>g.t){z.st=0;return fl()}
+  if(m.out){let p=z.ac;if(!p||p.k!=='out'){let b=null,bd=1e9;for(const q of wayN){const d=Math.hypot(q[0]-z.x,q[1]-z.z);if(d>70&&d<bd){bd=d;b=q}}p=z.ac={k:'out',x:b?.[0]??z.x+80,z:b?.[1]??z.z}}
+    if(walkR(z,p.x,p.z,2.3,dt,2)||!up.some(q=>Math.hypot(q.x-z.x,q.z-z.z)<45)){zeds.delete(z.id);m.dead=1;m.z=0}return fl()}
+  if(z.st!==7){ammoR(z,TYPES[z.t]);const Q=TYPES[z.t];
+    if(Q.hand){if(fightR(z,Q,dt))return fl()}
+    else{const load=z.m==='load',near_=deadR(z.x,z.z,1.3);if(shootDead(z,Q,dt,resMode==='alarm'?24:18)){if(z.gk||z.ju>performance.now())doW(z,'');if(load&&z.m!=='load')z.mag=Math.min(Q.mag,z.pay??Q.mag);if(near_&&inHome(near_.x,near_.z)===inHome(z.x,z.z))z.x+=(z.x-near_.x)*dt*1.2,z.z+=(z.z-near_.z)*dt*1.2,push(z,.32,z.y);return fl()}
+      if(load){z.st=5;if(z.tm<0){z.mag=Math.min(Q.mag,z.pay??Q.mag);z.m='post';z.tm=1}return fl()}}
+    if(careR(z,dt))return fl()}
+  if(m.tr)return tripR(z,m,dt,up),fl();
+  if(resMode==='alarm'&&z.po&&z.po.h===hm.h){const p=postAt(z.po),o=z.po;if(walkR(z,p[0],p[1],inHome(z.x,z.z)?3:4.6,dt,.45)){faceR(z,Math.atan2(o.nx,o.nz)+Math.sin(g.t*.5+z.id)*.35,dt);z.st=Q_(z)?4:0;if(o.k==='d'&&o.open&&o.hp>0&&doorClear(o)&&!livingW(w).some(q=>!inHome(q.x,q.z)))doorR(o,false)}return fl()}
+  calmR(z,T,m,dt);if(z.st!==7)apartR(z,dt);fl()}
+const Q_=z=>!TYPES[z.t].hand;
+function apartR(z,dt){for(const o of livingW(resW))if(o!==z){const dx=z.x-o.x,dz=z.z-o.z,d=Math.hypot(dx,dz);if(d<.7&&d>.01&&o.st!==7){z.x+=dx/d*dt*.8;z.z+=dz/d*dt*.8;push(z,.32,z.y)}}}
+function allOut(line){let i=0;for(const m of liveR()){const z=zeds.get(m.z);goOut(m,i++?null:line)}}
+
+// ---- the same functions as for other groups, but they never turn into enemies ----
+{const was=anger;anger=function(w,id,line,t){if(!w.home)return was(w,id,line,t);trust(w,id,-4);allOut(one(WS.rGoBad))}}
+{const was=wanderDied;wanderDied=function(z){const w=wanderOf(z);if(!w?.home)return was(z);const m=w.mem[z.slot];if(!m||m.dead)return;m.dead=1;m.z=0;tell(nameR(m)+' is dead');homeT=0;const by=everyone().some(p=>p.id===z.by||p.id===z.tg&&z.shot),L=livingW(w);if(by){fameAdd(nameOf(z.by??z.tg),-3);if(liveR().length)allOut(one(WS.rGoBad))}else if(L.length)soonW(w,1,one(L),one(WS.rDead(nameR(m))))}}
+{const was=sawEmote;sawEmote=function(p,id,k){const z=nearW(p,24),w=z&&wanderOf(z);if(!w?.home)return was(p,id,k);if(z.hu||z.st===7||resMode==='alarm')return;z.tk={id,t:g.t+4};soonW(w,.7,z,null,()=>gestW(z,k==='em_sit'?'em_wave':k))}}
+
+// ---- talking with them ----
+const RTOPIC=['how','job','from','lost','story','mate','wish','fear','hob','tip','joke','news','loot','horde','well','name','thanks','hi'],
+  RSAY={guard:['Can you keep guard?',/\b(guard|watch|patrol|vakt)\b/i],rest:['Take it easy for a while',/\b(rest|relax|easy|sleep|hvil)\b/i],auto:['Do what you think is best',/\b(whatever|think is best|up to you|bestem selv)\b/i],need:['Do you need anything?',/\b(need|trenger|ok\?|everything ok)\b/i],cook:['Can you cook for us?',/\b(cook|kitchen|stove|lag(e)? mat)\b/i],fix:['Can you fix up the house?',/\b(repair|fix|boards?|mend|reparer)\b/i],runf:['Could you go out and look for food?',/\b(look for food|find food|supply run|finn mat)\b/i],rung:['Could you go out and look for ammo and parts?',/\b(ammo and parts|look for (ammo|parts|supplies)|find ammo)\b/i],
+    out:['You can\'t live here any more',/\b(move out|leave us|can'?t live here|flytt ut)\b/i],out2:['I mean it. You have to go',/$^/]};
+const rsSay=(w,z,s,f)=>answer(w,z,flavour(Array.isArray(s)?one(s):s,factsOf(z.k).t),f);
+function resTalk(w,z,id,s,key){const c=ctx(w,z,id),m=memR(z);if(!c||!m||m.out)return;w.talk=g.t;z.tk={id,t:g.t+12};w.q=w.q.filter(q=>q.f);if(z.hu===3)return answer(w,z,one(WS.rHelp));
+  const k=key?.startsWith('r:')?key.slice(2):key?'':Object.keys(RSAY).find(k=>RSAY[k][1].test(s));
+  if(k&&Object.hasOwn(RSAY,k)){if(k==='need'){const q=z.hp<60?'A bandage would be nice':m.hun?WS.rHun:!m.b?WS.rBed:m.dry?WS.rDry:z.t!==m.t?'Ammo. There\'s none in the chest':WS.rFine;return rsSay(w,z,q)}
+    if(k==='out'){m.ask=g.t+40;return rsSay(w,z,WS.rOut)}if(k==='out2'){if(m.ask>g.t)answer(w,z,one(WS.rOut2),()=>goOut(m));return}
+    return rsJob(w,z,m,k)}
+  const t=key&&RTOPIC.includes(key)?key:!key&&RTOPIC.find(k=>TOPIC[k].re.test(s));if(!t)return rsSay(w,z,['Hm?','Say that again?','Sorry, I was somewhere else']);
+  talkTo1(w,z,id,s,t);w.go='home';w.who=null}
+function rsJob(w,z,m,k){m.job=k==='auto'?'':k;homeT=0;z.ac=null;let sy={guard:WS.rGuard,rest:WS.rRest,auto:WS.rAuto,cook:cookSay,fix:fixSay,runf:runSay,rung:runSay}[k];if(typeof sy==='function')sy=sy(m);rsSay(w,z,sy,()=>gestW(z,'em_thumb'))}
+const talkTo1=talkTo;talkTo=function(w,z,id,s,key){w.home?resTalk(w,z,id,s,key):talkTo1(w,z,id,s,key)};
+const jobsR=m=>['guard','cook','fix','runf','rung','rest','auto'].filter(k=>(k==='auto'?'':k)!==m.job);
+const sayings1=sayings_;sayings_=function(w,z,id){if(!w.home)return sayings1(w,z,id);const c=ctx(w,z,id),m=memR(z);if(!c||!m||m.out)return[];if(z.hu===3)return[['give:band','Hold still. I have a bandage']];const r=k=>['r:'+k,RSAY[k][0]];
+  const wi=RWEP.indexOf(c.p.w);return[...m.ask>g.t?[r('out2')]:[],...jobsR(m).map(r),r('need'),...wi>=0&&RWEP[m.t-W0]!==c.p.w?[['gw:'+c.p.w,'Take my '+WEP[c.p.w].n.toLowerCase()+'. I\'ll take yours']]:[],['give:band','Here, have a bandage'],['give:food','Here, have some food'],...RTOPIC.filter(k=>TOPIC[k].say&&(!TOPIC[k].ok||TOPIC[k].ok(c))&&!(k==='mate'&&c.solo)).map(k=>[k,TOPIC[k].say]),r('out')].slice(0,45)};
+// my weapon for theirs
+{const was=pickOpt;pickOpt=function(i){const o=opts[optPage*OPTN+i],w=o&&/^gw:(\d+)$/.exec(o[0])?.[1]|0;if(!w)return was(i);if(performance.now()<chatMay||!me.have[w]||!RWEP.includes(w))return;const mag=me.mag[w]|0;for(const q of strip(w,me.mods[w]||0,0))if(stash(q))putDown(q,true);me.have[w]=0;me.mods[w]=0;me.mag[w]=0;if(me.w===w){me.w=0;me.re=0}bagDirty=true;gesture('give');chatSend(o[1],'-');const e={k:'wgun',w,n:mag,i:optI};net.host?resGun(e,net.id):net.event(e);optT=performance.now()+900;opts=[];drawOpts()}}
+function resGun(e,id){const z=zeds.get(F(e.i)),i=RWEP.indexOf(F(e.w)),p=everyone().find(q=>q.id===id);if(i<0||!p)return;const back=()=>hostDrop({k:WPK[RWEP[i]],n:1,mag:clamp(F(e.n)|0,0,99)},p.x,p.z,p.y),m=z&&z.cp===RCP&&z.st!==3&&!z.hu&&Math.hypot(z.x-p.x,z.z-p.z)<12&&memR(z);if(!m||m.out)return back();
+  const old=TYPES[m.t].w,mag=z.t===m.t?z.mag|0:0;m.t=z.t=W0+i;z.mag=Math.min(TYPES[z.t].mag,clamp(F(e.n)|0,0,99));m.mg=z.mag;z.m='post';z.tk={id,t:g.t+6};trust(resW,id,.5);homeT=0;answer(resW,z,one(WS.rWep),()=>handOver(z,p,{k:WPK[old],n:1,mag:WEP[old].melee?0:mag}))}
+{const was=gotGift;gotGift=function(id,kind,i){const z=zeds.get(i);if(!z||z.cp!==RCP)return was(id,kind,i);was(id,kind,i);const m=memR(z);resW.go='home';if(m&&kind==='food'&&m.hun){m.hun=0;homeT=0}}}
+{const was=net.on.event;net.on.event=(from,e)=>{if(mode!=='menu'&&net.host&&e?.k==='wgun'){if(mates.has(from))resGun(e,from);return}was(from,e)}}
+
+// ---- somebody lies there bleeding: hold F with a bandage, without having to talk first ----
+let aidT=0;const aidBand=()=>me.band>0||count('band')>0;
+{const was=buildNear;buildNear=function(){was();near.aid=null;if(me.st||me.car>=0||me.rd)return;let bd=1.9;for(const z of zeds.values())if(z.hu===3&&TYPES[z.t].own&&z.st!==3&&Math.abs(z.y-me.y)<1.5){const d=Math.hypot(z.x-me.x,z.z-me.z);if(d<1.9)act1('aid',z.id,d,{aid:z},z.x,z.y+.5,z.z);if(d<bd){bd=d;near.aid=z}}if(near.aid)for(const k of ACTK)if(k!=='aid'&&k!=='mate')near[k]=null}}
+const aidTip=()=>{const n=whoIs(near.aid.k).n;return aidT?'Helping '+n+' '+Math.round(aidT/2*100)+'%':aidBand()?'Hold F to bandage '+n:n+' needs a bandage. You have none'};
+function aidHold(dt){const z=near.aid;if(z&&!near.mate&&playing&&keys.has('KeyF')&&aidBand()&&!ui){if(!aidT)gesture('dogband');me.face=Math.atan2(z.x-me.x,z.z-me.z);if((aidT+=dt)>2){aidT=0;keys.delete('KeyF');if(count('band'))lose('band',1);else me.band--;gesture('');net.host?gotGift(net.id,'band',z.id):net.event({k:'wgive',c:'band',i:z.id})}}else{if(aidT&&me.gk==='dogband')gesture('');aidT=0}}
+
+// ---- at home the backpack is off ----
+const livesHere=z=>TYPES[z.t].own&&(net.host?liveR().some(m=>m.k===z.k&&!m.tr):!!resNet?.q?.some(m=>m[0]===z.k&&!m[8])),noPack=z=>{if(!hm.h||z.hu===3||z.st===3||!livesHere(z))return z.npk=false;const r=z.npk?14:-.2;return z.npk=inHome(z.x,z.z,r)};
+
+// ---- asleep ----
+const ASLEEP={...LIE_BACK,y:.2,up:[0,0,0],head:[-.05,.25,0],R:[-.28,0,-.2],L:[-.12,0,.2],Re:-.9,Le:-.25,LR:[-.04,0,-.07],LL:[-.1,0,.07],LRk:.08,LLk:.16};
+// lying down and getting up: by way of one knee and sitting
+function sleepPose(m,z,dt){const on=z.st===7;m.zw=clamp((m.zw||0)+(on?dt*.6:-dt*.8),0,1);if(!m.zw)return;const k=m.zw,t=performance.now()/1000+z.id,S={...ASLEEP,up:[Math.sin(t*1.3)*.025,0,0]},b=poseNow(m);
+  k<.3?hitMix(m,b,KNEEL_UP,ease(0,.3,k),true):k<.62?hitMix(m,KNEEL_UP,SIT_UP,ease(.3,.62,k),true):hitMix(m,SIT_UP,S,ease(.62,1,k),true);const r=1-Math.min(1,k/.3);m.hips.rotation.y*=r;m.hips.rotation.z*=r;onGround(m)}
+setTimeout(()=>{Object.defineProperties(GF,{resW:{get:()=>resW},resMode:{get:()=>resMode}});Object.assign(GF,{moveIn,packRes,okRes,loadRes,countR,bedsR,postAt,opName,resGun,addBuild,builds,RCP,hostBuildT:e=>hostBuild(e,net.id),aidTip,resTick,dwellings,stow,inHome,setHome,hordeOn})},0);
+
+// ---------- people who live at your home, part 2: cooking, mending the house, going out for supplies, and being rescued ----------
+// Included after residents.js, which calls cookNext, fixNext and workR (what to do next, and doing it), tripTick (four times a second), tripR and rideHome (one person on the road).
+// A trip is m.tr {k,t,x,z,want,o}: k 'go' on the way out, 'away' not in the world, 'back' on the way home, 'lost' lies wounded at x,z and waits for help until t. o: how it will go (0 well, 1 comes back hurt, 2 lost), known from the start.
+// The map mark for somebody lost is made on every machine from the saved list (resMarks).
+const TRK=['','go','away','back','lost'];
+Object.assign(WS,{
+  rCook:['I used to cook for twelve. This is easy','Ok. But nobody complains about the salt','Finally, a kitchen. Leave it to me'],rCookNo:['I can cook, but the stove has no power. A campfire outside works too','Happy to. But I need a stove with power, or a campfire close to the house'],rCookEmpty:['Ok. Put something in the chest, and I\'ll cook it'],
+  rFix:['Ok. Is there wood in the chest? Then I\'ll get started','Good idea. I don\'t like the look of that window','I\'m good with a hammer. Mostly'],rFixNo:['Sure. But there\'s no wood in the chest'],rFixOk:['It looks solid to me. I\'ll mend it when something breaks'],rFixDone:['There. That should hold','Done. Let them try now'],
+  rRun:['I\'ll be back before dark','Ok, I\'m off. Keep the door shut','See you tonight. Don\'t eat everything while I\'m gone'],rRunYes:['Ok. I\'ll pack my bag','Sure. I need some air anyway','I know a few places. Give me a minute'],rRunLate:['It\'s too late today. I\'ll leave in the morning'],rRunHorde:['The dead come tonight. I\'ll go tomorrow instead'],rRunHurt:['I need to heal first. Then I\'ll go'],
+  rBack:['I\'m home! Look what I found','Back in one piece. I put it in the chest','That was a long walk. But look at this'],rBackHurt:['It went wrong. They got me in the arm, but I got away','I had to drop half of it and run'],rBackNone:['I found nothing. I\'m sorry'],
+  rLost:['Over here! I can\'t walk!','You came! I thought nobody would','Please, help me! There are more of them around'],rSaved:['I thought that was it for me. Thank you. Let\'s go home','You came all this way for me. I won\'t forget it'],rRideIn:['Is that seat free? Thank you','A car. I could cry']});
+
+// ---- cooking ----
+const hotK=new Set(Object.values(ITEMS).map(d=>d.cook).filter(k=>k&&ITEMS[k]?.food>=30)),cooked=new Set();
+// where to cook: the stove if there is power, otherwise a campfire close to the house
+function stoveAt(){const h=hm.h;if(homePower())for(const b of boxes)if(b.k==='oven'&&b.fr&&inHome(b.x,b.z)&&(b.y||0)<2){const s=Math.sin(b.fr.ry),c=Math.cos(b.fr.ry);for(const d of[.7,.78,.9])for(const l of[0,.15,-.15]){const x=b.x+s*d+c*l,z=b.z+c*d-s*l;if(clearAt(x,z,.3)&&roomOf(h).has(Math.floor(x)+','+Math.floor(z)))return{x,z,yaw:b.fr.ry+Math.PI,s:1}}}
+  for(const f of fires.values())if(Math.hypot(f.x-h.x,f.z-h.z)<Math.max(h.w,h.d)/2+9)for(let i=0;i<8;i++){const a=i*.785,x=f.x+Math.sin(a)*.85,z=f.z+Math.cos(a)*.85;if(inFree(x,z)&&clearAt(x,z))return{x,z,yaw:a+Math.PI,s:0}}return null}
+const hotN=()=>inChest(i=>hotK.has(i.k));
+// what to cook: raw things always, cans only until there is a warm meal for everybody
+function toCook(all){const has=f=>hm.items.find(i=>ITEMS[i.k].cook&&f(ITEMS[i.k],i.k)),room=i=>i&&(i.n===1||hm.items.length<hm.cap||hm.items.some(q=>q.k===ITEMS[i.k].cook&&q.n<(ITEMS[q.k].max||1)))?i.k:null;
+  return room(has((d,k)=>d.ill||d.raw||k==='dirty'))||(all&&hotN()<Math.ceil(countR()/2)+everyone().length?room(has(()=>1)):null)}
+function cookNext(z,m){if(m.job&&m.job!=='cook'||resMode!=='calm'||livingW(resW).some(q=>q!==z&&/^c(get|ook)$/.test(q.ac?.k)))return null;const k=toCook(m.job==='cook');if(!k)return null;const s=stoveAt(),c=hm.h.chest,p=s&&c&&reachAt(c);return p?{k:'cget',x:p[0],z:p[1],yaw:Math.atan2(c.x-p[0],c.z-p[1]),t:g.t+40,q:k,s}:null}
+const cookSay=()=>!stoveAt()?WS.rCookNo:toCook(true)?WS.rCook:WS.rCookEmpty;
+
+// ---- mending ----
+const fixSpot=o=>{if(o.fx!==undefined)return o.fx;const room=roomOf(o.h);for(const d of[.6,.68,.78,.9,1.05,1.25])for(const l of[0,.2,-.2,.4,-.4,.6,-.6]){const x=o.x+o.ax*l-o.nx*d,z=o.z+o.az*l-o.nz*d;if(room.has(Math.floor(x)+','+Math.floor(z))&&clearAt(x,z,.3)&&!walled(x,z,o.x-o.nx*.3,o.z-o.nz*.3))return o.fx=[x,z]}
+  // something stands in the way inside: from the outside then
+  for(const d of[.65,.8,1,1.2])for(const l of[0,.2,-.2,.4,-.4,.6,-.6]){const x=o.x+o.ax*l+o.nx*d,z=o.z+o.az*l+o.nz*d;if(inFree(x,z)&&!inHome(x,z)&&clearAt(x,z,.3)&&!walled(x,z,o.x+o.nx*.3,o.z+o.nz*.3))return o.fx=[x,z,1]}return o.fx=null};
+const woodN=()=>inChest(i=>i.k==='wood');
+// told to mend: until everything is as strong as it gets. By themselves: only what is broken
+function fixNext(z,m){if(m.job&&m.job!=='fix'||resMode!=='calm'||hourOf(g.t)>21||!woodN())return null;const all=m.job==='fix',busy=livingW(resW).filter(q=>q!==z).map(q=>q.ac?.o);
+  const o=hm.h.ops.filter(o=>!busy.includes(o)&&fixSpot(o)&&(all?o.hp<=OPMAX(o)-5:o.hp<(o.k==='d'?DOORHP-20:1))).sort((a,b)=>a.hp-(a.k==='d'?60:0)-b.hp+(b.k==='d'?60:0))[0];if(!o)return null;const p=o.fx;return{k:'fix',o,x:p[0],z:p[1],yaw:p[2]?Math.atan2(-o.nx,-o.nz):Math.atan2(o.nx,o.nz),t:g.t+45,all}}
+const fixSay=()=>hm.h.ops.every(o=>o.hp>OPMAX(o)-5)?WS.rFixOk:woodN()?WS.rFix:WS.rFixNo;
+
+// at the chest, the stove or the window. True: busy with one of these
+function workR(z,m,A,e,dt){if(!['cget','cook','fix'].includes(A.k))return false;const to=(A.k==='cget'?.05:1)*dt*4;z.x+=(A.x-z.x)*Math.min(1,to);z.z+=(A.z-z.z)*Math.min(1,to);
+  if(A.k==='cget'){if(!A.n&&e>.3){A.n=1;gestW(z,'pick')}else if(A.n&&e>1.2){if(fromChest(A.q,1)){m.ck=A.q;z.ac={k:'cook',x:A.s.x,z:A.s.z,yaw:A.s.yaw,t:g.t+45,q:A.q,s:A.s.s}}else z.ac=null}return true}
+  if(A.k==='cook'){if(!A.n&&e>.5){A.n=1;weEvent({k:'wem',i:z.id,b:'cook',u:A.q,s:A.s});sfx('water',z.x,z.y+1,z.z)}else if(A.n===1&&e>8.5){A.n=2;doW(z,'');const to=ITEMS[A.q].cook;m.ck=null;keepR(to,z);cooked.add(to);hm.ver++;homeT=0;z.ac=null}return true}
+  const o=A.o;if(!A.n&&e>.4){A.n=1;A.w1=e+1.5;if(o.open&&doorClear(o))doorR(o,false);doW(z,'nail')}
+  if(A.n&&e>A.w1){A.w1=e+1.5;if(o.hp>OPMAX(o)-5||!A.all&&o.hp>=(o.k==='d'?DOORHP:BOARD)||!fromChest('wood',1)){doW(z,'');z.ac=null;if(Math.random()<.35)sayW(resW,z,one(WS.rFixDone));return true}
+    setOp(o,Math.min(OPMAX(o),o.hp+BOARD),o.hp>0?o.open:false);chips(o,3);OPSND(o,'hammer');hm.ver++;homeT=0;A.t=g.t+20}return true}
+// into the chest, or on the floor if it is full
+function keepR(k,z,n=1){const left=stow({k,n});hm.ver++;homeT=0;if(left>0){const c=hm.h.chest||z;hostDrop({k,n:left},(z||c).x,(z||c).z,0)}}
+
+// ---- supply runs ----
+const packTrip=m=>m.tr?[Math.max(1,TRK.indexOf(m.tr.k)),Math.round(m.tr.t),Math.round(m.tr.x),Math.round(m.tr.z),m.tr.want==='rung'?1:0,m.tr.o|0]:[];
+const okTrip=m=>m.length>8&&m[8]?[clampN(m[8],1,4,1)|0,clampN(m[9],0,1e7,0),clampN(m[10],-LIM,LIM,0),clampN(m[11],-LIM,LIM,0),m[12]?1:0,clampN(m[13],0,2,0)|0]:[];
+const loadTrip=m=>m[8]?{tr:{k:m[8]===1?'away':TRK[m[8]],t:m[9],x:m[10],z:m[11],want:m[12]?'rung':'runf',o:m[13]}}:{};
+const placeNear=(x,z)=>PLACES.reduce((b,p)=>Math.hypot(p.x-x,p.z-z)<Math.hypot(b.x-x,b.z-z)?p:b).n;
+const isRun=m=>m.job==='runf'||m.job==='rung';
+function runNo(m){const h=hourOf(g.t),z=zeds.get(m.z);if((z?.hp??m.hp)<55)return WS.rRunHurt;if(dayOf(g.t)===hm.next&&h>10&&h<22||hordeOn.on)return WS.rRunHorde;if(h<7||h>13)return WS.rRunLate;return null}
+const runSay=m=>runNo(m)||WS.rRunYes;
+// food or things for the workbench and the guns. Weapons they leave alone
+const FOUND={runf:[['beans',1,3],['soup',1,2.5],['cereal',1,2],['bar',2,2],['water',1,3],['peach',1,1.5],['soda',1,1]],rung:[['am9',12,3],['shell',5,2],['am5',12,1.2],['am7',5,.8],['scrap',3,3],['cloth',3,3],['wood',3,2],['band',1,1.5]]};
+function foundR(want){const t=FOUND[want];let q=Math.random()*t.reduce((s,e)=>s+e[2],0);for(const e of t)if((q-=e[2])<0)return e;return t[0]}
+function runStart(m,z,day){const h=hm.h,T=natW({mem:[m]}),L=PLACES.filter(p=>goalOk(p)&&Math.hypot(p.x-h.x,p.z-h.z)>110),N=L.sort((a,b)=>Math.hypot(a.x-h.x,a.z-h.z)-Math.hypot(b.x-h.x,b.z-h.z)).slice(0,7),p=one(N);if(!p)return;
+  const bad=(T==='careful'?.07:T==='bold'?.15:.11)+(TYPES[m.t].hand?.05:0),q=Math.random(),n=wayN[wayNear(p.x,p.z)];
+  m.rd=day;m.tr={k:'go',t:g.t+rand(90,140),x:n[0],z:n[1],want:m.job,o:q<bad*.5?2:q<bad?1:0};if(z){z.ac=null;z.tp=null;z.goT=g.t+2.6;if(z.ju||z.gk)doW(z,'');gestW(z,'wear');soonW(resW,1.3,z,one(WS.rRun),()=>gestW(z,'em_wave'))}
+  tell(nameR(m)+' is going to '+p.n+' to look for '+(m.job==='runf'?'food':'ammo and parts'));homeT=0}
+function homeR(m,z){const tr=m.tr;m.tr=null;homeT=0;let n=tr.none?0:tr.o===1?1:natW({mem:[m]})==='careful'?4:3,got=[];while(n-->0){const[k,c]=foundR(tr.want);keepR(k,null,c);got.push(itemName(k,c))}
+  if(tr.o===1&&!tr.hit){if(z)z.hp=Math.min(z.hp,45);else m.hp=Math.min(m.hp,45)}
+  if(!tr.none)tell(nameR(m)+' is back'+(tr.o===1?', and hurt':'')+(got.length?' with '+[...new Set(got)].join(', '):''));if(z){z.ac=null;z.tp=null;sayW(resW,z,one(tr.none?WS.rHome.slice(3):tr.o===1?WS.rBackHurt:WS.rBack))}}
+// a free place to put somebody, a little off the road
+function offRoad(x,z){for(let i=0;i<60;i++){const a=rand(0,6.28),r=rand(3,4+i*.25),X=x+Math.sin(a)*r,Z=z+Math.cos(a)*r;if(inFree(X,Z)&&!deepWater(X,Z)&&clearAt(X,Z,.5))return[X,Z]}return[x,z]}
+function comeIn(m,x,z,o){const id=zid;addZed(x,z,m.t);const q=zeds.get(id);Object.assign(q,{k:m.k,hp:m.hp,cp:RCP,slot:resW.mem.indexOf(m),mag:m.mg??TYPES[m.t].mag,m:'post',tm:1,healed:0,gv:1,...o});m.z=id;return q}
+function tripTick(st,pl,day,hr){const h=hm.h;
+  for(const m of resW.mem){if(m.ck&&!(m.z&&zeds.get(m.z)?.ac?.k==='cook')){if(!m.dead)keepR(m.ck,null);m.ck=null}}
+  for(const m of liveR()){let z=zeds.get(m.z);if(z?.st===3)z=null;const tr=m.tr;
+    if(!tr){if(isRun(m)&&m.rd!==day&&resMode==='calm'&&(!z||!z.hu&&!z.tk&&!z.meal&&z.st!==7)&&!runNo(m)&&!resNo(m))runStart(m,z,day);continue}
+    const near=nearD(pl,z?z.x:tr.x,z?z.z:tr.z);
+    if(tr.k==='go'){if(!z||Math.hypot(z.x-h.x,z.z-h.z)>60&&unseen(pl,z.x,z.z,110)||near>WFAR-12){if(z){zeds.delete(z.id);m.hp=z.hp;m.mg=z.mag;m.z=0}tr.k='away';homeT=0}}
+    else if(tr.k==='away'){if(g.t>tr.t){if(tr.o===2){tr.k='lost';tr.t=g.t+760;tr.seen=0;tell(nameR(m)+' did not come back from the supply run. Look on the map, near '+placeNear(tr.x,tr.z));sfx('ping')}else tr.k='back',tr.t=0;homeT=0}}
+    else if(tr.k==='back'){if(!z){if(!tr.t)tr.t=g.t+(tr.none?clamp(Math.hypot(tr.x-h.x,tr.z-h.z)/4,10,120):0);
+        if(g.t>=tr.t){if(nearD(pl,h.x,h.z)>WFAR-15)homeR(m,null);else{const L=wayN.filter(n=>{const d=Math.hypot(n[0]-h.x,n[1]-h.z);return d>38&&d<100&&nearD(pl,n[0],n[1])>22&&unseen(pl,n[0],n[1],110)}).sort((a,b)=>Math.hypot(a[0]-h.x,a[1]-h.z)-Math.hypot(b[0]-h.x,b[1]-h.z)),n=L[0];if(n||g.t>tr.t+40){const[x,y]=n?offRoad(n[0],n[1]):roomR({x:h.x,z:h.z});comeIn(m,x,y,{hp:tr.o===1?Math.min(m.hp,45):m.hp});tr.hit=1}}}}}
+    else if(tr.k==='lost'){
+      if(z&&!z.hu){tr.k='back';tr.none=1;tr.t=0;m.hp=z.hp;z.tp=null;soonW(resW,1.5,z,one(WS.rSaved));for(const p of pl)if(Math.hypot(p.x-z.x,p.z-z.z)<8)trust(resW,p.id??net.id,2);homeT=0}
+      else if(z){if(near<26&&!tr.seen){tr.seen=1;z.bl=g.t+170;z.helpT=g.t+14;sayW(resW,z,one(WS.rLost))}}
+      else if(g.t>tr.t&&near>WFAR-20){m.dead=1;m.tr=null;tell(nameR(m)+' never came back');homeT=0;const L=livingW(resW);if(L.length)soonW(resW,1,one(L),one(WS.rDead(nameR(m))))}
+      else if(near<WFAR-20){const[x,y]=offRoad(tr.x,tr.z);comeIn(m,x,y,{hp:20,hu:3,bl:g.t+1e6,helpT:1e9,care:0});if(!tr.mob){tr.mob=1;for(let i=0,n=3+Math.min(3,day>>1);i<n;i++){const[a,b]=offRoad(x+rand(-7,7),y+rand(-7,7));if(Math.hypot(a-x,b-y)>4)addZed(a,b,0)}}}}}}
+// at least one stays at home if there are several
+const resNo=m=>{const L=liveR();return L.length>1&&L.filter(o=>o!==m&&!o.tr).length<1};
+
+// on the road: out, or home again
+function tripR(z,m,dt,up){const tr=m.tr,h=hm.h,out=tr.k==='go';if(z.goT>g.t){z.v=0;z.st=0;return}
+  if(!out){const c=pickCar(z,up);if(c){const n=c.seats.findIndex((s,i)=>i&&!s),q=exitSpot(c,n)||[c.x,c.z],d=Math.hypot(q[0]-z.x,q[1]-z.z);if(d<1.1||(z.inT=(z.inT||0)+dt)>7&&d<4.5){z.inT=0;getIn(z,c,n);z.tp=null;sayW(resW,z,one(WS.rRideIn))}else{if(z.gk||z.ju)doW(z,'');z.st=1;walkTo(z,q[0],q[1],3.4,dt)}return}}
+  if(!out&&inHome(z.x,z.z,4)){const s=h.chest&&reachAt(h.chest);if(!s)return homeR(m,z);if(walkR(z,s[0],s[1],1.9,dt,.5)){faceR(z,Math.atan2(h.chest.x-z.x,h.chest.z-z.z),dt);z.st=0;if(!z.pu){z.pu=g.t;gestW(z,'pick')}else if(g.t-z.pu>1){z.pu=0;homeR(m,z)}}return}
+  if(!z.tp){const d=h.ops.find(o=>o.k==='d'),e=[d.x+d.nx*2.2,d.z+d.nz*2.2],to=out?[tr.x,tr.z]:e;z.tp=Math.hypot(z.x-to[0],z.z-to[1])<16?[to]:[...wayTo(z.x,z.z,to[0],to[1]),to];
+    if(out&&inHome(z.x,z.z,1))z.tp.unshift(e);z.tpT=g.t+30}
+  const p=z.tp[0];if(!p){z.tp=null;return}if(walkR(z,p[0],p[1],out?2.3:2.6,dt,z.tp.length>1?2.2:.9)||g.t>z.tpT){z.tp.shift();z.tpT=g.t+30}}
+// a friend's car close by, standing still, with room
+function pickCar(z,up){if(Math.hypot(z.x-hm.h.x,z.z-hm.h.z)<70)return null;for(const p of up)if(p.car>=0){const c=cars[p.car];if(c&&Math.hypot(c.x-z.x,c.z-z.z)<16&&Math.hypot(c.vx,c.vz)<1.5&&c.seats.some((s,i)=>i&&!s))return c}return null}
+function rideHome(z,m,T,dt){riding(z,resW,T,dt);const c=cars[z.car],h=hm.h,v=Math.hypot(c.vx,c.vz),alone=!c.seats.some(s=>s&&s[0]!=='@');if(v<2&&(alone||!m.tr||Math.hypot(c.x-h.x,c.z-h.z)<Math.max(h.w,h.d)/2+22)){z.rdT=(z.rdT||0)+dt;if(z.rdT>.9){z.rdT=0;z.tp=null;stepOut(z,c,z.seat)}}else z.rdT=0}
+
+// the map shows where somebody waits for help
+let resMarkT=0;function resMarks(now){if(now<resMarkT)return;resMarkT=now+900;const want=new Map();if(hm.h)for(const m of net.host?liveR().filter(m=>m.tr).map(m=>[m.k,0,0,0,0,0,0,0,...packTrip(m)]):resNet?.q||[])if(m[8]===4)want.set('res'+m[0],[whoIs(m[0]).n+' needs help',m[10],m[11]]);
+  for(const k of[...marks.keys()])if(/^res\d/.test(k)&&!want.has(k)){marks.delete(k);mapDraw=0}for(const[k,[n,x,z]]of want)if(!marks.has(k)){marks.set(k,{x,z,n,c:'#ff8a5a'});mapDraw=0}}
+
+// ---- standing at the stove with a pan: the food is turned, and steam rises from it ----
+const STEAM=new THREE.Color('#d8dcda'),_stm=new THREE.Vector3();
+function stovePose(m,s,t){m.up.rotation.x+=.1;m.head.rotation.x=.32;const ph=(t%2.1)/2.1,toss=pulse(0,.1,.12,.28,ph),j=Math.sin(t*9)*.004;
+  // the pan rests on the plate: as high over the floor as the stove, whatever the body does
+  m.g.updateMatrixWorld(true);_stm.set(s.x+Math.sin(s.face)*.62,s.y+1.045+toss*.05+j,s.z+Math.cos(s.face)*.62);const P=m.up.worldToLocal(_stm.clone());P.x=.03;
+  setAt(prop(m,'pan','pan'),P.x,P.y,P.z,V(0,1,-toss*.4).normalize());gripHand(m,'R',V(P.x-.01,P.y+.004-toss*.03,P.z-.2),V(.05,toss*.3,1).normalize(),PR);
+  const air=ph<.3?Math.sin(ph/.3*Math.PI):0,f=prop(m,'cooked_'+m.uk,m.uk,1),q=f.geometry??f.children[0]?.geometry;
+  if(q){if(!q.boundingBox)q.computeBoundingBox();const b=q.boundingBox,k=.13/Math.max(b.max.x-b.min.x,b.max.y-b.min.y,b.max.z-b.min.z,.01);f.scale.setScalar(k);f.rotation.set(0,0,ph<.3?ph/.3*Math.PI*2:0);f.position.copy(b.getCenter(V(0,0,0)).multiplyScalar(-k).applyEuler(f.rotation)).add(V(P.x,P.y+.045+air*.1,P.z))}
+  hand(m,'L',V(.2,-.02,.2));if(!(m.stT>t)){m.stT=t+.16;bit(_stm.x+rand(-.06,.06),_stm.y+.08,_stm.z+rand(-.06,.06),rand(-.08,.08),rand(.35,.6),rand(-.08,.08),rand(.015,.035),rand(.7,1.2),STEAM,-.15)}}
+setTimeout(()=>Object.assign(GF,{stoveAt,toCook,fixSpot,runStart,runNo,homeR,tripTick,packTrip,resMarks,hostFire,fires,rides,marks,liveR,homePower}),0);
 
 // ---------- Grimfield as an installed app: the install button, full screen, updates and invite links ----------
 // The other half is sw.js and manifest.webmanifest, next to index.html. early.p is set in page.html, because the browser can offer the install before this runs.
