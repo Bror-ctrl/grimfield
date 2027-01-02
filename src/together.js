@@ -113,7 +113,7 @@ function listen(peer){peer.on('call',call=>{const id=mateOf(call.peer);
   if(peer!==net.peer||!ac||!(net.host?net.conns.has(call.peer):mates.has(id)))return call.close();     // only people in this game
   unlink(id);const l={at:performance.now()};TG.links.set(id,l);hook(id,l,call);call.answer(new MediaStream([myTrack()]));feedMic(l)})}
 function voiceTick(){
-  if(!together()){if(TG.mic)micStop();for(const id of[...TG.links.keys()])unlink(id);for(const id of[...TG.pings.keys()])if(mode==='menu')pingOff(id);return}
+  if(!together()){if(TG.mic&&mode!=='solo')micStop();for(const id of[...TG.links.keys()])unlink(id);for(const id of[...TG.pings.keys()])if(mode==='menu')pingOff(id);return}
   const peer=net.peer;if(!peer?.id||!ac)return;if(heard!==peer){heard=peer;for(const id of[...TG.links.keys()])unlink(id);listen(peer)}
   if(!TG.bus){TG.bus=gainN(TG.vol,ac.destination)}
   const now=performance.now();
