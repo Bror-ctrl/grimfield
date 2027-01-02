@@ -18,7 +18,7 @@ function knock(kind,x,z,fn,o={}){const k=kind+Math.round(x*10)+'_'+Math.round(z*
   if(!S){S={k,kind,x,z,K:KNOCK[kind],sol:[],geos:new Map(),late:[],with:[],down:null,soft:o.soft||0};knocks.set(k,S)}
   const n=cols.length;knocking=S;try{fn()}finally{knocking=was}
   for(let i=n;i<cols.length;i++)if(!cols[i].sm){cols[i].sm=S;S.sol.push(cols[i])}}
-function knockGeo(G,marks){for(const m of marks){if(m.w===undefined||m.w===m.v)continue;const L=m.S.geos.get(G);if(L)L.push([m.v,m.w]);else m.S.geos.set(G,[[m.v,m.w]]);if(m.S.down)knockDue.add(m.S)}
+function knockGeo(G,marks){for(const m of marks){if(m.w===undefined||m.w===m.v)continue;const L=m.S.geos.get(G);if(L)L.push([m.v,m.w]);else m.S.geos.set(G,[[m.v,m.w]]);if(m.S.down)knockDue.add(m.S);if(m.S.of)m.S.of.redo=true}
   const all=new Set(marks.map(m=>m.S));G.addEventListener('dispose',()=>{for(const S of all){S.geos.delete(G);S.orig?.delete(G)}})}
 function knockSign(m){if(knocking){m.knock=knocking;knocking.late.push(m);if(knocking.down)knockDue.add(knocking)}}
 // every thing by where it stands, for what drives by. Once, when the whole world is built
@@ -26,3 +26,7 @@ function knockSort(){for(const S of knocks.values()){if(!S.sol.length&&!S.soft)c
   for(const o of S.sol){a=Math.min(a,o.r?o.x-o.r:o.x0);b=Math.max(b,o.r?o.x+o.r:o.x1);c=Math.min(c,o.r?o.z-o.r:o.z0);d=Math.max(d,o.r?o.z+o.r:o.z1)}
   for(let i=kcell(a);i<=kcell(b);i++)for(let j=kcell(c);j<=kcell(d);j++){const k=i+','+j,L=knockGrid.get(k);L?L.push(S):knockGrid.set(k,[S])}}}
 function knocksNear(x,z,r){const L=[];for(let i=kcell(x-r);i<=kcell(x+r);i++)for(let j=kcell(z-r);j<=kcell(z+r);j++)for(const S of knockGrid.get(i+','+j)||[])if(!L.includes(S))L.push(S);return L}
+// wrecks: the corners of the body and of every wheel, so that a wheel can come off and the car sink down there (wheels.js). Nothing knocks these down
+const wreckSets=new Map();
+function wreckSet(x,z,truck,flat){const k=Math.round(x*10)+'_'+Math.round(z*10);let W=wreckSets.get(k);if(W)return W;W={x,z,truck:!!truck,gs:[],redo:false};const S=()=>({of:W,join:true,geos:new Map()});W.body=S();
+  W.wheels=[-1,1].flatMap(s=>(truck?[2,-1.15,-2.15]:[1.36,-1.34]).map(q=>({S:S(),s,z:q,low:flat&&s<0&&!truck})));wreckSets.set(k,W);return W}
