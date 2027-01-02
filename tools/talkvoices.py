@@ -65,8 +65,10 @@ if only:
     sys.exit()
 out.mkdir(exist_ok=True);idx={'lines':[[key(l['s']),l['how']] for l in lines],'voices':{}}
 for v in VOICES:
-    b=b'';sizes=[]
+    b=b'';sizes=[];t=work/(v+'.txt')
+    # a take the recognizer could make nothing of is left out: silence beats gibberish
+    junk={q.split(' ',1)[1].split(' | ')[0] for q in (t.read_text().splitlines() if t.exists() else []) if float(q.split(' ',1)[0])<.45}
     for l in lines:
-        f=work/v/(name(v,l)+'.opus');c=f.read_bytes() if f.exists() else b'';b+=c;sizes.append(len(c))
+        f=work/v/(name(v,l)+'.opus');c=f.read_bytes() if f.exists() and spoken(l) not in junk else b'';b+=c;sizes.append(len(c))
     (out/(v+'.bin')).write_bytes(b);idx['voices'][v]={'h':hashlib.sha1(b).hexdigest()[:8],'n':sizes};print(v,sizes.count(0),'missing')
 (out/'index.json').write_text(json.dumps(idx,separators=(',',':')));print(len(lines),'lines',sum(f.stat().st_size for f in out.iterdir())//1024,'KB')
