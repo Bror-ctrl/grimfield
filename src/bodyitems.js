@@ -20,7 +20,7 @@ RECIPES.push({k:'splint',n:1,need:{wood:2,cloth:1}},{k:'hat',n:1,need:{cloth:3}}
 const WLOOK={hat:{beanie:'#7c3129'}};       // filled in wardrobe.js
 const own0=(...L)=>Object.fromEntries(L.map(k=>[k,undefined]));       // putting something on takes away what the survivor has there by themselves
 const WOFF={b:{...own0('vest','pad','rig','jacket','hood','bare','plaid','plain','tie','scarf','tuck'),longs:1},h:own0('helmet','cap','beanie','hair'),v:own0('vest','pad','rig'),f:own0('mask','scarf'),e:own0('glasses','goggles','ek'),g:own0('glove'),l:own0('knee','cargo','pants'),s:own0('boot')};
-function wearLook(w){const o={};if(w)for(const s of['b','v','h','f','e','g','l','s'])if(w[s]){const keep=s==='f'&&!WLOOK[w.f].scarf&&w.b&&o.scarf;Object.assign(o,WOFF[s],WLOOK[w[s]]);if(keep)o.scarf=keep}
+function wearLook(w){const o={};if(w)for(const s of['b','v','h','f','e','g','l','s','p'])if(w[s]){const keep=s==='f'&&!WLOOK[w.f].scarf&&w.b&&o.scarf;Object.assign(o,WOFF[s],WLOOK[w[s]]);if(keep)o.scarf=keep}
   if(w?.l)o.nopk=1;if(o.hk==='moto'){o.fk=o.ek=o.mask=o.glasses=o.goggles=undefined;if(!o.hood)o.scarf=undefined;o.fk='none'}   // a full helmet hides the face
   return o}
 function genBuild(b){const M='#3b4043',R='#9a3a26';for(const s of[-1,1]){for(const y of[.06,.62])b.box(0,y,s*.27,.9,.045,.045,M);for(const x of[-.43,.43])b.box(x,.34,s*.27,.045,.6,.045,M)}for(const x of[-.43,.43])for(const y of[.06,.62])b.box(x,y,0,.045,.045,.55,M);

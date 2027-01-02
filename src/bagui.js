@@ -37,14 +37,14 @@ function ivNext(){if(ivJob)return null;const top=ivPlain(ui?.loot)&&ivNear[0]?.i
 // ---- rows and pictures
 // a few words on what a thing is good for
 function ivNote(it){const d=ITEMS[it.k],p=[];if(d.w){const w=WEP[d.w];return w.melee?'Hand weapon':(it.m&NOMAG?'No magazine':w.mag?(it.mag||0)+' of '+capOf(d.w,it.m||0)+' rounds':'')}
-  if(d.mg)return(it.r||0)+' of '+d.mcap+' rounds';if(d.am)return'For the '+WEP[d.am].n.toLowerCase().replace('smg','SMG');if(d.cap)return d.cap+' spaces';
+  if(d.mg)return(it.r||0)+' of '+d.mcap+' rounds';if(d.am)return'For the '+WEP[d.am].n.toLowerCase().replace('smg','SMG');if(d.cap)return d.cap+' more spaces';
   if(d.food)p.push((d.food>0?'+':'')+d.food+' food');if(d.water)p.push((d.water>0?'+':'')+d.water+' water');if(d.ill)p.push('makes you ill');if(p.length)return p.join(', ');
   if(d.wear)return d.t.slice(0,-1);return(d.t||'').split(/(?<=[.!?]) /)[0]}
-function ivRow(it,f,own){const b=el('button','nr'),t=el('div'),m=el('img');b.type='button';m.alt='';if(own){m.src=icons.bag2;t.append('Your old backpack',el('span','','Everything you had when you fell'))}else{m.src=icons[it.k];t.append(cap1(itemName(it.k,1)),el('span','',ivNote(it)))}b.append(m,t);if(it.n>1)b.append(el('b','','× '+it.n));b.onclick=f;return b}
+function ivRow(it,f,own,bk){const b=el('button','nr'),t=el('div'),m=el('img');b.type='button';m.alt='';if(own){m.src=icons[bk||'bundle'];t.append('Your old things',el('span','','Everything you had when you fell'))}else{m.src=icons[it.k];t.append(cap1(itemName(it.k,1)),el('span','',ivNote(it)))}b.append(m,t);if(it.n>1)b.append(el('b','','× '+it.n));b.onclick=f;return b}
 function ivGrab(e,o){e.ivd=o;return e}
 function drawNear(){const box=$('lootg'),y=box.scrollTop;box.className='list';
   const out=ivNear.map((s,k)=>{const d=el('div','ns'),h=el('h3'),L=ivSee(s);h.append(el('span','',s.n));d.append(h);
-    if(s.st==='ground')s.L.forEach(q=>d.append(ivGrab(ivRow(q.it,()=>{pick(q);ivT=0},q.it.bag),{take:()=>{pick(q);ivT=0},img:q.it.bag?'bag2':q.it.k})));
+    if(s.st==='ground')s.L.forEach(q=>d.append(ivGrab(ivRow(q.it,()=>{pick(q);ivT=0},q.it.bag,q.it.bk),{take:()=>{pick(q);ivT=0},img:q.it.bag?q.it.bk||'bundle':q.it.k})));
     else if(s.st==='locked')d.append(el('p','',s.say.replace('Hold F','Close this and hold F')));
     else if(s.st==='shut'){if(ivJob?.id===s.id){const u=el('div','bar'),i=el('i');i.id='ivbar';i.style.width=ivJob.t/ivJob.T*100+'%';u.append(i);d.append(u)}else h.append(btn('Search',()=>ivSearch(s),ivJob))}
     else{d.dataset.drop='box';d.ivs=s;if(!L)d.append(el('p','','Looking…'));else if(!L.length)d.append(el('p','','Empty'));else L.forEach((it,i)=>d.append(ivGrab(ivRow(it,()=>ivTake(s,i)),{take:()=>ivTake(s,i),img:it.k})))}
@@ -65,14 +65,14 @@ function ivDoll(){const key=JSON.stringify([me.lk,me.wear,net.slot]);if(key===iv
 // put a weapon away: into the open chest or container, to the trader, or on the ground
 function ivGun(i,to){const q={k:WPK[i],n:1,mag:me.mag[i],m:me.mods[i]};me.have[i]=0;me.mods[i]=0;me.mag[i]=0;if(me.w===i){me.w=0;me.re=0}bagDirty=true;if(to==='chest')ask({k:'put',it:q});else if(to!=='')putInto(to,q);else{gesture('drop');putDown(q)}drawBag()}
 function drawYou(){txt($('youn'),name);ivDoll();
-  $('worn').replaceChildren(...Object.entries(WNAME).map(([s,n])=>{const k=me.wear[s],d=el('div'),off=()=>{unwear(s);drawBag()};d.append(k?ivGrab(slot({k,n:1},off),{off,img:k}):slot(null),n);d.firstChild.dataset.tip=k?'Take off the '+ITEMS[k].n+' ('+ITEMS[k].t.slice(0,-1).toLowerCase()+')':'Your own. Wear something you find over it';return d}));
+  $('worn').replaceChildren(...Object.entries(WNAME).map(([s,n])=>{const k=me.wear[s],d=el('div'),off=()=>{unwear(s);drawBag()};d.append(k?ivGrab(slot({k,n:1},off),{off,img:k}):slot(null),n);d.firstChild.dataset.tip=k?'Take off the '+ITEMS[k].n+' ('+ITEMS[k].t.slice(0,-1).toLowerCase()+')':s==='p'?'No backpack. Look for one in homes, lockers and car trunks':'Nothing on';return d}));
   const L=ui.loot,own=WEP.map((_,i)=>i).filter(i=>i&&me.have[i]);
   $('guns').replaceChildren(...[...own,0].map(i=>{const w=WEP[i],e=el('div','wp'+(me.w===i?' on':'')),b=el('button','nr'),t=el('div'),m=el('img');b.type='button';m.alt='';if(i)m.src=icons[WPK[i]];else m.style.visibility='hidden';
     t.append(w.n,el('span','',me.mods[i]&NOMAG?'No magazine':w.mag?me.mag[i]+' of '+capOf(i,me.mods[i])+' rounds, '+me.ammo[i]+' more':i?me.w===i?'In your hands':'Click to hold it':me.w?'Click to empty your hands':'Nothing in your hands'));b.append(m,t);b.onclick=()=>{swap(i);drawBag()};e.append(b);if(!i)return e;
     ivGrab(b,{gun:i,img:WPK[i]});e.append(L?.trade?sellGun(i):btn(L?.chest?'Store':'Drop',()=>ivGun(i,L?.chest?'chest':'')));
-    const M=el('div','mods');for(const k of[0,1,2,4,5,6,7])if(me.mods[i]>>k&1){const q=btn((ITEMS[MODN[k]].s||MODN[k])+' ×',()=>{if(give(MODN[k],1))return log('Backpack is full');me.mods[i]&=~(1<<k);bagDirty=true;gesture('mod');sfx('wrench');drawBag()});q.dataset.tip='Take it off the gun';M.append(q)}if(me.mods[i]&8)M.append(el('span','',ITEMS['mag'+i+'x'].s));if(M.firstChild)e.append(M);return e}));
+    const M=el('div','mods');for(const k of[0,1,2,4,5,6,7])if(me.mods[i]>>k&1){const q=btn((ITEMS[MODN[k]].s||MODN[k])+' ×',()=>{if(give(MODN[k],1))return noRoom();me.mods[i]&=~(1<<k);bagDirty=true;gesture('mod');sfx('wrench');drawBag()});q.dataset.tip='Take it off the gun';M.append(q)}if(me.mods[i]&8)M.append(el('span','',ITEMS['mag'+i+'x'].s));if(M.firstChild)e.append(M);return e}));
   drawBody();
-  $('skills').replaceChildren(...SKN.map((n,i)=>{const l=level(i),a=l?lvAt(l):0,b=lvAt(l+1),d=el('div'),u=el('u'),q=el('i');d.dataset.tip=['Steadier aim and faster reloading','Harder hits and less tiring','More spaces in your backpack','Bandages heal more, and you revive faster'][i];q.style.width=(l>9?100:(me.xp[i]-a)/(b-a)*100)+'%';u.append(q);d.append(el('span','',n+' '+l),u);return d}))}
+  $('skills').replaceChildren(...SKN.map((n,i)=>{const l=level(i),a=l?lvAt(l):0,b=lvAt(l+1),d=el('div'),u=el('u'),q=el('i');d.dataset.tip=['Steadier aim and faster reloading','Harder hits and less tiring','More room for your things','Bandages heal more, and you revive faster'][i];q.style.width=(l>9?100:(me.xp[i]-a)/(b-a)*100)+'%';u.append(q);d.append(el('span','',n+' '+l),u);return d}))}
 
 // ---- the backpack
 // Every thing keeps the space it lies in, so there can be empty spaces between them. me.items stays a plain list without holes: where a thing lies is only kept here.
@@ -102,17 +102,17 @@ function ivActs(it){const A=el('div','acts'),d=ITEMS[it.k],k=it.k,f=nearFire(),h
   const c=ivTop();if(c)A.append(btn('Put in the '+c.n[0].toLowerCase()+c.n.slice(1),()=>ivPut(it,c.id)));
   A.append(btn(it.n>1&&!d.sip?'Drop one':'Drop',()=>ivDrop(it,d.sip?it.n:1)));if(it.n>1&&!d.sip)A.append(btn('Drop all '+it.n,()=>ivDrop(it,it.n)));return A}
 const ivMain=it=>ivActs(it).querySelector('.main')?.click();
-function drawPack(){const f=nearFire(),W=count('wood'),box=$('bagg');{const b=$('fillm'),f=me.fill;b.disabled=!f&&!toFill();b.replaceChildren(f?'Stop, '+(f.it.r||0)+' of '+ITEMS[f.it.k].mcap+' in':'Fill magazines',el('kbd','','R'))}$('bagc').textContent=me.items.length+' of '+room()+' spaces used';
+function drawPack(){const f=nearFire(),W=count('wood'),box=$('bagg');{const b=$('fillm'),f=me.fill;b.disabled=!f&&!toFill();b.replaceChildren(f?'Stop, '+(f.it.r||0)+' of '+ITEMS[f.it.k].mcap+' in':'Fill magazines',el('kbd','','R'))}txt($('bagn'),me.wear.p?cap1(ITEMS[me.wear.p].n):'Pockets');$('bagc').textContent=me.items.length+' of '+room()+' spaces used';
   box.replaceChildren(...ivLay().map((i,n)=>{const s=slot(i,()=>{sel=i;bagDirty=true;drawBag()},i&&i===sel);s.dataset.drop='slot';s.ivn=n;if(i){ivPop(i,s);ivGrab(s,{it:i,img:i.k});s.oncontextmenu=()=>{sel=i;bagDirty=true;ivMain(i);drawBag()};s.ondblclick=s.oncontextmenu}return s}));ivFirst=false;
   const I=$('info');I.replaceChildren();if(sel){const d=ITEMS[sel.k],p=[];if(d.food)p.push((d.food>0?'+':'')+d.food+' food');if(d.water)p.push((d.water>0?'+':'')+d.water+' water');if(d.ill)p.push('-'+d.ill+' health');
     I.append(el('h3','',cap1(itemName(sel.k,sel.n))),el('p','',[p.join(', ')+(p.length?'.':''),d.t||(d.am?'Ammo for the '+WEP[d.am].n.toLowerCase()+'.':'')].filter(Boolean).join(' ')),ivActs(sel))}
-  else I.append(el('h3','',me.items.length?'Pick something to see what it does':'Your backpack is empty'),el('p','','Friends can pick up what you drop. Hit trees with an axe to get wood.'));
+  else I.append(el('h3','',me.items.length?'Pick something to see what it does':'You carry nothing'),el('p','','Friends can pick up what you drop. Hit trees with an axe to get wood.'));
   $('craft').replaceChildren(f?btn('Add wood to the fire',()=>{fuel(nearFire());drawBag()},!W):btn('Build a campfire',()=>{buildFire();drawBag()},W<3),el('span','',f?'The fire burns '+(f.t>90?Math.round(f.t/60)+' more minutes':'a little longer')+'. You have '+W+' wood.':'Needs 3 wood. You have '+W+'.'))}
 
 // S: same things share a space again, and everything lies in order. Magazines keep their own rounds, so they only move
 const ivRank=i=>{const d=ITEMS[i.k];return d.mg?0:d.am?1:d.thr?2:i.k==='band'||d.heal||['pills','splint'].includes(i.k)?3:d.food>(d.water||0)?4:d.water?5:d.booze||d.sip?6:d.wear?7:d.mod?8:['wood','scrap','cloth'].includes(i.k)?10:9},ivAt=Object.keys(ITEMS);
 function ivTidy(){if(me.st)return;const how=()=>ivLay().map(i=>i?i.k+i.n+'r'+i.r:'').join(),was=how(),out=[];for(const it of[...me.items].sort((a,b)=>b.n-a.n)){const d=ITEMS[it.k],mx=d.max||1;if(!d.mg&&!d.w&&mx>1)for(const o of out)if(o.k===it.k&&o.n<mx&&it.n){const n=Math.min(it.n,mx-o.n);o.n+=n;it.n-=n}if(it.n)out.push(it)}
-  out.sort((a,b)=>ivRank(a)-ivRank(b)||ivAt.indexOf(a.k)-ivAt.indexOf(b.k)||(b.r||0)-(a.r||0)||b.n-a.n);const free=me.items.length-out.length;me.items=out;out.forEach((i,n)=>ivPos.set(i,n));if(was===how())return log('Your backpack is already tidy');gesture('mod');sfx('wear');log(free?'Backpack stacked. '+free+(free>1?' spaces':' space')+' freed':'Backpack sorted');bagDirty=true;drawBag()}
+  out.sort((a,b)=>ivRank(a)-ivRank(b)||ivAt.indexOf(a.k)-ivAt.indexOf(b.k)||(b.r||0)-(a.r||0)||b.n-a.n);const free=me.items.length-out.length;me.items=out;out.forEach((i,n)=>ivPos.set(i,n));if(was===how())return log('Your things are already tidy');gesture('mod');sfx('wear');log(free?'Stacked. '+free+(free>1?' spaces':' space')+' freed':'Sorted');bagDirty=true;drawBag()}
 $('tidy').onclick=ivTidy;$('fillm').onclick=()=>{fillAll();drawBag()};
 
 let drawnKey='';

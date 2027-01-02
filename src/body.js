@@ -1,6 +1,6 @@
 // ---------- body and weather: cold, rain, wounds, sickness, the power cut, the generator and the helicopter ----------
 const BITE_KILLS=false;            // true: an infected bite can't be cured and kills in the end
-const freshMe=()=>({warm:90,wet:0,sick:0,sickB:0,cut:0,leg:0,spl:0,numb:0,gsw:0,gside:1,froze:0,...freshVice(),wear:noWear()});
+const freshMe=()=>({warm:90,wet:0,sick:0,sickB:0,cut:0,leg:0,spl:0,numb:0,gsw:0,gside:1,froze:0,dl:'',...freshVice(),wear:noWear()});
 Object.assign(me,freshMe());hm.gen=null;
 
 // Weather follows from the clock and the world's id, so every PC sees the same without sending anything
@@ -60,23 +60,25 @@ function bodyUse(k){const d=ITEMS[k];if(viceUse(k))return true;if(k==='pills'||k
   if(d.hot)me.warm=Math.min(100,me.warm+d.hot);if(d.ill&&Math.random()<.35)catchSick(0,'Your stomach hurts. You are getting sick');return false}
 // clothes have pockets, which add spaces to the backpack. Taking them off needs room for what was in them
 const pockets=w=>wearSum(w,'pk');
-function pocketRoom(w,n){const o=n-(room()-pockets(me.wear)+pockets(w));if(o<=0)return true;log('Its pockets are full. Put down '+o+(o>1?' things':' thing')+' first');return false}
+function pocketRoom(w,n){const o=n-(room()-pockets(me.wear)+pockets(w));if(o<=0)return true;log((w.p===me.wear.p?'Its pockets are full':'Your backpack is full')+'. Put down '+o+(o>1?' things':' thing')+' first');return false}
 function wearIt(it){const d=ITEMS[it.k],i=me.items.indexOf(it);if(!d?.wear||i<0||me.st)return;const s=d.wear,old=me.wear[s],w={...me.wear,[s]:it.k};if(!pocketRoom(w,me.items.length-1))return;
   me.items.splice(i,1);me.wear=w;wearGesture(s);if(old&&give(old,1))putDown({k:old,n:1},true);sfx('wear');log('You put on the '+d.n);bagDirty=true;redress()}
 function unwear(s){const k=me.wear[s];if(!k||me.st)return;const w={...me.wear,[s]:''};if(!pocketRoom(w,me.items.length))return;me.wear=w;wearGesture(s);sfx('wear');if(give(k,1)){putDown({k,n:1},true);log('You put the '+ITEMS[k].n+' on the ground')}bagDirty=true;redress()}
 const wearGesture=s=>gesture({h:'wearh',f:'wearh',e:'wearh',g:'wearg',l:'wearl',s:'wears'}[s]||'wear');
 function tearUp(it){const i=me.items.indexOf(it),n=ITEMS[it.k].rag;if(i<0||!n||me.st)return;me.items.splice(i,1);gesture('craft');sfx('wear');const left=give('cloth',n);if(left)putDown({k:'cloth',n:left},true);log('You tore up the '+ITEMS[it.k].n);bagDirty=true;drawBag()}
 function redress(){if(!mine.m)return;scene.remove(mine.m.g);mine.m.skin.skeleton.dispose();mine.m=outfit(net.slot,me.wear,me.lk)}
-const worn=()=>WSLOT.map(s=>me.wear[s]).filter(Boolean).map(k=>({k,n:1}));
-function freshBody(){const had=worn().length;Object.assign(me,freshMe());if(had)redress()}
-const bodySave=()=>({warm:r1(me.warm),wet:r1(me.wet),sick:r1(me.sick),sickB:me.sickB,cut:r1(me.cut),leg:r1(me.leg),spl:me.spl,gsw:r1(me.gsw||0),gside:me.gside||1,numb:r1(me.numb),...viceSave(),...me.wear});
+const worn=()=>WSLOT.map(s=>me.wear[s]).filter(k=>k&&!ITEMS[k].mine).map(k=>({k,n:1}));
+function freshBody(){Object.assign(me,freshMe());dressOwn();redress()}
+// put on the clothes of my look. dl says which look they were for: it differs in a new life, after a change in the creator, and in saves from before clothes were things
+function dressOwn(){const k=me.lk?String(me.lk):'old';if(me.dl===k)return;const S=ownSet(net.slot,me.lk),w={...me.wear};for(const s of WSLOT)if(s!=='p'&&(!w[s]||ITEMS[w[s]].mine))w[s]=S[s];me.wear=w;me.dl=k}
+const bodySave=()=>({warm:r1(me.warm),wet:r1(me.wet),sick:r1(me.sick),sickB:me.sickB,cut:r1(me.cut),leg:r1(me.leg),spl:me.spl,gsw:r1(me.gsw||0),gside:me.gside||1,numb:r1(me.numb),...viceSave(),dl:me.dl,...me.wear});
 const okWear=(k,s)=>own(k)&&ITEMS[k].wear===s?k:'',okWears=f=>Object.fromEntries(WSLOT.map((s,i)=>[s,okWear(f(s,i),s)]));
-function okBody(o){o=o&&typeof o==='object'?o:{};return{...freshMe(),warm:clampN(o.warm,20,100,90),wet:clampN(o.wet,0,100,0),sick:clampN(o.sick,0,100,0),sickB:o.sickB?1:0,cut:clampN(o.cut,0,80,0),leg:clampN(o.leg,0,480,0),spl:o.spl?1:0,numb:clampN(o.numb,0,120,0),...okVice(o),wear:okWears(s=>o[s])}}
+function okBody(o){o=o&&typeof o==='object'?o:{};return{...freshMe(),warm:clampN(o.warm,20,100,90),wet:clampN(o.wet,0,100,0),sick:clampN(o.sick,0,100,0),sickB:o.sickB?1:0,cut:clampN(o.cut,0,80,0),leg:clampN(o.leg,0,480,0),spl:o.spl?1:0,numb:clampN(o.numb,0,120,0),...okVice(o),dl:typeof o.dl==='string'?o.dl.slice(0,99):'',wear:okWears(s=>o[s])}}
 function slept(){me.cut=0;me.leg=me.leg?Math.max(0,me.leg-240):0;me.gsw=0;me.warm=Math.max(me.warm,70);me.wet=0;me.froze=0;me.numb=0;Object.assign(me,freshVice());if(!(BITE_KILLS&&me.sickB))me.sick=Math.max(0,me.sick-50);if(!me.sick)me.sickB=0}
 let feel=0,coughT=9,dripT=0;
 function warmK(){                              // degrees that my body feels
   const fire=[...fires.values()].reduce((b,f)=>Math.max(b,1-Math.hypot(f.x-me.x,f.z-me.z)/6),0),roof=me.car>=0||!!roofAt(me.x,me.z,me.y),c=wearSum(me.wear,'warm');
-  return{fire,roof,t:tempAt(g.t)+c+(roof?5:0)+(fire>0?8+fire*14:0)+(stove()?12:0)+(me.bed?8:0)+(me.v>5?2:0)-me.wet*.08}}
+  return{fire,roof,t:tempAt(g.t)-3+c+(roof?5:0)+(fire>0?8+fire*14:0)+(stove()?12:0)+(me.bed?8:0)+(me.v>5?2:0)-me.wet*.08}}
 function bodyLive(dt){viceLive(dt);const W=warmK(),rain=rainAt(g.t),dry=Math.min(.95,wearSum(me.wear,'dry'));
   me.wet=clamp(me.wet+dt*(!W.roof&&rain>.05?rain*1.1*(1-dry)-.05:-.2)-dt*(W.fire>0?2.5:W.roof?.5:0),0,100);
   const d=W.t-9;me.warm=clamp(me.warm+dt*(d>0?Math.min(4,.3+d*.12):d*.06),0,100);
@@ -104,7 +106,7 @@ const bodyPack=()=>({cd:(me.warm<30?1024:0)|(me.cut?1:0)|(me.leg&&!me.spl?2:0)|(
 function mateBody(m,s){m.cd=F(s.cd)|0;m.limp=m.cd&8?m.cd&512?-1:1:0;const w=okWears((_,i)=>s.wr?.[i]),k=WSLOT.map(s=>w[s]).join();m.wear=w;if(k===(m.m.wk||WSLOT.map(()=>'').join()))return;scene.remove(m.m.g);m.m.skin.skeleton.dispose();m.m=outfit(m.c,w,m.lk);m.m.wk=k}
 const genHours=()=>{const h=hm.gen.f/20;return h<1?'almost no fuel':Math.round(h)+' h of fuel'};
 const bodyTip=()=>{const w=needs(near.pat);return patT?'Treating '+near.pat.n+' '+Math.round(patT/1.8*100)+'%':'Hold F to '+{band:'bandage ',splint:'put a splint on ',pills:'give antibiotics to '}[w]+near.pat.n};
-const selfTip=()=>me.cut&&me.band?'H: bandage the wound':me.leg&&!me.spl&&count('splint')?'Your leg is broken. Use a splint from your backpack':'';
+const selfTip=()=>me.cut&&me.band?'H: bandage the wound':me.leg&&!me.spl&&count('splint')?'Your leg is broken. Use a splint':'';
 const genTip=()=>(hm.gen.on?'F: stop the generator, ':'F: start the generator, ')+genHours()+(count('fuel')&&hm.gen.f<=TANK-CAN/4?'. B: pour in a fuel can':'');
 const pourFuel=()=>{if(near.use?.k==='gen'&&count('fuel')){lose('fuel',1);gesture('pour');ask({k:'gfu'});sfx('pour')}};
 

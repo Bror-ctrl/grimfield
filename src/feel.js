@@ -127,7 +127,7 @@ function ivPop(it,s){const now=performance.now();if(!ivBorn.has(it))ivBorn.set(i
 
 // a shake of the head when something can't be done, a tug at what is locked
 const mayGest=()=>feelOn()&&!me.st&&!(me.car>=0)&&!me.bed&&!me.use&&!me.heal&&!me.re&&!(mine.m?.a?.g);
-const cantDo=/^(No |Backpack is full|There is no |Nothing to |You have no |You don't have |You are not |This gun has no|The tank is full|Not |Too )/;
+const cantDo=/^(No |Backpack is full|Your pockets are full|There is no |Nothing to |You have no |You don't have |You are not |This gun has no|The tank is full|Not |Too )/;
 function tug(b){if(mayGest())gesture('rattle');const o=b&&openers.find(q=>q.id===boxId(b));if(o)o.tug=.5}
 const tugA=(o,dt)=>{o.tug=Math.max(0,o.tug-dt);return Math.abs(Math.sin(o.tug*26))*.03*Math.min(1,o.tug*4)};
 

@@ -1,12 +1,12 @@
 // ---------- the trading post: a trader who buys and sells, and a guard who keeps the dead out ----------
 // Trading happens on your own PC: your coins and things are your own, so nothing has to be agreed with the host.
-const VAL={am9:1,shell:3,am5:2,am7:4,arrow:2,band:12,beans:6,beansh:8,soup:6,souph:8,peach:6,crack:5,bar:4,soda:4,water:6,dirty:1,empty:1,wood:2,scrap:3,cloth:2,spikes:18,bag2:40,bag3:90,
+const VAL={am9:1,shell:3,am5:2,am7:4,arrow:2,band:12,beans:6,beansh:8,soup:6,souph:8,peach:6,crack:5,bar:4,soda:4,water:6,dirty:1,empty:1,wood:2,scrap:3,cloth:2,spikes:18,
   pistol:40,shotgun:90,rifle:150,knife:15,screwdriver:8,bat:12,bow:35,smg:110,hunt:130,silencer:60,scope:55,light:30,jacket:30,rainc:28,parka:60,hat:12,pills:35,splint:14,fuel:25,ecan:6,gen:90};
 const worth=k=>ITEMS[k].val??VAL[k]??(ITEMS[k].w?60:15);                      // one of them, when buying
 const payFor=(k,n)=>worth(k)?Math.max(n>1||worth(k)>1?1:0,Math.floor(worth(k)*n*.4)):0;   // what the trader pays
 const SHELF=[['band',1],['splint',1],['pills',1],['water',1],['beans',1],['am9',12],['shell',4],['am5',10],['am7',5],['arrow',4],['cereal',1],['meat',1],['medkit',1],['mag1',1],['mag3',1],['mag7',1]];
 // a few rarer things, different every day. Anything new in ITEMS turns up here by itself
-function dayStock(){const R=rng(dayOf(g.t)*7919+wseed()),always=new Set([...SHELF.map(s=>s[0]),'meath']),pool=Object.keys(ITEMS).filter(k=>!always.has(k)&&worth(k)>=12&&k!=='case'&&!ITEMS[k].gem&&!ITEMS[k].wear);
+function dayStock(){const R=rng(dayOf(g.t)*7919+wseed()),always=new Set([...SHELF.map(s=>s[0]),'meath']),pool=Object.keys(ITEMS).filter(k=>!always.has(k)&&worth(k)>=12&&k!=='case'&&!ITEMS[k].gem&&(!ITEMS[k].wear||PVAR[k]?.[0]===k));
   const out=[];while(out.length<5&&pool.length)out.push([pool.splice(R()*pool.length|0,1)[0],1]);return out}
 // and six pieces of clothing
 function dayClothes(){const R=rng(dayOf(g.t)*6271+wseed()),L=[];for(let i=0;L.length<6&&i<60;i++){const G=WGROUP[['shop','out','mil','shop','work','home'][i%6]],k=G[R()*G.length|0][0];if(!L.some(e=>e[0]===k||ITEMS[e[0]].wear===ITEMS[k].wear))L.push([k,1])}return L}
@@ -15,8 +15,8 @@ const pay=n=>{lose('coin',n)};
 function deal_(){sfx('coins');traderDeal();net.event({k:'deal'});bagDirty=true;drawBag()}
 function buy(k,n){const price=worth(k)*n,d=ITEMS[k];if(count('coin')<price)return;
   if(d.w){if(me.have[d.w])return;pay(price);receive(foundGun(k),true);log('Bought a '+d.n)}
-  else if(d.cap){if(d.cap<=me.cap)return;pay(price);receive({k,n:1},true)}
-  else{pay(price);const left=give(k,n);if(left){give('coin',worth(k)*left);if(left===n){log('Backpack is full');return drawBag()}}log('Bought '+itemName(k,n-left))}
+  else if(d.cap){if(d.cap<=packRoom(me.wear))return;pay(price);receive({k,n:1},true)}
+  else{pay(price);const left=give(k,n);if(left){give('coin',worth(k)*left);if(left===n){noRoom();return drawBag()}}log('Bought '+itemName(k,n-left))}
   gesture('give');postDid(dealKind(k));deal_()}
 function sell(it,n){const price=payFor(it.k,n);if(!price||!me.items.includes(it))return;it.n-=n;if(!it.n)me.items.splice(me.items.indexOf(it),1);const left=give('coin',price);if(left)putDown({k:'coin',n:left},true);log('Sold for '+itemName('coin',price));gesture('give');postDid('sell');deal_()}
 function sellActs(A,it){if(it.k==='coin')return;const one=payFor(it.k,1),all=payFor(it.k,it.n);if(!all){A.append(el('span','','The trader will not buy this'));return}
@@ -25,9 +25,9 @@ function sellGun(w){const k=WPK[w],price=payFor(k,1),b=btn('Sell, '+price,()=>{i
     me.have[w]=0;me.mods[w]=0;me.mag[w]=0;if(me.w===w){me.w=0;me.re=0}const l=give('coin',price);if(l)putDown({k:'coin',n:l},true);log('Sold the '+WEP[w].n.toLowerCase()+' for '+itemName('coin',price));postDid('sellgun');deal_()});return b}
 function openTrade(){postDid('look');openBag({trade:1,n:'Trader',items:[]})}
 function drawTrade(){const box=$('recs');box.hidden=false;$('lootg').hidden=true;$('lall').hidden=true;$('lootn').textContent='Trader';const coins=count('coin');
-  const row=([k,n])=>{const d=ITEMS[k],price=worth(k)*n,have=d.w&&me.have[d.w]||d.cap&&d.cap<=me.cap,e=el('div','rec'),m=el('img');m.src=icons[k];m.alt='';const t=el('div');
-    t.append(el('b','',cap1(itemName(k,n))),el('span','',price+(price===1?' coin':' coins')+(have?', you have one':'')));e.append(m,t,btn('Buy',()=>buy(k,n),have||coins<price));return e};
-  box.replaceChildren(el('p','','You have '+(coins?itemName('coin',coins):'no coins')+'. Pick a thing in your backpack to sell it.'),...dayStock().map(row),el('p','','Clothes today'),...dayClothes().map(row),el('p','','Always in stock'),...SHELF.filter(s=>ITEMS[s[0]]).map(row))}
+  const row=([k,n])=>{const d=ITEMS[k],price=worth(k)*n,have=d.w&&me.have[d.w]||d.cap&&d.cap<=packRoom(me.wear),e=el('div','rec'),m=el('img');m.src=icons[k];m.alt='';const t=el('div');
+    t.append(el('b','',cap1(itemName(k,n))),el('span','',price+(price===1?' coin':' coins')+(d.cap?', '+d.cap+' spaces':'')+(have?d.cap?', yours is as big':', you have one':'')));e.append(m,t,btn('Buy',()=>buy(k,n),have||coins<price));return e};
+  box.replaceChildren(el('p','','You have '+(coins?itemName('coin',coins):'no coins')+'. Pick one of your things to sell it.'),...dayStock().map(row),el('p','','Clothes today'),...dayClothes().map(row),el('p','','Always in stock'),...SHELF.filter(s=>ITEMS[s[0]]).map(row))}
 
 // ---------- the two people at the post ----------
 function traderModel(){return human({skin:'#b98461',shirt:'#6f5a3a',jacket:'#5a4a36',pants:'#43413a',hair:'#8d8a80',beard:'#8d8a80',beanie:'#3f4a36',glasses:1,seed:41,boot:'#3a2d22'})}
