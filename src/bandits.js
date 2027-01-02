@@ -26,14 +26,14 @@ function banditDied(z){if(z.cp>=100)return wanderDied(z);const c=camps[z.cp];if(
   if(j?.k==='final'&&!j.got&&z.t===B0+3){hostDrop({k:'radiopart',n:1},z.x,z.z);Object.assign(j,{got:1,c:oid-1,x:MAST.x,z:MAST.z,p:MASTP,left:FINAL_HOLD});showBeacon();tell('The leader is down. Take the radio part to the mast');homeT=0}}
 
 // gentle: they miss a lot, more when you are far, crouched or running, and at night
-function banditFire(z,T,p){if(z.cp>=100)drawDead(z);const d=Math.hypot(p.x-z.x,p.z-z.z),clear=sight(z.x,z.y+1.45,z.z,p.x,p.y+eyeH(p)-.25,p.z);
+function banditFire(z,T,p){if(z.cp>=100)drawDead(z);const d=Math.hypot(p.x-z.x,p.z-z.z),clear=p.zi?sight(z.x,z.y+1.45,z.z,p.x,p.y+eyeH(p)-.25,p.z):seeP(z.x,z.y+1.45,z.z,p,-.25);      // .6: only what leans out can be hit
   const speed=p.v||0,odds=clamp(.52-d*.009,.06,.42)*(p.cr?.7:1)*(speed>5?.55:speed>2?.8:1)*(nightK>.5?.65:1)*(z.t===B0+3||T.own?1.15:1)*((z.wd||0)&3?.55:1);
   if(p.zi){const h=clear&&Math.random()<odds*1.25?1:0,e={k:'bshot',i:z.id,zi:p.zi,h};net.event(e);banditShot(e);if(h)hitZed(p.zi,T.dmg*(z.cp>=100&&zeds.get(p.zi)?.cp<100?2.8:1.7),(p.x-z.x)/d,(p.z-z.z)/d,'bandit',false,1,[0,0,2,3,4,5][Math.random()*6|0]);return}
-  const e={k:'bshot',i:z.id,to:p.id,h:clear&&Math.random()<odds?1:0};net.event(e);banditShot(e);
+  const e={k:'bshot',i:z.id,to:p.id,h:clear&&Math.random()<odds*clear?1:0};net.event(e);banditShot(e);
   for(const o of zeds.values())if(o.st===0&&!TYPES[o.t].gun&&Math.hypot(o.x-z.x,o.z-z.z)<35)o.inv={x:z.x,z:z.z,t:25}}
 function banditShot(e){const z=zeds.get(e.i);if(!z)return;const T=TYPES[z.t];if(!T?.gun)return;z.sh=(z.sh||0)+1;
   if(e.zi!==undefined){const q=zeds.get(e.zi);if(!q)return;const src=v3(z.x,z.y+1.42,z.z),to=v3(q.x,q.y+1.2,q.z);if(!e.h)to.x+=rand(-.9,.9),to.z+=rand(-.9,.9);gunSound(T.w,{x:z.x,y:z.y,z:z.z});tracer(src.clone().lerp(to,.08),to);flash(src.clone().lerp(to,.06));if(e.h)blood(to.x,to.y,to.z,5);return}
-  const p=e.to===net.id?me:mates.get(e.to);if(!p)return;const src=v3(z.x,z.y+(z.st===2?1.15:1.42),z.z),to=v3(p.x,p.y+1.15,p.z);if(!e.h)to.x+=rand(-1.1,1.1),to.y+=rand(-.5,.8),to.z+=rand(-1.1,1.1);
+  const p=e.to===net.id?me:mates.get(e.to);if(!p)return;const src=v3(z.x,z.y+(z.st===2?1.15:1.42),z.z),to=v3(p.x,p.y+(p.cr?.8:1.15),p.z);if(leansOut(p)){to.x+=leanX(p);to.z+=leanZ(p);to.y+=.15}if(!e.h)to.x+=rand(-1.1,1.1),to.y+=rand(-.5,.8),to.z+=rand(-1.1,1.1);
   const d=to.clone().sub(src),L=d.length()||1;d.divideScalar(L);const hit=ray(src.x,src.y,src.z,d.x,d.y,d.z,e.h?L:L+14),end=src.clone().addScaledVector(d,hit);
   gunSound(T.w,{x:z.x,y:z.y,z:z.z});tracer(src.clone().addScaledVector(d,.8),end);flash(src.clone().addScaledVector(d,.7));if(net.host)breakAlong(src,d,hit,'bandit');if(!e.h&&hit<L+13)impact(src,d,hit);
   if(e.h&&e.to===net.id&&!me.st&&!me.safe){const car=cars[me.car];if(car){sfx('bump');if(drives(car))car.hp=Math.max(0,car.hp-T.dmg*.6)}blood(me.x,me.y+1.2,me.z,car?0:5);hurt(T.dmg*(car?.4:1));if(!car&&Math.random()<.25*(1-Math.min(.6,wearSum(me.wear,'leg'))))shotLeg();if(!car&&!me.st&&!me.cut&&Math.random()<.14){me.cut=80;log('You are bleeding. Press H to use a bandage')}}}

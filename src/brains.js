@@ -121,7 +121,7 @@ function simBandit(z,T,dt,up){
   const night=nightK>.5,was=z.al;
   // ---- look ----
   if((z.lk=(z.lk||0)-dt)<0){z.lk=.25;let seen=null,bd=1e9;
-    for(const p of up){const d=Math.hypot(p.x-z.x,p.z-z.z),range=(z.al?60:night?20:38)*(p.cr?.55:1)*seenK(p),front=Math.cos(Math.atan2(p.x-z.x,p.z-z.z)-z.yaw)>(z.al?-1:.1)||d<7;if(d<range&&d<bd&&front&&sight(z.x,z.y+1.6,z.z,p.x,p.y+eyeH(p),p.z)){bd=d;seen=p}}
+    for(const p of up){const d=Math.hypot(p.x-z.x,p.z-z.z),range=(z.al?60:night?20:38)*(p.cr?.55:1)*seenK(p),front=Math.cos(Math.atan2(p.x-z.x,p.z-z.z)-z.yaw)>(z.al?-1:.1)||d<7;if(d<range&&d<bd&&front&&seeP(z.x,z.y+1.6,z.z,p)){bd=d;seen=p}}
     z.sees=!!seen;if(seen){if(!z.al)z.react=night?1.1:.7;z.al=14;z.tg=seen.id;z.lx=seen.x;z.lz=seen.z;z.heard=0;c.seen=g.t;
       for(const o of mates_(z))if(!o.sees){if(!o.al){o.react=rand(.9,1.6);o.al=10;o.tg=seen.id}if(o.tg===seen.id){o.al=Math.max(o.al,10);o.lx=seen.x;o.lz=seen.z;o.heard=0}}}}     // a shout: the others learn where
   // ---- being hit ----
