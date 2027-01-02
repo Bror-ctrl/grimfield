@@ -131,7 +131,7 @@ ACTK.push('tbl');
 {const was=dogNearMe;dogNearMe=function(){was();near.tbl=null;if(me.car>=0||me.fi||seated())return;let bd=2.1;for(const V of TVS.values()){const d=Math.hypot(V.x-me.x,V.z-me.z);if(d<bd&&Math.abs(V.y-me.y)<1&&V.seats.some((s,i)=>!s&&V.ok[i])&&!walled(me.x,me.z,V.x,V.z)){bd=d;near.tbl=V}}
   if(near.tbl){const V=near.tbl;act1('tbl',V.id,bd,{tbl:V},V.x,V.y+.3,V.z);if(ACTK.some(k=>k!=='tbl'&&near[k]))near.tbl=null}}}
 function tbMine(dt){const S=tbMe();if(!S)return;const[V,i]=S;
-  if(me.st||me.car>=0||me.use||me.heal||me.hurt>.9||me.aim||me.bed||me.lad||me.rv||mode==='menu'||me.v>1.2||V.own===net.id&&!count(V.kind)){leaveTable();return}
+  if(me.st||me.rd||me.car>=0||me.use||me.heal||me.hurt>.9||me.aim||me.bed||me.lad||me.rv||mode==='menu'||me.v>1.2||V.own===net.id&&!count(V.kind)){leaveTable();return}
   const[x,z]=tbAt(V,i),k=1-Math.exp(-dt*7);me.x+=(x-me.x)*k;me.z+=(z-me.z)*k;me.face=turn(me.face,tbFace(V,i),dt*9)}
 // the chosen thing to do. Liar's dice: the right mouse button raises the number
 const tbRaise=(V,q)=>{if(V.g?.kind!=='liar'||q[0][0]!=='b')return q;const[n,f]=q[0].slice(1).split('.').map(Number),all=V.g.left.reduce((a,b)=>a+b,0),m=n+tbUp;return['b'+m+'.'+f,diceN(m,f),q[2]||m>all]};

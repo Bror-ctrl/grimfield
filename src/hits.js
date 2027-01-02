@@ -15,7 +15,7 @@ function hitWith(z,d,kx,kz,kind,part){
   if(isDown(z))return;
   const legsGone=lost&12&&noLegs(z);
   // balance: each blow takes some, and it comes back quickly
-  let p=[0,18,75,d*1.2,d*.6,55,100,35,d>=40?100:40,100][kind];if(z.t===2&&kind!==6&&kind!==8&&kind!==9)p=0;else if(part>3)p*=1.5;
+  let p=[0,18,75,d*1.2,d*.6,55,100,35,d>=40?100:40,100,46,58][kind];if(z.t===2&&kind!==6&&kind!==8&&kind!==9)p=0;else if(part>3)p*=1.5;
   z.poise=Math.max(0,(z.poise||0)-(now-(z.pt||now))*.05)+p;z.pt=now;
   let rd=0;if(!T.low&&!z.cl&&(legsGone||(z.poise>=(z.t===2?100:60)&&now>(z.safe||0)&&!noLegs(z)))){
     const s=Math.sin(z.yaw),c=Math.cos(z.yaw),room=k=>ray(z.x,z.y+.5,z.z,s*k,0,c*k,1.3,false)>=1.25;
@@ -115,6 +115,7 @@ function hitPose(m,z,gun){
     onGround(m);
     if(a>.4&&m.thud!==z.rn){m.thud=z.rn;if(a<.7)sfx('thud',z.x,z.y+.2,z.z,{v:.5})}
     return}
+  if(!z.rd&&z.rk>9)return stumblePose(m,z,a,gun);
   if(z.rd||a>.5||z.rk<4)return;      // a bullet: see punch()
   const e=(a<.07?a/.07:1-ease(.07,.5,a))*[1,1.15,1.1,1.1,1,1][z.rk-4]*(z.t===2?.45:1),side=z.rn%2?1:-1,p=z.rp,g=p===2||p===4?1:-1;
   if(p===1){m.head.rotation.x-=e*.85;m.head.rotation.z+=side*e*.3;m.up.rotation.x-=e*.18}

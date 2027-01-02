@@ -28,7 +28,7 @@ MORE_MODELS.guitar=b=>{const q=new THREE.Matrix4();guitarBuild(b);return b};
 for(const[k,L]of Object.entries({wardrobe:[['guitar',1,.3]],trunk:[['guitar',1,.22]],town:[['guitar',1,.2]],stash:[['guitar',1,.25]],footlocker:[['guitar',1,.35]]}))if(FIND[k])FIND[k].push(...L);
 
 // ---- who plays what ----
-const gtOf=id=>id===net.id?me.gt:mates.get(id)?.gt,canPlay=()=>canEmote()&&!me.lad&&!me.kd&&!inLake()&&!(me.air>0)&&Math.abs(me.y-standAt(me.x,me.z,me.y))<.2&&!me.rv&&!searching;
+const gtOf=id=>id===net.id?me.gt:mates.get(id)?.gt,canPlay=()=>canEmote()&&!me.rd&&!me.lad&&!me.kd&&!inLake()&&!(me.air>0)&&Math.abs(me.y-standAt(me.x,me.z,me.y))<.2&&!me.rv&&!searching;
 function takeGuitar(){if(me.gt||!count('guitar'))return;if(!canPlay()){log('Not here');return}gesture('');me.cr=0;me.aim=fire=false;leaveTable();me.gt=[0,r3(g.t),0,0];sfx('pickup')}
 function putGuitar(){if(!me.gt)return;me.gt=null;sfx('drop')}
 function playSong(i,whom){const P=whom&&GPL.get(whom);if(P&&P.what>0&&P.what<GFREE){me.gt=[P.what,r3(g.t),whom,1];return}me.gt=[i+1,r3(g.t),0,0]}
@@ -52,7 +52,7 @@ function gTick(now,dt){
     for(let s=0;s<6;s++)P.amp[s]*=Math.exp(-dt*3.2)}
   for(const[id,P]of GPL)if(id!==net.id&&!mates.has(id))gHush(id,P);
   if(!me.gt)return gListen(now,dt);
-  if(me.st||me.v>.6||me.car>=0||me.use||me.heal||me.hurt>.9||me.aim||me.bed||me.lad||me.rv||mode==='menu'||!count('guitar')){putGuitar()}
+  if(me.st||me.rd||me.v>.6||me.car>=0||me.use||me.heal||me.hurt>.9||me.aim||me.bed||me.lad||me.rv||mode==='menu'||!count('guitar')){putGuitar()}
   gListen(now,dt)}
 const fadeStr=P=>{if(ac)for(const g of P.str)g?.gain.setTargetAtTime(0,ac.currentTime,.05);P.str=[]};
 function gHush(id,P){fadeStr(P);GPL.delete(id)}
