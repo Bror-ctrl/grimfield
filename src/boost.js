@@ -38,7 +38,7 @@ function boAt(V,Q,L){const{A,B,Y,D}=V,{t1,t2,t3,t4,t5,t6,t7,T}=Q,f=.066,m=D/2,E=
        L([[0,A+f],[t2+.08,A+f],[t3,A+.62],[lerp(t3,t4,.5),A+BOO.sh+.14],[t4,A+BOO.sh+f],[t5+.06,A+BOO.sh+f],[lerp(t5,t6,.55),c-.1],[t6,c+.17],[lerp(t6,t7,.35),c+.1],[lerp(t6,t7,.7),lerp(c,B,.5)],[t7,B+f],[T,B+f]]),L([[0,0],[t2,.1],[t3,.8],[t4,.05],[t5,.2],[t6,.6],[t7,0]])],
     up:L([[0,.05],[t1,.22],[t2,.3],[t3,.3],[t4,.55],[t5,.3],[t6,.5],[lerp(t6,t7,.5),.3],[t7,.5],[T,.05]]),roll:0,
     hold:V.k===3?[1,1].map(()=>ease(.2,t1,V.t)*(1-ease(t3,t4,V.t))):[1,1].map(()=>ease(.2,t1,V.t)*(1-ease(t6-.02,t6+.12,V.t))),
-    hand:V.t<t3?[b-.02,.2,A+BOO.sh+.05]:[lerp(b-.02,Math.min(.04,m),ease(lerp(t3,t4,.6),t4+.14,V.t)),.24,lerp(A+BOO.sh+.05,Y+.075,ease(t3,t4,V.t))],arm:ease(t5-.1,lerp(t5,t6,.6),V.t)*(1-ease(lerp(t6,t7,.5),t7,V.t)),free:ease(t4,t5,V.t)*(1-ease(t7,T,V.t))}}
+    hand:V.t<t3?[b-.02,.2,A+BOO.sh+.05]:[lerp(b-.02,Math.min(.04,m),ease(lerp(t3,t4,.6),t4+.14,V.t)),.24,lerp(A+BOO.sh+.05,Y+.108,ease(t3,t4,V.t))],arm:ease(t5-.1,lerp(t5,t6,.6),V.t)*(1-ease(lerp(t6,t7,.5),t7,V.t)),free:ease(t4,t5,V.t)*(1-ease(t7,T,V.t))}}
 // ---- the one below ----
 function booTick(m,s,a,dt){const on=s.bo&&!s.st&&!s.kd;a.bok=clamp((a.bok||0)+(on?dt*3:-dt*3.5),0,1);if(on){const u=booUser(s.bo);a.bot=u?u.t:lerp(a.bot||0,0,1-Math.exp(-dt*6));a.bob=s.bo}}
 function booOver(m,dt){const a=m.a,k=smooth(a.bok||0);if(!k)return;const t=a.bot||0,b=a.bob;hideArms(m);

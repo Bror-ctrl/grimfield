@@ -5,7 +5,7 @@
 // X,Z: where I started, t: seconds so far. Friends get the same numbers once (`vl`) and run the same move on their own clock.
 // The hands and feet go to real points on the edge, so the same move fits any height.
 const VLT={low:.45,hop:1.26,top:2.38,boost:2.95,deep:.72,reach:.95},VLTKIND={f:1,r:1,b:1,c:1,g:1,n:1};
-const _vltq=new THREE.Quaternion(),_q4=new THREE.Quaternion();
+const _vltq=new THREE.Quaternion(),_q4=new THREE.Quaternion(),_vltY=new THREE.Vector3(0,1,0);
 // a smooth line through [time, value] points
 function vline(p,K){const n=K.length;if(p<=K[0][0])return K[0][1];if(p>=K[n-1][0])return K[n-1][1];let i=0;while(p>K[i+1][0])i++;const[a,u]=K[i],[b,v]=K[i+1],h=b-a,q=(p-a)/h,
   T=j=>{if(j<=0||j>=n-1)return 0;const l=(K[j][1]-K[j-1][1])/(K[j][0]-K[j-1][0]),r=(K[j+1][1]-K[j][1])/(K[j+1][0]-K[j][0]);return l*r<=0?0:2*l*r/(l+r)};      // never beyond the points themselves
@@ -121,10 +121,10 @@ function vltBody(m,V){const[x,y,z]=vltRoot(V),P=V.P,sn=Math.sin(V.a),cs=Math.cos
     const o=V3sub(e*(.27+.14*P.free),-.08+.16*P.free+.36*(P.arm||0),.16+.1*P.free);m[S+'h'].rotation.set(-.12,-e*1.25,0,'YXZ');
     if(h<=0){reach(m,S,o,e*.9,-.5,-.5);continue}
     // first up in front of the chest, then out to the edge: never through what I climb
-    g.updateMatrixWorld(true);const X=e*P.hand[1],u=P.hand[0]-.03-(V.k===1&&V.t<1.2?.2*(1-ease(.7,1,h)):0),c=m.up.worldToLocal(V3sub(V.x+sn*u+cs*X,(P.hand[2]??V.Y+.075)+(V.k>1?0:.2*(1-ease(.7,1,h))),V.z+cs*u-sn*X)),k=ease(0,.5,h),mid=V3sub(e*.22,.42,.2);
+    g.updateMatrixWorld(true);const X=e*P.hand[1],u=P.hand[0]-.03-(V.k===1&&V.t<1.2?.2*(1-ease(.7,1,h)):0),c=m.up.worldToLocal(V3sub(V.x+sn*u+cs*X,(P.hand[2]??V.Y+.108)+(V.k>1?0:.2*(1-ease(.7,1,h))),V.z+cs*u-sn*X)),k=ease(0,.5,h),mid=V3sub(e*.22,.42,.2);
     if(V.t<(V.k?Q.t3:Q.o+(Q.T-Q.o)*.45))o.lerp(mid,k).lerp(c,ease(.45,1,h));else o.lerp(c,h);reach(m,S,o,e,-.12,-.35);
     // palm down on the edge, fingers over it
-    _q4.copy(m[S+'h'].quaternion);_vltq.copy(g.quaternion).multiply(_q1.setFromEuler(_oe.set(-1.25,0,0)));m[S].getWorldQuaternion(_q2);_q2.multiply(m[S+'e'].quaternion).invert();m[S+'h'].quaternion.copy(_q4.slerp(_q2.multiply(_vltq),h))}
+    _vltq.copy(g.quaternion).multiply(_q1.setFromEuler(_oe.set(-1.25,0,0))).multiply(_q4.setFromAxisAngle(_vltY,Math.PI));m[S].getWorldQuaternion(_q2);_q2.multiply(m[S+'e'].quaternion).invert();m[S+'h'].quaternion.slerp(_q2.multiply(_vltq),h)}
   // hitting the glass out with the elbow, turned away from it
   if(V.p&&V.t<.55){const b=pulse(0,.2,.34,.55,V.t),j=ease(.2,.29,V.t)*(1-ease(.34,.5,V.t));m.up.rotation.y+=(.5-1.25*j)*b;m.head.rotation.y+=.5*b;m.head.rotation.x+=.25*b;m.up.rotation.x+=.14*j;withArm(m,'R',b,()=>{reach(m,'R',V3sub(-.02,.38,.2),-1,.1,.25+.9*j)})}}
 setTimeout(()=>Object.assign(GF,{vltFind,vltStart,vltMe,vltAt,vltTimes,vltBody,vltTry}),0);
